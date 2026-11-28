@@ -32,7 +32,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 
 #tool { top: 14px; left: 14px; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; min-width: 250px; }
 #tool .ic { width: 58px; height: 58px; border-radius: 12px; background: rgba(255,255,255,.08); display: grid; place-items: center; flex: none; }
-#tool .ic svg { width: 46px; height: 46px; }
+#tool .ic svg, #tool .ic img { width: 50px; height: 50px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
 #tool b { display: block; font: 900 20px/1.1 var(--big); }
 #tool span { color: var(--muted); font-size: 13px; font-weight: 600; }
 #tool .tbar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.12); margin-top: 6px; overflow: hidden; }
@@ -112,7 +112,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 @keyframes raysin { from { opacity: 0; transform: scale(.3); } }
 #reveal .card { position: relative; text-align: center; animation: revin .6s cubic-bezier(.2,1.6,.35,1); }
 @keyframes revin { from { transform: scale(.1) rotate(-12deg); opacity: 0; } }
-#reveal .ic svg { width: 190px; height: 190px; filter: drop-shadow(0 10px 0 rgba(0,0,0,.25)) drop-shadow(0 0 30px rgba(255,230,120,.8)); animation: icbob 1.2s ease-in-out infinite alternate; }
+#reveal .ic img { width: 230px; height: 230px; object-fit: contain; display: block; margin: 0 auto; filter: drop-shadow(0 10px 0 rgba(0,0,0,.25)) drop-shadow(0 0 30px rgba(255,230,120,.8)); animation: icbob 1.2s ease-in-out infinite alternate; }
 @keyframes icbob { to { transform: translateY(-10px) rotate(4deg); } }
 #reveal .nm { font: 900 64px/1 var(--big); background: linear-gradient(180deg, #fff 25%, #ffd84a 65%, #ff9f2e); -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 5px 0 rgba(0,0,0,.35)); letter-spacing: 1px; }
 #reveal .sub { font: 800 21px var(--font); margin-top: 8px; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
@@ -217,6 +217,9 @@ const TOOLS = {
   steam:  { name: 'Steamroller', info: 'pops 11 wide',        stars: 5, width: 11, speed: 5.6, eye: 3.25, turn: 1.1, reach: 3.6 },
 };
 const ORDER = ['hand', 'boots', 'pin', 'roller', 'steam'];
+// each tool's picture, rendered from its 3D model in Blender (tools/blender/render_tool_icons.py)
+const TOOL_IMG = id => `/img/tool-${id === 'hand' ? 'needle' : id}.png`;
+const toolImg = (id, cls = '') => `<img class="${cls}" src="${TOOL_IMG(id)}" alt="">`;
 const ICONS = {
   hand: `<svg viewBox="0 0 64 64"><defs><linearGradient id="nd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b9c4cf"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><path d="M55 9 L13 51 L9 55 L15 53 L57 11 Z" fill="url(#nd)" stroke="#5a6672" stroke-width="2" stroke-linejoin="round"/><ellipse cx="51" cy="13" rx="5" ry="2.2" transform="rotate(-45 51 13)" fill="#5a6672"/><path d="M51 13 C40 4 26 12 30 22 C33 30 22 34 16 30" fill="none" stroke="#e8283c" stroke-width="3" stroke-linecap="round"/></svg>`,
   boots: `<svg viewBox="0 0 64 64"><path d="M10 14h18v22l12 6c6 3 12 4 14 10v4H10z" fill="#ff4f8b" stroke="#4a1530" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 50h44v6H10z" fill="#fff" stroke="#4a1530" stroke-width="2.5"/><path d="M28 30h6M28 36h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
@@ -784,14 +787,14 @@ function giveTool(id, seconds, keep = false) {
 }
 function renderTool() {
   const t = TOOLS[P.tool];
-  document.getElementById('toolIc').innerHTML = ICONS[P.tool];
+  document.getElementById('toolIc').innerHTML = toolImg(P.tool);
   document.getElementById('toolName').innerHTML = `${t.name} <span class="stars">${'★'.repeat(t.stars)}${'☆'.repeat(5 - t.stars)}</span>`;
   document.getElementById('toolInfo').textContent = t.info;
   document.getElementById('toolBar').hidden = P.tool === 'hand' || P.keep;
   if (P.keep && P.tool !== 'hand') document.getElementById('toolInfo').textContent = `${t.info} · until another tool`;
   document.getElementById('helpPop').hidden = P.tool !== 'hand';
   document.getElementById('cross').hidden = P.tool !== 'hand';
-  document.getElementById('helpMove').innerHTML = P.tool === 'steam' || P.tool === 'roller' ? '<kbd>W S</kbd> drive &nbsp;<kbd>A D</kbd> steer' : '<kbd>W A S D</kbd> move';
+  document.getElementById('helpMove').innerHTML = '<kbd>W A S D</kbd> move';
 }
 function jail(seconds) {
   const now = performance.now();
@@ -859,7 +862,7 @@ function buildWheel() {
     defs += `<radialGradient id="wg${k}" cx="${f2(mx)}" cy="${f2(my)}" r="${R0 * 1.05}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`;
     const d = `M0 0 L${f2(x0)} ${f2(y0)} A${R0} ${R0} 0 0 1 ${f2(x1)} ${f2(y1)} Z`;
     wedges += `<path class="wedge" data-k="${k}" d="${d}" fill="url(#wg${k})"/><path class="wedge" data-k="${k}" d="${d}" fill="url(#bevel)" opacity=".55"/>`;
-    icons += `<g class="wicon" data-k="${k}" transform="translate(${f2(ix)} ${f2(iy)}) rotate(${mid})" filter="url(#ishadow)"><circle r="23" fill="rgba(255,255,255,.22)" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/><svg x="-19" y="-19" width="38" height="38" viewBox="0 0 64 64">${inner(ICONS[id])}</svg></g>`;
+    icons += `<g class="wicon" data-k="${k}" transform="translate(${f2(ix)} ${f2(iy)}) rotate(${mid})"><circle r="25" fill="url(#badge)" stroke="url(#gold)" stroke-width="2" filter="url(#ishadow)"/><image href="${TOOL_IMG(id)}" x="-23" y="-23" width="46" height="46" filter="url(#ishadow)"/></g>`;
     labels += `<text class="wlabel" data-k="${k}" transform="rotate(${mid}) translate(0 -84)" text-anchor="middle" dominant-baseline="middle">${TOOLS[id].name.toUpperCase()}</text>`;
     const [sx, sy] = pt(a0, R0);
     seps += `<line x1="0" y1="0" x2="${f2(sx)}" y2="${f2(sy)}" stroke="url(#gold)" stroke-width="3.2" stroke-linecap="round"/><circle cx="${f2(sx * .9)}" cy="${f2(sy * .9)}" r="2.6" fill="#fff8d6" stroke="#9a6a00" stroke-width=".8"/>`;
@@ -873,6 +876,7 @@ function buildWheel() {
       <linearGradient id="rimG" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".25" stop-color="#ffc21a"/><stop offset=".5" stop-color="#a86f00"/><stop offset=".75" stop-color="#ffcf3a"/><stop offset="1" stop-color="#7a4f00"/></linearGradient>
       <radialGradient id="hubG" cx="-.35" cy="-.4" r="1.2"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffd84a"/><stop offset=".8" stop-color="#b37700"/><stop offset="1" stop-color="#6a4400"/></radialGradient>
       <radialGradient id="gemG" cx="-.3" cy="-.4" r="1.1"><stop offset="0" stop-color="#ffd1e3"/><stop offset=".5" stop-color="#ff4f8b"/><stop offset="1" stop-color="#8c0f3e"/></radialGradient>
+      <radialGradient id="badge" cx="-.3" cy="-.35" r="1.1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f1ecff"/><stop offset="1" stop-color="#c9bff0"/></radialGradient>
       <radialGradient id="pegG" cx="-.4" cy="-.4" r="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9a400"/></radialGradient>
       <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <linearGradient id="standG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a2a9a"/><stop offset=".5" stop-color="#8b5cff"/><stop offset="1" stop-color="#4a1f86"/></linearGradient>
@@ -948,7 +952,7 @@ function spinTool(result, seconds, chances, from, image, keep) {
 function showReveal(result, seconds, from, image, keep) {
   document.getElementById('wheel').hidden = true;
   const rv = document.getElementById('reveal');
-  document.getElementById('revIc').innerHTML = ICONS[result];
+  document.getElementById('revIc').innerHTML = toolImg(result);
   document.getElementById('revNm').textContent = TOOLS[result].name.toUpperCase() + '!';
   document.getElementById('revSub').innerHTML = `<span class="who">${esc(from)}</span> spun the wheel · ${keep ? 'yours until another tool' : seconds + ' seconds'}`;
   rv.hidden = false; rv.classList.remove('out');
@@ -1070,8 +1074,8 @@ function frame(now) {
   if (k('arrowleft')) P.wantYaw += 2.2 * dt;
   if (k('arrowright')) P.wantYaw -= 2.2 * dt;
   if (jailed()) fw = st = 0;
-  // vehicles steer with A / D and turn slowly; on foot you turn as fast as the mouse
-  if (vehicle) { P.wantYaw -= st * t.turn * dt; st = 0; }
+  // A / D move you sideways with every tool (they never turn you); the mouse or the arrow keys turn you,
+  // slowly in the vehicles
   const dy = P.wantYaw - P.yaw, maxTurn = t.turn * dt, slow = vehicle || P.tool === 'pin';
   P.yaw += slow ? Math.max(-maxTurn, Math.min(maxTurn, dy)) : dy;
   if (slow) P.wantYaw = P.yaw + Math.max(-.6, Math.min(.6, P.wantYaw - P.yaw));
