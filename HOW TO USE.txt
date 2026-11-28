@@ -64,7 +64,7 @@ BUBBLE WRAP (its own game, next to Minecraft)
   are on its screen; gifts pop up there too, with who sent them.
   The five tools, worst to best: the NEEDLE (1 bubble at a time: click the one you look at, or Space),
   BOOTS (pop where you step), a ROLLING PIN (3 wide), a LAWN ROLLER (5 wide) and the STEAMROLLER (11 wide:
-  you sit in the cab, W S drive, A D steer). Gifts give you one for some seconds, then you're back to
+  you sit in the cab and turn it with the mouse). A and D always move you sideways, they never turn you. Gifts give you one for some seconds, then you're back to
   the needle (the same tool again adds time).
   The gift actions: Add bubble wrap (that many popped bubbles come back round you: the counter goes down),
   Pop bubbles for you (a wave goes out from you), Give a tool (which one, how many seconds), Random tool
