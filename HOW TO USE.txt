@@ -59,7 +59,9 @@ BUBBLE WRAP (its own game, next to Minecraft)
   draining and how much is done. Pop the whole sheet and a fresh one rolls out (sheet 2,
   sheet 3...). A reset nobody saves takes it back to 0.
   W A S D walk; Shift runs (on foot); hold the mouse button (or Space) and the needle keeps popping what
-  you look at, so you can sweep it across the wrap; H sounds the horn in the rollers. A controller works
+  you look at, so you can sweep it across the wrap; H sounds the horn in the rollers; B turns view
+  bobbing off and on (the view bobbing as you walk and shaking in the steamroller; also "View bobbing when
+  you walk" on Bubble Wrap's page in Unbound). A controller works
   too: left stick moves, right stick looks, A or the right trigger pops, the left stick pressed in runs.
   GOLDEN BUBBLES: about 1 in 1,000 bubbles is gold (a new 1,000 on every sheet), with a twinkling star over
   it, and the game tells you when one is near and which way. Pop one yourself and a gold wave pops 250
