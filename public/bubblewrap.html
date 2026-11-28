@@ -182,7 +182,7 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <div class="hud panel" id="top" hidden><div class="th">🏆 TOP POPPERS <span>this stream</span></div><ol id="topList"></ol></div>
 <div class="hud panel" id="gold" hidden>✨ A golden bubble is near: pop it for a bonus!</div>
 <div class="hud panel" id="mini"><canvas id="miniCv" width="200" height="200"></canvas></div>
-<div class="hud panel" id="help"><span id="helpMove"><kbd>W A S D</kbd> move</span> &nbsp; <kbd>Mouse</kbd> look &nbsp; <span id="helpPop"><kbd>Click</kbd> pop (hold it)</span> &nbsp; <span id="helpRun"><kbd>Shift</kbd> run</span><span id="helpHorn" hidden><kbd>H</kbd> horn</span> &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> quality</div>
+<div class="hud panel" id="help"><span id="helpMove"><kbd>W A S D</kbd> move</span> &nbsp; <kbd>Mouse</kbd> look &nbsp; <span id="helpPop"><kbd>Click</kbd> pop (hold it)</span> &nbsp; <span id="helpRun"><kbd>Shift</kbd> run</span><span id="helpHorn" hidden><kbd>H</kbd> horn</span> &nbsp; <span id="helpBob"><kbd>B</kbd> bobbing on</span> &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> quality</div>
 <div class="hud panel" id="conn" hidden>Not connected to Unbound: open Unbound to get gifts</div>
 <div class="hud" id="toast"></div>
 <div class="hud" id="gpop"></div>
@@ -774,6 +774,10 @@ function engineHum(on, rate) {
   engine.o.frequency.setTargetAtTime(40 + rate * 30, ac.currentTime, .1);
 }
 
+// view bobbing: the camera bobs as you walk and shakes in the steamroller (B, or Unbound's Bubble Wrap page)
+let viewBob = true;
+function setBob(on) { viewBob = !!on; const h = document.getElementById('helpBob'); if (h) h.innerHTML = `<kbd>B</kbd> bobbing ${viewBob ? 'on' : 'off'}`; }
+
 // ---------- input: mouse to look, keys to move ----------
 const keys = new Set();
 addEventListener('keydown', e => {
@@ -784,6 +788,7 @@ addEventListener('keydown', e => {
   if (k === 'q' && !e.repeat) { quality.auto = false; quality.set(!quality.high, true); return; }
   if (k === ' ' && !e.repeat) { handPop(); P.holdPop = true; }
   if (k === 'h' && !e.repeat) horn();
+  if (k === 'b' && !e.repeat) { setBob(!viewBob); post('/api/bubble/options', { bob: viewBob }).catch(() => {}); toast(viewBob ? 'VIEW BOBBING ON' : 'VIEW BOBBING OFF', 'B turns it off and on', '#fff'); }
   keys.add(k);
 });
 addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys.delete(k); if (k === ' ') P.holdPop = false; });
@@ -1091,6 +1096,8 @@ function onGift(m) {
     const secs = Math.max(1, +m.seconds || 10); jail(secs);
     giftPop({ img, emoji: '⛓️', who: esc(from), title: 'JAILED!', line: `locked up for ${secs}s`, color: '#ff5a5a' });
     feed(`${who} jailed you for ${secs}s`, img);
+  } else if (m.kind === 'options') {
+    setBob(m.bob !== false);
   } else if (m.kind === 'newsheet') {
     // a new sheet from Unbound (the button, or a reset nobody saved): back to 0, sheets and all
     waves.length = 0; reserved.fill(0);
@@ -1127,6 +1134,7 @@ async function load() {
     // the top poppers carry on if this is the same stream (saved in the last 6 hours)
     if (r.fans && Date.now() - (+r.fans.at || 0) < 6 * 3600 * 1000) for (const [n, c] of r.fans.list || []) fans.set(n, c);
   } catch { }
+  try { setBob((await (await fetch('/api/bubble/options')).json()).bob !== false); } catch { }
   popped = 0; for (let k = 0; k < bits.length; k++) { let v = bits[k]; while (v) { v &= v - 1; popped++; } }
   rebuildMaps();
 }
@@ -1279,8 +1287,8 @@ function frame(now) {
 
   // camera: your eyes (higher in the steamroller), a little bob as you walk
   P.eye += (t.eye - P.eye) * Math.min(1, dt * 3);
-  const bob = !vehicle && P.moving ? Math.sin(P.step * Math.PI * 2) * .035 : 0;
-  const shake = P.tool === 'steam' && P.moving ? (Math.random() - .5) * .03 * Math.min(1, speed / 3) : 0;
+  const bob = viewBob && !vehicle && P.moving ? Math.sin(P.step * Math.PI * 2) * .035 : 0;
+  const shake = viewBob && P.tool === 'steam' && P.moving ? (Math.random() - .5) * .03 * Math.min(1, speed / 3) : 0;
   fovKick += (0 - fovKick) * Math.min(1, dt * 4);
   const fov = 72 + fovKick + (vehicle ? Math.min(1, speed / t.speed) * 4 : 0) + Math.max(0, speed - t.speed) * 2;
   if (Math.abs(camera.fov - fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }

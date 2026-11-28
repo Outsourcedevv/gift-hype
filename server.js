@@ -1749,6 +1749,15 @@ const routes = {
         return { ok: true };
     },
     'POST /api/bubble/open': () => { openBubbleWindow(); return { ok: true }; },
+    // the game's options: bob = the view bobs as you walk (and shakes in the steamroller)
+    'GET /api/bubble/options': () => ({ bob: settings.bubbleBob !== false }),
+    'POST /api/bubble/options': b => {
+        if (typeof b.bob === 'boolean') settings.bubbleBob = b.bob;
+        saveSettings();
+        const o = { bob: settings.bubbleBob !== false };
+        broadcast('bubble', { kind: 'options', ...o });
+        return o;
+    },
     // a new sheet: every bubble back, 0 popped
     'POST /api/bubble/new-sheet': () => { bubbleNewSheet(); return { ok: true }; },
     'POST /api/games/new': b => {
