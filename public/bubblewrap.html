@@ -61,16 +61,35 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #toast img { width: 64px; height: 64px; object-fit: contain; display: block; margin: 0 auto 6px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
 @keyframes toastin { from { transform: scale(.3); opacity: 0; } }
 
-#roulette { top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 18px 20px 16px; text-align: center; }
-#roulette h3 { margin: 0 0 12px; font: 900 22px var(--big); letter-spacing: .5px; }
-#roulette .row { display: flex; gap: 10px; }
-#roulette .c { width: 110px; padding: 10px 6px 8px; border-radius: 12px; background: rgba(255,255,255,.07); border: 2px solid transparent; transition: transform .08s; }
-#roulette .c svg { width: 64px; height: 64px; display: block; margin: 0 auto 4px; }
-#roulette .c b { font-size: 13px; font-weight: 800; display: block; }
-#roulette .c small { color: var(--muted); font-size: 12px; font-weight: 700; }
-#roulette .c.on { border-color: var(--gold); background: rgba(255, 216, 74, .18); transform: scale(1.08); }
-#roulette .c.win { animation: win .6s ease infinite alternate; }
-@keyframes win { to { box-shadow: 0 0 0 6px rgba(255,216,74,.35), 0 0 40px rgba(255,216,74,.6); } }
+#wheel { top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+#wheel .wtitle { font: 900 30px var(--big); letter-spacing: 6px; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.4), 0 0 20px rgba(255,216,74,.7); margin-bottom: 8px; animation: wtpulse .6s ease-in-out infinite alternate; }
+@keyframes wtpulse { to { transform: scale(1.06); } }
+#wheel .wwrap { position: relative; width: 380px; height: 380px; margin: 0 auto; animation: wheelin .45s cubic-bezier(.2,1.5,.4,1); }
+@keyframes wheelin { from { transform: scale(.2) rotate(-90deg); opacity: 0; } }
+#wheel svg { width: 100%; height: 100%; filter: drop-shadow(0 14px 24px rgba(0,0,0,.45)); overflow: visible; }
+#wheel .wglow { position: absolute; inset: -30px; border-radius: 50%; background: radial-gradient(circle, rgba(255,216,74,.45), rgba(255,216,74,0) 65%); animation: wglow 1s ease-in-out infinite alternate; }
+@keyframes wglow { to { opacity: .4; } }
+#wheel .pointer { position: absolute; left: 50%; top: -14px; width: 0; height: 0; margin-left: -18px; border-left: 18px solid transparent; border-right: 18px solid transparent; border-top: 38px solid #ffd84a;
+  filter: drop-shadow(0 3px 0 #8a5a00) drop-shadow(0 4px 6px rgba(0,0,0,.5)); transform-origin: 50% 0; transition: transform .07s; }
+#wheel .pointer.flick { transform: rotate(-22deg); transition: none; }
+#wheel .bulb { fill: #fff7d1; }
+#wheel.spinning .bulb.a { animation: bulb .18s steps(1) infinite; }
+#wheel.spinning .bulb.b { animation: bulb .18s steps(1) infinite .09s; }
+#wheel.won .bulb { animation: bulb .12s steps(1) infinite; }
+@keyframes bulb { 50% { fill: #ff9f2e; } }
+#wheel .wedge.win { filter: brightness(1.35) drop-shadow(0 0 8px #fff); }
+#reveal { inset: 0; display: grid; place-items: center; }
+#reveal .rays { position: absolute; width: 900px; height: 900px; left: 50%; top: 50%; margin: -450px 0 0 -450px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255,216,74,.38) 0deg 9deg, rgba(255,216,74,0) 9deg 22.5deg); -webkit-mask: radial-gradient(circle, #000 0, #000 30%, transparent 68%); mask: radial-gradient(circle, #000 0, #000 30%, transparent 68%); animation: rays 6s linear infinite, raysin .5s ease-out; }
+@keyframes rays { to { transform: rotate(360deg); } }
+@keyframes raysin { from { opacity: 0; transform: scale(.3); } }
+#reveal .card { position: relative; text-align: center; animation: revin .6s cubic-bezier(.2,1.6,.35,1); }
+@keyframes revin { from { transform: scale(.1) rotate(-12deg); opacity: 0; } }
+#reveal .ic svg { width: 190px; height: 190px; filter: drop-shadow(0 10px 0 rgba(0,0,0,.25)) drop-shadow(0 0 30px rgba(255,230,120,.8)); animation: icbob 1.2s ease-in-out infinite alternate; }
+@keyframes icbob { to { transform: translateY(-10px) rotate(4deg); } }
+#reveal .nm { font: 900 64px/1 var(--big); background: linear-gradient(180deg, #fff 25%, #ffd84a 65%, #ff9f2e); -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 5px 0 rgba(0,0,0,.35)); letter-spacing: 1px; }
+#reveal .sub { font: 800 21px var(--font); margin-top: 8px; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+#reveal.out { opacity: 0; transition: opacity .4s; }
 
 #jail { top: 64%; left: 50%; transform: translateX(-50%); padding: 10px 20px; text-align: center; border-color: rgba(255,90,90,.5); }
 #jail b { font: 900 30px var(--big); color: var(--red); letter-spacing: 1px; }
@@ -115,21 +134,25 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 
 <div class="hud" id="cross"></div>
 <div class="hud panel" id="lock">Click to look around with the mouse</div>
-<div class="hud panel" id="counter"><span class="pct" id="pct">0%</span><div class="num" id="num">0</div><div class="of">of 1,000,000 bubbles popped</div><div class="bar"><i id="bar"></i></div></div>
+<div class="hud panel" id="counter"><span class="pct" id="pct">0%</span><div class="num" id="num">0</div><div class="of" id="of">bubbles popped</div><div class="bar"><i id="bar"></i></div></div>
 <div class="hud panel" id="tool"><div class="ic" id="toolIc"></div><div style="flex:1;min-width:0"><b id="toolName">Hand</b><span id="toolInfo">pops 1 at a time</span><div class="tbar" id="toolBar" hidden><i id="toolLeft"></i></div></div></div>
 <div class="hud" id="feed"></div>
 <div class="hud panel" id="mini"><canvas id="miniCv" width="200" height="200"></canvas></div>
 <div class="hud panel" id="help"><span id="helpMove"><kbd>W A S D</kbd> move</span> &nbsp; <kbd>Mouse</kbd> look &nbsp; <span id="helpPop"><kbd>Click</kbd> pop</span> &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> quality</div>
 <div class="hud panel" id="conn" hidden>Not connected to Unbound: open Unbound to get gifts</div>
 <div class="hud" id="toast"></div>
-<div class="hud panel" id="roulette" hidden><h3>RANDOM TOOL…</h3><div class="row" id="rRow"></div></div>
+<div class="hud" id="wheel" hidden>
+  <div class="wtitle">RANDOM TOOL</div>
+  <div class="wwrap"><div class="wglow"></div><svg id="wheelSvg" viewBox="-115 -115 230 230"></svg><div class="pointer" id="pointer"></div></div>
+</div>
+<div class="hud" id="reveal" hidden><div class="rays"></div><div class="card"><div class="ic" id="revIc"></div><div class="nm" id="revNm"></div><div class="sub" id="revSub"></div></div></div>
 <div class="hud panel" id="jail" hidden><b>JAILED</b><span id="jailLeft"></span></div>
 <div class="hud" id="vignette"></div>
 <canvas id="confetti"></canvas>
 <div class="hud" id="combo" hidden><div class="x" id="comboX">x0</div><div class="l">COMBO</div></div>
 <div class="hud" id="mile"></div>
 <div class="hud panel" id="reset" hidden><div class="lbl">RESET IN</div><div class="secs" id="resetSecs">60</div><div class="save" id="resetSave"></div><div class="rbar"><i id="resetBar"></i></div></div>
-<div class="hud" id="win" hidden><div class="box"><div class="big">1,000,000</div><p>EVERY BUBBLE IS POPPED!</p></div></div>
+
 <div class="hud" id="nogl" hidden><div><h2>3D doesn't work on this PC</h2><p>Bubble Wrap needs WebGL. Update your graphics driver, or turn on hardware acceleration in Microsoft Edge's settings.</p></div></div>
 
 <script type="module">
@@ -145,7 +168,9 @@ import { OutputPass } from '/vendor/jsm/postprocessing/OutputPass.js';
 // ---------- the sheet: 1000 x 1000 bubbles, half a metre apart ----------
 const N = 1000, TOTAL = N * N, SP = 0.5, SIZE = N * SP;
 const bits = new Uint8Array(TOTAL / 8);   // 1 = popped
-let popped = 0;
+let popped = 0;            // on this sheet
+let sheets = 0;            // whole sheets popped before this one (the counter goes past 1,000,000)
+const total = () => sheets * TOTAL + popped;
 const isPopped = (i, j) => (bits[(j * N + i) >> 3] >> ((j * N + i) & 7)) & 1;
 const setBit = (i, j, v) => { const k = j * N + i; if (v) bits[k >> 3] |= 1 << (k & 7); else bits[k >> 3] &= ~(1 << (k & 7)); };
 const cellOf = v => Math.floor(v / SP);
@@ -313,7 +338,7 @@ function writeSlot(i, j, now = performance.now()) {
   }
   else if (isPopped(i, j)) { bubbles.setMatrixAt(s, ZERO); flats.setMatrixAt(s, M4.compose(V.set(x, 0.006, z), Q.setFromAxisAngle(UP, rot), SC.set(1, 1, 1))); }
   else {
-    let k = 1; const g0 = grow.get(s); if (g0) { k = Math.min(1, (now - g0) / 350); if (k >= 1) grow.delete(s); k = 1 - Math.pow(1 - k, 3); }
+    let k = 1; const g0 = grow.get(s); if (g0) { k = Math.max(0, Math.min(1, (now - g0) / 350)); if (k >= 1) grow.delete(s); k = 1 - Math.pow(1 - k, 3); }
     bubbles.setMatrixAt(s, M4.compose(V.set(x, 0.004, z), Q.setFromAxisAngle(UP, rot), SC.set(k, k, k)));
     flats.setMatrixAt(s, ZERO);
   }
@@ -376,6 +401,9 @@ const quality = {
 };
 const P = { x: SIZE / 2, z: SIZE / 2, yaw: 0, wantYaw: 0, pitch: -0.55, vx: 0, vz: 0, eye: 1.6, tool: 'hand', toolUntil: 0, toolTotal: 0, jailUntil: 0, step: 0, moving: false, poke: 0 };
 const jailed = () => performance.now() < P.jailUntil;
+// you start in a corner of the sheet, looking out across it
+function toCorner() { P.x = 2.2; P.z = 2.2; P.yaw = P.wantYaw = -Math.PI * 3 / 4; P.vx = P.vz = 0; }
+toCorner();
 const fwd = () => [-Math.sin(P.yaw), -Math.cos(P.yaw)];
 
 // ---------- what you hold / drive ----------
@@ -518,7 +546,8 @@ function pop(i, j, fx = true) {
   if (fx) { burst(x, z, 4); puff(x, z); }
   popSpots.push(x, z);
   combo.n++; combo.at = performance.now();
-  if (popped % 1000 === 0) milestone(popped);
+  if (popped >= TOTAL) sheetDone();
+  else if (total() % 1000 === 0) milestone(total());
   return true;
 }
 function unpop(i, j) {
@@ -640,7 +669,6 @@ addEventListener('keydown', e => {
   if (k === 'm' && !e.repeat) { muted = !muted; toast(muted ? 'SOUND OFF' : 'SOUND ON', ''); if (window.__wind) window.__wind.gain.value = muted ? 0 : .045; return; }
   if (k === 'q' && !e.repeat) { quality.auto = false; quality.set(!quality.high, true); return; }
   if (k === ' ' && !e.repeat) handPop();
-  if (!document.getElementById('win').hidden && !e.repeat) document.getElementById('win').hidden = true;
   keys.add(k);
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
@@ -686,6 +714,20 @@ function milestone(n) {
   } else floatMsg(`🎉 ${fmt(n)} popped!`);
 }
 let fovKick = 0;
+let sheetBusy = false;
+function sheetDone() {
+  if (sheetBusy) return; sheetBusy = true;
+  const n = sheets + 1;
+  chime(3); confetti(420); fovKick = 12;
+  const el = document.getElementById('mile');
+  el.innerHTML = `<div class="t"><div class="big">${fmt(total())}</div><div class="sub">SHEET ${n} POPPED! A NEW ONE ROLLS OUT…</div></div>`;
+  clearTimeout(milestone.t); milestone.t = setTimeout(() => el.innerHTML = '', 1900);
+  setTimeout(() => {
+    sheets = n; bits.fill(0); popped = 0; rebuildMaps(); updateWindow(true); dirty = true; sheetBusy = false;
+    whoosh(true); toast(`SHEET ${n + 1}`, 'a fresh 1,000,000 bubbles · the counter keeps going', '#5ee6ff');
+    for (let s2 = 0; s2 < SLOTS; s2++) if (slotCell[s2] >= 0) grow.set(s2, performance.now() + Math.random() * 600);
+  }, 2600);
+}
 
 // ---------- tools and jail ----------
 function giveTool(id, seconds, keep = false) {
@@ -740,36 +782,80 @@ function feed(html, image) {
 }
 const fmt = n => Math.round(n).toLocaleString('en-US');
 
-// ---------- the random tool: a spin through the five, landing on the one picked ----------
+// ---------- the random tool: a prize wheel spins, ticks past its pegs, slows right down and lands; then the tool you won ----------
+const WHEEL_COL = { hand: ['#ffcf9e', '#f29a55'], boots: ['#ff86b0', '#e0336f'], pin: ['#f3cf9c', '#c98a4a'], roller: ['#7ee6a0', '#22a454'], steam: ['#ffe37a', '#f0a800'] };
+const inner = svg => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+let wheelBuilt = false, wheelAngle = 0;
+function buildWheel() {
+  if (wheelBuilt) return; wheelBuilt = true;
+  const R0 = 96, seg = 360 / ORDER.length;
+  const pt = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r];
+  let defs = '', wedges = '', icons = '';
+  ORDER.forEach((id, k) => {
+    const a0 = k * seg, a1 = a0 + seg, [x0, y0] = pt(a0, R0), [x1, y1] = pt(a1, R0), mid = a0 + seg / 2, [ix, iy] = pt(mid, 60);
+    defs += `<radialGradient id="wg${k}" cx="0" cy="0" r="${R0}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${WHEEL_COL[id][0]}"/><stop offset="1" stop-color="${WHEEL_COL[id][1]}"/></radialGradient>`;
+    wedges += `<path class="wedge" data-k="${k}" d="M0 0 L${x0.toFixed(2)} ${y0.toFixed(2)} A${R0} ${R0} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="url(#wg${k})" stroke="#fff" stroke-width="2.5"/>`;
+    icons += `<g transform="translate(${ix.toFixed(2)} ${iy.toFixed(2)}) rotate(${mid})"><svg x="-21" y="-21" width="42" height="42" viewBox="0 0 64 64">${inner(ICONS[id])}</svg></g>`;
+  });
+  let pegs = '', bulbs = '';
+  for (let k = 0; k < 20; k++) { const [x, y] = pt(k * 18, R0 + 1); pegs += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="3.2" fill="#fff" stroke="#8a5a00" stroke-width="1"/>`; }
+  for (let k = 0; k < 24; k++) { const [x, y] = pt(k * 15 + 7.5, 108); bulbs += `<circle class="bulb ${k % 2 ? 'a' : 'b'}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="3.6"/>`; }
+  document.getElementById('wheelSvg').innerHTML = `<defs>${defs}
+      <radialGradient id="hub" cx="-.3" cy="-.3" r="1.2"><stop offset="0" stop-color="#fff6c4"/><stop offset=".5" stop-color="#ffd84a"/><stop offset="1" stop-color="#c98a00"/></radialGradient>
+      <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".5" stop-color="#d99a00"/><stop offset="1" stop-color="#ffe680"/></linearGradient></defs>
+    <circle r="112" fill="#2a1c4d" stroke="url(#rim)" stroke-width="7"/>${bulbs}
+    <g id="wheelRot">${wedges}${icons}${pegs}<circle r="${R0}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/></g>
+    <circle r="21" fill="url(#hub)" stroke="#8a5a00" stroke-width="2"/><path d="M0 -11 L3.2 -3.4 11 -3.4 4.8 1.6 7 9.4 0 4.8 -7 9.4 -4.8 1.6 -11 -3.4 -3.2 -3.4Z" fill="#fff" opacity=".9"/>`;
+}
+function tick() {
+  if (!muted && audio()) { const t = ac.currentTime, src = ac.createBufferSource(); src.buffer = noise; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 3; const g = ac.createGain(); g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.0001, t + .03); src.connect(bp).connect(g).connect(master); src.start(t); src.stop(t + .04); }
+  const pn = document.getElementById('pointer'); pn.classList.add('flick'); setTimeout(() => pn.classList.remove('flick'), 55);
+}
 let spinning = null;
 const spinQueue = [];
 function spinTool(result, seconds, chances, from, image, keep) {
-  const box = document.getElementById('roulette'), row = document.getElementById('rRow');
-  const total = ORDER.reduce((s, id) => s + (chances?.[id] || 0), 0) || 1;
-  row.innerHTML = ORDER.map(id => `<div class="c">${ICONS[id]}<b>${TOOLS[id].name}</b><small>${Math.round((chances?.[id] || 0) / total * 100)}%</small></div>`).join('');
-  box.hidden = false;
-  const cards = [...row.children], target = ORDER.indexOf(result);
-  let steps = 15 + 5 * ((Math.random() * 2) | 0); steps += (target - steps % 5 + 5) % 5;
-  let k = 0;
-  const tick = () => {
-    cards.forEach((c, n) => c.classList.toggle('on', n === k % 5));
-    tone([500 + (k % 5) * 90], .05, 'square', .06);
-    if (k >= steps) {
-      cards[target].classList.add('win');
-      tone([523, 659, 784, 1047], .12, 'square', .1);
-      setTimeout(() => {
-        box.hidden = true;
-        giveTool(result, seconds, keep);
-        toast(TOOLS[result].name.toUpperCase() + '!', `<span class="who">${esc(from)}</span> spun the random tool · ${keep ? 'yours until another tool' : seconds + 's'}`, result === 'hand' ? '#ffcf8a' : '#ffd84a', image);
-        feed(`<span class="who">${esc(from)}</span> spun the random tool: <b>${TOOLS[result].name}</b>`, image);
-        spinning = null; nextSpin();
-      }, 900);
-      return;
-    }
-    k++;
-    spinning = setTimeout(tick, 60 + Math.pow(k / steps, 3) * 260);
+  buildWheel();
+  const box = document.getElementById('wheel'), rot = document.getElementById('wheelRot');
+  box.hidden = false; box.className = 'hud spinning';
+  box.querySelectorAll('.wedge').forEach(w => w.classList.remove('win'));
+  whoosh(true);
+  const k = ORDER.indexOf(result), seg = 360 / ORDER.length;
+  // lands with the winning wedge under the pointer (a little off-centre, so it feels like it could have gone either way)
+  const target = -(k * seg + seg / 2) + (Math.random() - .5) * seg * .6;
+  const start = wheelAngle % 360;
+  const dest = start - (((start - target) % 360 + 360) % 360) - 360 * (5 + Math.floor(Math.random() * 2));
+  const T = 4300, over = 7, t0 = performance.now();
+  let lastPeg = Math.floor(start / 18);
+  const step = now => {
+    const t = Math.min(1, (now - t0) / T);
+    // fast, then a long slow finish; just past the wedge, then it settles back
+    let ang;
+    if (t < .9) { const u = t / .9; ang = start + (dest - over - start) * (1 - Math.pow(1 - u, 4)); }
+    else { const u = (t - .9) / .1; ang = dest - over + over * (.5 - Math.cos(u * Math.PI) / 2); }
+    wheelAngle = ang;
+    rot.setAttribute('transform', `rotate(${ang.toFixed(2)})`);
+    const peg = Math.floor(ang / 18); if (peg !== lastPeg) { lastPeg = peg; tick(); }
+    if (t < 1) { spinning = requestAnimationFrame(step); return; }
+    // landed
+    box.className = 'hud won';
+    box.querySelector(`.wedge[data-k="${k}"]`).classList.add('win');
+    chime(2);
+    setTimeout(() => showReveal(result, seconds, from, image, keep), 650);
   };
-  spinning = setTimeout(tick, 60);
+  spinning = requestAnimationFrame(step);
+}
+function showReveal(result, seconds, from, image, keep) {
+  document.getElementById('wheel').hidden = true;
+  const rv = document.getElementById('reveal');
+  document.getElementById('revIc').innerHTML = ICONS[result];
+  document.getElementById('revNm').textContent = TOOLS[result].name.toUpperCase() + '!';
+  document.getElementById('revSub').innerHTML = `<span class="who">${esc(from)}</span> spun the wheel · ${keep ? 'yours until another tool' : seconds + ' seconds'}`;
+  rv.hidden = false; rv.classList.remove('out');
+  giveTool(result, seconds, keep);
+  fovKick = 9; confetti(result === 'steam' ? 220 : result === 'hand' ? 20 : 90);
+  chime(result === 'steam' ? 3 : 1);
+  feed(`<span class="who">${esc(from)}</span> spun the wheel: <b>${TOOLS[result].name}</b>`, image);
+  setTimeout(() => { rv.classList.add('out'); setTimeout(() => { rv.hidden = true; spinning = null; nextSpin(); }, 420); }, 2100);
 }
 function nextSpin() { if (!spinning && spinQueue.length) spinTool(...spinQueue.shift()); }
 
@@ -795,12 +881,14 @@ function onGift(m) {
     toast('JAILED!', `${who} locked you up · ${secs}s`, '#ff5a5a', img);
     feed(`${who} jailed you for ${secs}s`, img);
   } else if (m.kind === 'newsheet') {
-    bits.fill(0); popped = 0; rebuildMaps(); updateWindow(true); dirty = true;
-    if (!m.why) { P.x = P.z = SIZE / 2; toast('NEW SHEET!', '1,000,000 bubbles to go', '#5ee6ff'); }
+    // a new sheet from Unbound (the button, or a reset nobody saved): back to 0, sheets and all
+    bits.fill(0); popped = 0; sheets = 0; rolled = 0; rebuildMaps(); updateWindow(true); dirty = true;
+    toCorner();
+    if (!m.why) toast('NEW SHEET!', '1,000,000 bubbles to go', '#5ee6ff');
   }
 }
 window.onGift = onGift;   // (for testing)
-window.__bw = { P, keys, TOOLS, get popped() { return popped; }, far, grass, scene, renderer, camera, bubbles, popAt, models, cam: null, quality, milestone, combo };
+window.__bw = { P, keys, TOOLS, get popped() { return popped; }, get total() { return total(); }, setPopped: n => { for (let k = 0; k < n; k++) { const c = k; setBit(c % N, (c / N) | 0, 1); } popped = n; rebuildMaps(); updateWindow(true); }, far, grass, scene, renderer, camera, bubbles, popAt, models, cam: null, quality, milestone, combo };
 
 // ---------- saving (into Unbound) ----------
 async function gz(u8) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }
@@ -812,7 +900,7 @@ let saving = false;
 async function save(keepalive = false) {
   if (!dirty || saving) return;
   saving = true; dirty = false;
-  try { await post('/api/bubble/save', { data: toB64(await gz(bits)), x: Math.round(P.x / SP), y: Math.round(P.z / SP), popped }, keepalive); }
+  try { await post('/api/bubble/save', { data: toB64(await gz(bits)), x: Math.round(P.x / SP), y: Math.round(P.z / SP), popped: total(), sheets }, keepalive); }
   catch { dirty = true; }
   saving = false;
 }
@@ -822,8 +910,7 @@ async function load() {
     if (r.data) {
       const u = await gunz(fromB64(r.data));
       if (u.length === bits.length) bits.set(u);
-      // where you were (saved in bubbles)
-      if (Number.isFinite(r.x) && Number.isFinite(r.y) && r.x >= 0 && r.x <= N && r.y >= 0 && r.y <= N) { P.x = r.x * SP; P.z = r.y * SP; }
+      sheets = Math.max(0, Math.floor(+r.sheets || 0));
     }
   } catch { }
   popped = 0; for (let k = 0; k < bits.length; k++) { let v = bits[k]; while (v) { v &= v - 1; popped++; } }
@@ -831,7 +918,7 @@ async function load() {
 }
 setInterval(() => save(), 4000);
 addEventListener('beforeunload', () => { dirty = true; save(true); });
-setInterval(() => post('/api/bubble/hello', { popped, tool: P.tool }).catch(() => {}), 3000);
+setInterval(() => post('/api/bubble/hello', { popped: total(), tool: P.tool }).catch(() => {}), 3000);
 
 // ---------- the reset: a countdown; at 0 the whole sheet comes back, unless someone sends the save gift ----------
 let resetShownSecs = -1;
@@ -1000,8 +1087,9 @@ function frame(now) {
 
 function hud(now) {
   // the number rolls up (or down) to the real count
-  rolled += (popped - rolled) * Math.min(1, .2 + Math.abs(popped - rolled) / 4000);
-  if (Math.abs(popped - rolled) < 1) rolled = popped;
+  const tot = total();
+  rolled += (tot - rolled) * Math.min(1, .2 + Math.abs(tot - rolled) / 4000);
+  if (Math.abs(tot - rolled) < 1) rolled = tot;
   document.getElementById('num').textContent = fmt(rolled);
   if (popped !== shownPopped) {
     const el = document.getElementById('counter');
@@ -1009,8 +1097,7 @@ function hud(now) {
     document.getElementById('pct').textContent = (popped / TOTAL * 100).toFixed(popped && popped < TOTAL / 100 ? 2 : 1) + '%';
     if (popped > shownPopped && shownPopped >= 0) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
     shownPopped = popped;
-    if (popped >= TOTAL && !wonShown) { wonShown = true; document.getElementById('win').hidden = false; tone([523, 659, 784, 1047, 1319], .2, 'square', .14); }
-    if (popped < TOTAL) wonShown = false;
+    document.getElementById('of').textContent = sheets ? `bubbles popped · sheet ${sheets + 1}` : 'of 1,000,000 bubbles popped';
   }
   if (P.tool !== 'hand' && !P.keep) {
     const left = Math.max(0, P.toolUntil - now);

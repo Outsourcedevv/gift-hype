@@ -1722,12 +1722,12 @@ const routes = {
     'GET /api/bubble/state': () => { try { return JSON.parse(fs.readFileSync(BUBBLE_FILE, 'utf8')); } catch { return { data: null }; } },
     'POST /api/bubble/save': b => {
         if (typeof b.data !== 'string' || b.data.length > 900000 || !/^[A-Za-z0-9+/=]*$/.test(b.data)) throw new Error('Bad sheet');
-        writeJson(BUBBLE_FILE, { data: b.data, x: +b.x || 0, y: +b.y || 0, popped: Math.max(0, Math.min(1000000, +b.popped || 0)), at: Date.now() });
+        writeJson(BUBBLE_FILE, { data: b.data, x: +b.x || 0, y: +b.y || 0, popped: Math.max(0, Math.min(1e12, +b.popped || 0)), sheets: Math.max(0, Math.min(1e6, Math.floor(+b.sheets || 0))), at: Date.now() });
         return { ok: true };
     },
     'POST /api/bubble/hello': b => {
         bubbleSeen = Date.now();
-        const next = { open: true, popped: Math.max(0, Math.min(1000000, Math.round(+b.popped || 0))), tool: BUBBLE_TOOLS.includes(b.tool) ? b.tool : 'hand' };
+        const next = { open: true, popped: Math.max(0, Math.min(1e12, Math.round(+b.popped || 0))), tool: BUBBLE_TOOLS.includes(b.tool) ? b.tool : 'hand' };
         if (!status.bubble?.open || status.bubble.popped !== next.popped || status.bubble.tool !== next.tool) setStatus({ bubble: next });
         return { ok: true };
     },

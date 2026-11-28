@@ -654,6 +654,8 @@ def build_map():
     while placed < 340:
         a = random.uniform(0, math.tau); r = random.uniform(F + 40, 620)
         x, y = math.cos(a) * r, math.sin(a) * r
+        if abs(x) < F + 30 and abs(y) < F + 30:              # never on the sheet, its path or by the fence
+            continue
         if abs(x) < 110 and y > F + 20 and y < fy + 70:      # not in the factory
             continue
         if abs(x) < 25 and y < -F - 20 and y > -F - 60:       # not in front of the billboard
