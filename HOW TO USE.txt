@@ -80,6 +80,10 @@ BUBBLE WRAP (its own game, next to Minecraft)
   Gloves = +10,000 bubble wrap, Money Gun = steamroller 30s, Galaxy = reset in 60s, Glowing Jellyfish =
   saves the sheet, Whale Diving = +50,000 bubble wrap, Interstellar = pops 100,000 for you. Change any
   of them like other gifts.
+  Gifts never cancel each other, they stack: send two "pops 100,000" and both waves run at once, each on
+  its own bubbles (200,000 popped); a streak counts every gift. A new tool doesn't throw away the one you
+  had: when the new one runs out you get the old one back with the time it had left. Wheel spins, jail
+  time and the gift popups queue up the same way.
   The sheet is saved as you go (in Unbound's data folder), so next stream you carry on. "New sheet" on its
   page starts again from 0. Deleted it by mistake? "+ Add a game" > Bubble Wrap makes it again.
 

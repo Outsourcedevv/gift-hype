@@ -618,12 +618,15 @@ function* around(cx, cz, want) {
     if (!any && r > 2) return;
   }
 }
-const waves = [];
-const ringMesh = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 64), new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: .7, side: THREE.DoubleSide, depthWrite: false }));
-ringMesh.rotation.x = -Math.PI / 2; ringMesh.visible = false; scene.add(ringMesh);
+// "Pop for you" waves. Several can run at once: each one reserves its own bubbles as it starts, so a second
+// wave carries on past the first one's instead of popping the same ones (two 100,000s = 200,000)
+const waves = [], reserved = new Uint8Array(TOTAL);
+const ringGeo = new THREE.RingGeometry(.9, 1, 64);
+const rings = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: .7, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m; });
 function popWave(n) {
-  const list = []; for (const c of around(P.x, P.z, 0)) { list.push(c); if (list.length >= n) break; }
-  if (list.length) waves.push({ list, k: 0, per: Math.max(1, Math.ceil(list.length / 80)), x: P.x, z: P.z, t: 0 });
+  const list = [];
+  for (const [i, j] of around(P.x, P.z, 0)) { const c = j * N + i; if (reserved[c]) continue; reserved[c] = 1; list.push(c); if (list.length >= n) break; }
+  if (list.length) waves.push({ list, k: 0, per: Math.max(1, Math.ceil(list.length / 80)), x: P.x, z: P.z, t: 0, ring: waves.length % rings.length });
   return list.length;
 }
 function addWrap(n) {
@@ -767,15 +770,23 @@ function sheetDone() {
   el.innerHTML = `<div class="t"><div class="big">0 LEFT!</div><div class="sub">SHEET ${n} POPPED! A NEW ONE ROLLS OUT…</div></div>`;
   clearTimeout(milestone.t); milestone.t = setTimeout(() => el.innerHTML = '', 1900);
   setTimeout(() => {
-    sheets = n; bits.fill(0); popped = 0; rebuildMaps(); updateWindow(true); dirty = true; sheetBusy = false;
+    sheets = n; waves.length = 0; reserved.fill(0); bits.fill(0); popped = 0; rebuildMaps(); updateWindow(true); dirty = true; sheetBusy = false;
     whoosh(true); toast(`SHEET ${n + 1}`, 'a fresh 1,000,000 bubbles to pop', '#5ee6ff');
     for (let s2 = 0; s2 < SLOTS; s2++) if (slotCell[s2] >= 0) grow.set(s2, performance.now() + Math.random() * 600);
   }, 2600);
 }
 
 // ---------- tools and jail ----------
-function giveTool(id, seconds, keep = false) {
+// tools don't cancel each other: a new tool sends the one you had (with its time left, or "until another tool")
+// to wait, and when the new one runs out you get the waiting one back
+const toolWait = [];
+function giveTool(id, seconds, keep = false, resumed = false) {
   const now = performance.now();
+  if (!resumed && P.tool !== 'hand' && id !== P.tool && (P.keep || P.toolUntil > now)) {
+    if (!keep) toolWait.push({ tool: P.tool, left: P.keep ? 0 : P.toolUntil - now, keep: P.keep });   // a kept tool from the wheel is replaced by the next kept one
+    else if (!P.keep) toolWait.push({ tool: P.tool, left: P.toolUntil - now, keep: false });
+  }
+  if (keep) for (let q = toolWait.length - 1; q >= 0; q--) if (toolWait[q].keep) toolWait.splice(q, 1);  // only one kept tool at a time
   if (id === 'hand' && !keep) { P.tool = 'hand'; P.toolUntil = 0; P.keep = false; }
   else if (keep) { P.tool = id; P.toolUntil = 0; P.toolTotal = 0; P.keep = true; }          // until another tool is sent
   else if (P.tool === id && P.toolUntil > now) { P.toolUntil += seconds * 1000; P.toolTotal += seconds * 1000; P.keep = false; }
@@ -987,6 +998,7 @@ function onGift(m) {
     feed(`${who} jailed you for ${secs}s`, img);
   } else if (m.kind === 'newsheet') {
     // a new sheet from Unbound (the button, or a reset nobody saved): back to 0, sheets and all
+    waves.length = 0; reserved.fill(0);
     bits.fill(0); popped = 0; sheets = 0; rebuildMaps(); updateWindow(true); dirty = true;
     toCorner();
     if (!m.why) toast('NEW SHEET!', '1,000,000 bubbles to go', '#5ee6ff');
@@ -1065,7 +1077,11 @@ let rolled = TOTAL, last = performance.now(), shownPopped = -1, soundBudget = 0,
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   const t = TOOLS[P.tool];
-  if (P.toolUntil && now > P.toolUntil) { giveTool('hand', 0); toast('BACK TO THE NEEDLE', 'pops 1 at a time', '#ffcf8a'); }
+  if (P.toolUntil && now > P.toolUntil) {
+    const back = toolWait.pop();
+    if (back) { giveTool(back.tool, back.left / 1000, back.keep, true); toast(`BACK TO THE ${TOOLS[back.tool].name.toUpperCase()}`, back.keep ? 'yours until another tool' : `${Math.ceil(back.left / 1000)}s left`, '#ffd84a'); }
+    else { giveTool('hand', 0); toast('BACK TO THE NEEDLE', 'pops 1 at a time', '#ffcf8a'); }
+  }
   const vehicle = P.tool === 'roller' || P.tool === 'steam';
   const k = n => keys.has(n);
   let fw = (k('w') || k('arrowup') ? 1 : 0) - (k('s') || k('arrowdown') ? 1 : 0);
@@ -1107,11 +1123,11 @@ function frame(now) {
   engineHum(P.tool === 'steam' && !jailed(), Math.min(1, speed / t.speed));
 
   // "pop for you" waves
-  for (const w of waves) { w.t += dt; for (let n = 0; n < w.per && w.k < w.list.length; n++, w.k++) pop(w.list[w.k][0], w.list[w.k][1], popsThisFrame < 80); }
+  for (const w of waves) { w.t += dt; for (let n = 0; n < w.per && w.k < w.list.length; n++, w.k++) { const c = w.list[w.k]; reserved[c] = 0; pop(c % N, (c / N) | 0, popsThisFrame < 80); } }
   for (let q = waves.length - 1; q >= 0; q--) if (waves[q].k >= waves[q].list.length && waves[q].t > 1) waves.splice(q, 1);
-  const w0 = waves[0];
-  ringMesh.visible = !!w0;
-  if (w0) { const rr = 1 + w0.t * 16; ringMesh.position.set(w0.x, .08, w0.z); ringMesh.scale.set(rr, rr, 1); ringMesh.material.opacity = Math.max(0, .7 - w0.t * .5); }
+  // each wave has its own ring going out
+  rings.forEach(m => m.visible = false);
+  waves.forEach((w, q) => { const m = rings[q % rings.length], rr = 1 + w.t * 16; m.visible = true; m.position.set(w.x, .08 + q * .01, w.z); m.scale.set(rr, rr, 1); m.material.opacity = Math.max(0, .7 - w.t * .5); });
 
   // pop sounds: many at once crackle, without hundreds of sounds
   soundBudget = Math.min(4, soundBudget + dt * 50);

@@ -326,8 +326,8 @@ const BUBBLE_RULES = [
     { gift: 'Money Gun', sound: 'builtin/here-comes-the-money.mp3', label: 'Steamroller for 30s', actions: [{ type: 'bubbleTool', tool: 'steam', seconds: 30 }] },
     { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'Reset in 60s', perCount: false, actions: [{ type: 'bubbleReset', seconds: 60 }] },
     { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves the sheet', perCount: false, actions: [{ type: 'bubbleSave' }] },
-    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: '+50,000 bubble wrap', perCount: false, actions: [{ type: 'bubbleAdd', amount: 50000 }] },
-    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Pops 100,000 for you', perCount: false, actions: [{ type: 'bubbleRemove', amount: 100000 }] },
+    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: '+50,000 bubble wrap', actions: [{ type: 'bubbleAdd', amount: 50000 }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Pops 100,000 for you', actions: [{ type: 'bubbleRemove', amount: 100000 }] },
 ];
 const BUBBLE_FILE = path.join(DATA, 'bubblewrap.json');
 // its cover, kept with the other covers
