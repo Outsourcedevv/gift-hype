@@ -1727,8 +1727,8 @@ const routes = {
     },
     'POST /api/bubble/hello': b => {
         bubbleSeen = Date.now();
-        const next = { open: true, popped: Math.max(0, Math.min(1e12, Math.round(+b.popped || 0))), tool: BUBBLE_TOOLS.includes(b.tool) ? b.tool : 'hand' };
-        if (!status.bubble?.open || status.bubble.popped !== next.popped || status.bubble.tool !== next.tool) setStatus({ bubble: next });
+        const next = { open: true, popped: Math.max(0, Math.min(1e12, Math.round(+b.popped || 0))), left: Math.max(0, Math.min(1000000, Math.round(+b.left || 0))), sheet: Math.max(1, Math.round(+b.sheet || 1)), tool: BUBBLE_TOOLS.includes(b.tool) ? b.tool : 'hand' };
+        if (!status.bubble?.open || status.bubble.popped !== next.popped || status.bubble.left !== next.left || status.bubble.tool !== next.tool) setStatus({ bubble: next });
         return { ok: true };
     },
     'POST /api/bubble/open': () => { openBubbleWindow(); return { ok: true }; },

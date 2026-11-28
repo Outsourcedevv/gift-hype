@@ -161,7 +161,7 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 
 <div class="hud" id="cross"></div>
 <div class="hud panel" id="lock">Click to look around with the mouse</div>
-<div class="hud panel" id="counter"><span class="pct" id="pct">0%</span><div class="num" id="num">0</div><div class="of" id="of">bubbles popped</div><div class="bar"><i id="bar"></i></div></div>
+<div class="hud panel" id="counter"><div class="num" id="num">1,000,000</div><div class="of" id="of">bubbles left</div><div class="bar"><i id="bar"></i></div></div>
 <div class="hud panel" id="tool"><div class="ic" id="toolIc"></div><div style="flex:1;min-width:0"><b id="toolName">Hand</b><span id="toolInfo">pops 1 at a time</span><div class="tbar" id="toolBar" hidden><i id="toolLeft"></i></div></div></div>
 <div class="hud" id="feed"></div>
 <div class="hud panel" id="mini"><canvas id="miniCv" width="200" height="200"></canvas></div>
@@ -752,10 +752,10 @@ function milestone(n) {
   confetti(level === 3 ? 360 : level === 2 ? 180 : 50);
   if (level > 1) {
     const el = document.getElementById('mile');
-    el.innerHTML = `<div class="t"><div class="big">${fmt(n)}</div><div class="sub">BUBBLES POPPED!</div></div>`;
+    el.innerHTML = `<div class="t"><div class="big">${fmt(TOTAL - popped)}</div><div class="sub">BUBBLES LEFT!</div></div>`;
     clearTimeout(milestone.t); milestone.t = setTimeout(() => el.innerHTML = '', 1900);
     fovKick = level === 3 ? 10 : 6;
-  } else floatMsg(`🎉 ${fmt(n)} popped!`);
+  } else floatMsg(`🎉 ${fmt(TOTAL - popped)} left!`);
 }
 let fovKick = 0;
 let sheetBusy = false;
@@ -764,11 +764,11 @@ function sheetDone() {
   const n = sheets + 1;
   chime(3); confetti(420); fovKick = 12;
   const el = document.getElementById('mile');
-  el.innerHTML = `<div class="t"><div class="big">${fmt(total())}</div><div class="sub">SHEET ${n} POPPED! A NEW ONE ROLLS OUT…</div></div>`;
+  el.innerHTML = `<div class="t"><div class="big">0 LEFT!</div><div class="sub">SHEET ${n} POPPED! A NEW ONE ROLLS OUT…</div></div>`;
   clearTimeout(milestone.t); milestone.t = setTimeout(() => el.innerHTML = '', 1900);
   setTimeout(() => {
     sheets = n; bits.fill(0); popped = 0; rebuildMaps(); updateWindow(true); dirty = true; sheetBusy = false;
-    whoosh(true); toast(`SHEET ${n + 1}`, 'a fresh 1,000,000 bubbles · the counter keeps going', '#5ee6ff');
+    whoosh(true); toast(`SHEET ${n + 1}`, 'a fresh 1,000,000 bubbles to pop', '#5ee6ff');
     for (let s2 = 0; s2 < SLOTS; s2++) if (slotCell[s2] >= 0) grow.set(s2, performance.now() + Math.random() * 600);
   }, 2600);
 }
@@ -987,7 +987,7 @@ function onGift(m) {
     feed(`${who} jailed you for ${secs}s`, img);
   } else if (m.kind === 'newsheet') {
     // a new sheet from Unbound (the button, or a reset nobody saved): back to 0, sheets and all
-    bits.fill(0); popped = 0; sheets = 0; rolled = 0; rebuildMaps(); updateWindow(true); dirty = true;
+    bits.fill(0); popped = 0; sheets = 0; rebuildMaps(); updateWindow(true); dirty = true;
     toCorner();
     if (!m.why) toast('NEW SHEET!', '1,000,000 bubbles to go', '#5ee6ff');
   }
@@ -1023,7 +1023,7 @@ async function load() {
 }
 setInterval(() => save(), 4000);
 addEventListener('beforeunload', () => { dirty = true; save(true); });
-setInterval(() => post('/api/bubble/hello', { popped: total(), tool: P.tool }).catch(() => {}), 3000);
+setInterval(() => post('/api/bubble/hello', { popped: total(), left: TOTAL - popped, sheet: sheets + 1, tool: P.tool }).catch(() => {}), 3000);
 
 // ---------- the reset: a countdown; at 0 the whole sheet comes back, unless someone sends the save gift ----------
 let resetShownSecs = -1;
@@ -1061,7 +1061,7 @@ function listen() {
 }
 
 // ---------- each frame ----------
-let rolled = 0, last = performance.now(), shownPopped = -1, soundBudget = 0, wonShown = false, miniAt = 0, progAt = 0;
+let rolled = TOTAL, last = performance.now(), shownPopped = -1, soundBudget = 0, wonShown = false, miniAt = 0, progAt = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   const t = TOOLS[P.tool];
@@ -1192,18 +1192,18 @@ function frame(now) {
 }
 
 function hud(now) {
-  // the number rolls up (or down) to the real count
-  const tot = total();
-  rolled += (tot - rolled) * Math.min(1, .2 + Math.abs(tot - rolled) / 4000);
-  if (Math.abs(tot - rolled) < 1) rolled = tot;
+  // bubbles LEFT on this sheet: the number rolls down (or back up) to the real count, and the bar drains
+  const left = TOTAL - popped;
+  rolled += (left - rolled) * Math.min(1, .2 + Math.abs(left - rolled) / 4000);
+  if (Math.abs(left - rolled) < 1) rolled = left;
   document.getElementById('num').textContent = fmt(rolled);
   if (popped !== shownPopped) {
     const el = document.getElementById('counter');
-    document.getElementById('bar').style.width = (popped / TOTAL * 100) + '%';
-    document.getElementById('pct').textContent = (popped / TOTAL * 100).toFixed(popped && popped < TOTAL / 100 ? 2 : 1) + '%';
+    document.getElementById('bar').style.width = (left / TOTAL * 100) + '%';
     if (popped > shownPopped && shownPopped >= 0) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
     shownPopped = popped;
-    document.getElementById('of').textContent = sheets ? `bubbles popped · sheet ${sheets + 1}` : 'of 1,000,000 bubbles popped';
+    const pct = (popped / TOTAL * 100).toFixed(popped && popped < TOTAL / 100 ? 2 : 1);
+    document.getElementById('of').textContent = `bubbles left${sheets ? ` · sheet ${sheets + 1}` : ''} · ${pct}% done`;
   }
   if (P.tool !== 'hand' && !P.keep) {
     const left = Math.max(0, P.toolUntil - now);
