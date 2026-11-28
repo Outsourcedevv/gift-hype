@@ -49,11 +49,18 @@ MINECRAFT'S TYPES
 
 BUBBLE WRAP (its own game, next to Minecraft)
   Pop 1,000,000 bubbles, in 3D, first person: a sheet of bubble wrap 1,000 by 1,000 bubbles on a field,
-  next to the Bubble Wrap Co. factory (giant rolls, box stacks, floodlights, a billboard, trees and hills;
+  next to the Bubble Wrap Co. factory (giant rolls, box stacks, floodlights, a billboard, bunting round the
+  fence, a pond, wild flowers, trees, rolling hills, snowy mountains and hot-air balloons;
   the models and the map are made in Blender: tools/blender/build_bubblewrap.py makes them again).
   Press Play Bubble Wrap and it opens in a window of its own: add that window to TikTok LIVE Studio or OBS
   (Window capture, "Bubble Wrap · Unbound"). Click in it to look round with the mouse (Esc lets go).
-  W A S D walk; M turns its sounds off and on. The counter at the top, the minimap and the tool you have
+  You start in a corner of the sheet, looking out across it (every time it opens, and after a reset).
+  Pop the whole sheet and a fresh one rolls out: the counter keeps going past 1,000,000 (sheet 2,
+  sheet 3...). A reset nobody saves takes it back to 0.
+  W A S D walk; M turns its sounds off and on; Q switches between high quality (glow, shadows) and fast
+  mode (it goes to fast mode by itself if the PC can't keep up). Each pop swells, bursts and throws bits
+  of plastic, and sounds from the side it's on; pop quickly to build a COMBO (the pops rise in pitch);
+  every 1,000 popped gets a chime and confetti, with bigger celebrations at 10,000 and 100,000. The counter at the top, the minimap and the tool you have
   are on its screen; gifts pop up there too, with who sent them.
   The five tools, worst to best: your HAND (1 bubble at a time: click the one you look at, or Space),
   BOOTS (pop where you step), a ROLLING PIN (3 wide), a LAWN ROLLER (5 wide) and the STEAMROLLER (11 wide:
@@ -61,8 +68,8 @@ BUBBLE WRAP (its own game, next to Minecraft)
   your hand (the same tool again adds time).
   The gift actions: Add bubble wrap (that many popped bubbles come back round you: the counter goes down),
   Pop bubbles for you (a wave goes out from you), Give a tool (which one, how many seconds), Random tool
-  (a wheel spins through the five and lands on one: set each tool's chance, e.g. 10 / 30 / 30 / 20 / 10;
-  0 = never), Jail (a cage drops round you for the seconds you set; more jail adds more time), the Reset
+  (a prize wheel spins, ticks past its pegs, slows right down and lands on one, then a big reveal; you keep it until another tool is sent; set each
+  tool's chance, e.g. 10 / 30 / 30 / 20 / 10, 0 = never; or give it seconds to run out), Jail (a cage drops round you for the seconds you set; more jail adds more time), the Reset
   countdown (a timer on the game screen and the stream overlay, with the save gift's picture: at 0 every
   bubble comes back and the counter goes to 0) and Save from the reset (stops it; with no countdown
   running you get a shield that blocks the next reset).

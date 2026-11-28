@@ -173,7 +173,49 @@ def origin_at(o, point):
     o.location = Vector(point)
 
 
+def smart_uv(o):
+    if o.type != 'MESH' or not o.data.polygons:
+        return
+    apply_mods(o)
+    bpy.context.view_layer.objects.active = o
+    with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o], selected_editable_objects=[o]):
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.01, scale_to_bounds=False)
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+
+def meta(name, elems, res=0.006, m=None):
+    """A smooth organic shape from metaballs: elems = [(type, (x,y,z), radius, (sx,sy,sz), (rx,ry,rz))]."""
+    mb = bpy.data.metaballs.new(name)
+    mb.resolution = res
+    mb.render_resolution = res
+    mb.threshold = 0.6
+    for typ, co, rad, size, rot in elems:
+        e = mb.elements.new(type=typ)
+        e.co = co
+        e.radius = rad
+        e.stiffness = 2.0
+        if size:
+            e.size_x, e.size_y, e.size_z = size
+        if rot:
+            from mathutils import Euler
+            e.rotation = Euler(rot).to_quaternion()
+    o = bpy.data.objects.new(name, mb)
+    bpy.context.collection.objects.link(o)
+    bpy.context.view_layer.update()
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o], selected_editable_objects=[o]):
+        bpy.ops.object.convert(target='MESH')
+    o = bpy.context.active_object
+    o.name = name
+    return finish(o, m, angle=80)
+
+
 def export(fname):
+    for o in list(bpy.context.scene.objects):
+        smart_uv(o)
     for o in bpy.context.scene.objects:
         o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, fname), export_format='GLB', use_selection=False,
@@ -221,91 +263,111 @@ def build_bubbles():
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new('Bubble'); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new('Bubble', me); bpy.context.collection.objects.link(o); finish(o, m, angle=80)
-    # a popped one: flat, crumpled, with creases
+    # a popped one: flattened and torn open, with little flaps of plastic and a dark crease line
     bm = bmesh.new()
-    pts = [bm.verts.new((0, 0, 0.012))]
-    rings2 = []
-    for i, rr in enumerate((0.07, 0.14, 0.2)):
-        ring = []
-        for s in range(14):
-            a = s / 14 * math.tau + i * 0.2
-            r = rr * (0.85 + random.random() * 0.3)
-            ring.append(bm.verts.new((math.cos(a) * r, math.sin(a) * r, 0.003 + random.random() * (0.016 - i * 0.004))))
-        rings2.append(ring)
-    for s in range(14):
-        bm.faces.new((pts[0], rings2[0][s], rings2[0][(s + 1) % 14]))
-    for i in range(2):
-        for s in range(14):
-            bm.faces.new((rings2[i][s], rings2[i + 1][s], rings2[i + 1][(s + 1) % 14], rings2[i][(s + 1) % 14]))
+    seg = 16
+    centre = bm.verts.new((0, 0, 0.004))
+    inner, outer = [], []
+    for k in range(seg):
+        a = k / seg * math.tau
+        ri = 0.06 + random.random() * 0.03
+        inner.append(bm.verts.new((math.cos(a) * ri, math.sin(a) * ri, 0.002)))
+        ro = 0.15 + random.random() * 0.06 + (0.03 if k % 3 == 0 else 0)      # jagged torn edge
+        outer.append(bm.verts.new((math.cos(a) * ro, math.sin(a) * ro, 0.006 + random.random() * 0.02)))
+    for k in range(seg):
+        bm.faces.new((centre, inner[k], inner[(k + 1) % seg]))
+        bm.faces.new((inner[k], outer[k], outer[(k + 1) % seg], inner[(k + 1) % seg]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new('Popped'); bm.to_mesh(me); bm.free()
-    o = bpy.data.objects.new('Popped', me); bpy.context.collection.objects.link(o); finish(o, mat('Popped', '#c2ccd5', 0.85), smooth=False)
+    o = bpy.data.objects.new('Popped', me); bpy.context.collection.objects.link(o); finish(o, mat('Popped', '#8d99a4', 0.9), smooth=False)
     export('bubbles.glb')
+
+
+# ---------------------------------------------------------------- skin: smooth limbs from a stick skeleton
+def skinned(name, points, edges, radii, m, subdiv=2, root=0):
+    """points: [(x,y,z)], edges: [(a,b)], radii: [(rx, rz)] per point. Blender wraps the sticks in skin and smooths it."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(points, edges, [])
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    sk = o.modifiers.new('skin', 'SKIN')
+    sk.use_smooth_shade = True
+    sk.branch_smoothing = 0.6
+    for i, r in enumerate(radii):
+        v = me.skin_vertices[0].data[i]
+        v.radius = r
+        v.use_root = (i == root)
+    sub = o.modifiers.new('sub', 'SUBSURF')
+    sub.levels = subdiv
+    sub.render_levels = subdiv
+    apply_mods(o)
+    return finish(o, m, angle=80)
 
 
 # ---------------------------------------------------------------- your hand (first person)
 def build_hand():
+    """A smooth hand: the skin modifier on a skeleton of the palm, four fingers and a thumb, all joined."""
     reset()
-    skin, sleeve, cuff, nail = mat('Skin', '#f0c09c', 0.55), mat('Sleeve', '#7c5cff', 0.7), mat('Cuff', '#5a3fe0', 0.8), mat('Nail', '#f7d9cc', 0.3)
-    parts = []
-    palm = box('Palm', (0.085, 0.095, 0.03), (0, 0, 0), skin, bevel=0.012, segs=3)
-    parts.append(palm)
-    # four fingers, each three bones, curling slightly
-    for k, (x, ln) in enumerate([(-0.031, 0.075), (-0.010, 0.085), (0.011, 0.08), (0.031, 0.062)]):
-        y, z, ang = 0.048, 0, 0
-        for b, seg in enumerate((0.42, 0.33, 0.25)):
-            L = ln * seg
-            ang += 0.18
-            cy = y + math.cos(ang) * L / 2
-            cz = z - math.sin(ang) * L / 2
-            c = cyl(f'F{k}{b}', 0.0105 - b * 0.0012, L, (x, cy, cz), skin, rot=(math.pi / 2 - ang, 0, 0), verts=12)
-            parts.append(c)
-            parts.append(sphere(f'K{k}{b}', 0.0108 - b * 0.0012, (x, y, z), skin, segs=10, rings=6))
-            y += math.cos(ang) * L
-            z -= math.sin(ang) * L
-        parts.append(sphere(f'Tip{k}', 0.0095, (x, y, z), skin, segs=10, rings=6))
-        parts.append(box(f'Nail{k}', (0.012, 0.012, 0.003), (x, y - 0.004, z + 0.008), nail, bevel=0.002))
-    # thumb
-    parts.append(cyl('Thumb1', 0.013, 0.04, (-0.052, 0.005, -0.004), skin, rot=(math.pi / 2, 0, 0.8), verts=12))
-    parts.append(cyl('Thumb2', 0.0115, 0.032, (-0.068, 0.03, -0.006), skin, rot=(math.pi / 2, 0, 0.35), verts=12))
-    parts.append(sphere('ThumbTip', 0.0115, (-0.074, 0.046, -0.006), skin, segs=10, rings=6))
-    hand = join('Hand', parts)
-    # the arm: sleeve and cuff
-    arm = cyl('Sleeve', 0.05, 0.36, (0, -0.24, 0), sleeve, rot=(math.pi / 2, 0, 0), verts=20, r2=0.042)
-    c = cyl('Cuff', 0.047, 0.04, (0, -0.07, 0), cuff, rot=(math.pi / 2, 0, 0), verts=20)
-    wrist = cyl('Wrist', 0.034, 0.05, (0, -0.045, 0), skin, rot=(math.pi / 2, 0, 0), verts=16)
-    for o in (arm, c, wrist):
-        apply_mods(o)
+    skin, sleeve, cuff, nail = mat('Skin', '#efbf9b', 0.5), mat('Sleeve', '#7c5cff', 0.75), mat('Cuff', '#5a3fe0', 0.85), mat('Nail', '#f6d6cb', 0.25)
+    P, E, R = [], [], []
+    def pt(p, r):
+        P.append(p); R.append(r); return len(P) - 1
+    w = pt((0, -0.075, 0), (0.026, 0.02))           # wrist
+    p1 = pt((0, -0.035, 0), (0.036, 0.016))         # palm
+    p2 = pt((0, 0.005, 0), (0.04, 0.015))
+    E += [(w, p1), (p1, p2)]
+    tips = []
+    for x, ln, rr, sp in ((-0.033, 0.072, 0.0092, -0.006), (-0.011, 0.082, 0.0098, -0.002), (0.012, 0.078, 0.0096, 0.002), (0.034, 0.06, 0.0086, 0.007)):
+        k = pt((x * 0.85, 0.04, 0), (rr * 1.05, rr * 0.95))
+        E.append((p2, k))
+        y, z, ang, prev = 0.04, 0.0, 0.0, k
+        for frac in (0.45, 0.32, 0.23):
+            ang += 0.2
+            y += math.cos(ang) * ln * frac
+            z -= math.sin(ang) * ln * frac
+            x += sp
+            j = pt((x, y, z), (rr * (0.96 - 0.04 * len(tips)), rr * 0.9))
+            E.append((prev, j)); prev = j
+        tips.append((x, y, z, ang))
+    t1 = pt((-0.03, -0.03, -0.004), (0.016, 0.013))
+    t2 = pt((-0.052, -0.005, -0.01), (0.013, 0.011))
+    t3 = pt((-0.064, 0.02, -0.014), (0.011, 0.0095))
+    t4 = pt((-0.07, 0.038, -0.016), (0.0095, 0.0085))
+    E += [(p1, t1), (t1, t2), (t2, t3), (t3, t4)]
+    skinned('Hand', P, E, R, skin, subdiv=2)
+    for i, (x, y, z, ang) in enumerate(tips):
+        box(f'Nail{i}', (0.0125, 0.013, 0.003), (x, y - 0.002, z + 0.0075), nail, bevel=0.0015, segs=2, rot=(-ang, 0, 0))
+    box('ThumbNail', (0.012, 0.012, 0.003), (-0.07, 0.036, -0.007), nail, bevel=0.0015, segs=2, rot=(-0.3, 0, 0.3))
+    # a sleeve with a ribbed cuff
+    c = cyl('Cuff', 0.038, 0.035, (0, -0.1, 0), cuff, rot=(math.pi / 2, 0, 0), verts=32, bevel=0.006)
+    arm = cyl('Sleeve', 0.047, 0.36, (0, -0.295, 0), sleeve, rot=(math.pi / 2, 0, 0), verts=32, r2=0.04, bevel=0.01)
     export('hand.glb')
 
 
 # ---------------------------------------------------------------- boots
 def build_boots():
+    """Chunky high-top sneakers: a smooth skinned upper (foot and ankle in one piece), a thick sole with tread,
+    a toe cap, laces across the top and a collar."""
     reset()
-    pink, white, lace, dark = mat('BootPink', '#ff4f8b', 0.55), mat('BootWhite', '#f4f4f6', 0.6), mat('Lace', '#ffffff', 0.7), mat('BootDark', '#3a1222', 0.6)
+    pink, white, lace, dark, pinkD = mat('BootPink', '#ff4f8b', 0.5), mat('BootWhite', '#f4f4f6', 0.55), mat('Lace', '#ffffff', 0.7), mat('BootDark', '#3a1222', 0.7), mat('BootPinkDark', '#c92a62', 0.6)
     for side, nm in ((-1, 'BootL'), (1, 'BootR')):
         x = side * 0.13
-        parts = []
-        sole = box('Sole', (0.13, 0.32, 0.035), (x, 0.06, 0.018), white, bevel=0.016, segs=3)
-        parts.append(sole)
-        tread = box('Tread', (0.12, 0.30, 0.008), (x, 0.06, 0.003), dark, bevel=0.004)
-        parts.append(tread)
-        upper = box('Upper', (0.118, 0.24, 0.085), (x, 0.03, 0.075), pink, bevel=0.035, segs=4)
-        parts.append(upper)
-        toe = sphere('Toe', 0.06, (x, 0.165, 0.055), pink, segs=16, rings=8, scale=(1.0, 0.9, 0.62))
-        parts.append(toe)
-        cap = sphere('ToeCap', 0.061, (x, 0.172, 0.045), white, segs=16, rings=8, scale=(1.0, 0.85, 0.45))
-        parts.append(cap)
-        ankle = cyl('Ankle', 0.058, 0.13, (x, -0.04, 0.17), pink, verts=20, bevel=0.01)
-        parts.append(ankle)
-        collar = torus('Collar', 0.056, 0.012, (x, -0.04, 0.235), white, maj=20, mi=8)
-        parts.append(collar)
-        tongue = box('Tongue', (0.06, 0.03, 0.12), (x, 0.03, 0.17), white, bevel=0.012, rot=(-0.35, 0, 0))
-        parts.append(tongue)
-        for k in range(4):
-            parts.append(box(f'Lace{k}', (0.075, 0.008, 0.006), (x, 0.09 - k * 0.032, 0.122 + k * 0.012), lace, bevel=0.002, rot=(-0.3, 0, 0)))
-        stripe = box('Stripe', (0.122, 0.12, 0.012), (x, 0.0, 0.09), white, bevel=0.005, rot=(0, 0, 0))
-        parts.append(stripe)
+        pts = [(x, 0.17, 0.06), (x, 0.09, 0.07), (x, 0.0, 0.08), (x, -0.06, 0.09), (x, -0.06, 0.16), (x, -0.055, 0.22)]
+        rad = [(0.058, 0.04), (0.062, 0.052), (0.062, 0.062), (0.058, 0.058), (0.056, 0.056), (0.058, 0.058)]
+        up = skinned(nm + 'Upper', pts, [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)], rad, pink, subdiv=2, root=3)
+        parts = [up]
+        parts.append(box('Sole', (0.135, 0.34, 0.04), (x, 0.055, 0.02), white, bevel=0.018, segs=4))
+        for k in range(9):
+            parts.append(box(f'Tread{k}', (0.12, 0.012, 0.008), (x, -0.09 + k * 0.035, 0.002), dark, bevel=0.002, segs=1))
+        parts.append(sphere('ToeCap', 0.062, (x, 0.18, 0.05), white, segs=24, rings=12, scale=(1.0, 0.75, 0.62)))
+        parts.append(torus('Collar', 0.05, 0.011, (x, -0.055, 0.228), white, maj=28, mi=10))
+        parts.append(box('Tongue', (0.05, 0.03, 0.1), (x, 0.0, 0.2), pinkD, bevel=0.012, segs=3, rot=(-0.25, 0, 0)))
+        for k in range(5):
+            y = 0.11 - k * 0.032
+            zt = 0.114 + (0.11 - y) * 0.2
+            parts.append(cyl(f'Lace{k}', 0.0045, 0.062, (x, y, zt), lace, rot=(0, math.pi / 2, 0), verts=10))
+        parts.append(box('Heel', (0.11, 0.03, 0.08), (x, -0.118, 0.08), white, bevel=0.012, segs=3))
+        parts.append(sphere('Badge', 0.022, (x + side * 0.056, -0.06, 0.17), white, segs=16, rings=8, scale=(0.3, 1, 1)))
         b = join(nm, parts)
         origin_at(b, (x, 0, 0))
     export('boots.glb')
@@ -584,57 +646,169 @@ def build_map():
     bb.append(text('BBSub', 'BUBBLES', (0, by - 0.65, 12.3), 2.6, mat('BBYellow', '#ffd84a', 0.3), depth=0.15, rot=(math.pi / 2, 0, math.pi)))
     join('Billboard', bb)
 
-    # trees round about (one mesh per colour), and hills on the horizon
-    trunkm = mat('Trunk', '#6b4a2e', 0.9)
-    leaves = [mat('Leaf1', '#3f8f3a', 0.8), mat('Leaf2', '#4ea544', 0.8), mat('Leaf3', '#2f7a36', 0.8)]
-    trunks, crowns = [], {0: [], 1: [], 2: []}
+    # ---- the land round it: flat by the fence, then rolling hills, then snowy mountains far away
+    def hill_h(x, y):
+        r = math.hypot(x, y)
+        ramp = max(0.0, min(1.0, (r - 400) / 260))
+        ramp = ramp * ramp * (3 - 2 * ramp)
+        n = (math.sin(x * 0.012) * math.cos(y * 0.010) * 9 + math.sin(x * 0.031 + y * 0.022) * 4 + math.cos(x * 0.006 - y * 0.008) * 14)
+        return ramp * (n + 16 * ramp) + 0.15
+    def ring_mesh(name, r0, r1, rings, segs, hfun, colfun, m):
+        bm = bmesh.new()
+        col = bm.loops.layers.color.new('Col')
+        vs = []
+        for i in range(rings + 1):
+            rr = r0 + (r1 - r0) * (i / rings) ** 1.3
+            row = []
+            for k in range(segs):
+                a2 = k / segs * math.tau
+                x, y = math.cos(a2) * rr, math.sin(a2) * rr
+                row.append(bm.verts.new((x, y, hfun(x, y))))
+            vs.append(row)
+        for i in range(rings):
+            for k in range(segs):
+                f = bm.faces.new((vs[i][k], vs[i][(k + 1) % segs], vs[i + 1][(k + 1) % segs], vs[i + 1][k]))
+                for lp in f.loops:
+                    lp[col] = colfun(lp.vert.co)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+        o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+        # the material takes its colour from the land's own colours (so the export includes them)
+        if not any(nd.type == 'VERTEX_COLOR' for nd in m.node_tree.nodes):
+            vc = m.node_tree.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'
+            m.node_tree.links.new(vc.outputs['Color'], m.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
+        if me.color_attributes:
+            me.color_attributes.active_color = me.color_attributes[0]
+            me.color_attributes.render_color_index = 0          # the one the export writes out
+        return finish(o, m, smooth=True, angle=70)
+    def grass_col(co):
+        t = max(0.0, min(1.0, co.z / 40))
+        v = 0.5 + 0.5 * math.sin(co.x * 0.05) * math.cos(co.y * 0.04)
+        g = (0.20 + 0.10 * v - 0.04 * t, 0.42 + 0.10 * v + 0.05 * t, 0.12 + 0.04 * v, 1)
+        return g
+    white = mat('Land', '#ffffff', 1.0)                 # (coloured by the land's own colours)
+    ring_mesh('Hills', 395, 1350, 26, 160, hill_h, grass_col, white)
+    def mount_h(x, y):
+        a2 = math.atan2(y, x); r = math.hypot(x, y)
+        peaks = abs(math.sin(a2 * 7)) * 160 + abs(math.sin(a2 * 13 + 1)) * 90 + abs(math.sin(a2 * 3 + 2)) * 70
+        edge = math.sin(max(0.0, min(1.0, (r - 1450) / 650)) * math.pi)
+        return 40 + peaks * edge
+    def mount_col(co):
+        if co.z > 235: return (0.92, 0.94, 0.98, 1)       # snow only on the tops
+        if co.z > 205: return (0.55, 0.58, 0.64, 1)
+        if co.z > 90: return (0.24, 0.30, 0.36, 1)        # dark rock
+        return (0.20, 0.32, 0.22, 1)                      # green foothills
+    ring_mesh('Mountains', 1400, 2150, 10, 180, mount_h, mount_col, mat('Rock', '#ffffff', 0.95))
+
+    # ---- trees on the hills: round ones, pines, birches and bushes, in a few greens
+    trunkm, birchm = mat('Trunk', '#6b4a2e', 0.9), mat('Birch', '#ecebe4', 0.8)
+    leaves = [mat('Leaf1', '#3f8f3a', 0.75), mat('Leaf2', '#59ad48', 0.75), mat('Leaf3', '#2f7a36', 0.75), mat('Leaf4', '#7bbf4f', 0.75)]
+    trunks, birches, crowns = [], [], {0: [], 1: [], 2: [], 3: []}
     placed = 0
-    while placed < 340:
-        a = random.uniform(0, math.tau); r = random.uniform(F + 40, 620)
-        x, y = math.cos(a) * r, math.sin(a) * r
+    while placed < 380:
+        a2 = random.uniform(0, math.tau); r = random.uniform(F + 30, 950)
+        x, y = math.cos(a2) * r, math.sin(a2) * r
+        if abs(x) < F + 30 and abs(y) < F + 30:              # never on the sheet, its path or by the fence
+            continue
         if abs(x) < 110 and y > F + 20 and y < fy + 70:      # not in the factory
             continue
         if abs(x) < 25 and y < -F - 20 and y > -F - 60:       # not in front of the billboard
             continue
-        s = random.uniform(0.8, 1.6)
-        trunks.append(cyl('Trunk', 0.25 * s, 3 * s, (x, y, 1.5 * s), trunkm, verts=7))
-        kind = random.random()
-        c = random.randint(0, 2)
-        if kind < 0.5:   # round tree
+        if math.hypot(x + F + 55, y + 60) < 34:               # not in the pond
+            continue
+        z0 = hill_h(x, y) if r > 395 else 0
+        s = random.uniform(0.8, 1.7)
+        kind = random.random(); c = random.randint(0, 3)
+        if kind < 0.4:      # round tree: a cluster of soft blobs
+            trunks.append(cyl('Trunk', 0.28 * s, 3.2 * s, (x, y, z0 + 1.6 * s), trunkm, verts=8, r2=0.18 * s))
+            for j in range(4):
+                crowns[c].append(sphere('Crown', (1.5 - j * 0.12) * s, (x + random.uniform(-1, 1) * s, y + random.uniform(-1, 1) * s, z0 + (3.6 + random.uniform(0, 1.6)) * s), leaves[c], ico=1))
+        elif kind < 0.72:   # pine
+            trunks.append(cyl('Trunk', 0.22 * s, 2 * s, (x, y, z0 + 1 * s), trunkm, verts=7))
+            for j in range(4):
+                crowns[2 if c < 2 else c].append(cyl('Pine', (2.1 - j * 0.45) * s, 2.2 * s, (x, y, z0 + (2.4 + j * 1.25) * s), leaves[2 if c < 2 else c], verts=10, r2=0.1 * s))
+        elif kind < 0.86:   # birch: white trunk, light leaves
+            birches.append(cyl('BirchTrunk', 0.16 * s, 4.6 * s, (x, y, z0 + 2.3 * s), birchm, verts=8))
             for j in range(3):
-                crowns[c].append(sphere('Crown', (1.6 - j * 0.3) * s, (x + random.uniform(-.6, .6) * s, y + random.uniform(-.6, .6) * s, (3.4 + j * 1.0) * s), leaves[c], ico=1))
-        else:            # pine
+                crowns[3].append(sphere('BCrown', (1.1 - j * 0.15) * s, (x + random.uniform(-.5, .5) * s, y + random.uniform(-.5, .5) * s, z0 + (4.4 + j * 0.8) * s), leaves[3], ico=1))
+        else:               # bush
             for j in range(3):
-                crowns[c].append(cyl('Pine', (2.0 - j * 0.5) * s, 2.4 * s, (x, y, (3.2 + j * 1.4) * s), leaves[c], verts=8, r2=0.05))
+                crowns[c].append(sphere('Bush', random.uniform(0.6, 1.0) * s, (x + random.uniform(-.8, .8), y + random.uniform(-.8, .8), z0 + 0.5 * s), leaves[c], ico=1))
         placed += 1
     join('Trunks', trunks)
+    join('Birches', birches)
     for c, objs in crowns.items():
         if objs:
             o = join(f'Trees{c}', objs)
             for p in o.data.polygons:
-                p.use_smooth = False
-    # hills: a ring of low bumps far away
-    bm = bmesh.new()
-    rings, segs = 6, 96
-    vs = []
-    for i in range(rings + 1):
-        r = 700 + i * 90
-        row = []
-        for k in range(segs):
-            a = k / segs * math.tau
-            h = 0 if i in (0,) else (math.sin(a * 5 + i) * 0.5 + 0.5) * (25 + 35 * math.sin(a * 3) ** 2) * min(1, i / 2) + random.uniform(0, 8)
-            row.append(bm.verts.new((math.cos(a) * r, math.sin(a) * r, h - 0.05)))
-        vs.append(row)
-    for i in range(rings):
-        for k in range(segs):
-            bm.faces.new((vs[i][k], vs[i][(k + 1) % segs], vs[i + 1][(k + 1) % segs], vs[i + 1][k]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    me = bpy.data.meshes.new('Hills'); bm.to_mesh(me); bm.free()
-    o = bpy.data.objects.new('Hills', me); bpy.context.collection.objects.link(o)
-    finish(o, mat('HillGreen', '#5e9c4c', 1.0), smooth=True, angle=60)
+                p.use_smooth = True
+
+    # ---- a pond by the fence, with rocks and reeds
+    px, py = -F - 55, -60
+    bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1, fill_type='NGON', location=(px, py, 0.04))
+    pond = bpy.context.active_object; pond.name = 'Pond'; pond.scale = (30, 20, 1)
+    bpy.ops.object.transform_apply(scale=True)
+    finish(pond, mat('Water', '#3d8fd1', 0.04, 0.3), smooth=False)
+    rocks, reeds = [], []
+    for k in range(26):
+        a2 = k / 26 * math.tau + random.uniform(-.1, .1)
+        rocks.append(sphere('Rock', random.uniform(0.6, 1.5), (px + math.cos(a2) * 30.5, py + math.sin(a2) * 20.5, 0.1), mat('Stone', '#8d8f94', 0.9), ico=1, scale=(1, 1, 0.6)))
+    for k in range(70):
+        a2 = random.uniform(0, math.tau); rr = random.uniform(0.85, 1.0)
+        h = random.uniform(1, 2)
+        reeds.append(cyl('Reed', 0.04, h, (px + math.cos(a2) * 29 * rr, py + math.sin(a2) * 19 * rr, h / 2), mat('Reed', '#6f8f3a', 0.8), verts=5))
+    join('Rocks', rocks); join('Reeds', reeds)
+
+    # ---- bunting all round the fence: little flags on a string that dips between the posts
+    flagcols = [mat(f'Flag{k}', c, 0.6) for k, c in enumerate(('#ff4f8b', '#ffd84a', '#5ee6ff', '#5cf08a', '#9b7bff', '#ff8a3d'))]
+    for fm in flagcols:
+        fm.use_backface_culling = False
+    bm = bmesh.new(); idx = 0
+    faces_by_col = []
+    for side in range(4):
+        for k in range(-int(F // 5), int(F // 5)):
+            for q in range(4):
+                t0, t1 = (k * 5 + q * 1.25), (k * 5 + q * 1.25 + 0.95)
+                def at(t):
+                    u = (t - k * 5) / 5
+                    z = 1.5 - 0.22 * math.sin(math.pi * u)
+                    return [(t, F, z), (F, t, z), (t, -F, z), (-F, t, z)][side]
+                pa, pb = at(t0), at(t1)
+                mid = ((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2 - 0.55)
+                f = bm.faces.new((bm.verts.new(pa), bm.verts.new(pb), bm.verts.new(mid)))
+                f.material_index = idx % 6; idx += 1
+    me = bpy.data.meshes.new('Bunting'); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new('Bunting', me); bpy.context.collection.objects.link(o)
+    for fm in flagcols:
+        o.data.materials.append(fm)
     export('map.glb')
 
 
-for f in (build_bubbles, build_hand, build_boots, build_pin, build_roller, build_steamroller, build_map):
+def build_balloon():
+    reset()
+    cols = [mat(f'Env{k}', c, 0.55) for k, c in enumerate(('#ff4f8b', '#ffd84a', '#5ee6ff', '#ffffff'))]
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=8, location=(0, 0, 14))
+    env = bpy.context.active_object; env.name = 'Envelope'
+    bm = bmesh.new(); bm.from_mesh(env.data)
+    for v in bm.verts:
+        if v.co.z < 0:   # taper the bottom into a point over the basket
+            k = min(1.0, -v.co.z / 8)
+            v.co.x *= 1 - 0.72 * k; v.co.y *= 1 - 0.72 * k; v.co.z *= 1.25
+    for f in bm.faces:
+        c = f.calc_center_median()
+        f.material_index = int(((math.atan2(c.y, c.x) + math.pi) / math.tau * 24)) % 4
+    bm.to_mesh(env.data); bm.free()
+    for c in cols:
+        env.data.materials.append(c)
+    finish(env, None, angle=80)
+    basket = box('Basket', (1.6, 1.6, 1.1), (0, 0, 0.55), mat('Wicker', '#a8743c', 0.9), bevel=0.08)
+    for (x, y) in ((-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7), (0.7, 0.7)):
+        a = Vector((x, y, 1.1)); b = Vector((x * 2.6, y * 2.6, 4.6)); d = b - a
+        cyl('Rope', 0.03, d.length, (a + b) / 2, mat('Rope', '#5a4632', 0.9), rot=Vector((0, 0, 1)).rotation_difference(d).to_euler(), verts=5)
+    cyl('Burner', 0.25, 0.4, (0, 0, 2.2), mat('Metal', '#9aa3ad', 0.3, 0.8), verts=12)
+    export('balloon.glb')
+
+
+for f in (build_bubbles, build_hand, build_boots, build_pin, build_roller, build_steamroller, build_map, build_balloon):
     f()
 print('done')
