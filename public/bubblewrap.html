@@ -210,7 +210,7 @@ const cellOf = v => Math.floor(v / SP);
 
 // ---------- the five tools, worst to best ----------
 const TOOLS = {
-  hand:   { name: 'Hand',        info: 'pops 1 at a time',    stars: 1, width: 0,  speed: 4.2, eye: 1.6, turn: 99, reach: 0 },
+  hand:   { name: 'Needle',      info: 'pops 1 at a time',    stars: 1, width: 0,  speed: 4.2, eye: 1.6, turn: 99, reach: 0 },
   boots:  { name: 'Boots',       info: 'pops where you step', stars: 2, width: 1,  speed: 4.8, eye: 1.6, turn: 99, reach: 0 },
   pin:    { name: 'Rolling Pin', info: 'pops 3 wide',         stars: 3, width: 3,  speed: 4.6, eye: 1.6, turn: 6,  reach: 0.9 },
   roller: { name: 'Lawn Roller', info: 'pops 5 wide',         stars: 4, width: 5,  speed: 4.8, eye: 1.6, turn: 3,  reach: 1.7 },
@@ -218,7 +218,7 @@ const TOOLS = {
 };
 const ORDER = ['hand', 'boots', 'pin', 'roller', 'steam'];
 const ICONS = {
-  hand: `<svg viewBox="0 0 64 64"><path d="M22 34V16a4 4 0 0 1 8 0v14V12a4 4 0 0 1 8 0v18-14a4 4 0 0 1 8 0v18-10a4 4 0 0 1 8 0v18c0 12-8 20-19 20-8 0-12-4-17-10l-8-10a4 4 0 0 1 6-5z" fill="#ffd2b0" stroke="#7a4a2e" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+  hand: `<svg viewBox="0 0 64 64"><defs><linearGradient id="nd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b9c4cf"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><path d="M55 9 L13 51 L9 55 L15 53 L57 11 Z" fill="url(#nd)" stroke="#5a6672" stroke-width="2" stroke-linejoin="round"/><ellipse cx="51" cy="13" rx="5" ry="2.2" transform="rotate(-45 51 13)" fill="#5a6672"/><path d="M51 13 C40 4 26 12 30 22 C33 30 22 34 16 30" fill="none" stroke="#e8283c" stroke-width="3" stroke-linecap="round"/></svg>`,
   boots: `<svg viewBox="0 0 64 64"><path d="M10 14h18v22l12 6c6 3 12 4 14 10v4H10z" fill="#ff4f8b" stroke="#4a1530" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 50h44v6H10z" fill="#fff" stroke="#4a1530" stroke-width="2.5"/><path d="M28 30h6M28 36h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
   pin: `<svg viewBox="0 0 64 64"><rect x="4" y="28" width="10" height="8" rx="3" fill="#a0612e" stroke="#4d2a10" stroke-width="2"/><rect x="50" y="28" width="10" height="8" rx="3" fill="#a0612e" stroke="#4d2a10" stroke-width="2"/><rect x="13" y="22" width="38" height="20" rx="9" fill="#e5b178" stroke="#4d2a10" stroke-width="2.5"/><path d="M20 27h24" stroke="#fff6" stroke-width="3" stroke-linecap="round"/></svg>`,
   roller: `<svg viewBox="0 0 64 64"><path d="M32 8v20" stroke="#555" stroke-width="4" stroke-linecap="round"/><path d="M24 8h16" stroke="#333" stroke-width="5" stroke-linecap="round"/><rect x="6" y="28" width="52" height="24" rx="10" fill="#3cc46a" stroke="#14532a" stroke-width="2.5"/><path d="M12 34h40" stroke="#fff6" stroke-width="3" stroke-linecap="round"/></svg>`,
@@ -455,14 +455,12 @@ const rig = new THREE.Group(); scene.add(rig);               // on the ground at
 const held = new THREE.Group(); camera.add(held);           // in front of your eyes
 const models = {};
 held.traverse(o => { o.castShadow = true; });
-// hand
+// the needle (the starting tool: one bubble at a time). Its id stays 'hand' (saved gifts use it)
 {
-  const g = new THREE.Group(), skin = mat('#f2c4a0', { roughness: .7 }), sleeve = mat('#7c5cff');
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(.09, .03, .1), skin));
-  [-.032, -.011, .011, .032].forEach((x, k) => { const f = new THREE.Mesh(new THREE.CapsuleGeometry(.011, k === 1 ? .07 : .055, 4, 8), skin); f.rotation.x = Math.PI / 2; f.position.set(x, 0, -.09 - (k === 1 ? .01 : 0)); g.add(f); });
-  const th = new THREE.Mesh(new THREE.CapsuleGeometry(.012, .04, 4, 8), skin); th.rotation.set(Math.PI / 2, 0, .9); th.position.set(-.06, 0, -.02); g.add(th);
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, .35, 12), sleeve); arm.rotation.x = Math.PI / 2; arm.position.set(0, 0, .2); g.add(arm);
-  g.position.set(.22, -.25, -.45); g.rotation.set(-.5, .2, 0);
+  const g = new THREE.Group(), steel = mat('#dfe5ec', { metalness: 1, roughness: .15 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.0105, .0105, .32, 16), steel); shaft.rotation.x = Math.PI / 2; g.add(shaft);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(.0105, .09, 16), steel); tip.rotation.x = -Math.PI / 2; tip.position.z = -.205; g.add(tip);
+  g.position.set(.16, -.17, -.34); g.rotation.set(.22, .38, -.25);
   models.hand = g; held.add(g);
 }
 // boots: you see them when you look down
@@ -846,7 +844,7 @@ function feed(html, image) {
 const fmt = n => Math.round(n).toLocaleString('en-US');
 
 // ---------- the random tool: a prize wheel spins, ticks past its pegs, slows right down and lands; then the tool you won ----------
-const WHEEL_COL = { hand: ['#ffe2bf', '#f08a3e', '#a8501a'], boots: ['#ffb3cd', '#ec3d78', '#9c1645'], pin: ['#ffe6c2', '#d0904c', '#7d4c1e'], roller: ['#b8f5c8', '#2fbf63', '#13703a'], steam: ['#fff1a6', '#ffbf1a', '#b07800'] };
+const WHEEL_COL = { hand: ['#f4f8fc', '#9aa8b8', '#4c5866'], boots: ['#ffb3cd', '#ec3d78', '#9c1645'], pin: ['#ffe6c2', '#d0904c', '#7d4c1e'], roller: ['#b8f5c8', '#2fbf63', '#13703a'], steam: ['#fff1a6', '#ffbf1a', '#b07800'] };
 const inner = svg => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
 let wheelBuilt = false, wheelAngle = 0, ptrAng = 0, ptrVel = 0;
 function buildWheel() {
@@ -1063,7 +1061,7 @@ let rolled = 0, last = performance.now(), shownPopped = -1, soundBudget = 0, won
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   const t = TOOLS[P.tool];
-  if (P.toolUntil && now > P.toolUntil) { giveTool('hand', 0); toast('BACK TO YOUR HAND', 'pops 1 at a time', '#ffcf8a'); }
+  if (P.toolUntil && now > P.toolUntil) { giveTool('hand', 0); toast('BACK TO THE NEEDLE', 'pops 1 at a time', '#ffcf8a'); }
   const vehicle = P.tool === 'roller' || P.tool === 'steam';
   const k = n => keys.has(n);
   let fw = (k('w') || k('arrowup') ? 1 : 0) - (k('s') || k('arrowdown') ? 1 : 0);
@@ -1153,7 +1151,7 @@ function frame(now) {
   for (const w of models[P.tool]?.userData.wheels || []) w.rotation.x -= speed * dt / .76;
   if (P.tool === 'boots') models.boots.children.forEach(b => { const ph = Math.sin(P.step * Math.PI) * b.userData.side; b.position.z = P.moving ? ph * .18 : 0; b.position.y = P.moving ? Math.max(0, ph) * .06 : 0; });
   P.poke = Math.max(0, P.poke - dt * 5);
-  models.hand.position.set(.13, -.16 - P.poke * .1, -.3 - P.poke * .16);
+  models.hand.position.set(.16 - P.poke * .07, -.17 + P.poke * .03, -.34 - P.poke * .24);
   cage.visible = jailed();
 
   // camera: your eyes (higher in the steamroller), a little bob as you walk
@@ -1256,7 +1254,7 @@ function enhance(root) {
   });
 }
 async function loadModels() {
-  const [bub, hand, boots, pin, roller, steam, map, balloon] = await Promise.all(['bubbles', 'hand', 'boots', 'pin', 'roller', 'steamroller', 'map', 'balloon'].map(glb));
+  const [bub, hand, boots, pin, roller, steam, map, balloon] = await Promise.all(['bubbles', 'needle', 'boots', 'pin', 'roller', 'steamroller', 'map', 'balloon'].map(glb));
   const bg = meshGeo(bub, 'Bubble'), pg = meshGeo(bub, 'Popped');
   if (bg) bubbles.geometry = bg;
   if (pg) flats.geometry = pg;
@@ -1272,7 +1270,7 @@ async function loadModels() {
     models[k] = node;
   };
   swap('hand', hand, held, true);
-  if (hand) { models.hand.scale.setScalar(1.25); models.hand.rotation.set(-.22, .42, .18); }
+  if (hand) { models.hand.scale.setScalar(1); models.hand.rotation.set(.22, .38, -.25); }
   swap('boots', boots, rig);
   if (models.boots) for (const b of models.boots.children) b.userData.side = /L$/.test(b.name) ? -1 : 1;
   swap('pin', pin, rig); swap('roller', roller, rig); swap('steam', steam, rig);

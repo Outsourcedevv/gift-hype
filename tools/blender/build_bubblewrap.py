@@ -304,44 +304,46 @@ def skinned(name, points, edges, radii, m, subdiv=2, root=0):
     return finish(o, m, angle=80)
 
 
-# ---------------------------------------------------------------- your hand (first person)
-def build_hand():
-    """A smooth hand: the skin modifier on a skeleton of the palm, four fingers and a thumb, all joined."""
+# ---------------------------------------------------------------- the needle (first person: it pops one bubble at a time)
+def build_needle():
+    """A big shiny sewing needle pointing forward (+Y), with an eye (a real hole) and red thread through it."""
     reset()
-    skin, sleeve, cuff, nail = mat('Skin', '#efbf9b', 0.5), mat('Sleeve', '#7c5cff', 0.75), mat('Cuff', '#5a3fe0', 0.85), mat('Nail', '#f6d6cb', 0.25)
-    P, E, R = [], [], []
-    def pt(p, r):
-        P.append(p); R.append(r); return len(P) - 1
-    w = pt((0, -0.075, 0), (0.026, 0.02))           # wrist
-    p1 = pt((0, -0.035, 0), (0.036, 0.016))         # palm
-    p2 = pt((0, 0.005, 0), (0.04, 0.015))
-    E += [(w, p1), (p1, p2)]
-    tips = []
-    for x, ln, rr, sp in ((-0.033, 0.072, 0.0092, -0.006), (-0.011, 0.082, 0.0098, -0.002), (0.012, 0.078, 0.0096, 0.002), (0.034, 0.06, 0.0086, 0.007)):
-        k = pt((x * 0.85, 0.04, 0), (rr * 1.05, rr * 0.95))
-        E.append((p2, k))
-        y, z, ang, prev = 0.04, 0.0, 0.0, k
-        for frac in (0.45, 0.32, 0.23):
-            ang += 0.2
-            y += math.cos(ang) * ln * frac
-            z -= math.sin(ang) * ln * frac
-            x += sp
-            j = pt((x, y, z), (rr * (0.96 - 0.04 * len(tips)), rr * 0.9))
-            E.append((prev, j)); prev = j
-        tips.append((x, y, z, ang))
-    t1 = pt((-0.03, -0.03, -0.004), (0.016, 0.013))
-    t2 = pt((-0.052, -0.005, -0.01), (0.013, 0.011))
-    t3 = pt((-0.064, 0.02, -0.014), (0.011, 0.0095))
-    t4 = pt((-0.07, 0.038, -0.016), (0.0095, 0.0085))
-    E += [(p1, t1), (t1, t2), (t2, t3), (t3, t4)]
-    skinned('Hand', P, E, R, skin, subdiv=2)
-    for i, (x, y, z, ang) in enumerate(tips):
-        box(f'Nail{i}', (0.0125, 0.013, 0.003), (x, y - 0.002, z + 0.0075), nail, bevel=0.0015, segs=2, rot=(-ang, 0, 0))
-    box('ThumbNail', (0.012, 0.012, 0.003), (-0.07, 0.036, -0.007), nail, bevel=0.0015, segs=2, rot=(-0.3, 0, 0.3))
-    # a sleeve with a ribbed cuff
-    c = cyl('Cuff', 0.038, 0.035, (0, -0.1, 0), cuff, rot=(math.pi / 2, 0, 0), verts=32, bevel=0.006)
-    arm = cyl('Sleeve', 0.047, 0.36, (0, -0.295, 0), sleeve, rot=(math.pi / 2, 0, 0), verts=32, r2=0.04, bevel=0.01)
-    export('hand.glb')
+    steel, thread = mat('NeedleSteel', '#dfe5ec', 0.12, 1.0), mat('Thread', '#e8283c', 0.7)
+    # the shaft: a long thin body tapering to a sharp point
+    prof = [(-0.2, 0.0), (-0.2, 0.0085), (-0.19, 0.0105), (0.12, 0.0105), (0.17, 0.0075), (0.205, 0.0025), (0.215, 0.0)]
+    shaft = revolve('Shaft', prof, steel, 'X', (0, 0, 0), steps=24)
+    shaft.rotation_euler = (0, 0, math.pi / 2)            # along +Y, point forward
+    apply_mods(shaft)
+    with bpy.context.temp_override(object=shaft, active_object=shaft, selected_objects=[shaft], selected_editable_objects=[shaft]):
+        bpy.ops.object.transform_apply(rotation=True)
+    # the eye: a flattened end with a long slot through it
+    eye = cyl('Eye', 0.016, 0.006, (0, -0.205, 0), steel, rot=(0, math.pi / 2, 0), verts=32)
+    eye.scale = (1, 0.42, 2.2); eye.location = (0, -0.215, 0)
+    with bpy.context.temp_override(object=eye, active_object=eye, selected_objects=[eye], selected_editable_objects=[eye]):
+        bpy.ops.object.transform_apply(scale=True)
+    slot = cyl('Slot', 0.0055, 0.05, (0, -0.215, 0), None, rot=(0, math.pi / 2, 0), verts=16)
+    slot.scale = (1, 1, 3.4)
+    with bpy.context.temp_override(object=slot, active_object=slot, selected_objects=[slot], selected_editable_objects=[slot]):
+        bpy.ops.object.transform_apply(scale=True)
+    bo = eye.modifiers.new('hole', 'BOOLEAN'); bo.operation = 'DIFFERENCE'; bo.object = slot; bo.solver = 'EXACT'
+    apply_mods(eye)
+    bpy.data.objects.remove(slot)
+    needle = join('Needle', [shaft, eye])
+    for pg in needle.data.polygons:
+        pg.use_smooth = True
+    # red thread: through the eye, looping round and trailing back
+    cu = bpy.data.curves.new('Thread', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0028; cu.bevel_resolution = 3
+    sp = cu.splines.new('BEZIER')
+    pts = [(0.02, -0.2, 0.012), (0, -0.215, 0), (-0.03, -0.225, -0.02), (-0.06, -0.27, -0.07), (-0.02, -0.33, -0.12), (0.03, -0.37, -0.16)]
+    sp.bezier_points.add(len(pts) - 1)
+    for bp, co in zip(sp.bezier_points, pts):
+        bp.co = co; bp.handle_left_type = bp.handle_right_type = 'AUTO'
+    th = bpy.data.objects.new('Thread', cu); bpy.context.collection.objects.link(th)
+    bpy.context.view_layer.objects.active = th; th.select_set(True)
+    with bpy.context.temp_override(object=th, active_object=th, selected_objects=[th], selected_editable_objects=[th]):
+        bpy.ops.object.convert(target='MESH')
+    th = bpy.context.active_object; th.data.materials.clear(); th.data.materials.append(thread)
+    export('needle.glb')
 
 
 # ---------------------------------------------------------------- boots
@@ -809,6 +811,6 @@ def build_balloon():
     export('balloon.glb')
 
 
-for f in (build_bubbles, build_hand, build_boots, build_pin, build_roller, build_steamroller, build_map, build_balloon):
+for f in (build_bubbles, build_needle, build_boots, build_pin, build_roller, build_steamroller, build_map, build_balloon):
     f()
 print('done')
