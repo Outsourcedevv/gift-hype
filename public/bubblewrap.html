@@ -54,6 +54,26 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #cross { left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.45); }
 #lock { left: 50%; top: 58%; transform: translateX(-50%); padding: 8px 16px; font-weight: 800; font-size: 14px; }
 
+#gpop { top: 26%; left: 50%; transform: translateX(-50%); }
+.gp { position: relative; display: flex; align-items: center; gap: 18px; padding: 14px 30px 14px 16px; min-width: 430px; border-radius: 28px;
+  background: linear-gradient(135deg, rgba(20,14,44,.92), rgba(30,20,64,.88)); border: 3px solid var(--c); box-shadow: 0 0 0 3px rgba(0,0,0,.25), 0 0 40px color-mix(in srgb, var(--c) 55%, transparent), 0 14px 30px rgba(0,0,0,.45);
+  animation: gpin .55s cubic-bezier(.2,1.55,.35,1); overflow: hidden; }
+@keyframes gpin { 0% { transform: scale(.3) rotate(-6deg); opacity: 0; } 60% { transform: scale(1.06) rotate(1deg); opacity: 1; } 100% { transform: scale(1); } }
+.gp.out { animation: gpout .35s ease-in forwards; }
+@keyframes gpout { to { transform: scale(1.18); opacity: 0; filter: blur(2px); } }
+.gp .gpi { position: relative; width: 104px; height: 104px; flex: none; display: grid; place-items: center; }
+.gp .gpi::before { content: ''; position: absolute; inset: -18px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c) 70%, #fff) 0deg 10deg, transparent 10deg 24deg);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); animation: rays 4s linear infinite; opacity: .8; }
+.gp .gpi img, .gp .gpi .em { position: relative; width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); animation: gpbob .9s ease-in-out infinite alternate; }
+.gp .gpi .em { font-size: 72px; line-height: 96px; text-align: center; }
+@keyframes gpbob { to { transform: translateY(-6px) rotate(5deg) scale(1.05); } }
+.gp .gpw { font: 800 19px var(--font); color: #ffd84a; text-shadow: 0 2px 4px rgba(0,0,0,.6); }
+.gp .gpa { font: 900 44px/1.02 var(--big); color: var(--c); text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 22px color-mix(in srgb, var(--c) 60%, transparent); letter-spacing: -.5px; }
+.gp .gpl { font: 700 15px var(--font); color: #dfe5ff; margin-top: 3px; }
+.gp .gps { position: absolute; top: 0; bottom: 0; width: 70px; left: -120px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-20deg); animation: gpshine 1.1s .35s ease-in-out; }
+@keyframes gpshine { to { left: 120%; } }
+.gpburst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.gpburst i { position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 3px; animation: spark .7s ease-out forwards; }
 #toast { top: 30%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
 #toast .t { animation: toastin .5s cubic-bezier(.2,1.6,.4,1); }
 #toast .big { font: 900 64px/1 var(--big); letter-spacing: -1px; text-shadow: 0 5px 0 rgba(0,0,0,.4), 0 0 30px rgba(0,0,0,.4); -webkit-text-stroke: 2px rgba(0,0,0,.35); }
@@ -61,23 +81,30 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #toast img { width: 64px; height: 64px; object-fit: contain; display: block; margin: 0 auto 6px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
 @keyframes toastin { from { transform: scale(.3); opacity: 0; } }
 
-#wheel { top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
-#wheel .wtitle { font: 900 30px var(--big); letter-spacing: 6px; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.4), 0 0 20px rgba(255,216,74,.7); margin-bottom: 8px; animation: wtpulse .6s ease-in-out infinite alternate; }
-@keyframes wtpulse { to { transform: scale(1.06); } }
-#wheel .wwrap { position: relative; width: 380px; height: 380px; margin: 0 auto; animation: wheelin .45s cubic-bezier(.2,1.5,.4,1); }
-@keyframes wheelin { from { transform: scale(.2) rotate(-90deg); opacity: 0; } }
-#wheel svg { width: 100%; height: 100%; filter: drop-shadow(0 14px 24px rgba(0,0,0,.45)); overflow: visible; }
-#wheel .wglow { position: absolute; inset: -30px; border-radius: 50%; background: radial-gradient(circle, rgba(255,216,74,.45), rgba(255,216,74,0) 65%); animation: wglow 1s ease-in-out infinite alternate; }
-@keyframes wglow { to { opacity: .4; } }
-#wheel .pointer { position: absolute; left: 50%; top: -14px; width: 0; height: 0; margin-left: -18px; border-left: 18px solid transparent; border-right: 18px solid transparent; border-top: 38px solid #ffd84a;
-  filter: drop-shadow(0 3px 0 #8a5a00) drop-shadow(0 4px 6px rgba(0,0,0,.5)); transform-origin: 50% 0; transition: transform .07s; }
-#wheel .pointer.flick { transform: rotate(-22deg); transition: none; }
-#wheel .bulb { fill: #fff7d1; }
-#wheel.spinning .bulb.a { animation: bulb .18s steps(1) infinite; }
-#wheel.spinning .bulb.b { animation: bulb .18s steps(1) infinite .09s; }
-#wheel.won .bulb { animation: bulb .12s steps(1) infinite; }
-@keyframes bulb { 50% { fill: #ff9f2e; } }
-#wheel .wedge.win { filter: brightness(1.35) drop-shadow(0 0 8px #fff); }
+#wheel { inset: 0; display: grid; place-items: center; }
+#wheel .wback { position: absolute; inset: 0; background: radial-gradient(circle at 50% 48%, rgba(30,10,60,.15) 0, rgba(10,4,25,.72) 70%); animation: fadein .35s ease-out; }
+#wheel .wrays { position: absolute; width: 1100px; height: 1100px; left: 50%; top: 48%; margin: -550px 0 0 -550px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255,226,140,.22) 0deg 7deg, rgba(255,226,140,0) 7deg 18deg); -webkit-mask: radial-gradient(circle, #000 18%, transparent 62%); mask: radial-gradient(circle, #000 18%, transparent 62%); animation: rays 14s linear infinite, fadein .6s ease-out; }
+@keyframes fadein { from { opacity: 0; } }
+#wheel .wcol { position: relative; text-align: center; }
+#wheel .wtitle { font: 900 40px var(--big); letter-spacing: 8px; color: #fff; background: linear-gradient(180deg, #fff 30%, #ffd84a 70%, #ff9f2e); -webkit-background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 0 rgba(0,0,0,.45)) drop-shadow(0 0 18px rgba(255,200,60,.65)); animation: wtpulse .5s ease-in-out infinite alternate; margin-bottom: -6px; }
+@keyframes wtpulse { to { transform: scale(1.05); } }
+#wheel .wwrap { width: 470px; height: 522px; margin: 0 auto; animation: wheelin .55s cubic-bezier(.2,1.45,.4,1); }
+@keyframes wheelin { from { transform: scale(.15) rotate(-120deg); opacity: 0; } }
+#wheel svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 18px 30px rgba(0,0,0,.55)); }
+#wheel .wfrom { font: 800 20px var(--font); margin-top: -16px; text-shadow: 0 2px 8px rgba(0,0,0,.9); }
+#wheel .bulb { fill: #fff3c4; }
+#wheel.spinning .bulb.a { animation: bulb .2s steps(1) infinite; }
+#wheel.spinning .bulb.b { animation: bulb .2s steps(1) infinite .1s; }
+#wheel.won .bulb { animation: bulb .1s steps(1) infinite; }
+@keyframes bulb { 50% { fill: #ff8a2e; } }
+#wheel .wedge, #wheel .wlabel, #wheel .wicon { transition: filter .25s, opacity .25s; }
+#wheel.won .lose { filter: brightness(.45) saturate(.6); }
+#wheel.won .win { filter: brightness(1.25) drop-shadow(0 0 6px #fff); }
+#wheel .sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+#wheel .sparks i { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: radial-gradient(circle, #fff, #ffd84a 50%, rgba(255,160,40,0) 70%); animation: spark .9s ease-out forwards; }
+@keyframes spark { to { transform: translate(var(--x), var(--y)) scale(.2); opacity: 0; } }
 #reveal { inset: 0; display: grid; place-items: center; }
 #reveal .rays { position: absolute; width: 900px; height: 900px; left: 50%; top: 50%; margin: -450px 0 0 -450px; border-radius: 50%;
   background: repeating-conic-gradient(from 0deg, rgba(255,216,74,.38) 0deg 9deg, rgba(255,216,74,0) 9deg 22.5deg); -webkit-mask: radial-gradient(circle, #000 0, #000 30%, transparent 68%); mask: radial-gradient(circle, #000 0, #000 30%, transparent 68%); animation: rays 6s linear infinite, raysin .5s ease-out; }
@@ -141,9 +168,15 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <div class="hud panel" id="help"><span id="helpMove"><kbd>W A S D</kbd> move</span> &nbsp; <kbd>Mouse</kbd> look &nbsp; <span id="helpPop"><kbd>Click</kbd> pop</span> &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> quality</div>
 <div class="hud panel" id="conn" hidden>Not connected to Unbound: open Unbound to get gifts</div>
 <div class="hud" id="toast"></div>
+<div class="hud" id="gpop"></div>
 <div class="hud" id="wheel" hidden>
-  <div class="wtitle">RANDOM TOOL</div>
-  <div class="wwrap"><div class="wglow"></div><svg id="wheelSvg" viewBox="-115 -115 230 230"></svg><div class="pointer" id="pointer"></div></div>
+  <div class="wback"></div><div class="wrays"></div>
+  <div class="wcol">
+    <div class="wtitle">RANDOM TOOL</div>
+    <div class="wwrap"><svg id="wheelSvg" viewBox="-135 -142 270 300"></svg></div>
+    <div class="wfrom" id="wFrom"></div>
+  </div>
+  <div class="sparks" id="sparks"></div>
 </div>
 <div class="hud" id="reveal" hidden><div class="rays"></div><div class="card"><div class="ic" id="revIc"></div><div class="nm" id="revNm"></div><div class="sub" id="revSub"></div></div></div>
 <div class="hud panel" id="jail" hidden><b>JAILED</b><span id="jailLeft"></span></div>
@@ -203,9 +236,9 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 const scene = new THREE.Scene();
 const SKY = new THREE.Color('#f1e4cf');          // the horizon, warm (the fog fades to it)
 scene.background = SKY;
-const FOG_NEAR = 140, FOG_FAR = 1300;
+const FOG_NEAR = 160, FOG_FAR = 2400;
 scene.fog = new THREE.Fog(SKY, FOG_NEAR, FOG_FAR);
-const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 2600);
+const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 3000);
 scene.add(camera);
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (window.__composer) { window.__composer.setSize(innerWidth, innerHeight); } }
 addEventListener('resize', resize); resize();
@@ -230,7 +263,7 @@ const clouds = [];
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
-  const skyBox = new THREE.Mesh(new THREE.SphereGeometry(2400, 32, 16), skyMat); skyBox.renderOrder = -1; skyBox.frustumCulled = false; scene.add(skyBox); window.__sky = skyBox;
+  const skyBox = new THREE.Mesh(new THREE.SphereGeometry(2800, 32, 16), skyMat); skyBox.renderOrder = -1; skyBox.frustumCulled = false; scene.add(skyBox); window.__sky = skyBox;
   const cc = document.createElement('canvas'); cc.width = 256; cc.height = 128; const g = cc.getContext('2d');
   for (let k = 0; k < 14; k++) { const x = 40 + Math.random() * 176, y = 50 + Math.random() * 40, rr = 22 + Math.random() * 26; const gr = g.createRadialGradient(x, y, 2, x, y, rr); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }
   const cloudTex = new THREE.CanvasTexture(cc); cloudTex.colorSpace = THREE.SRGBColorSpace;
@@ -769,6 +802,26 @@ function toast(big, sub, color = '#fff', image = null) {
   el.innerHTML = `<div class="t">${image ? `<img src="${image}" alt="">` : ''}<div class="big" style="color:${color}">${big}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.innerHTML = '', 2600);
 }
+// a gift's popup: a big card (the gift's picture on spinning rays, who sent it, what it did); they queue up
+const gpQueue = [];
+let gpBusy = false;
+function giftPop(o) { gpQueue.push(o); if (!gpBusy) nextPop(); }
+function nextPop() {
+  const o = gpQueue.shift(); if (!o) { gpBusy = false; return; }
+  gpBusy = true;
+  const box = document.getElementById('gpop');
+  box.innerHTML = `<div class="gp" style="--c:${o.color}"><div class="gpi">${o.img ? `<img src="${o.img}" alt="">` : `<div class="em">${o.emoji || '🎁'}</div>`}</div>
+    <div><div class="gpw">${o.who || ''}</div><div class="gpa">${o.title}</div>${o.line ? `<div class="gpl">${o.line}</div>` : ''}</div><i class="gps"></i></div>`;
+  if (!muted && audio()) { const t = ac.currentTime, osc = ac.createOscillator(), g = ac.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(420, t); osc.frequency.exponentialRampToValueAtTime(1300, t + .12); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .2); osc.connect(g).connect(master); osc.start(t); osc.stop(t + .22); }
+  const stay = gpQueue.length > 2 ? 1100 : gpQueue.length ? 1700 : 2400;
+  setTimeout(() => {
+    const card = box.querySelector('.gp'); if (!card) return nextPop();
+    card.classList.add('out');
+    const burst = document.createElement('div'); burst.className = 'gpburst'; box.append(burst);
+    for (let k = 0; k < 18; k++) { const i = document.createElement('i'), a = k / 18 * Math.PI * 2, d = 160 + Math.random() * 120; i.style.cssText = `--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d * .5}px;background:${k % 3 ? o.color : '#fff'}`; burst.append(i); }
+    setTimeout(() => { box.innerHTML = ''; nextPop(); }, 330);
+  }, stay);
+}
 let msgAt = 0;
 function floatMsg(text) { if (performance.now() - msgAt < 1200) return; msgAt = performance.now(); toast('', `<span style="font-size:18px">${text}</span>`); }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -783,64 +836,104 @@ function feed(html, image) {
 const fmt = n => Math.round(n).toLocaleString('en-US');
 
 // ---------- the random tool: a prize wheel spins, ticks past its pegs, slows right down and lands; then the tool you won ----------
-const WHEEL_COL = { hand: ['#ffcf9e', '#f29a55'], boots: ['#ff86b0', '#e0336f'], pin: ['#f3cf9c', '#c98a4a'], roller: ['#7ee6a0', '#22a454'], steam: ['#ffe37a', '#f0a800'] };
+const WHEEL_COL = { hand: ['#ffe2bf', '#f08a3e', '#a8501a'], boots: ['#ffb3cd', '#ec3d78', '#9c1645'], pin: ['#ffe6c2', '#d0904c', '#7d4c1e'], roller: ['#b8f5c8', '#2fbf63', '#13703a'], steam: ['#fff1a6', '#ffbf1a', '#b07800'] };
 const inner = svg => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-let wheelBuilt = false, wheelAngle = 0;
+let wheelBuilt = false, wheelAngle = 0, ptrAng = 0, ptrVel = 0;
 function buildWheel() {
   if (wheelBuilt) return; wheelBuilt = true;
-  const R0 = 96, seg = 360 / ORDER.length;
+  const R0 = 100, seg = 360 / ORDER.length;
   const pt = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r];
-  let defs = '', wedges = '', icons = '';
+  const f2 = n => n.toFixed(2);
+  let defs = '', wedges = '', icons = '', labels = '', seps = '';
   ORDER.forEach((id, k) => {
-    const a0 = k * seg, a1 = a0 + seg, [x0, y0] = pt(a0, R0), [x1, y1] = pt(a1, R0), mid = a0 + seg / 2, [ix, iy] = pt(mid, 60);
-    defs += `<radialGradient id="wg${k}" cx="0" cy="0" r="${R0}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${WHEEL_COL[id][0]}"/><stop offset="1" stop-color="${WHEEL_COL[id][1]}"/></radialGradient>`;
-    wedges += `<path class="wedge" data-k="${k}" d="M0 0 L${x0.toFixed(2)} ${y0.toFixed(2)} A${R0} ${R0} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="url(#wg${k})" stroke="#fff" stroke-width="2.5"/>`;
-    icons += `<g transform="translate(${ix.toFixed(2)} ${iy.toFixed(2)}) rotate(${mid})"><svg x="-21" y="-21" width="42" height="42" viewBox="0 0 64 64">${inner(ICONS[id])}</svg></g>`;
+    const a0 = k * seg, a1 = a0 + seg, [x0, y0] = pt(a0, R0), [x1, y1] = pt(a1, R0), mid = a0 + seg / 2, [ix, iy] = pt(mid, 57), [mx, my] = pt(mid, R0 * .55);
+    const c = WHEEL_COL[id];
+    defs += `<radialGradient id="wg${k}" cx="${f2(mx)}" cy="${f2(my)}" r="${R0 * 1.05}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`;
+    const d = `M0 0 L${f2(x0)} ${f2(y0)} A${R0} ${R0} 0 0 1 ${f2(x1)} ${f2(y1)} Z`;
+    wedges += `<path class="wedge" data-k="${k}" d="${d}" fill="url(#wg${k})"/><path class="wedge" data-k="${k}" d="${d}" fill="url(#bevel)" opacity=".55"/>`;
+    icons += `<g class="wicon" data-k="${k}" transform="translate(${f2(ix)} ${f2(iy)}) rotate(${mid})" filter="url(#ishadow)"><circle r="23" fill="rgba(255,255,255,.22)" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/><svg x="-19" y="-19" width="38" height="38" viewBox="0 0 64 64">${inner(ICONS[id])}</svg></g>`;
+    labels += `<text class="wlabel" data-k="${k}" transform="rotate(${mid}) translate(0 -84)" text-anchor="middle" dominant-baseline="middle">${TOOLS[id].name.toUpperCase()}</text>`;
+    const [sx, sy] = pt(a0, R0);
+    seps += `<line x1="0" y1="0" x2="${f2(sx)}" y2="${f2(sy)}" stroke="url(#gold)" stroke-width="3.2" stroke-linecap="round"/><circle cx="${f2(sx * .9)}" cy="${f2(sy * .9)}" r="2.6" fill="#fff8d6" stroke="#9a6a00" stroke-width=".8"/>`;
   });
   let pegs = '', bulbs = '';
-  for (let k = 0; k < 20; k++) { const [x, y] = pt(k * 18, R0 + 1); pegs += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="3.2" fill="#fff" stroke="#8a5a00" stroke-width="1"/>`; }
-  for (let k = 0; k < 24; k++) { const [x, y] = pt(k * 15 + 7.5, 108); bulbs += `<circle class="bulb ${k % 2 ? 'a' : 'b'}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="3.6"/>`; }
+  for (let k = 0; k < 20; k++) { const [x, y] = pt(k * 18, R0 + 2); pegs += `<circle cx="${f2(x)}" cy="${f2(y)}" r="3.4" fill="url(#pegG)" stroke="#7a5200" stroke-width=".8"/>`; }
+  for (let k = 0; k < 28; k++) { const [x, y] = pt(k * (360 / 28) + 6, 114); bulbs += `<circle class="bulb ${k % 2 ? 'a' : 'b'}" cx="${f2(x)}" cy="${f2(y)}" r="4.2" filter="url(#glow)"/>`; }
   document.getElementById('wheelSvg').innerHTML = `<defs>${defs}
-      <radialGradient id="hub" cx="-.3" cy="-.3" r="1.2"><stop offset="0" stop-color="#fff6c4"/><stop offset=".5" stop-color="#ffd84a"/><stop offset="1" stop-color="#c98a00"/></radialGradient>
-      <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".5" stop-color="#d99a00"/><stop offset="1" stop-color="#ffe680"/></linearGradient></defs>
-    <circle r="112" fill="#2a1c4d" stroke="url(#rim)" stroke-width="7"/>${bulbs}
-    <g id="wheelRot">${wedges}${icons}${pegs}<circle r="${R0}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/></g>
-    <circle r="21" fill="url(#hub)" stroke="#8a5a00" stroke-width="2"/><path d="M0 -11 L3.2 -3.4 11 -3.4 4.8 1.6 7 9.4 0 4.8 -7 9.4 -4.8 1.6 -11 -3.4 -3.2 -3.4Z" fill="#fff" opacity=".9"/>`;
+      <radialGradient id="bevel" cx="-.35" cy="-.45" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".3" stop-color="#ffcf3a"/><stop offset=".55" stop-color="#b37700"/><stop offset=".8" stop-color="#ffd84a"/><stop offset="1" stop-color="#8a5a00"/></linearGradient>
+      <linearGradient id="rimG" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".25" stop-color="#ffc21a"/><stop offset=".5" stop-color="#a86f00"/><stop offset=".75" stop-color="#ffcf3a"/><stop offset="1" stop-color="#7a4f00"/></linearGradient>
+      <radialGradient id="hubG" cx="-.35" cy="-.4" r="1.2"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffd84a"/><stop offset=".8" stop-color="#b37700"/><stop offset="1" stop-color="#6a4400"/></radialGradient>
+      <radialGradient id="gemG" cx="-.3" cy="-.4" r="1.1"><stop offset="0" stop-color="#ffd1e3"/><stop offset=".5" stop-color="#ff4f8b"/><stop offset="1" stop-color="#8c0f3e"/></radialGradient>
+      <radialGradient id="pegG" cx="-.4" cy="-.4" r="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9a400"/></radialGradient>
+      <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="standG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a2a9a"/><stop offset=".5" stop-color="#8b5cff"/><stop offset="1" stop-color="#4a1f86"/></linearGradient>
+      <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="ishadow" x="-.5" y="-.5" width="2" height="2"><feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#000" flood-opacity=".45"/></filter>
+      <filter id="mblur" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur id="mblurAmt" stdDeviation="0"/></filter>
+    </defs>
+    <path d="M-46 112 L46 112 L66 152 L-66 152 Z" fill="url(#standG)" stroke="url(#gold)" stroke-width="3"/><rect x="-80" y="148" width="160" height="10" rx="5" fill="url(#gold)"/>
+    <circle r="124" fill="url(#rimG)"/><circle r="119" fill="#1d1238"/><circle r="108" fill="none" stroke="url(#gold)" stroke-width="4"/>
+    ${bulbs}
+    <g id="wheelRot" filter="url(#mblur)">${wedges}${seps}${icons}${labels}${pegs}</g>
+    <circle r="100" fill="url(#sheen)" pointer-events="none"/>
+    <circle r="26" fill="url(#hubG)" stroke="#6a4400" stroke-width="2"/><circle r="17" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"/>
+    <path d="M0 -11 L9 -3 6 9 -6 9 -9 -3Z" fill="url(#gemG)" stroke="#fff" stroke-width=".8"/><path d="M0 -11 L3 -3 -3 -3Z" fill="#fff" opacity=".7"/>
+    <g id="pointerG" transform="translate(0 -122)"><path d="M0 26 L-16 -8 Q-16 -22 0 -22 Q16 -22 16 -8 Z" fill="url(#gold)" stroke="#6a4400" stroke-width="2"/><circle cy="-8" r="6.5" fill="url(#gemG)" stroke="#fff" stroke-width="1.2"/><circle cx="-2" cy="-10" r="2" fill="#fff" opacity=".8"/></g>`;
+  const st = document.createElement('style');
+  st.textContent = '#wheel .wlabel { font: 900 9.5px "Segoe UI Black", "Arial Black", sans-serif; fill: #fff; stroke: rgba(0,0,0,.55); stroke-width: 2.6px; paint-order: stroke; letter-spacing: .6px; }';
+  document.head.append(st);
 }
 function tick() {
-  if (!muted && audio()) { const t = ac.currentTime, src = ac.createBufferSource(); src.buffer = noise; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 3; const g = ac.createGain(); g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.0001, t + .03); src.connect(bp).connect(g).connect(master); src.start(t); src.stop(t + .04); }
-  const pn = document.getElementById('pointer'); pn.classList.add('flick'); setTimeout(() => pn.classList.remove('flick'), 55);
+  if (!muted && audio()) { const t = ac.currentTime, src = ac.createBufferSource(); src.buffer = noise; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3400; bp.Q.value = 4; const g = ac.createGain(); g.gain.setValueAtTime(.4, t); g.gain.exponentialRampToValueAtTime(.0001, t + .03);
+    const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = 1900; const og = ac.createGain(); og.gain.setValueAtTime(.06, t); og.gain.exponentialRampToValueAtTime(.0001, t + .04);
+    src.connect(bp).connect(g).connect(master); o.connect(og).connect(master); src.start(t); src.stop(t + .04); o.start(t); o.stop(t + .05); }
+  ptrVel -= 900;   // the pointer gets knocked by the peg
+}
+function sparks(n) {
+  const box = document.getElementById('sparks');
+  for (let k = 0; k < n; k++) { const i = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 260;
+    i.style.cssText = `--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;left:0;top:${-232}px;animation-delay:${Math.random() * .15}s`; box.append(i); setTimeout(() => i.remove(), 1200); }
 }
 let spinning = null;
 const spinQueue = [];
 function spinTool(result, seconds, chances, from, image, keep) {
   buildWheel();
-  const box = document.getElementById('wheel'), rot = document.getElementById('wheelRot');
+  const box = document.getElementById('wheel'), rot = document.getElementById('wheelRot'), ptr = document.getElementById('pointerG'), blur = document.getElementById('mblurAmt');
   box.hidden = false; box.className = 'hud spinning';
-  box.querySelectorAll('.wedge').forEach(w => w.classList.remove('win'));
+  box.querySelectorAll('.win,.lose').forEach(w => w.classList.remove('win', 'lose'));
+  document.getElementById('wFrom').innerHTML = `<span class="who">${esc(from)}</span> is spinning…`;
   whoosh(true);
   const k = ORDER.indexOf(result), seg = 360 / ORDER.length;
   // lands with the winning wedge under the pointer (a little off-centre, so it feels like it could have gone either way)
   const target = -(k * seg + seg / 2) + (Math.random() - .5) * seg * .6;
   const start = wheelAngle % 360;
-  const dest = start - (((start - target) % 360 + 360) % 360) - 360 * (5 + Math.floor(Math.random() * 2));
-  const T = 4300, over = 7, t0 = performance.now();
-  let lastPeg = Math.floor(start / 18);
+  const dest = start - (((start - target) % 360 + 360) % 360) - 360 * (6 + Math.floor(Math.random() * 2));
+  const T = 5200, over = 6, t0 = performance.now();
+  let lastPeg = Math.floor(start / 18), prev = start, prevT = t0;
+  ptrAng = 0; ptrVel = 0;
   const step = now => {
-    const t = Math.min(1, (now - t0) / T);
+    const t = Math.min(1, (now - t0) / T), dt = Math.max(.001, (now - prevT) / 1000);
     // fast, then a long slow finish; just past the wedge, then it settles back
     let ang;
     if (t < .9) { const u = t / .9; ang = start + (dest - over - start) * (1 - Math.pow(1 - u, 4)); }
     else { const u = (t - .9) / .1; ang = dest - over + over * (.5 - Math.cos(u * Math.PI) / 2); }
+    const speed = Math.abs(ang - prev) / dt; prev = ang; prevT = now;
     wheelAngle = ang;
     rot.setAttribute('transform', `rotate(${ang.toFixed(2)})`);
+    blur.setAttribute('stdDeviation', Math.min(2.6, speed / 650).toFixed(2));        // motion blur while it whips round
     const peg = Math.floor(ang / 18); if (peg !== lastPeg) { lastPeg = peg; tick(); }
+    // the pointer: knocked by each peg, springs back
+    ptrVel += (-ptrAng * 260 - ptrVel * 16) * dt; ptrAng = Math.max(-34, Math.min(4, ptrAng + ptrVel * dt));
+    ptr.setAttribute('transform', `translate(0 -122) rotate(${ptrAng.toFixed(2)})`);
     if (t < 1) { spinning = requestAnimationFrame(step); return; }
-    // landed
+    // landed: the winner lights up, the rest dim, sparks fly
+    blur.setAttribute('stdDeviation', '0'); ptr.setAttribute('transform', 'translate(0 -122)');
     box.className = 'hud won';
-    box.querySelector(`.wedge[data-k="${k}"]`).classList.add('win');
-    chime(2);
-    setTimeout(() => showReveal(result, seconds, from, image, keep), 650);
+    box.querySelectorAll('[data-k]').forEach(w => w.classList.add(+w.dataset.k === k ? 'win' : 'lose'));
+    document.getElementById('wFrom').innerHTML = `<b style="color:#ffd84a">${TOOLS[result].name.toUpperCase()}!</b>`;
+    sparks(34); chime(2);
+    setTimeout(() => showReveal(result, seconds, from, image, keep), 900);
   };
   spinning = requestAnimationFrame(step);
 }
@@ -864,21 +957,21 @@ function onGift(m) {
   const from = m.from || 'Someone', img = giftImg(m.image), who = `<span class="who">${esc(from)}</span>`;
   if (m.kind === 'add') {
     const n = addWrap(Math.max(1, +m.amount || 1)); whoosh(true);
-    toast(`+${fmt(n)} BUBBLE WRAP`, `${who} added more wrap`, '#5ee6ff', img);
+    giftPop({ img, emoji: '🫧', who: esc(from), title: `+${fmt(n)} WRAP`, line: 'more bubble wrap to pop', color: '#5ee6ff' });
     feed(`${who} added ${fmt(n)} bubble wrap`, img);
   } else if (m.kind === 'remove') {
     const n = popWave(Math.max(1, +m.amount || 1)); whoosh(false);
-    toast(`POP ${fmt(n)}!`, `${who} popped bubbles for you`, '#5cf08a', img);
+    giftPop({ img, emoji: '💥', who: esc(from), title: `POP ${fmt(n)}!`, line: 'popped for you', color: '#5cf08a' });
     feed(`${who} popped ${fmt(n)} for you`, img);
   } else if (m.kind === 'tool' && TOOLS[m.tool]) {
     const secs = Math.max(1, +m.seconds || 30);
     if (m.spin) { spinQueue.push([m.tool, secs, m.chances, from, img, !!m.keep]); nextSpin(); return; }
     giveTool(m.tool, secs); tone([523, 659, 784], .1, 'square', .1);
-    toast(TOOLS[m.tool].name.toUpperCase() + '!', `from ${who} · ${secs}s`, '#ffd84a', img);
+    giftPop({ img, who: esc(from), title: TOOLS[m.tool].name.toUpperCase() + '!', line: `${secs} seconds`, color: '#ffd84a' });
     feed(`${who} gave you the <b>${TOOLS[m.tool].name}</b> (${secs}s)`, img);
   } else if (m.kind === 'jail') {
     const secs = Math.max(1, +m.seconds || 10); jail(secs);
-    toast('JAILED!', `${who} locked you up · ${secs}s`, '#ff5a5a', img);
+    giftPop({ img, emoji: '⛓️', who: esc(from), title: 'JAILED!', line: `locked up for ${secs}s`, color: '#ff5a5a' });
     feed(`${who} jailed you for ${secs}s`, img);
   } else if (m.kind === 'newsheet') {
     // a new sheet from Unbound (the button, or a reset nobody saved): back to 0, sheets and all
@@ -933,16 +1026,16 @@ function onReset(r) {
     const urgent = r.secondsLeft <= 10;
     box.classList.toggle('urgent', urgent); document.getElementById('vignette').classList.toggle('on', urgent);
     if (urgent && r.secondsLeft !== resetShownSecs) tone([r.secondsLeft <= 3 ? 1100 : 880], .06, 'square', .08);
-    if (resetShownSecs < 0) { toast('RESET!', `${who} started a reset · ${r.total}s to save it`, '#ff5a5a'); clank(); }
+    if (resetShownSecs < 0) { giftPop({ emoji: '⏰', who, title: 'RESET!', line: `${r.total}s to save the sheet`, color: '#ff5a5a' }); clank(); }
     resetShownSecs = r.secondsLeft;
     return;
   }
   box.hidden = true; box.classList.remove('urgent'); document.getElementById('vignette').classList.remove('on');
   resetShownSecs = -1;
-  if (r.event === 'saved') { toast('SAVED!', `${who} saved the sheet`, '#5cf08a'); tone([523, 659, 784, 1047], .12, 'square', .1); feed(`${who} saved the sheet from the reset`); }
-  else if (r.event === 'shield') { toast('SHIELD!', `${who} blocks the next reset`, '#5ee6ff'); feed(`${who} gave you a shield`); }
-  else if (r.event === 'blocked') { toast('BLOCKED!', `the shield stopped ${who}'s reset`, '#5ee6ff'); feed(`The shield blocked ${who}'s reset`); }
-  else if (r.event === 'done') { toast('RESET!', 'every bubble is back', '#ff5a5a'); feed(`${who}'s reset: the sheet is back to 0`); }
+  if (r.event === 'saved') { giftPop({ img: r.saveGift?.image ? giftImg(r.saveGift.image) : null, emoji: '🛟', who, title: 'SAVED!', line: 'the sheet is safe', color: '#5cf08a' }); tone([523, 659, 784, 1047], .12, 'square', .1); feed(`${who} saved the sheet from the reset`); }
+  else if (r.event === 'shield') { giftPop({ emoji: '🛡️', who, title: 'SHIELD!', line: 'blocks the next reset', color: '#5ee6ff' }); feed(`${who} gave you a shield`); }
+  else if (r.event === 'blocked') { giftPop({ emoji: '🛡️', who, title: 'BLOCKED!', line: 'the shield stopped the reset', color: '#5ee6ff' }); feed(`The shield blocked ${who}'s reset`); }
+  else if (r.event === 'done') { giftPop({ emoji: '💀', who, title: 'RESET!', line: 'every bubble is back', color: '#ff5a5a' }); feed(`${who}'s reset: the sheet is back to 0`); }
 }
 
 function listen() {
@@ -1069,6 +1162,7 @@ function frame(now) {
   sun.position.set(P.x + SUN_DIR.x * 80, SUN_DIR.y * 80, P.z + SUN_DIR.z * 80); sun.target.position.set(P.x, 0, P.z);
   if (window.__sky) window.__sky.position.copy(camera.position);
   for (const c of clouds) { c.position.x += dt * 3; if (c.position.x > 2000) c.position.x -= 3000; }
+  for (const b of balloons) { b.userData.bob += dt; b.position.x += b.userData.vx * dt; b.position.z += b.userData.vz * dt; b.position.y += Math.sin(b.userData.bob * .4) * dt * .6; b.rotation.y += dt * .03; }
   dust.position.set(camera.position.x, 0, camera.position.z); dustMat.opacity = .55 + Math.sin(now / 900) * .15;
   { const a = dustGeo.attributes.position.array; for (let k = 0; k < a.length; k += 3) { a[k + 1] += dt * (.05 + (k % 7) * .01); if (a[k + 1] > 4) a[k + 1] = .2; a[k] += Math.sin(now / 1500 + k) * dt * .05; } dustGeo.attributes.position.needsUpdate = true; }
   // confetti
@@ -1120,6 +1214,7 @@ function hud(now) {
 const loader = new GLTFLoader();
 const glb = name => new Promise(res => loader.load(`/models/${name}.glb`, g => res(g.scene), undefined, () => res(null)));
 const meshGeo = (scn, name) => { const o = scn?.getObjectByName(name); if (!o?.geometry) return null; o.updateWorldMatrix(true, false); return o.geometry.clone().applyMatrix4(o.matrixWorld); };
+const balloons = [];
 // detail textures made here (no files): noise, wood grain and brushed metal, laid on the models' materials
 function canvasTex(w, h, draw, repeat = 4, srgb = false) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -1149,7 +1244,7 @@ function enhance(root) {
   });
 }
 async function loadModels() {
-  const [bub, hand, boots, pin, roller, steam, map] = await Promise.all(['bubbles', 'hand', 'boots', 'pin', 'roller', 'steamroller', 'map'].map(glb));
+  const [bub, hand, boots, pin, roller, steam, map, balloon] = await Promise.all(['bubbles', 'hand', 'boots', 'pin', 'roller', 'steamroller', 'map', 'balloon'].map(glb));
   const bg = meshGeo(bub, 'Bubble'), pg = meshGeo(bub, 'Popped');
   if (bg) bubbles.geometry = bg;
   if (pg) flats.geometry = pg;
@@ -1175,6 +1270,21 @@ async function loadModels() {
     map.traverse(o => { if (o.isMesh) { o.receiveShadow = false; o.castShadow = false; o.matrixAutoUpdate = false; o.updateMatrix(); } });
     enhance(map); scene.add(map); map.updateMatrixWorld(true);
   }
+  if (balloon) for (let k = 0; k < 5; k++) {
+    const b = balloon.clone(), a = Math.random() * Math.PI * 2, d = 320 + Math.random() * 420;
+    b.position.set(SIZE / 2 + Math.cos(a) * d, 90 + Math.random() * 120, SIZE / 2 + Math.sin(a) * d); b.scale.setScalar(.9 + Math.random() * .6);
+    b.userData = { bob: Math.random() * 10, vx: (Math.random() - .5) * 1.4, vz: (Math.random() - .5) * 1.4 };
+    scene.add(b); balloons.push(b);
+  }
+  // wild flowers and grass tufts on the grass by the fence
+  const H = SIZE / 2, F = H + 9, near = (bx, by) => (Math.abs(bx) > F + 1.5 || Math.abs(by) > F + 1.5) && Math.hypot(bx, by) < 385 && Math.hypot(bx + F + 55, by + 60) > 33;
+  const spots = n => { const out = []; while (out.length < n) { const bx = (Math.random() - .5) * 780, by = (Math.random() - .5) * 780; if (near(bx, by)) out.push([SIZE / 2 + bx, SIZE / 2 - by]); } return out; };
+  const flowerGeo = new THREE.IcosahedronGeometry(.11, 0), flowers = new THREE.InstancedMesh(flowerGeo, new THREE.MeshStandardMaterial({ roughness: .6 }), 4500);
+  const fcols = ['#ff4f8b', '#ffd84a', '#ffffff', '#9b7bff', '#ff8a3d', '#5ee6ff'].map(c => new THREE.Color(c));
+  spots(4500).forEach(([x, z], k) => { flowers.setMatrixAt(k, M4.compose(V.set(x, .28 + Math.random() * .12, z), Q.identity(), SC.setScalar(.7 + Math.random() * .6))); flowers.setColorAt(k, fcols[k % fcols.length]); });
+  const tuftGeo = new THREE.ConeGeometry(.12, .6, 4, 1), tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({ color: '#4f9a3c', roughness: .9 }), 9000);
+  spots(9000).forEach(([x, z], k) => tufts.setMatrixAt(k, M4.compose(V.set(x, .25, z), Q.setFromAxisAngle(UP, Math.random() * 6), SC.set(1, .6 + Math.random() * .9, 1))));
+  scene.add(flowers, tufts);
 }
 
 for (const [k, m] of Object.entries(models)) m.visible = k === 'hand';

@@ -646,59 +646,162 @@ def build_map():
     bb.append(text('BBSub', 'BUBBLES', (0, by - 0.65, 12.3), 2.6, mat('BBYellow', '#ffd84a', 0.3), depth=0.15, rot=(math.pi / 2, 0, math.pi)))
     join('Billboard', bb)
 
-    # trees round about (one mesh per colour), and hills on the horizon
-    trunkm = mat('Trunk', '#6b4a2e', 0.9)
-    leaves = [mat('Leaf1', '#3f8f3a', 0.8), mat('Leaf2', '#4ea544', 0.8), mat('Leaf3', '#2f7a36', 0.8)]
-    trunks, crowns = [], {0: [], 1: [], 2: []}
+    # ---- the land round it: flat by the fence, then rolling hills, then snowy mountains far away
+    def hill_h(x, y):
+        r = math.hypot(x, y)
+        ramp = max(0.0, min(1.0, (r - 400) / 260))
+        ramp = ramp * ramp * (3 - 2 * ramp)
+        n = (math.sin(x * 0.012) * math.cos(y * 0.010) * 9 + math.sin(x * 0.031 + y * 0.022) * 4 + math.cos(x * 0.006 - y * 0.008) * 14)
+        return ramp * (n + 16 * ramp) + 0.15
+    def ring_mesh(name, r0, r1, rings, segs, hfun, colfun, m):
+        bm = bmesh.new()
+        col = bm.loops.layers.color.new('Col')
+        vs = []
+        for i in range(rings + 1):
+            rr = r0 + (r1 - r0) * (i / rings) ** 1.3
+            row = []
+            for k in range(segs):
+                a2 = k / segs * math.tau
+                x, y = math.cos(a2) * rr, math.sin(a2) * rr
+                row.append(bm.verts.new((x, y, hfun(x, y))))
+            vs.append(row)
+        for i in range(rings):
+            for k in range(segs):
+                f = bm.faces.new((vs[i][k], vs[i][(k + 1) % segs], vs[i + 1][(k + 1) % segs], vs[i + 1][k]))
+                for lp in f.loops:
+                    lp[col] = colfun(lp.vert.co)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+        o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+        return finish(o, m, smooth=True, angle=70)
+    def grass_col(co):
+        t = max(0.0, min(1.0, co.z / 40))
+        v = 0.5 + 0.5 * math.sin(co.x * 0.05) * math.cos(co.y * 0.04)
+        g = (0.20 + 0.10 * v - 0.04 * t, 0.42 + 0.10 * v + 0.05 * t, 0.12 + 0.04 * v, 1)
+        return g
+    white = mat('Land', '#ffffff', 1.0)                 # (coloured by the land's own colours)
+    ring_mesh('Hills', 395, 1350, 26, 160, hill_h, grass_col, white)
+    def mount_h(x, y):
+        a2 = math.atan2(y, x); r = math.hypot(x, y)
+        peaks = abs(math.sin(a2 * 7)) * 160 + abs(math.sin(a2 * 13 + 1)) * 90 + abs(math.sin(a2 * 3 + 2)) * 70
+        edge = math.sin(max(0.0, min(1.0, (r - 1450) / 650)) * math.pi)
+        return 40 + peaks * edge
+    def mount_col(co):
+        if co.z > 235: return (0.92, 0.94, 0.98, 1)       # snow only on the tops
+        if co.z > 205: return (0.55, 0.58, 0.64, 1)
+        if co.z > 90: return (0.24, 0.30, 0.36, 1)        # dark rock
+        return (0.20, 0.32, 0.22, 1)                      # green foothills
+    ring_mesh('Mountains', 1400, 2150, 10, 180, mount_h, mount_col, mat('Rock', '#ffffff', 0.95))
+
+    # ---- trees on the hills: round ones, pines, birches and bushes, in a few greens
+    trunkm, birchm = mat('Trunk', '#6b4a2e', 0.9), mat('Birch', '#ecebe4', 0.8)
+    leaves = [mat('Leaf1', '#3f8f3a', 0.75), mat('Leaf2', '#59ad48', 0.75), mat('Leaf3', '#2f7a36', 0.75), mat('Leaf4', '#7bbf4f', 0.75)]
+    trunks, birches, crowns = [], [], {0: [], 1: [], 2: [], 3: []}
     placed = 0
-    while placed < 340:
-        a = random.uniform(0, math.tau); r = random.uniform(F + 40, 620)
-        x, y = math.cos(a) * r, math.sin(a) * r
+    while placed < 380:
+        a2 = random.uniform(0, math.tau); r = random.uniform(F + 30, 950)
+        x, y = math.cos(a2) * r, math.sin(a2) * r
         if abs(x) < F + 30 and abs(y) < F + 30:              # never on the sheet, its path or by the fence
             continue
         if abs(x) < 110 and y > F + 20 and y < fy + 70:      # not in the factory
             continue
         if abs(x) < 25 and y < -F - 20 and y > -F - 60:       # not in front of the billboard
             continue
-        s = random.uniform(0.8, 1.6)
-        trunks.append(cyl('Trunk', 0.25 * s, 3 * s, (x, y, 1.5 * s), trunkm, verts=7))
-        kind = random.random()
-        c = random.randint(0, 2)
-        if kind < 0.5:   # round tree
+        if math.hypot(x + F + 55, y + 60) < 34:               # not in the pond
+            continue
+        z0 = hill_h(x, y) if r > 395 else 0
+        s = random.uniform(0.8, 1.7)
+        kind = random.random(); c = random.randint(0, 3)
+        if kind < 0.4:      # round tree: a cluster of soft blobs
+            trunks.append(cyl('Trunk', 0.28 * s, 3.2 * s, (x, y, z0 + 1.6 * s), trunkm, verts=8, r2=0.18 * s))
+            for j in range(4):
+                crowns[c].append(sphere('Crown', (1.5 - j * 0.12) * s, (x + random.uniform(-1, 1) * s, y + random.uniform(-1, 1) * s, z0 + (3.6 + random.uniform(0, 1.6)) * s), leaves[c], ico=1))
+        elif kind < 0.72:   # pine
+            trunks.append(cyl('Trunk', 0.22 * s, 2 * s, (x, y, z0 + 1 * s), trunkm, verts=7))
+            for j in range(4):
+                crowns[2 if c < 2 else c].append(cyl('Pine', (2.1 - j * 0.45) * s, 2.2 * s, (x, y, z0 + (2.4 + j * 1.25) * s), leaves[2 if c < 2 else c], verts=10, r2=0.1 * s))
+        elif kind < 0.86:   # birch: white trunk, light leaves
+            birches.append(cyl('BirchTrunk', 0.16 * s, 4.6 * s, (x, y, z0 + 2.3 * s), birchm, verts=8))
             for j in range(3):
-                crowns[c].append(sphere('Crown', (1.6 - j * 0.3) * s, (x + random.uniform(-.6, .6) * s, y + random.uniform(-.6, .6) * s, (3.4 + j * 1.0) * s), leaves[c], ico=1))
-        else:            # pine
+                crowns[3].append(sphere('BCrown', (1.1 - j * 0.15) * s, (x + random.uniform(-.5, .5) * s, y + random.uniform(-.5, .5) * s, z0 + (4.4 + j * 0.8) * s), leaves[3], ico=1))
+        else:               # bush
             for j in range(3):
-                crowns[c].append(cyl('Pine', (2.0 - j * 0.5) * s, 2.4 * s, (x, y, (3.2 + j * 1.4) * s), leaves[c], verts=8, r2=0.05))
+                crowns[c].append(sphere('Bush', random.uniform(0.6, 1.0) * s, (x + random.uniform(-.8, .8), y + random.uniform(-.8, .8), z0 + 0.5 * s), leaves[c], ico=1))
         placed += 1
     join('Trunks', trunks)
+    join('Birches', birches)
     for c, objs in crowns.items():
         if objs:
             o = join(f'Trees{c}', objs)
             for p in o.data.polygons:
-                p.use_smooth = False
-    # hills: a ring of low bumps far away
-    bm = bmesh.new()
-    rings, segs = 6, 96
-    vs = []
-    for i in range(rings + 1):
-        r = 700 + i * 90
-        row = []
-        for k in range(segs):
-            a = k / segs * math.tau
-            h = 0 if i in (0,) else (math.sin(a * 5 + i) * 0.5 + 0.5) * (25 + 35 * math.sin(a * 3) ** 2) * min(1, i / 2) + random.uniform(0, 8)
-            row.append(bm.verts.new((math.cos(a) * r, math.sin(a) * r, h - 0.05)))
-        vs.append(row)
-    for i in range(rings):
-        for k in range(segs):
-            bm.faces.new((vs[i][k], vs[i][(k + 1) % segs], vs[i + 1][(k + 1) % segs], vs[i + 1][k]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    me = bpy.data.meshes.new('Hills'); bm.to_mesh(me); bm.free()
-    o = bpy.data.objects.new('Hills', me); bpy.context.collection.objects.link(o)
-    finish(o, mat('HillGreen', '#5e9c4c', 1.0), smooth=True, angle=60)
+                p.use_smooth = True
+
+    # ---- a pond by the fence, with rocks and reeds
+    px, py = -F - 55, -60
+    bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1, fill_type='NGON', location=(px, py, 0.04))
+    pond = bpy.context.active_object; pond.name = 'Pond'; pond.scale = (30, 20, 1)
+    bpy.ops.object.transform_apply(scale=True)
+    finish(pond, mat('Water', '#3d8fd1', 0.04, 0.3), smooth=False)
+    rocks, reeds = [], []
+    for k in range(26):
+        a2 = k / 26 * math.tau + random.uniform(-.1, .1)
+        rocks.append(sphere('Rock', random.uniform(0.6, 1.5), (px + math.cos(a2) * 30.5, py + math.sin(a2) * 20.5, 0.1), mat('Stone', '#8d8f94', 0.9), ico=1, scale=(1, 1, 0.6)))
+    for k in range(70):
+        a2 = random.uniform(0, math.tau); rr = random.uniform(0.85, 1.0)
+        h = random.uniform(1, 2)
+        reeds.append(cyl('Reed', 0.04, h, (px + math.cos(a2) * 29 * rr, py + math.sin(a2) * 19 * rr, h / 2), mat('Reed', '#6f8f3a', 0.8), verts=5))
+    join('Rocks', rocks); join('Reeds', reeds)
+
+    # ---- bunting all round the fence: little flags on a string that dips between the posts
+    flagcols = [mat(f'Flag{k}', c, 0.6) for k, c in enumerate(('#ff4f8b', '#ffd84a', '#5ee6ff', '#5cf08a', '#9b7bff', '#ff8a3d'))]
+    for fm in flagcols:
+        fm.use_backface_culling = False
+    bm = bmesh.new(); idx = 0
+    faces_by_col = []
+    for side in range(4):
+        for k in range(-int(F // 5), int(F // 5)):
+            for q in range(4):
+                t0, t1 = (k * 5 + q * 1.25), (k * 5 + q * 1.25 + 0.95)
+                def at(t):
+                    u = (t - k * 5) / 5
+                    z = 1.5 - 0.22 * math.sin(math.pi * u)
+                    return [(t, F, z), (F, t, z), (t, -F, z), (-F, t, z)][side]
+                pa, pb = at(t0), at(t1)
+                mid = ((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2 - 0.55)
+                f = bm.faces.new((bm.verts.new(pa), bm.verts.new(pb), bm.verts.new(mid)))
+                f.material_index = idx % 6; idx += 1
+    me = bpy.data.meshes.new('Bunting'); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new('Bunting', me); bpy.context.collection.objects.link(o)
+    for fm in flagcols:
+        o.data.materials.append(fm)
     export('map.glb')
 
 
-for f in (build_bubbles, build_hand, build_boots, build_pin, build_roller, build_steamroller, build_map):
+def build_balloon():
+    reset()
+    cols = [mat(f'Env{k}', c, 0.55) for k, c in enumerate(('#ff4f8b', '#ffd84a', '#5ee6ff', '#ffffff'))]
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=8, location=(0, 0, 14))
+    env = bpy.context.active_object; env.name = 'Envelope'
+    bm = bmesh.new(); bm.from_mesh(env.data)
+    for v in bm.verts:
+        if v.co.z < 0:   # taper the bottom into a point over the basket
+            k = min(1.0, -v.co.z / 8)
+            v.co.x *= 1 - 0.72 * k; v.co.y *= 1 - 0.72 * k; v.co.z *= 1.25
+    for f in bm.faces:
+        c = f.calc_center_median()
+        f.material_index = int(((math.atan2(c.y, c.x) + math.pi) / math.tau * 24)) % 4
+    bm.to_mesh(env.data); bm.free()
+    for c in cols:
+        env.data.materials.append(c)
+    finish(env, None, angle=80)
+    basket = box('Basket', (1.6, 1.6, 1.1), (0, 0, 0.55), mat('Wicker', '#a8743c', 0.9), bevel=0.08)
+    for (x, y) in ((-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7), (0.7, 0.7)):
+        a = Vector((x, y, 1.1)); b = Vector((x * 2.6, y * 2.6, 4.6)); d = b - a
+        cyl('Rope', 0.03, d.length, (a + b) / 2, mat('Rope', '#5a4632', 0.9), rot=Vector((0, 0, 1)).rotation_difference(d).to_euler(), verts=5)
+    cyl('Burner', 0.25, 0.4, (0, 0, 2.2), mat('Metal', '#9aa3ad', 0.3, 0.8), verts=12)
+    export('balloon.glb')
+
+
+for f in (build_bubbles, build_hand, build_boots, build_pin, build_roller, build_steamroller, build_map, build_balloon):
     f()
 print('done')
