@@ -673,6 +673,13 @@ def build_map():
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
         o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+        # the material takes its colour from the land's own colours (so the export includes them)
+        if not any(nd.type == 'VERTEX_COLOR' for nd in m.node_tree.nodes):
+            vc = m.node_tree.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'
+            m.node_tree.links.new(vc.outputs['Color'], m.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
+        if me.color_attributes:
+            me.color_attributes.active_color = me.color_attributes[0]
+            me.color_attributes.render_color_index = 0          # the one the export writes out
         return finish(o, m, smooth=True, angle=70)
     def grass_col(co):
         t = max(0.0, min(1.0, co.z / 40))

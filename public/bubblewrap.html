@@ -401,6 +401,16 @@ const dust = new THREE.Points(dustGeo, dustMat); dust.frustumCulled = false; sce
 // ---------- the look: a soft glow on highlights, a vignette and a warm grade; turned down on slow PCs ----------
 const composer = new EffectComposer(renderer); window.__composer = composer;
 composer.addPass(new RenderPass(scene, camera));
+// safety: any broken pixel (not a number, or infinitely bright) is cleared before the glow, which would
+// otherwise spread one bad pixel over the whole screen
+composer.addPass(new ShaderPass({
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main() { vec4 c = texture2D(tDiffuse, vUv);
+      if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0);
+      gl_FragColor = vec4(min(c.rgb, vec3(40.0)), c.a); }`,
+}));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.35, 1.15);   // only the brightest glints glow
 composer.addPass(bloom);
 composer.addPass(new ShaderPass({
@@ -1238,7 +1248,9 @@ function enhance(root) {
       else if (/Steel|Chrome|Mast/.test(n)) { m.roughnessMap = TEX.brushed; m.metalness = Math.max(m.metalness, .8); }
       else if (/Yellow|Green|Pink|Sleeve|Cuff|Stripe|Truck|Sign|Roll/.test(n)) { m.roughnessMap = TEX.noise; m.roughness = Math.max(.3, m.roughness); m.bumpMap = TEX.noise; m.bumpScale = .15; }
       else if (/Skin/.test(n)) { m.bumpMap = TEX.noise; m.bumpScale = .1; m.roughness = .6; }
-      else if (/Brick|Cardboard|Gravel|Hill/.test(n)) { m.bumpMap = TEX.bumps; m.bumpScale = 1; m.roughnessMap = TEX.noise; }
+      // (no bump texture on big flat ground like the path: seen almost edge-on its maths can break and blank the screen)
+      else if (/Brick|Cardboard/.test(n)) { m.bumpMap = TEX.bumps; m.bumpScale = 1; m.roughnessMap = TEX.noise; }
+      else if (/Gravel|Rim|Land|Rock/.test(n)) { m.roughnessMap = TEX.noise; }
       m.needsUpdate = true;
     }
   });

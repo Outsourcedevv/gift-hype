@@ -49,7 +49,8 @@ MINECRAFT'S TYPES
 
 BUBBLE WRAP (its own game, next to Minecraft)
   Pop 1,000,000 bubbles, in 3D, first person: a sheet of bubble wrap 1,000 by 1,000 bubbles on a field,
-  next to the Bubble Wrap Co. factory (giant rolls, box stacks, floodlights, a billboard, trees and hills;
+  next to the Bubble Wrap Co. factory (giant rolls, box stacks, floodlights, a billboard, bunting round the
+  fence, a pond, wild flowers, trees, rolling hills, snowy mountains and hot-air balloons;
   the models and the map are made in Blender: tools/blender/build_bubblewrap.py makes them again).
   Press Play Bubble Wrap and it opens in a window of its own: add that window to TikTok LIVE Studio or OBS
   (Window capture, "Bubble Wrap · Unbound"). Click in it to look round with the mouse (Esc lets go).
