@@ -1835,7 +1835,7 @@ function renderStatus() {
   else if (c === 'bubblewrap') {
     const b = status.bubble;
     dot = b?.open ? 'on' : '';
-    text = b?.open ? `Bubble Wrap is open: ${(b.left ?? 1000000).toLocaleString('en-US')} left` : 'Bubble Wrap: press Play Bubble Wrap';
+    text = b?.open ? `Bubble Wrap is open: ${(b.left ?? 1000000).toLocaleString('en-US')} left${b.top ? ` · top popper: ${b.top}` : ''}` : 'Bubble Wrap: press Play Bubble Wrap';
   }
   $('gmDot').className = 'dot ' + dot;
   if (c === 'bubblewrap') {

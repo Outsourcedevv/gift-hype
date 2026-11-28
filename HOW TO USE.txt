@@ -58,7 +58,17 @@ BUBBLE WRAP (its own game, next to Minecraft)
   The counter at the top shows the bubbles LEFT on the sheet (from 1,000,000 down to 0), with the bar
   draining and how much is done. Pop the whole sheet and a fresh one rolls out (sheet 2,
   sheet 3...). A reset nobody saves takes it back to 0.
-  W A S D walk; M turns its sounds off and on; Q switches between high quality (glow, shadows) and fast
+  W A S D walk; Shift runs (on foot); hold the mouse button (or Space) and the needle keeps popping what
+  you look at, so you can sweep it across the wrap; H sounds the horn in the rollers. A controller works
+  too: left stick moves, right stick looks, A or the right trigger pops, the left stick pressed in runs.
+  GOLDEN BUBBLES: about 1 in 1,000 bubbles is gold (a new 1,000 on every sheet), with a twinkling star over
+  it, and the game tells you when one is near and which way. Pop one yourself and a gold wave pops 250
+  more round it.
+  TOP POPPERS: a board on the game screen shows the 5 viewers who popped the most this stream: every
+  bubble their "pop for you" gifts popped, and every bubble you popped with a tool they gave you (golden
+  bonuses included). It carries on if you close the game and open it again in the same stream, and
+  Unbound's status line shows the top popper. A follow pops 100 for you (the Follow gift on its page).
+  M turns its sounds off and on; Q switches between high quality (glow, shadows) and fast
   mode (it goes to fast mode by itself if the PC can't keep up). Each pop swells, bursts and throws bits
   of plastic, and sounds from the side it's on; pop quickly to build a COMBO (the pops rise in pitch);
   every 1,000 popped gets a chime and confetti (it says how many are left), with bigger celebrations at

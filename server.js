@@ -315,6 +315,7 @@ const isSingle = g => isDropper(g) || !!g.minecraft.single;
 // data/bubblewrap.json, so it carries on next stream.
 const BUBBLE_TOOLS = ['hand', 'boots', 'pin', 'roller', 'steam'];
 const BUBBLE_RULES = [
+    { gift: 'Follow', sound: 'builtin/bonk.mp3', label: 'Pops 100 for you', actions: [{ type: 'bubbleRemove', amount: 100 }] },
     { gift: 'Rose', sound: 'builtin/bonk.mp3', label: 'Pops 50 for you', actions: [{ type: 'bubbleRemove', amount: 50 }] },
     { gift: 'Finger Heart', sound: 'builtin/oh-no.mp3', label: '+500 bubble wrap', actions: [{ type: 'bubbleAdd', amount: 500 }] },
     { gift: 'Rosa', sound: 'builtin/wrong-buzzer.mp3', label: 'Jail for 10s', actions: [{ type: 'bubbleJail', seconds: 10 }] },
@@ -329,7 +330,7 @@ const BUBBLE_RULES = [
     { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: '+50,000 bubble wrap', actions: [{ type: 'bubbleAdd', amount: 50000 }] },
     { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Pops 100,000 for you', actions: [{ type: 'bubbleRemove', amount: 100000 }] },
 ];
-const BUBBLE_FILE = path.join(DATA, 'bubblewrap.json');
+const BUBBLE_FILE = path.join(DATA, 'bubblewrap.json'), BUBBLE_FANS = path.join(DATA, 'bubblefans.json');
 // its cover, kept with the other covers
 function bubbleCover() {
     try {
@@ -497,6 +498,20 @@ if (!settings.bubbleRandomKeep) {
         if (changed) saveGame(g);
     }
     settings.bubbleRandomKeep = true; saveSettings();
+}
+// 2.38: Bubble Wrap's big gifts count every gift in a streak, and a follow pops 100 for you
+if (!settings.bubbleStack) {
+    for (const g of Object.values(games)) if (g.connector === 'bubblewrap') {
+        let changed = false;
+        for (const m of g.modes) for (const r of m.rules) {
+            const a = r.actions[0];
+            if (r.actions.length === 1 && r.perCount === false && ((a.type === 'bubbleAdd' && +a.amount === 50000) || (a.type === 'bubbleRemove' && +a.amount === 100000))) { r.perCount = true; changed = true; }
+        }
+        const m0 = g.modes[0];
+        if (m0 && !g.modes.some(m => m.rules.some(r => r.gift === 'Follow'))) { m0.rules.unshift(...normalizeRules([BUBBLE_RULES[0]])); changed = true; }
+        if (changed) saveGame(g);
+    }
+    settings.bubbleStack = true; saveSettings();
 }
 // Bubble Wrap is added once (next to Minecraft), for everyone
 if (!settings.bubbleGame) {
@@ -1719,16 +1734,18 @@ const routes = {
         return { ok: true };
     },
     // Bubble Wrap: its sheet (gzipped bits, from the game), and its window
-    'GET /api/bubble/state': () => { try { return JSON.parse(fs.readFileSync(BUBBLE_FILE, 'utf8')); } catch { return { data: null }; } },
+    'GET /api/bubble/state': () => { let st; try { st = JSON.parse(fs.readFileSync(BUBBLE_FILE, 'utf8')); } catch { st = { data: null }; } return { ...st, fans: readJson(BUBBLE_FANS, { at: 0, list: [] }) }; },
     'POST /api/bubble/save': b => {
         if (typeof b.data !== 'string' || b.data.length > 900000 || !/^[A-Za-z0-9+/=]*$/.test(b.data)) throw new Error('Bad sheet');
+        // the top poppers this stream: [name, bubbles] (the 50 best)
+        if (Array.isArray(b.fans)) writeJson(BUBBLE_FANS, { at: Date.now(), list: b.fans.slice(0, 50).filter(f => Array.isArray(f) && typeof f[0] === 'string').map(f => [f[0].slice(0, 60), Math.max(0, Math.min(1e12, Math.round(+f[1] || 0)))]) });
         writeJson(BUBBLE_FILE, { data: b.data, x: +b.x || 0, y: +b.y || 0, popped: Math.max(0, Math.min(1e12, +b.popped || 0)), sheets: Math.max(0, Math.min(1e6, Math.floor(+b.sheets || 0))), at: Date.now() });
         return { ok: true };
     },
     'POST /api/bubble/hello': b => {
         bubbleSeen = Date.now();
-        const next = { open: true, popped: Math.max(0, Math.min(1e12, Math.round(+b.popped || 0))), left: Math.max(0, Math.min(1000000, Math.round(+b.left || 0))), sheet: Math.max(1, Math.round(+b.sheet || 1)), tool: BUBBLE_TOOLS.includes(b.tool) ? b.tool : 'hand' };
-        if (!status.bubble?.open || status.bubble.popped !== next.popped || status.bubble.left !== next.left || status.bubble.tool !== next.tool) setStatus({ bubble: next });
+        const next = { open: true, popped: Math.max(0, Math.min(1e12, Math.round(+b.popped || 0))), left: Math.max(0, Math.min(1000000, Math.round(+b.left || 0))), sheet: Math.max(1, Math.round(+b.sheet || 1)), tool: BUBBLE_TOOLS.includes(b.tool) ? b.tool : 'hand', top: typeof b.top === 'string' ? b.top.slice(0, 60) : null };
+        if (!status.bubble?.open || status.bubble.popped !== next.popped || status.bubble.left !== next.left || status.bubble.tool !== next.tool || status.bubble.top !== next.top) setStatus({ bubble: next });
         return { ok: true };
     },
     'POST /api/bubble/open': () => { openBubbleWindow(); return { ok: true }; },
