@@ -80,7 +80,9 @@ BUBBLE WRAP (its own game, next to Minecraft)
   BOOTS (pop where you step), a ROLLING PIN (3 wide), a LAWN ROLLER (5 wide) and the STEAMROLLER (11 wide:
   you sit in the cab and turn it with the mouse). A and D always move you sideways, they never turn you. Gifts give you one for some seconds, then you're back to
   the needle (the same tool again adds time).
-  The gift actions: Add bubble wrap (that many popped bubbles come back round you: more left to pop),
+  The gift actions: Add bubble wrap (that many popped bubbles come back round you: more left to pop; if
+  that would go over 1,000,000 left, the rest isn't lost: the counter goes over 1,000,000, turns pink, and
+  every bubble you pop grows back a moment later, still taking 1 off, until you're under 1,000,000 again),
   Pop bubbles for you (a wave goes out from you), Give a tool (which one, how many seconds), Random tool
   (a prize wheel spins, ticks past its pegs, slows right down and lands on one, then a big reveal; you keep it until another tool is sent; set each
   tool's chance, e.g. 10 / 30 / 30 / 20 / 10, 0 = never; or give it seconds to run out), Jail (a cage drops round you for the seconds you set; more jail adds more time), the Reset

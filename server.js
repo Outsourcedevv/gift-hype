@@ -1739,12 +1739,12 @@ const routes = {
         if (typeof b.data !== 'string' || b.data.length > 900000 || !/^[A-Za-z0-9+/=]*$/.test(b.data)) throw new Error('Bad sheet');
         // the top poppers this stream: [name, bubbles] (the 50 best)
         if (Array.isArray(b.fans)) writeJson(BUBBLE_FANS, { at: Date.now(), list: b.fans.slice(0, 50).filter(f => Array.isArray(f) && typeof f[0] === 'string').map(f => [f[0].slice(0, 60), Math.max(0, Math.min(1e12, Math.round(+f[1] || 0)))]) });
-        writeJson(BUBBLE_FILE, { data: b.data, x: +b.x || 0, y: +b.y || 0, popped: Math.max(0, Math.min(1e12, +b.popped || 0)), sheets: Math.max(0, Math.min(1e6, Math.floor(+b.sheets || 0))), at: Date.now() });
+        writeJson(BUBBLE_FILE, { data: b.data, x: +b.x || 0, y: +b.y || 0, popped: Math.max(0, Math.min(1e12, +b.popped || 0)), sheets: Math.max(0, Math.min(1e6, Math.floor(+b.sheets || 0))), extra: Math.max(0, Math.min(1e9, Math.floor(+b.extra || 0))), at: Date.now() });
         return { ok: true };
     },
     'POST /api/bubble/hello': b => {
         bubbleSeen = Date.now();
-        const next = { open: true, popped: Math.max(0, Math.min(1e12, Math.round(+b.popped || 0))), left: Math.max(0, Math.min(1000000, Math.round(+b.left || 0))), sheet: Math.max(1, Math.round(+b.sheet || 1)), tool: BUBBLE_TOOLS.includes(b.tool) ? b.tool : 'hand', top: typeof b.top === 'string' ? b.top.slice(0, 60) : null };
+        const next = { open: true, popped: Math.max(0, Math.min(1e12, Math.round(+b.popped || 0))), left: Math.max(0, Math.min(1e9, Math.round(+b.left || 0))), sheet: Math.max(1, Math.round(+b.sheet || 1)), tool: BUBBLE_TOOLS.includes(b.tool) ? b.tool : 'hand', top: typeof b.top === 'string' ? b.top.slice(0, 60) : null };
         if (!status.bubble?.open || status.bubble.popped !== next.popped || status.bubble.left !== next.left || status.bubble.tool !== next.tool || status.bubble.top !== next.top) setStatus({ bubble: next });
         return { ok: true };
     },
