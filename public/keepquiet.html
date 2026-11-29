@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keep Quiet · Unbound</title>
+<link rel="icon" href="/img/logo.svg" type="image/svg+xml">
+<style>
+/* Keep Quiet: run through the endless yellow rooms while a spider chases you. The louder it gets (gifts,
+   and your mic if you turn it on), the faster it runs. Reach the glowing doorway to go up a level;
+   get caught and you go down one. Levels 1-100, and below 1 the minus levels go on forever. */
+@font-face { font-family: 'Fredoka'; src: url('/fonts/Fredoka-Bold.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'Creepster'; src: url('/fonts/Creepster.woff2') format('woff2'); font-display: block; }
+:root { --ink: #160f0a; --cream: #fff1c6; --red: #ff3b30; --blood: #b3121b; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0a06; color: #fff; font: 15px/1.3 'Segoe UI', system-ui, sans-serif; user-select: none; }
+canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.hud { position: fixed; pointer-events: none; }
+[hidden] { display: none !important; }
+.ol { font-family: 'Fredoka', 'Arial Black', sans-serif; font-weight: 700; paint-order: stroke fill; -webkit-text-stroke: var(--sw, 6px) var(--ink); color: var(--fill, #fff); white-space: nowrap; }
+.cr { font-family: 'Creepster', 'Fredoka', cursive; font-weight: 400; paint-order: stroke fill; -webkit-text-stroke: var(--sw, 6px) #000; color: var(--fill, #fff); white-space: nowrap; letter-spacing: 1px; }
+
+/* top: the level, your best, and the chase bar (how close the spider is) */
+#top { top: 10px; left: 50%; transform: translateX(-50%); text-align: center; width: min(640px, 92vw); }
+#lvl { --sw: 9px; --fill: #ff4a3d; font-size: 64px; line-height: 1; text-shadow: 0 5px 0 #000, 0 0 24px rgba(255,40,30,.35); }
+#lvl.minus { --fill: #c04bff; text-shadow: 0 5px 0 #000, 0 0 24px rgba(180,60,255,.4); }
+#lvl.bump { animation: lbump .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes lbump { 0% { transform: scale(1.35); } }
+#sub { --sw: 4px; --fill: #ffe9a6; font-size: 17px; margin-top: 2px; }
+#chase { position: relative; height: 30px; margin: 10px 30px 0; }
+#chase .track { position: absolute; left: 0; right: 0; top: 10px; height: 12px; border-radius: 99px; background: rgba(0,0,0,.55); box-shadow: 0 0 0 3px #000, inset 0 2px 4px rgba(0,0,0,.6); overflow: hidden; }
+#chase .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #6a0c10, #e0281e 70%, #ff7a2e); transition: width .15s linear; }
+#chase .ico { position: absolute; top: -6px; width: 44px; height: 44px; margin-left: -22px; filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 2px #000); }
+#chase .run { left: 100%; }
+#chase.close .track { animation: close .45s ease-in-out infinite alternate; }
+@keyframes close { to { box-shadow: 0 0 0 3px #000, 0 0 18px 4px rgba(255,40,30,.75); } }
+
+/* left: the noise meter */
+#noise { left: 18px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#noise .icon { width: 54px; height: 54px; filter: drop-shadow(0 3px 0 #000); }
+#noise .meter { width: 34px; padding: 4px; border-radius: 10px; background: rgba(0,0,0,.65); box-shadow: 0 0 0 3px #000; display: flex; flex-direction: column-reverse; gap: 3px; }
+#noise .meter i { display: block; height: 11px; border-radius: 3px; background: rgba(255,255,255,.08); transition: background .08s; }
+#noise .lbl { --sw: 4px; font-size: 15px; --fill: #ffe9a6; }
+#noise.mega .meter { animation: megaGlow .3s ease-in-out infinite alternate; }
+@keyframes megaGlow { to { box-shadow: 0 0 0 3px #000, 0 0 26px 6px rgba(255,50,30,.85); } }
+#mega { --sw: 6px; --fill: #ff3b30; font-size: 30px; animation: megaPulse .35s ease-in-out infinite alternate; }
+@keyframes megaPulse { to { transform: scale(1.15) rotate(-3deg); } }
+#mic { --sw: 3px; font-size: 13px; --fill: #9dffbe; }
+
+/* under the bar: the gifts making noise ("NAME · TINY x6") */
+#gifts { top: 150px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#gifts .g { --sw: 5px; font-size: 22px; --fill: #ffe9a6; animation: gin .3s cubic-bezier(.2,1.5,.4,1); }
+#gifts .g b { color: #ff8a4a; font-weight: 700; }
+#gifts .g.big { font-size: 27px; --fill: #ffd84a; }
+#gifts .g.out { opacity: 0; transition: opacity .6s; }
+@keyframes gin { from { transform: scale(.4); opacity: 0; } }
+
+/* the middle: big words (CAUGHT!, LEVEL 12, FELL!) */
+#msg { left: 0; right: 0; top: 38%; text-align: center; }
+#msg .big { --sw: 12px; font-size: 96px; line-height: 1; text-shadow: 0 7px 0 #000; }
+#msg .small { --sw: 6px; font-size: 30px; margin-top: 8px; --fill: #ffe9a6; }
+#msg .t { animation: msgIn .5s cubic-bezier(.2,1.5,.4,1); }
+@keyframes msgIn { from { transform: scale(.3); opacity: 0; } }
+
+#fade { inset: 0; background: #fff; opacity: 0; transition: opacity .45s ease; }
+#fade.black { background: #000; }
+#redflash { inset: 0; background: radial-gradient(circle, rgba(255,0,0,.0) 30%, rgba(160,0,0,.75)); opacity: 0; }
+#vig { inset: 0; box-shadow: inset 0 0 140px rgba(160,0,0,0); transition: box-shadow .25s; }
+#vig.on { box-shadow: inset 0 0 180px rgba(200,0,0,.6); }
+#cross { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255,255,255,.7); box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
+
+/* the reset (the same look as Bubble Wrap's): SAVE?, the save gift's picture, the time, who reset it */
+#reset { inset: 0; }
+#reset .rq { position: absolute; left: 0; right: 0; top: 230px; text-align: center; --sw: 12px; font-size: 80px; line-height: 1; text-shadow: 0 7px 0 #000; }
+#reset .rimg { position: absolute; left: 0; right: 0; top: 322px; display: flex; justify-content: center; }
+#reset .rimg img { width: 160px; height: 160px; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(0,0,0,.6)); animation: bob 1.1s ease-in-out infinite alternate; }
+#reset .rimg .nm { --sw: 6px; font-size: 30px; margin-top: 50px; --fill: #ffd84a; }
+#reset .rsecs { position: absolute; left: 0; right: 0; top: 488px; text-align: center; --sw: 11px; --fill: #ff9fb2; font-size: 72px; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 6px 0 #000; }
+#reset .rby { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; --sw: 8px; font-size: 38px; line-height: 1; text-shadow: 0 5px 0 #000; }
+#reset.urgent .rsecs { animation: rpulse .5s ease-in-out infinite alternate; --fill: #ff6b86; }
+@keyframes rpulse { to { transform: scale(1.1); } }
+@keyframes bob { to { transform: translateY(-6px) rotate(6deg); } }
+@media (max-height: 760px) { #reset .rq { top: 200px; font-size: 60px; } #reset .rimg { top: 270px; } #reset .rimg img { width: 120px; height: 120px; } #reset .rsecs { top: 400px; font-size: 56px; } }
+
+/* the menu (Esc) */
+#menu { inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(40,30,5,.45), rgba(0,0,0,.82)); pointer-events: auto; z-index: 20; }
+#menu .box { width: min(540px, calc(100vw - 32px)); padding: 24px 28px 20px; border-radius: 22px; background: rgba(22,18,10,.94); border: 2px solid rgba(255,220,120,.18); box-shadow: 0 20px 60px rgba(0,0,0,.6); text-align: center; animation: menuin .3s cubic-bezier(.2,1.4,.4,1); }
+@keyframes menuin { from { transform: scale(.85); opacity: 0; } }
+#menu h1 { margin: 0 0 4px; --sw: 10px; --fill: #ffe066; font-size: 64px; line-height: 1; text-shadow: 0 6px 0 #000; }
+#menu .tag { color: #d8c99a; font-weight: 700; margin: 0 0 16px; }
+#menu .btn { display: block; width: 100%; margin: 0 0 10px; padding: 13px; border: 0; border-radius: 14px; font: 700 25px 'Fredoka', sans-serif; color: #fff; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,.4); }
+#menu .btn:hover { filter: brightness(1.12); }
+#menu .btn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+#menu .go { background: linear-gradient(180deg, #ffd84a, #e09a14); color: #2a1a00; }
+#menu .rs { background: linear-gradient(180deg, #ff7a7a, #c8202e); }
+#menu .ghost { background: rgba(255,255,255,.1); font-size: 19px; }
+#menu .sure { margin: 0 0 10px; padding: 12px; border-radius: 14px; background: rgba(255,90,90,.14); border: 1px solid rgba(255,90,90,.45); font-weight: 800; }
+#menu .sure p { margin: 0 0 10px; }
+#menu .row2 { display: flex; gap: 10px; } #menu .row2 .btn { margin: 0; font-size: 19px; padding: 10px; }
+#menu .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
+#menu .opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.07); border: 0; color: #fff; font: 700 15px 'Segoe UI', sans-serif; cursor: pointer; }
+#menu .opt b { font-size: 12px; padding: 2px 9px; border-radius: 99px; background: rgba(255,216,74,.22); color: #ffe08a; }
+#menu .opt b.off { background: rgba(255,255,255,.1); color: #bbb; }
+#menu .keys { color: #c9bd97; font-size: 13px; font-weight: 600; line-height: 1.9; }
+#menu kbd { background: rgba(255,255,255,.14); border-radius: 5px; padding: 1px 6px; color: #fff; font: 700 12px 'Segoe UI', sans-serif; }
+#conn { left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 14px; border-radius: 12px; background: rgba(0,0,0,.6); color: #ffcf8a; font-weight: 700; font-size: 13px; }
+#nogl { inset: 0; display: grid; place-items: center; background: #101010; pointer-events: auto; text-align: center; padding: 20px; }
+@media (max-width: 1000px) { #lvl { font-size: 46px; } #gifts .g { font-size: 18px; } #msg .big { font-size: 64px; } }
+</style>
+<script type="importmap">{ "imports": { "three": "/vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud" id="cross"></div>
+<div class="hud" id="vig"></div>
+<div class="hud" id="top">
+  <div class="cr" id="lvl">LEVEL 1</div>
+  <div class="ol" id="sub">BEST 1</div>
+  <div id="chase"><div class="track"><div class="fill" id="chaseFill"></div></div>
+    <svg class="ico spi" id="spiIco" viewBox="0 0 64 64"><g fill="#f1ead9" stroke="#000" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M32 22c-6 0-10 4-10 9s4 9 10 9 10-4 10-9-4-9-10-9z"/><path d="M24 26 L12 14 L4 22 M24 30 L8 26 L2 36 M24 34 L10 40 L6 52 M26 37 L18 50 L18 60 M40 26 L52 14 L60 22 M40 30 L56 26 L62 36 M40 34 L54 40 L58 52 M38 37 L46 50 L46 60" fill="none"/></g><circle cx="28" cy="27" r="2.6" fill="#c00"/><circle cx="36" cy="27" r="2.6" fill="#c00"/></svg>
+    <svg class="ico run" viewBox="0 0 64 64"><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="40" cy="10" r="5" fill="#fff"/><path d="M36 20 L28 36 L38 44 L36 58 M28 36 L18 48 M34 22 L46 30 L54 26 M34 22 L22 24 L16 32"/></g><g fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"><path d="M36 20 L28 36 L38 44 L36 58 M28 36 L18 48 M34 22 L46 30 L54 26 M34 22 L22 24 L16 32"/></g></svg>
+  </div>
+</div>
+<div class="hud" id="noise">
+  <svg class="icon" viewBox="0 0 64 64"><path d="M10 24h10l14-11v38L20 40H10z" fill="#f4ecd8" stroke="#000" stroke-width="3" stroke-linejoin="round"/><path d="M42 22c4 3 4 17 0 20M48 16c8 6 8 26 0 32" fill="none" stroke="#f4ecd8" stroke-width="4" stroke-linecap="round"/><path d="M42 22c4 3 4 17 0 20M48 16c8 6 8 26 0 32" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" opacity=".6"/></svg>
+  <div class="meter" id="meter"></div>
+  <div class="ol lbl">NOISE</div>
+  <div class="ol" id="mega" hidden>MEGA!</div>
+  <div class="ol" id="mic" hidden>🎤 MIC ON</div>
+</div>
+<div class="hud" id="gifts"></div>
+<div class="hud" id="msg"></div>
+<div class="hud" id="redflash"></div>
+<div class="hud" id="reset" hidden><div class="rq ol">SAVE?</div><div class="rimg" id="resetSave"></div><div class="rsecs ol" id="resetSecs">00:60</div><div class="rby ol" id="resetBy"></div></div>
+<div class="hud" id="fade"></div>
+<div class="hud" id="conn" hidden>Not connected to Unbound: open Unbound to get gifts</div>
+<div class="hud" id="menu"><div class="box">
+  <h1 class="cr">KEEP QUIET</h1>
+  <p class="tag">The louder it gets, the faster it runs. Reach the light.</p>
+  <button class="btn go" id="mResume">PLAY</button>
+  <button class="btn rs" id="mReset">BACK TO LEVEL 1</button>
+  <div class="sure" id="mSure" hidden><p>Start again from level 1?</p><div class="row2"><button class="btn rs" id="mYes">YES</button><button class="btn ghost" id="mNo">CANCEL</button></div></div>
+  <div class="opts">
+    <button class="opt" id="oSound">Sound <b></b></button><button class="opt" id="oMic">Microphone <b></b></button>
+    <button class="opt" id="oSens">Mic sensitivity <b></b></button><button class="opt" id="oBob">View bobbing <b></b></button>
+    <button class="opt" id="oQuality">Quality <b></b></button><button class="opt" id="oLook">Mouse speed <b></b></button>
+  </div>
+  <div class="keys"><kbd>W A S D</kbd> run &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Ctrl</kbd> / <kbd>C</kbd> slide<br>Jump next to a wall to <b>wall run</b> over gaps &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Esc</kbd> this menu</div>
+</div></div>
+<div class="hud" id="nogl" hidden><div><h2>3D doesn't work on this PC</h2><p>Keep Quiet needs WebGL. Update your graphics driver, or turn on hardware acceleration in Microsoft Edge's settings.</p></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '/vendor/jsm/loaders/GLTFLoader.js';
+import { EffectComposer } from '/vendor/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from '/vendor/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from '/vendor/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from '/vendor/jsm/postprocessing/ShaderPass.js';
+import { OutputPass } from '/vendor/jsm/postprocessing/OutputPass.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const giftImg = u => u ? (/^https?:/.test(u) ? '/gift-img?u=' + encodeURIComponent(u) : u) : null;
+const post = (p, b) => fetch(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const MAX_LEVEL = 100;
+
+// ---------- 3D ----------
+const canvas = $('game');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch { $('nogl').hidden = false; throw new Error('no WebGL'); }
+renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const HAZE = new THREE.Color('#5c4a1c');
+scene.background = new THREE.Color('#1a1408');
+scene.fog = new THREE.FogExp2(HAZE, 0.034);
+const camera = new THREE.PerspectiveCamera(78, 1, 0.02, 260);
+scene.add(camera);
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); composer?.setSize(innerWidth, innerHeight); }
+// light: a warm sickly glow from the ceiling lights (a few real lights follow you; the panels glow)
+scene.add(new THREE.HemisphereLight('#fff1c0', '#6a5420', 0.85));
+scene.add(new THREE.AmbientLight('#ffe7a0', 0.18));
+const lamps = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff0c4', 9, 11, 1.6); scene.add(l); return l; });
+
+// textures (made by tools/keepquiet/make_textures.py)
+const tl = new THREE.TextureLoader();
+const tex = (f, srgb = true, rep = [1, 1]) => { const t = tl.load('/kq/tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const W = 4.2, HT = 3.2, EYE = 1.62, SLIDE_EYE = 0.86;
+const wallMat = new THREE.MeshStandardMaterial({ map: tex('wallpaper.jpg'), normalMap: tex('wallpaper_n.jpg', false), normalScale: new THREE.Vector2(.6, .6), roughness: .88 });
+const carpetMat = new THREE.MeshStandardMaterial({ map: tex('carpet.jpg'), normalMap: tex('carpet_n.jpg', false), normalScale: new THREE.Vector2(.8, .8), roughness: 1 });
+const ceilMat = new THREE.MeshStandardMaterial({ map: tex('ceiling.jpg'), normalMap: tex('ceiling_n.jpg', false), normalScale: new THREE.Vector2(.5, .5), roughness: .95 });
+const trimMat = new THREE.MeshStandardMaterial({ color: '#6b5530', roughness: .7 });
+const voidMat = new THREE.MeshBasicMaterial({ color: '#050402' });
+const pillarMat = wallMat;
+const doorGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 6, 5.4), toneMapped: false });
+const recessMat = new THREE.MeshBasicMaterial({ color: '#0d0a05' });
+
+// models (made in Blender: tools/blender/build_keepquiet.py)
+const loader = new GLTFLoader();
+const glb = n => new Promise(res => loader.load(`/kq/models/${n}.glb`, g => res(g.scene), undefined, () => res(null)));
+const M = {};
+
+// ---------- the look: glow round the lights, film grain, a dark vignette, a little colour fringe ----------
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } },
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(min(c.rgb, vec3(40.0)), c.a); }` }));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.6, 0.85);
+composer.addPass(bloom);
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, time: { value: 0 }, fear: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time; uniform float fear; varying vec2 vUv;
+    float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main() {
+      vec2 d = vUv - .5; float r = dot(d, d);
+      float ab = .0016 + fear * .006;
+      vec3 c = vec3(texture2D(tDiffuse, vUv + d * ab).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - d * ab).b);
+      c = mix(vec3(dot(c, vec3(.299, .587, .114))), c, 1.08);
+      c *= vec3(1.04, 1.0, .9);
+      c += (h(vUv * 900.0 + time) - .5) * .05;
+      c *= mix(1.0, .32, smoothstep(.08, .62, r));
+      c = mix(c, c * vec3(1.3, .55, .5), fear * smoothstep(.05, .5, r));
+      gl_FragColor = vec4(c, 1.0);
+    }` });
+composer.addPass(grade);
+composer.addPass(new OutputPass());
+addEventListener('resize', resize); resize();
+let quality = { high: true, frames: 0, time: 0, checked: false, auto: true };
+function setQuality(high) { quality.high = high; renderer.setPixelRatio(high ? Math.min(1.5, devicePixelRatio || 1) : 0.85); resize(); menuOpts(); }
+
+// ---------- the levels ----------
+// Levels 1-100 get longer and harder. Level 0 and below are the minus levels: ten shorter, easier rooms
+// that loop for ever (-1, -2, ... -10, then -11 is the same as -1).
+const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function spec(n) {
+  const minus = n <= 0, k = minus ? ((-n) % 10) : n;
+  const r = rng(minus ? 90001 + k * 31 : n * 7919 + 13);
+  const t = minus ? 0 : (n - 1) / 99;
+  const len = minus ? 46 + (k % 4) * 5 : Math.round(66 + t * 96);
+  const obs = [];
+  let z = -15;
+  const gap = minus ? 12.5 : 13.5 - t * 4.8;
+  const kinds = minus ? (k % 4 === 3 ? ['jump', 'slide', 'pillar', 'pit'] : ['jump', 'slide', 'pillar'])
+    : n < 4 ? ['jump', 'slide', 'pillar'] : ['jump', 'slide', 'pillar', 'pit', 'pillar', 'jump', 'slide', 'pit'];
+  let last = '';
+  while (z > -(len - 11)) {
+    let kind = kinds[Math.floor(r() * kinds.length)];
+    if (kind === last && r() < .6) kind = kinds[Math.floor(r() * kinds.length)];
+    last = kind;
+    if (kind === 'pit') {
+      const L = minus ? 6.2 : 6.4 + t * 2.6 + r() * 1.0;
+      obs.push({ kind, z0: z, z1: z - L });
+      z -= L + gap * (0.8 + r() * 0.4);
+    } else if (kind === 'pillar') {
+      const side = r() < .5 ? -1 : 1;
+      obs.push({ kind, z0: z, z1: z - 1.1, side });
+      // later on, a second one straight after on the other side: a zig-zag
+      if (!minus && t > .3 && r() < .45) { z -= 3.6; obs.push({ kind, z0: z, z1: z - 1.1, side: -side }); }
+      z -= gap * (0.8 + r() * 0.4);
+    } else {
+      obs.push({ kind, z0: z, z1: z - (kind === 'jump' ? 0.75 : 1.0), model: r() < .5 ? 'Desk' : 'Boxes' });
+      z -= gap * (0.8 + r() * 0.4);
+    }
+  }
+  // dark doorways along the walls, for looks
+  const deco = [];
+  for (let dz = -6; dz > -(len - 6); dz -= 7 + r() * 9) if (!obs.some(o => dz < o.z0 + 2 && dz > o.z1 - 2)) deco.push({ z: dz, side: r() < .5 ? -1 : 1 });
+  // a few dead or flickering lights
+  const lightSeed = Math.floor(r() * 1e6);
+  return { n, minus, len, obs, deco, lightSeed, chaser: minus ? 4.8 : 5.0 + t * 1.5, start: minus ? 18 : 16 };
+}
+
+let level = 1, best = 1, deepest = 1, L = null, world = null, lightsMesh = null, glowMesh = null, lightInfo = [];
+const BACK = 46;                 // how far the corridor goes behind the start (the spider comes up it)
+function clearWorld() {
+  if (!world) return;
+  scene.remove(world);
+  world.traverse(o => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); });
+  world = null;
+}
+function plane(w, h, mat, rep) {
+  const g = new THREE.PlaneGeometry(w, h);
+  if (rep) { const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * rep[0], uv.getY(k) * rep[1]); }
+  return new THREE.Mesh(g, mat);
+}
+function box(w, h, d, mat, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; }
+function addModel(name, x, y, z, ry = 0, s = 1) {
+  const src = M[name]; if (!src) return null;
+  const m = src.clone(); m.position.set(x, y, z); m.rotation.y = ry;
+  if (Array.isArray(s)) m.scale.set(...s); else m.scale.setScalar(s);
+  world.add(m); return m;
+}
+function buildLevel(n) {
+  clearWorld();
+  L = spec(n);
+  world = new THREE.Group(); scene.add(world);
+  const z0 = BACK, z1 = -L.len - 1.2, len = z0 - z1, mid = (z0 + z1) / 2;
+  // floor: carpet, with holes where the gaps are (and a long drop under them)
+  const pits = L.obs.filter(o => o.kind === 'pit').sort((a, b) => b.z0 - a.z0);
+  let from = z0;
+  for (const p of [...pits, { z0: z1, z1: z1 }]) {
+    const a = from, b = p.z0;
+    if (a - b > 0.01) { const f = plane(W, a - b, carpetMat, [W / 1.6, (a - b) / 1.6]); f.rotation.x = -Math.PI / 2; f.position.set(0, 0, (a + b) / 2); world.add(f); }
+    if (p.z1 !== p.z0) {
+      const pl = p.z0 - p.z1;
+      const v = box(W, 0.1, pl, voidMat, 0, -14, (p.z0 + p.z1) / 2); world.add(v);
+      for (const s of [-1, 1]) world.add(box(0.05, 14, pl, voidMat, s * W / 2, -7, (p.z0 + p.z1) / 2));
+      // the torn carpet edge
+      for (const ez of [p.z0, p.z1]) world.add(box(W, 0.06, 0.06, trimMat, 0, -0.03, ez));
+    }
+    from = p.z1;
+  }
+  // walls, with a dark baseboard, and the ceiling
+  for (const s of [-1, 1]) {
+    const w = plane(len, HT, wallMat, [len / 1.6, 1]); w.rotation.y = -s * Math.PI / 2; w.position.set(s * W / 2, HT / 2, mid); world.add(w);
+    world.add(box(0.03, 0.12, len, trimMat, s * (W / 2 - 0.015), 0.06, mid));
+    // the walls go on down past the gaps' edges (so you see into the drop)
+    for (const p of pits) { const pw = plane(p.z0 - p.z1, 6, wallMat, [(p.z0 - p.z1) / 1.6, 2]); pw.rotation.y = -s * Math.PI / 2; pw.position.set(s * W / 2, -3, (p.z0 + p.z1) / 2); world.add(pw); }
+  }
+  const c = plane(W, len, ceilMat, [W / 2.4, len / 2.4]); c.rotation.x = Math.PI / 2; c.position.set(0, HT, mid); world.add(c);
+  // the back wall (far behind you) and the end wall round the exit
+  const bw = plane(W, HT, wallMat, [W / 1.6, 1]); bw.position.set(0, HT / 2, z0); bw.rotation.y = Math.PI; world.add(bw);
+  const DW = 1.4, DH = 2.3;
+  world.add(box((W - DW) / 2, HT, 0.2, wallMat, -(W + DW) / 4, HT / 2, z1));
+  world.add(box((W - DW) / 2, HT, 0.2, wallMat, (W + DW) / 4, HT / 2, z1));
+  world.add(box(DW, HT - DH, 0.2, wallMat, 0, DH + (HT - DH) / 2, z1));
+  // the exit: blinding light through a door frame
+  const glow = plane(DW, DH, doorGlow); glow.position.set(0, DH / 2, z1 - 0.15); world.add(glow);
+  const glow2 = plane(DW * 3, DH * 1.6, doorGlow); glow2.position.set(0, DH / 2, z1 - 1.5); world.add(glow2);
+  addModel('DoorFrame', 0, 0, z1 + 0.12);
+  L.exitZ = z1 + 0.6;
+  // ceiling lights every 3.6 m (one instanced mesh for the frames, one for the glowing panels)
+  const r = rng(L.lightSeed), spots = [];
+  for (let z = z0 - 2; z > z1 + 1; z -= 3.6) spots.push(z);
+  lightInfo = spots.map(z => { const q = r(); return { z, dead: q < .06, flicker: q > .06 && q < .16, ph: r() * 10 }; });
+  if (M.LightFrame && M.LightGlow) {
+    lightsMesh = new THREE.InstancedMesh(M.LightFrame.geometry, M.LightFrame.material, spots.length);
+    glowMesh = new THREE.InstancedMesh(M.LightGlow.geometry, new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), spots.length);
+    const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1);
+    spots.forEach((z, k) => {
+      mm.compose(new THREE.Vector3(0, HT - 0.02, z), q, sc);
+      lightsMesh.setMatrixAt(k, mm); glowMesh.setMatrixAt(k, mm);
+      glowMesh.setColorAt(k, lightInfo[k].dead ? new THREE.Color(.25, .24, .2) : new THREE.Color(2.6, 2.45, 2.0));
+    });
+    lightsMesh.userData.shared = glowMesh.userData.shared = true;
+    world.add(lightsMesh, glowMesh);
+  }
+  // obstacles
+  for (const o of L.obs) {
+    const zc = (o.z0 + o.z1) / 2;
+    if (o.kind === 'jump') {
+      if (o.model === 'Desk') { addModel('Desk', -0.8, 0, zc, Math.PI); addModel('Desk', 0.8, 0, zc, Math.PI); addModel('Boxes', -1.85, 0, zc, 0.3, [0.3, 1, 1]); addModel('Boxes', 1.85, 0, zc, -0.3, [0.3, 1, 1]); }
+      else { addModel('Boxes', -1.25, 0, zc, 0, [1.05, 1, 1]); addModel('Boxes', 0.0, 0, zc - 0.1, 0.15, [0.7, 1, 1]); addModel('Boxes', 1.25, 0, zc, Math.PI, [1.05, 1, 1]); }
+      o.h = 0.82;
+    } else if (o.kind === 'slide') {
+      addModel('Sag', 0, 0, zc, 0, [1.5, 1, 1]);
+      o.yb = 1.08;
+    } else if (o.kind === 'pillar') {
+      const pw = W * 0.58, x = o.side * (W / 2 - pw / 2);
+      world.add(box(pw, HT, 1.1, pillarMat, x, HT / 2, zc));
+      world.add(box(pw + .02, 0.12, 1.12, trimMat, x, 0.06, zc));
+      o.x0 = x - pw / 2; o.x1 = x + pw / 2;
+    }
+  }
+  for (const d of L.deco) {
+    const x = d.side * (W / 2 - 0.01);
+    const rc = plane(1.1, 2.15, recessMat); rc.rotation.y = -d.side * Math.PI / 2; rc.position.set(x, 1.075, d.z); world.add(rc);
+    for (const dz of [-0.6, 0.6]) world.add(box(0.06, 2.2, 0.1, trimMat, x - d.side * 0.02, 1.1, d.z + dz));
+    world.add(box(0.06, 0.1, 1.3, trimMat, x - d.side * 0.02, 2.2, d.z));
+  }
+  scene.fog.density = L.minus ? 0.042 : 0.034;
+}
+
+// ---------- you ----------
+const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ground: true, slide: 0, wall: 0, wallSide: 0, wallTime: 0, step: 0, dead: false, still: true, fall: false, coyote: 0 };
+const RUN = 7.2, STRAFE = 4.6, JUMP = 6.8, GRAV = 17, RAD = 0.32;
+const SPIDER = { z: 0, x: 0, on: false, wait: 0, phase: 0, speed: 0, mesh: null, legs: [] };
+let noise = 0, megaUntil = 0, viewBob = true, lookSpeed = 1, muted = false, micOn = false, micSens = 1;
+const keys = new Set();
+let state = 'menu';                     // menu, play, caught, exit
+let transitionUntil = 0;
+
+function startLevel(n, how) {
+  level = n;
+  if (level > best) best = level;
+  if (level < deepest) deepest = level;
+  buildLevel(level);
+  P.x = 0; P.y = 0; P.z = 0; P.vx = P.vy = P.vz = 0; P.yaw = 0; P.pitch = -0.04; P.slide = 0; P.wall = 0; P.ground = true; P.dead = false; P.fall = false;
+  SPIDER.z = L.start; SPIDER.x = 0; SPIDER.on = false; SPIDER.wait = how === 'caught' ? 2.4 : 1.8;
+  if (SPIDER.mesh) SPIDER.mesh.visible = true;
+  hudLevel(how);
+  save();
+}
+function hudLevel(how) {
+  const el = $('lvl');
+  el.textContent = `LEVEL ${level}`;
+  el.classList.toggle('minus', level <= 0);
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  $('sub').textContent = `BEST ${best}${deepest < 1 ? ` · DEEPEST ${deepest}` : ''}`;
+}
+
+// ---------- the spider ----------
+function setupSpider(scn) {
+  if (!scn) return;
+  const g = new THREE.Group(); g.add(scn); scn.scale.setScalar(1.15);
+  scene.add(g); SPIDER.mesh = g;
+  const legs = [];
+  scn.traverse(o => {
+    const m = /^Leg([RL])(\d)$/.exec(o.name);
+    if (m) {
+      const knee = o.children.find(c => /_K$/.test(c.name)), foot = knee?.children.find(c => /_F$/.test(c.name));
+      const i = +m[2] - 1, side = m[1] === 'R' ? 1 : -1;
+      // two groups that step in turn (like a real spider)
+      const grp = (i + (side > 0 ? 0 : 1)) % 2;
+      legs.push({ o, knee, foot, q0: o.quaternion.clone(), qk: knee?.quaternion.clone(), side, i, off: grp * Math.PI });
+    }
+    if (o.isMesh) { o.frustumCulled = false; }
+  });
+  SPIDER.legs = legs;
+  SPIDER.body = scn.getObjectByName('Body');
+  SPIDER.body0 = SPIDER.body?.position.clone();
+}
+const QY = new THREE.Quaternion(), QZ = new THREE.Quaternion(), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
+function animateSpider(dt, speed) {
+  if (!SPIDER.mesh) return;
+  SPIDER.phase += dt * (2 + speed * 1.55);
+  for (const l of SPIDER.legs) {
+    const ph = SPIDER.phase + l.off + l.i * 0.35;
+    const swing = Math.sin(ph) * 0.32 * l.side * (l.i < 2 ? 1 : -1) * Math.min(1, speed / 3 + .3);
+    const lift = Math.max(0, Math.cos(ph)) * 0.42 * Math.min(1, speed / 3 + .2);
+    QY.setFromAxisAngle(AY, swing); QZ.setFromAxisAngle(AZ, lift);
+    l.o.quaternion.copy(l.q0).multiply(QY).multiply(QZ);
+    if (l.knee && l.qk) { QZ.setFromAxisAngle(AZ, -lift * 0.7); l.knee.quaternion.copy(l.qk).multiply(QZ); }
+  }
+  if (SPIDER.body && SPIDER.body0) { SPIDER.body.position.y = SPIDER.body0.y + Math.abs(Math.sin(SPIDER.phase * 2)) * 0.04 * Math.min(1, speed / 4); SPIDER.body.rotation.z = Math.sin(SPIDER.phase) * 0.04; }
+}
+
+// ---------- the arms ----------
+const arms = new THREE.Group(); camera.add(arms);
+const ARM = { R: null, L: null };
+function setupArms(scn) {
+  if (!scn) return;
+  const get = n => { const o = scn.getObjectByName(n); if (o) { o.removeFromParent(); o.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.renderOrder = 5; } }); } return o; };
+  for (const s of ['R', 'L']) {
+    const g = new THREE.Group(); const fist = get(`Arm${s}_Fist`), open = get(`Arm${s}_Open`);
+    if (fist) { fist.position.set(0, 0, 0); g.add(fist); }
+    if (open) { open.position.set(0, 0, 0); open.visible = false; g.add(open); }
+    arms.add(g); ARM[s] = { g, fist, open, side: s === 'R' ? 1 : -1 };
+  }
+}
+function poseArm(a, t, now) {
+  if (!a) return;
+  const s = a.side, run = P.ground && !P.slide && P.still === false;
+  const ph = P.step * Math.PI + (s > 0 ? 0 : Math.PI);
+  let px = s * 0.3, py = -0.33, pz = -0.08, rx = 0.5, ry = s * 0.32, rz = -s * Math.PI * 0.36;
+  let open = false;
+  if (run) { const k = Math.sin(ph); pz += k * 0.09; py += Math.max(0, k) * 0.06 - 0.02; rx += k * 0.22; ry -= s * k * 0.08; }
+  if (!P.ground && !P.wall) { py += 0.05; rx += 0.2; }
+  if (P.slide) { open = true; py = -0.36; pz = -0.12; px = s * 0.26; rx = 0.3; rz = -s * 0.15; ry = s * 0.22; }
+  if (P.wall && s === P.wallSide) { open = true; px = s * 0.42; py = -0.22; pz = -0.1; rx = 0.55; ry = -s * 0.35; rz = -s * Math.PI * 0.5; }
+  const k = Math.min(1, t * 12);
+  a.g.position.x += (px - a.g.position.x) * k; a.g.position.y += (py - a.g.position.y) * k; a.g.position.z += (pz - a.g.position.z) * k;
+  a.g.rotation.x += (rx - a.g.rotation.x) * k; a.g.rotation.y += (ry - a.g.rotation.y) * k; a.g.rotation.z += (rz - a.g.rotation.z) * k;
+  if (a.fist) a.fist.visible = !open; if (a.open) a.open.visible = open;
+}
+
+// ---------- sound (made here, no files) ----------
+let ac = null, master = null, sfx = null, noiseBuf = null, hum = null, skit = null, heart = 0;
+function audio() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
+  master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ac.destination);
+  sfx = ac.createGain(); sfx.connect(master);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+  // the fluorescent hum: 60 Hz and its buzzing harmonics, always there
+  const hg = ac.createGain(); hg.gain.value = 0.05; hg.connect(master);
+  for (const [f, v] of [[60, .5], [120, .35], [180, .18], [240, .12], [360, .05]]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = ac.createGain(); g.gain.value = v * .2; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; o.connect(lp).connect(g).connect(hg); o.start(); }
+  hum = hg;
+  // the spider's skittering: clicking noise, louder and faster as it gets close
+  const sk = ac.createBufferSource(); sk.buffer = noiseBuf; sk.loop = true;
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 1.2;
+  const am = ac.createGain(); am.gain.value = 0;
+  const lfo = ac.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 14; const lfoG = ac.createGain(); lfoG.gain.value = 0.5; lfo.connect(lfoG).connect(am.gain);
+  const out = ac.createGain(); out.gain.value = 0;
+  sk.connect(bp).connect(am).connect(out).connect(master); sk.start(); lfo.start();
+  skit = { out, lfo, am };
+  return ac;
+}
+function burst(len = .08, f = 800, q = 1, vol = .3, type = 'bandpass', sweepTo = null, dest = null) {
+  if (muted || !audio()) return;
+  const t = ac.currentTime, s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 1;
+  const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+  if (sweepTo) fl.frequency.exponentialRampToValueAtTime(sweepTo, t + len);
+  const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  s.connect(fl).connect(g).connect(dest || sfx); s.start(t, Math.random()); s.stop(t + len + .05);
+}
+function tone(f, len = .2, type = 'sine', vol = .2, to = null, delay = 0) {
+  if (muted || !audio()) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(sfx); o.start(t); o.stop(t + len + .05);
+}
+const SND = {
+  step: () => { burst(.07, 260 + Math.random() * 80, .8, .28, 'lowpass'); burst(.04, 1800, 2, .04); },
+  jump: () => { burst(.25, 500, .7, .14, 'bandpass', 1800); tone(180, .12, 'sine', .08, 120); },
+  land: () => { burst(.14, 180, .7, .45, 'lowpass'); tone(70, .15, 'sine', .25, 40); },
+  slide: () => burst(.6, 2200, .6, .22, 'bandpass', 600),
+  wall: () => { burst(.06, 1200, 1.5, .25); burst(.5, 900, .5, .1, 'bandpass', 1400); },
+  fall: () => { burst(1.2, 1500, .5, .2, 'bandpass', 200); tone(400, 1.1, 'sawtooth', .06, 60); },
+  door: () => { burst(1.2, 300, .4, .3, 'bandpass', 5000); [523, 659, 784, 1047].forEach((f, k) => tone(f, .5, 'sine', .12, null, .1 + k * .08)); },
+  start: () => { tone(55, 1.4, 'sawtooth', .12, 40); burst(1.2, 120, .5, .3, 'lowpass'); },
+  coming: () => { burst(.9, 4000, 2, .2, 'bandpass', 2000); tone(90, 1.2, 'triangle', .14, 50); },
+  scream: () => {
+    if (muted || !audio()) return;
+    const t = ac.currentTime, ws = ac.createWaveShaper(), curve = new Float32Array(1024);
+    for (let k = 0; k < 1024; k++) { const x = k / 512 - 1; curve[k] = Math.tanh(x * 6); } ws.curve = curve;
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.55, t + .03); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+    ws.connect(g).connect(master);
+    for (const f of [620, 660, 910, 1340]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .45, t + 1.3); const lfo = ac.createOscillator(); lfo.frequency.value = 38; const lg = ac.createGain(); lg.gain.value = f * .08; lfo.connect(lg).connect(o.frequency); o.connect(ws); o.start(t); lfo.start(t); o.stop(t + 1.45); lfo.stop(t + 1.45); }
+    burst(1.3, 2500, .4, .5, 'bandpass', 600, master);
+  },
+  heart: () => { tone(58, .14, 'sine', .4, 40); tone(52, .16, 'sine', .3, 36, .18); },
+  gift: big => { tone(big ? 880 : 660, .08, 'square', .05); },
+  mega: () => { for (let k = 0; k < 4; k++) tone(k % 2 ? 740 : 980, .14, 'square', .07, null, k * .15); },
+};
+
+// ---------- input ----------
+addEventListener('keydown', e => {
+  audio();
+  const k = e.key.toLowerCase();
+  if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'control'].includes(k)) e.preventDefault();
+  if (k === 'escape' && !e.repeat) { if (menuOpen()) resume(); else openMenu(); return; }
+  if (k === 'm' && !e.repeat) { setMuted(!muted); return; }
+  if (menuOpen()) return;
+  if (k === ' ' && !e.repeat) jump();
+  if ((k === 'control' || k === 'c') && !e.repeat) slide();
+  keys.add(k);
+});
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+canvas.addEventListener('mousedown', () => { audio(); if (document.pointerLockElement !== canvas && !menuOpen()) canvas.requestPointerLock?.(); });
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement !== canvas) return;
+  P.yaw -= e.movementX * .0022 * lookSpeed;
+  P.pitch = clamp(P.pitch - e.movementY * .0022 * lookSpeed, -1.35, 1.25);
+});
+
+function jump() {
+  if (state !== 'play') return;
+  if (P.wall) { P.vy = JUMP * .92; P.vx = -P.wallSide * 4.2; P.wall = 0; P.wallCool = .35; SND.jump(); return; }
+  if (P.ground || P.coyote > 0) { P.vy = JUMP; P.ground = false; P.coyote = 0; if (P.slide) P.slide = 0; SND.jump(); }
+}
+function slide() {
+  if (state !== 'play' || P.slide || !P.ground) return;
+  P.slide = 0.85; SND.slide();
+}
+
+// ---------- moving, jumping, sliding, wall running, and bumping into things ----------
+function solid(o, x, y, z, top) {
+  if (z > o.z0 + RAD || z < o.z1 - RAD) return false;
+  if (o.kind === 'jump') return y < o.h - 0.02;
+  if (o.kind === 'slide') return top > o.yb;
+  if (o.kind === 'pillar') return x + RAD > o.x0 && x - RAD < o.x1;
+  return false;
+}
+function overPit(z) { return L.obs.some(o => o.kind === 'pit' && z < o.z0 - 0.15 && z > o.z1 + 0.15); }
+let wasGround = true;
+function move(dt, now) {
+  const f = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
+  const st = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+  if (keys.has('arrowleft')) P.yaw += 2.4 * dt; if (keys.has('arrowright')) P.yaw -= 2.4 * dt;
+  const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = -fz, rz = fx;
+  let speed = P.slide ? RUN * 1.18 : RUN;
+  let tx = (fx * f * speed + rx * st * STRAFE), tz = (fz * f * speed + rz * st * STRAFE);
+  if (f < 0) { tx *= .55; tz *= .55; }
+  const acc = P.ground ? (P.slide ? 2 : 11) : 3;
+  if (!P.wall) { P.vx += (tx - P.vx) * Math.min(1, dt * acc); P.vz += (tz - P.vz) * Math.min(1, dt * acc); }
+  P.still = Math.hypot(P.vx, P.vz) < 1;
+  // the slide: lower down for a moment, a little faster
+  if (P.slide) { P.slide -= dt; if (P.slide <= 0) { P.slide = 0; if (L.obs.some(o => o.kind === 'slide' && solid(o, P.x, P.y, P.z, P.y + 1.75))) P.slide = 0.12; } }
+  // wall running: in the air, next to a wall, going forward: you run along it for a while
+  P.wallCool = Math.max(0, (P.wallCool || 0) - dt);
+  const nearL = P.x < -W / 2 + RAD + 0.32, nearR = P.x > W / 2 - RAD - 0.32;
+  if (!P.ground && !P.wall && P.wallCool <= 0 && (nearL || nearR) && -P.vz > 3.5 && P.vy < 2.5 && P.y > -0.4) {
+    P.wall = 1; P.wallSide = nearR ? 1 : -1; P.wallTime = 0; P.vy = clamp(P.vy, 0.4, 1.4); SND.wall();
+  }
+  if (P.wall) {
+    P.wallTime += dt;
+    P.vz += (fz * RUN * 1.05 * Math.max(.3, f) - P.vz) * Math.min(1, dt * 4);
+    P.vx = P.wallSide * 1.2;
+    P.vy -= GRAV * 0.12 * dt;
+    if (P.wallTime > 1.9 || f <= 0 || !(nearL || nearR)) { P.wall = 0; P.wallCool = .3; }
+  } else if (!P.ground) P.vy -= GRAV * dt;
+  // move, then bump into things
+  const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt;
+  let ny = P.y + P.vy * dt;
+  const top = (P.slide ? 1.0 : 1.78);
+  let bx = nx, bz = nz;
+  for (const o of L.obs) {
+    if (o.kind === 'pit') continue;
+    if (solid(o, bx, ny, bz, ny + top)) {
+      // came at it from the front (or the back): stop in z; from the side (pillars): stop in x
+      if (o.kind === 'pillar' && !(P.z > o.z0 + RAD - 0.01 || P.z < o.z1 - RAD + 0.01)) bx = P.x;
+      else { bz = P.z > o.z0 ? o.z0 + RAD + 0.001 : (P.z < o.z1 ? o.z1 - RAD - 0.001 : P.z); P.vz = 0; if (P.ground && !P.slide) bumpAt = now; }
+    }
+  }
+  P.x = clamp(bx, -W / 2 + RAD, W / 2 - RAD);
+  P.z = Math.min(bz, BACK - 1);
+  // landing on the floor (unless there's a gap)
+  const pit = overPit(P.z);
+  if (ny <= 0 && !pit && P.y >= -0.05) { ny = 0; if (!P.ground) { P.ground = true; P.wall = 0; if (P.vy < -4) SND.land(); } P.vy = 0; }
+  else if (ny > 0 || pit) { if (P.ground) P.coyote = 0.1; P.ground = false; }
+  P.coyote = Math.max(0, P.coyote - dt);
+  // the ceiling: your head stops at it
+  const head = HT - 0.06 - (P.slide ? 1.0 : 1.78);
+  if (ny > head) { ny = head; if (P.vy > 0) P.vy = 0; }
+  P.y = ny;
+  // fell into a gap: back before it
+  if (P.y < -3.5 && !P.fall) { P.fall = true; SND.fall(); fellTo(now); }
+  // steps
+  if (P.ground && !P.still && !P.slide) { const prev = P.step; P.step += Math.hypot(P.vx, P.vz) * dt * 0.42; if (Math.floor(prev) !== Math.floor(P.step)) SND.step(); }
+  wasGround = P.ground;
+}
+let bumpAt = -9;
+function fellTo(now) {
+  const pit = L.obs.filter(o => o.kind === 'pit' && o.z0 > P.z).sort((a, b) => a.z0 - b.z0)[0] || L.obs.find(o => o.kind === 'pit');
+  flash('FELL!', 'back before the gap', '#ff9f43');
+  setTimeout(() => {
+    if (state !== 'play') return;
+    P.z = (pit ? pit.z0 : P.z) + 2; P.x = 0; P.y = 0; P.vy = 0; P.vx = 0; P.vz = 0; P.ground = true; P.fall = false; P.wall = 0;
+  }, 500);
+}
+
+// ---------- the chase ----------
+function chase(dt, now) {
+  if (SPIDER.wait > 0) { SPIDER.wait -= dt; if (SPIDER.wait <= 0) { SPIDER.on = true; SND.coming(); } }
+  const loud = noise / 100;
+  SPIDER.speed = SPIDER.on ? L.chaser + Math.pow(loud, 1.25) * 6.8 : 0;
+  if (SPIDER.on && state === 'play') SPIDER.z -= SPIDER.speed * dt;
+  SPIDER.x += (P.x * .6 - SPIDER.x) * Math.min(1, dt * 1.5);
+  const d = SPIDER.z - P.z;
+  if (state === 'play' && SPIDER.on && d < 1.1) caught(now);
+  if (SPIDER.mesh && state !== 'caught') {
+    SPIDER.mesh.position.set(SPIDER.x, 0, SPIDER.z); SPIDER.mesh.rotation.set(0, 0, 0);
+    animateSpider(dt, SPIDER.speed);
+  }
+  // sounds: skittering by distance, a heartbeat when it's close
+  if (ac && skit) {
+    const near = SPIDER.on ? clamp(1 - d / 26, 0, 1) : 0;
+    skit.out.gain.setTargetAtTime(muted ? 0 : near * near * .55, ac.currentTime, .1);
+    skit.lfo.frequency.setTargetAtTime(9 + SPIDER.speed * 2.2, ac.currentTime, .2);
+    if (SPIDER.on && d < 12 && now > heart) { SND.heart(); heart = now + 280 + d * 70; }
+  }
+  $('vig').classList.toggle('on', SPIDER.on && d < 7);
+  grade.uniforms.fear.value += ((SPIDER.on ? clamp(1 - d / 10, 0, 1) : 0) - grade.uniforms.fear.value) * Math.min(1, dt * 3);
+}
+let caughtAt = 0;
+function caught(now) {
+  state = 'caught'; caughtAt = now; P.vx = P.vz = 0;
+  SND.scream();
+  $('redflash').style.transition = 'none'; $('redflash').style.opacity = '1';
+  setTimeout(() => { $('redflash').style.transition = 'opacity .8s'; $('redflash').style.opacity = '0'; }, 120);
+  setTimeout(() => flash('CAUGHT!', `back to level ${level - 1}`, '#ff3b30'), 750);
+  setTimeout(() => fadeTo('black', () => startLevel(level - 1, 'caught')), 1500);
+}
+// the jump scare: it leaps at your face
+function scare(now) {
+  if (!SPIDER.mesh) return;
+  const t = Math.min(1, (now - caughtAt) / 240), e = 1 - Math.pow(1 - t, 3);
+  const dir = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
+  const p = camera.position.clone().add(dir.multiplyScalar(3.6 - e * 1.95));
+  SPIDER.mesh.position.set(p.x, camera.position.y - 0.86 + (1 - e) * 0.2, p.z);
+  SPIDER.mesh.rotation.set(0, P.yaw + Math.PI, 0);       // its face (-Z) turned to you
+  SPIDER.mesh.rotateX(-0.28 * e);                        // rearing up at you
+  animateSpider(1 / 60, 14);
+}
+function fadeTo(kind, mid) {
+  const f = $('fade'); f.classList.toggle('black', kind === 'black');
+  f.style.transition = 'opacity .45s ease'; f.style.opacity = '1';
+  setTimeout(() => { mid(); setTimeout(() => { f.style.transition = 'opacity .7s ease'; f.style.opacity = '0'; state = 'play'; }, 250); }, 470);
+}
+function reachedExit() {
+  state = 'exit'; SND.door();
+  const next = level >= MAX_LEVEL ? MAX_LEVEL : level + 1;
+  fadeTo('white', () => {
+    if (level >= MAX_LEVEL) { flash('YOU ESCAPED!', 'all 100 levels beaten', '#ffe066'); startLevel(MAX_LEVEL, 'won'); }
+    else { startLevel(next, 'up'); flash(`LEVEL ${next}`, next <= 0 ? 'still in the minus levels' : '', next <= 0 ? '#c04bff' : '#ff4a3d'); }
+    SND.start();
+  });
+}
+
+// ---------- noise: gifts (and your mic) make it louder; it calms down by itself ----------
+const DECAY = 3.2;          // per second
+function addNoise(n) { noise = clamp(noise + n, 0, 100); }
+let micAn = null, micBuf = null;
+async function startMic() {
+  try {
+    audio();
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const src = ac.createMediaStreamSource(st); micAn = ac.createAnalyser(); micAn.fftSize = 1024; src.connect(micAn); micBuf = new Float32Array(micAn.fftSize);
+    micAn.stream = st;
+  } catch { micOn = false; flash('NO MIC', 'Edge didn\'t get the microphone', '#ff9f43'); }
+  menuOpts();
+}
+function stopMic() { try { micAn?.stream.getTracks().forEach(t => t.stop()); } catch { } micAn = null; }
+function micLevel() {
+  if (!micAn) return 0;
+  micAn.getFloatTimeDomainData(micBuf); let s = 0; for (const v of micBuf) s += v * v;
+  return Math.sqrt(s / micBuf.length);
+}
+function updateNoise(dt, now) {
+  if (now < megaUntil) noise = 100;
+  else noise = Math.max(0, noise - DECAY * dt);
+  if (micOn && micAn) { const r = micLevel(), thr = [0.06, 0.035, 0.018][micSens]; if (r > thr) addNoise((r - thr) * 260 * dt * (micSens + 1)); }
+  const segs = $('meter').children, lit = Math.round(noise / 100 * segs.length);
+  for (let k = 0; k < segs.length; k++) segs[k].style.background = k < lit ? (k < 7 ? '#38e05a' : k < 10 ? '#ffd23a' : '#ff3b30') : '';
+  $('noise').classList.toggle('mega', now < megaUntil); $('mega').hidden = now >= megaUntil;
+}
+$('meter').innerHTML = '<i></i>'.repeat(13);
+
+// gift lines under the bar: "NAME · TINY x6"
+const giftLines = new Map();
+function giftLine(from, gift, count, big) {
+  const key = from + '|' + gift, box = $('gifts');
+  let g = giftLines.get(key);
+  if (g && g.el.isConnected) { g.n += count; clearTimeout(g.t); }
+  else { g = { n: count, el: document.createElement('div') }; g.el.className = 'g ol' + (big ? ' big' : ''); box.prepend(g.el); giftLines.set(key, g); }
+  g.el.innerHTML = `${esc(String(from).toUpperCase())} · <b>${esc(String(gift || 'NOISE').toUpperCase())}</b>${g.n > 1 ? ` x${g.n}` : ''}`;
+  g.el.style.animation = 'none'; void g.el.offsetWidth; g.el.style.animation = '';
+  while (box.children.length > 4) box.lastChild.remove();
+  g.t = setTimeout(() => { g.el.classList.add('out'); setTimeout(() => { g.el.remove(); giftLines.delete(key); }, 650); }, 6000);
+}
+
+// ---------- gifts from Unbound ----------
+function onEvent(m) {
+  const from = m.from || 'Someone';
+  if (m.kind === 'noise') {
+    const amt = Math.max(0, +m.amount || 0), secs = Math.max(0, +m.seconds || 0);
+    if (secs > 0) { megaUntil = Math.max(megaUntil, performance.now()) + secs * 1000; SND.mega(); flash('MEGA SOUND!', `${esc(from)}: it hears everything for ${Math.round(secs)}s`, '#ff3b30'); }
+    if (amt) addNoise(amt);
+    SND.gift(secs > 0);
+    giftLine(from, m.gift || (secs > 0 ? 'Mega' : 'Noise'), Math.max(1, m.count || 1), secs > 0);
+  } else if (m.kind === 'level') {
+    const d = Math.round(+m.amount || 0); if (!d) return;
+    const to = Math.min(MAX_LEVEL, level + d);
+    flash(d > 0 ? `LEVEL UP +${d}` : `LEVEL DOWN ${d}`, `${esc(from)} sent you to level ${to}`, d > 0 ? '#5cf08a' : '#ff3b30');
+    if (state === 'play' || state === 'menu') { const was = state; state = 'exit'; fadeTo(d > 0 ? 'white' : 'black', () => { startLevel(to, d > 0 ? 'up' : 'down'); if (was === 'menu') setTimeout(() => state = menuOpen() ? 'menu' : 'play', 800); }); }
+    else setTimeout(() => startLevel(to, 'gift'), 1500);
+  } else if (m.kind === 'level1') {
+    flash('BACK TO LEVEL 1', m.why || '', '#ff3b30');
+    state = 'exit'; fadeTo('black', () => startLevel(1, 'reset'));
+  } else if (m.kind === 'options') setOptions(m);
+}
+window.__kqL = () => L; window.__kq = { caught: () => caught(performance.now()), P, SPIDER, onEvent, get level() { return level; }, get noise() { return noise; }, startLevel, keys, get state() { return state; }, set state(v) { state = v; }, camera, scene };
+
+let msgT = null;
+function flash(big, small, color) {
+  const el = $('msg');
+  el.innerHTML = `<div class="t"><div class="big ol" style="--fill:${color}">${big}</div>${small ? `<div class="small ol">${small}</div>` : ''}</div>`;
+  clearTimeout(msgT); msgT = setTimeout(() => el.innerHTML = '', 2000);
+}
+
+// ---------- the reset countdown (from Unbound, the same as the other games) ----------
+function onReset(r) {
+  const box = $('reset');
+  if (r.active) {
+    box.hidden = false;
+    const sec = Math.max(0, r.secondsLeft | 0);
+    $('resetSecs').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    $('resetBy').textContent = `RESET BY ${String(r.by || 'someone').toUpperCase()}`;
+    const sg = r.saveGift, key = sg ? sg.name + '|' + (sg.image || '') : '', rs = $('resetSave');
+    if (rs.dataset.k !== key) { rs.dataset.k = key; rs.innerHTML = sg ? (sg.image ? `<img src="${giftImg(sg.image)}" alt="">` : `<div class="nm ol">SEND ${esc(sg.name.toUpperCase())}</div>`) : ''; }
+    box.classList.toggle('urgent', sec <= 10);
+    if (sec <= 10) tone(sec <= 3 ? 1100 : 880, .06, 'square', .08);
+    return;
+  }
+  box.hidden = true;
+  if (r.event === 'saved') flash('SAVED!', `${esc(r.by || '')} saved you`, '#5cf08a');
+  else if (r.event === 'shield') flash('SHIELD!', 'blocks the next reset', '#5ee6ff');
+  else if (r.event === 'blocked') flash('BLOCKED!', 'the shield stopped the reset', '#5ee6ff');
+}
+
+// ---------- saving, and telling Unbound how it's going ----------
+let saveT = null;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => post('/api/kq/save', { level, best, deepest }).catch(() => {}), 400); }
+async function load() {
+  try { const s = await (await fetch('/api/kq/state')).json(); level = Number.isFinite(+s.level) ? Math.min(MAX_LEVEL, Math.round(+s.level)) : 1; best = Math.max(level, +s.best || 1); deepest = Math.min(level, Number.isFinite(+s.deepest) ? +s.deepest : 1); } catch { }
+  try { setOptions(await (await fetch('/api/kq/options')).json()); } catch { }
+}
+setInterval(() => post('/api/kq/hello', { level, best, deepest, noise: Math.round(noise) }).catch(() => {}), 3000);
+function listen() {
+  const es = new EventSource('/api/events');
+  es.addEventListener('kq', e => { try { onEvent(JSON.parse(e.data)); } catch { } });
+  es.addEventListener('reset', e => { try { onReset(JSON.parse(e.data)); } catch { } });
+  fetch('/api/overlay-state').then(r => r.json()).then(s => { if (s.reset?.active) onReset(s.reset); }).catch(() => {});
+  es.onopen = () => $('conn').hidden = true;
+  es.onerror = () => $('conn').hidden = false;
+}
+
+// ---------- the menu ----------
+const menuEl = $('menu'), menuOpen = () => !menuEl.hidden;
+function setMuted(v) { muted = v; if (master) master.gain.value = muted ? 0 : 0.9; menuOpts(); }
+function setOptions(o) {
+  if (typeof o.bob === 'boolean') viewBob = o.bob;
+  if (typeof o.mic === 'boolean' && o.mic !== micOn) { micOn = o.mic; if (micOn) startMic(); else stopMic(); }
+  if (Number.isFinite(+o.sens)) micSens = clamp(Math.round(+o.sens), 0, 2);
+  $('mic').hidden = !micOn;
+  menuOpts();
+}
+function menuOpts() {
+  const set = (id, on, txt) => { const b = document.querySelector(`#${id} b`); if (b) { b.textContent = txt || (on ? 'ON' : 'OFF'); b.classList.toggle('off', !on); } };
+  set('oSound', !muted); set('oMic', micOn); set('oSens', true, ['LOW', 'MEDIUM', 'HIGH'][micSens]); set('oBob', viewBob); set('oQuality', quality.high, quality.high ? 'HIGH' : 'FAST');
+  set('oLook', true, lookSpeed < 1 ? 'SLOW' : lookSpeed > 1 ? 'FAST' : 'NORMAL');
+  $('mic').hidden = !micOn;
+}
+function openMenu() { if (document.pointerLockElement) document.exitPointerLock?.(); if (!menuEl.hidden) return; menuEl.hidden = false; $('mSure').hidden = true; $('mReset').hidden = false; keys.clear(); if (state === 'play') state = 'menu'; menuOpts(); }
+function resume() { menuEl.hidden = true; $('mResume').textContent = 'RESUME'; audio(); canvas.requestPointerLock?.(); if (state === 'menu') state = 'play'; }
+$('mResume').onclick = resume;
+$('mReset').onclick = () => { $('mReset').hidden = true; $('mSure').hidden = false; };
+$('mNo').onclick = () => { $('mReset').hidden = false; $('mSure').hidden = true; };
+$('mYes').onclick = () => { startLevel(1, 'reset'); best = Math.max(best, 1); resume(); };
+$('oSound').onclick = () => setMuted(!muted);
+$('oMic').onclick = () => { const v = !micOn; post('/api/kq/options', { mic: v }).catch(() => setOptions({ mic: v })); setOptions({ mic: v }); };
+$('oSens').onclick = () => { micSens = (micSens + 1) % 3; post('/api/kq/options', { sens: micSens }).catch(() => {}); menuOpts(); };
+$('oBob').onclick = () => { viewBob = !viewBob; post('/api/kq/options', { bob: viewBob }).catch(() => {}); menuOpts(); };
+$('oQuality').onclick = () => { quality.auto = false; setQuality(!quality.high); };
+$('oLook').onclick = () => { lookSpeed = lookSpeed < 1 ? 1 : lookSpeed > 1 ? 0.6 : 1.5; try { localStorage.setItem('kqLook', lookSpeed); } catch { } menuOpts(); };
+try { const v = +localStorage.getItem('kqLook'); if (v) lookSpeed = v; } catch { }
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === canvas) { menuEl.hidden = true; if (state === 'menu') state = 'play'; return; }
+  setTimeout(() => { if (document.hasFocus() && document.pointerLockElement !== canvas) openMenu(); }, 120);
+});
+
+// ---------- each frame ----------
+let last = performance.now(), fovKick = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (L) {
+    if (state === 'play') { move(dt, now); if (P.z < L.exitZ) reachedExit(); }
+    updateNoise(dt, now);
+    chase(dt, now);
+    if (state === 'caught') scare(now);
+  }
+  // lights: the nearest few are real lights; some panels flicker
+  if (L && glowMesh) {
+    const near = lightInfo.map((l, k) => [Math.abs(l.z - P.z + 4), k]).sort((a, b) => a[0] - b[0]).slice(0, lamps.length);
+    near.forEach(([, k], i) => { const l = lightInfo[k]; lamps[i].position.set(0, HT - 0.25, l.z); lamps[i].intensity = l.dead ? 0 : l.flicker ? (Math.sin(now / 37 + l.ph * 9) > .2 ? 9 : 1.5) : 9; });
+    for (let k = 0; k < lightInfo.length; k++) { const l = lightInfo[k]; if (!l.flicker) continue; const on = Math.sin(now / 37 + l.ph * 9) > .2; glowMesh.setColorAt(k, on ? new THREE.Color(2.6, 2.45, 2.0) : new THREE.Color(.35, .33, .28)); }
+    glowMesh.instanceColor && (glowMesh.instanceColor.needsUpdate = true);
+  }
+  // the camera: your eyes, lower when sliding, tilted on a wall, a bob as you run
+  const eye = P.slide ? SLIDE_EYE : EYE;
+  camera.userData.eye = (camera.userData.eye ?? EYE) + (eye - (camera.userData.eye ?? EYE)) * Math.min(1, dt * 12);
+  const bob = viewBob && P.ground && !P.still && !P.slide ? Math.sin(P.step * Math.PI * 2) * 0.045 : 0;
+  const sway = viewBob && P.ground && !P.still && !P.slide ? Math.sin(P.step * Math.PI) * 0.012 : 0;
+  const roll = P.wall ? -P.wallSide * 0.2 : sway;
+  camera.userData.roll = (camera.userData.roll || 0) + (roll - (camera.userData.roll || 0)) * Math.min(1, dt * 8);
+  const bump = Math.max(0, 1 - (now - bumpAt) / 250);
+  camera.position.set(P.x, P.y + camera.userData.eye + bob - bump * 0.06, P.z);
+  camera.rotation.set(P.pitch, P.yaw, camera.userData.roll, 'YXZ');
+  const spd = Math.hypot(P.vx, P.vz);
+  fovKick += ((P.slide ? 9 : 0) + (P.wall ? 6 : 0) + Math.max(0, spd - 5) * 1.2 - fovKick) * Math.min(1, dt * 5);
+  const fov = 78 + fovKick;
+  if (Math.abs(camera.fov - fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  if (state === 'caught') { camera.position.x += (Math.random() - .5) * .06; camera.position.y += (Math.random() - .5) * .06; }
+  poseArm(ARM.R, dt, now); poseArm(ARM.L, dt, now);
+  arms.visible = state !== 'caught';
+  // HUD: the chase bar
+  const d = SPIDER.z - P.z, k = SPIDER.on || SPIDER.wait > 0 ? clamp(1 - d / 40, 0, 1) : 0;
+  $('spiIco').style.left = (k * 100) + '%'; $('chaseFill').style.width = (k * 100) + '%';
+  $('chase').classList.toggle('close', d < 8 && SPIDER.on);
+  grade.uniforms.time.value = (now / 1000) % 100;
+  if (quality.high) composer.render(); else renderer.render(scene, camera);
+  if (quality.auto && !quality.checked) { quality.frames++; quality.time += dt; if (quality.time > 5) { quality.checked = true; if (quality.frames / quality.time < 30) setQuality(false); } }
+  requestAnimationFrame(frame);
+}
+
+Promise.all([load(), glb('spider'), glb('arms'), glb('props')]).then(([, spider, armScn, props]) => {
+  if (props) {
+    for (const n of ['Desk', 'Boxes', 'Sag', 'DoorFrame']) { const o = props.getObjectByName(n); if (o) { o.removeFromParent(); o.position.set(0, 0, 0); M[n] = o; } }
+    const light = props.getObjectByName('Light');
+    if (light) light.traverse(o => { if (o.isMesh) { if (/LightPanel/.test(o.material.name)) M.LightGlow = o; else M.LightFrame = o; } });
+  }
+  setupSpider(spider); setupArms(armScn);
+  startLevel(level, 'load');
+  listen();
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

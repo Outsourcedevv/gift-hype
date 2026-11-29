@@ -1079,6 +1079,7 @@ ubIntro.start();
       <button class="type" data-ntype="keys" role="radio"><b>Key presses</b><span>Presses keys in whatever game is open. Works with lots of PC games.</span></button>
       <button class="type" data-ntype="none" role="radio"><b>Sounds only</b><span>Just sounds and stream popups for gifts.</span></button>
       <button class="type" data-ntype="bubblewrap" role="radio"><b>Bubble Wrap</b><span>Unbound's own game: pop 1,000,000 bubbles while gifts help and troll you.</span></button>
+      <button class="type" data-ntype="keepquiet" role="radio"><b>Keep Quiet</b><span>Unbound's own horror runner: a spider chases you, and gifts make noise that makes it faster.</span></button>
     </div>
     <p class="hint">You can give it a cover picture after it's made.</p>
     <div class="toolbar"><button class="primary" id="nCreate" style="margin-left:auto">Create game</button></div>
@@ -1128,11 +1129,13 @@ ubIntro.start();
 
 <dialog id="sndDlg">
   <div class="dlg-head"><h3>Pick a sound</h3><input type="search" id="pickQ" placeholder="Search sounds…" autocomplete="off" aria-label="Search sounds">
+    <button class="small ghost" id="pickMulti" aria-pressed="false" title="Choose several sounds for this gift: a random one of them plays each time">🎲 Pick several</button>
     <button class="ghost" id="pickClose" aria-label="Close"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
   <div class="dlg-body">
     <div class="gchips" id="pickGroups"></div>
     <div class="board" id="pickBoard"></div>
   </div>
+  <div class="toolbar" id="pickMultiBar" hidden><span class="hint" id="pickCount" style="margin:0"></span><button class="primary" id="pickUse" style="margin-left:auto">Use these</button></div>
 </dialog>
 
 <datalist id="giftNames"></datalist>
@@ -1229,7 +1232,10 @@ function markPlaying() {
 // for real gifts, this picks for Test-listening here.
 let soundGroups = [];
 const groupName = id => soundGroups.find(g => g.id === id)?.name || id;
+const pickList = sound => /^pick:/.test(sound || '') ? sound.slice(5).split('|').filter(Boolean) : null;
 const randomPool = sound => {
+  const pl = pickList(sound);
+  if (pl) { const pool = sounds.filter(x => pl.includes(x.file)); return pool.length ? pool : pl.map(file => ({ file })); }
   const m = /^random:([\w-]+)$/.exec(sound || '');
   if (!m) return null;
   const pool = m[1] === 'all' ? sounds : m[1] === 'favs' ? sounds.filter(s => s.fav) : sounds.filter(s => s.group === m[1]);
@@ -1237,6 +1243,8 @@ const randomPool = sound => {
 };
 function resolveSound(file) { const pool = randomPool(file); return pool ? pool[Math.floor(Math.random() * pool.length)]?.file : file; }
 const soundName = file => {
+  const pl = pickList(file);
+  if (pl) { const names = pl.map(f => sounds.find(s => s.file === f)?.name || f.split('/').pop()); return `🎲 ${pl.length} sounds: ${names.slice(0, 2).join(', ')}${pl.length > 2 ? '…' : ''}`; }
   const m = /^random:([\w-]+)$/.exec(file || '');
   if (m) return '🎲 Random: ' + (m[1] === 'all' ? 'any sound' : m[1] === 'favs' ? 'favourites' : groupName(m[1]));
   return sounds.find(s => s.file === file)?.name || (file ? file.split('/').pop() : 'No sound');
@@ -1327,9 +1335,11 @@ $('sRefetch').onclick = async () => {
 };
 
 // The sound picker: every sound with search and groups, plus the random choices
-let pickCb = null, pickCur = null, pickGroup = 'all';
+let pickCb = null, pickCur = null, pickGroup = 'all', pickMulti = false, pickSel = new Set();
 function openSoundPicker(cur, cb) {
   pickCb = cb; pickCur = cur; $('pickQ').value = '';
+  // a gift with several sounds opens in "Pick several", with its sounds ticked
+  const pl = pickList(cur); pickMulti = !!pl; pickSel = new Set(pl || (cur && !/^random:/.test(cur) ? [cur] : []));
   const g = sounds.find(s => s.file === cur)?.group;
   pickGroup = 'all';
   renderPicker(); $('sndDlg').showModal(); $('pickQ').focus();
@@ -1343,10 +1353,25 @@ function renderPicker() {
   const extra = `<div class="ghd">Choices</div><div class="tile ${!pickCur ? 'cur' : ''}"><button class="tp" data-use="">${IC.x}<span>No sound</span></button></div>`
     + randoms.map(r => `<div class="tile ${pickCur === r.file ? 'cur' : ''}"><button class="tp" data-play="${esc(r.file)}" title="Play a random one">${IC.play}<span>${esc(r.name)}</span></button><button class="tb use" data-use="${esc(r.file)}">Use</button></div>`).join('');
   $('pickBoard').className = 'board';
-  $('pickBoard').innerHTML = (pickGroup === 'all' ? extra : '') + boardHtml(sounds, pickGroup, q, { pick: true, cur: pickCur });
+  $('pickBoard').innerHTML = (pickGroup === 'all' && !pickMulti ? extra : '') + boardHtml(sounds, pickGroup, q, { pick: true, cur: pickMulti ? null : pickCur });
   wireTiles($('pickBoard'));
+  $('pickMulti').setAttribute('aria-pressed', String(pickMulti));
+  $('pickMultiBar').hidden = !pickMulti;
+  if (pickMulti) {
+    // "Use" buttons become ticks: tick as many as you like, then "Use these"
+    $('pickBoard').querySelectorAll('[data-use]').forEach(b => {
+      const f = b.dataset.use; if (!f) return;
+      const on = pickSel.has(f); b.textContent = on ? '✓ In' : '+ Add'; b.closest('.tile')?.classList.toggle('cur', on);
+      b.onclick = () => { if (pickSel.has(f)) pickSel.delete(f); else pickSel.add(f); renderPicker(); };
+    });
+    $('pickCount').textContent = pickSel.size ? `${pickSel.size} sound${pickSel.size === 1 ? '' : 's'}: a different one plays each time` : 'Tick the sounds this gift can play';
+    $('pickUse').disabled = !pickSel.size;
+    return;
+  }
   $('pickBoard').querySelectorAll('[data-use]').forEach(b => b.onclick = () => { const f = b.dataset.use || null; $('sndDlg').close(); pickCb?.(f); });
 }
+$('pickMulti').onclick = () => { pickMulti = !pickMulti; renderPicker(); };
+$('pickUse').onclick = () => { const list = [...pickSel]; $('sndDlg').close(); pickCb?.(list.length === 1 ? list[0] : list.length ? 'pick:' + list.join('|') : null); };
 $('pickQ').oninput = renderPicker;
 $('pickClose').onclick = () => $('sndDlg').close();
 
@@ -1832,12 +1857,22 @@ function renderStatus() {
     dot = status.gameClients ? 'on' : 'wait';
     text = status.gameClients ? `Game connected${status.gameClients > 1 ? ` (${status.gameClients})` : ''}` : 'Waiting for your game';
   } else if (c === 'keys') { dot = 'on'; text = 'Key presses ready'; }
+  else if (c === 'keepquiet') {
+    const k = status.kq;
+    dot = k?.open ? 'on' : '';
+    text = k?.open ? `Keep Quiet is open: level ${k.level}` : 'Keep Quiet: press Play Keep Quiet';
+  }
   else if (c === 'bubblewrap') {
     const b = status.bubble;
     dot = b?.open ? 'on' : '';
     text = b?.open ? `Bubble Wrap is open: ${(b.left ?? 1000000).toLocaleString('en-US')} left${b.top ? ` · top popper: ${b.top}` : ''}` : 'Bubble Wrap: press Play Bubble Wrap';
   }
   $('gmDot').className = 'dot ' + dot;
+  if (c === 'keepquiet') {
+    const k = status.kq || {};
+    if ($('kqState')) $('kqState').textContent = k.open ? `Open: level ${k.level} (best ${k.best}${k.deepest < 1 ? `, deepest ${k.deepest}` : ''})` : 'Not open';
+    if ($('playKq')) $('playKq').textContent = k.open ? 'Keep Quiet is open' : 'Play Keep Quiet';
+  }
   if (c === 'bubblewrap') {
     const b = status.bubble || {};
     if ($('bwState')) $('bwState').textContent = b.open ? `Open: ` + `${(b.left ?? 1000000).toLocaleString('en-US')} bubbles left${(b.sheet || 1) > 1 ? ` (round ${b.sheet})` : ''}` : 'Not open';
@@ -1853,7 +1888,7 @@ function renderStatus() {
 }
 
 // ----- Games screen (covers) and the game page -----
-const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap' };
+const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet' };
 let view = 'home';
 const coverHtml = g => g.cover
   ? `<img src="/cover/${encodeURIComponent(g.id)}?v=${g.cover}" alt="" onerror="this.outerHTML='<div class=blank>'+this.dataset.name+'</div>'" data-name="${esc(esc(g.name))}">`
@@ -2024,7 +2059,7 @@ connectGiftHype();`;
 function renderConnector() {
   renderPlay();
   // Bubble Wrap is its own game: nothing to pick
-  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap';
+  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet';
   document.querySelectorAll('[data-conn]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.conn === game.connector)));
   const box = $('connBox');
   const m = game.minecraft;
@@ -2042,6 +2077,20 @@ function renderConnector() {
       <p class="hint">Unity, Godot, Python and most engines have a WebSocket client too: connect to the same address and read the same JSON.</p>
     </details>`;
     $('wsCopy').onclick = () => { navigator.clipboard.writeText(WS_SNIPPET(port)); toast('Code copied'); };
+  } else if (game.connector === 'keepquiet') {
+    const k = status.kq || {};
+    box.innerHTML = `<div class="conn-box">
+        <p class="wide" style="margin:0"><b>Run from the spider.</b> A first-person horror runner in endless yellow rooms: run, jump, <b>slide</b> (Ctrl or C) and <b>wall run</b> (jump next to a wall) past desks, fallen ceilings, pillars and gaps, and reach the glowing doorway to go up a level. A spider chases you: the more <b>noise</b> there is, the faster it runs. Gifts make noise (little sounds stack up the bar; a <b>mega</b> sound keeps it full for as long as it plays, so it can catch you again and again), and so can your mic if you turn it on. Caught? Down a level. Levels go up to <b>100</b>; below level 1 the minus levels go on for ever. Gifts can also move you up or down levels, or start a countdown back to level 1 (with a save gift).</p>
+        <p class="wide" style="margin:0"><span class="pill" id="kqState">${k.open ? `Open: level ${k.level}` : 'Not open'}</span></p>
+        <div class="wide row"><label class="check" style="flex-direction:row" title="Your microphone adds noise when you're loud (the game's window asks Edge for it)"><input type="checkbox" id="kqMic"> My mic makes noise too</label>
+          <label class="check" style="flex-direction:row;gap:6px">Mic sensitivity <select id="kqSens"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select></label>
+          <button class="small ghost danger" id="kqReset" title="Start again from level 1" style="margin-left:auto">Back to level 1</button></div>
+      </div>
+      <p class="hint"><b>How to stream it:</b> press <b>Play Keep Quiet</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Keep Quiet · Unbound"). Your level is saved. Gift sounds play on your stream overlay as usual: give a gift several sounds (in its sound picker, <b>Pick several</b>) so it's a different one each time. A mega sound's clip keeps playing for as long as the mega lasts.</p>`;
+    api('/api/kq/options').then(o => { if ($('kqMic')) { $('kqMic').checked = !!o.mic; $('kqSens').value = String(o.sens ?? 1); } }).catch(() => {});
+    $('kqMic').onchange = async e => { try { await api('/api/kq/options', { mic: e.target.checked }); toast(e.target.checked ? 'Your mic makes noise in Keep Quiet now' : 'Mic off: only gifts make noise'); } catch (err) { toast(err.message, true); } };
+    $('kqSens').onchange = async e => { try { await api('/api/kq/options', { sens: +e.target.value }); } catch (err) { toast(err.message, true); } };
+    $('kqReset').onclick = async () => { if (!confirm('Back to level 1?')) return; try { await api('/api/kq/level1', {}); toast('Back to level 1'); } catch (e) { toast(e.message, true); } };
   } else if (game.connector === 'bubblewrap') {
     const b = status.bubble || {};
     box.innerHTML = `<div class="conn-box">
@@ -2082,6 +2131,11 @@ let playing_ = false;
 function renderPlay() {
   const box = $('playBox');
   if (!box) return;
+  if (game?.connector === 'keepquiet') {
+    box.innerHTML = `<button class="hot play-btn" id="playKq" title="Opens Keep Quiet in a window of its own">${status.kq?.open ? 'Keep Quiet is open' : 'Play Keep Quiet'}</button>`;
+    $('playKq').onclick = async () => { try { await api('/api/kq/open', {}); toast('Keep Quiet is opening in its own window'); } catch (e) { toast(e.message, true); } };
+    return;
+  }
   if (game?.connector === 'bubblewrap') {
     box.innerHTML = `<button class="hot play-btn" id="playBw" title="Opens Bubble Wrap in a window of its own">${status.bubble?.open ? 'Bubble Wrap is open' : 'Play Bubble Wrap'}</button>`;
     $('playBw').onclick = async () => { try { await api('/api/bubble/open', {}); toast('Bubble Wrap is opening in its own window'); } catch (e) { toast(e.message, true); } };
@@ -2280,6 +2334,11 @@ const ACTION_TYPES = {
   command: { label: 'Custom command', conn: 'minecraft', fields: { command: { text: 'e.g. give {player} diamond 5', def: '' } } },
   message: { label: 'Send to my game', conn: 'websocket', fields: { name: { text: 'action name, e.g. spawnEnemy', def: '' }, amount: { label: 'amount', def: 1, min: 1 } } },
   keys: { label: 'Press keys', conn: 'keys', fields: { keys: { text: 'e.g. {SPACE} or w', def: '' }, times: { label: 'times', def: 1, min: 1 } } },
+  kqNoise: { label: 'Make noise', conn: 'keepquiet', desc: 'Fills the noise bar: the louder it is, the faster the spider runs. Little sounds stack up (the bar calms down by itself). Mega seconds: the bar stays full for that long (more megas add on) and the gift\'s sound keeps playing all that time', fields: { amount: { label: 'noise (0-100)', def: 10, min: 0, max: 100 }, seconds: { label: 'mega seconds (0 = not mega)', def: 0, min: 0, max: 600 } } },
+  kqLevelUp: { label: 'Level up', conn: 'keepquiet', desc: 'Sends you up that many levels (to 100 at most)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 99 } } },
+  kqLevelDown: { label: 'Level down', conn: 'keepquiet', desc: 'Sends you down that many levels (into the minus levels if it goes past 1)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 99 } } },
+  kqReset: { label: 'Back to level 1 countdown', conn: 'keepquiet', desc: 'A countdown starts in the game and on the stream overlay. At 0 you go back to level 1, unless someone sends the save gift. A shield blocks it', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
+  kqSave: { label: 'Save from the countdown', conn: 'keepquiet', desc: 'Stops the countdown. With no countdown running, you get a shield that blocks the next one' },
   bubbleAdd: { label: 'Add bubble wrap', conn: 'bubblewrap', desc: 'Fresh bubble wrap lands round you: that many popped bubbles come back (more left to pop). It can go over 1,000,000 left: then every bubble you pop grows back (still 1 off the count) until it\'s under 1,000,000 again', fields: { amount: { label: 'bubbles', def: 1000, min: 1, max: 1000000 } } },
   bubbleRemove: { label: 'Pop bubbles for you', conn: 'bubblewrap', desc: 'A wave goes out from you and pops that many bubbles (fewer left). More of these stack: each wave runs at the same time on its own bubbles', fields: { amount: { label: 'bubbles', def: 1000, min: 1, max: 1000000 } } },
   bubbleTool: { label: 'Give a tool', conn: 'bubblewrap', desc: 'You get that tool for a while, then go back to the needle (or to the tool you had before, with its time left: a new tool never cancels one). Needle: 1 at a time (worst) · Boots: where you step · Rolling pin: 3 wide · Lawn roller: 5 wide · Steamroller: 11 wide, you drive it (best)', fields: { tool: { label: 'tool', def: 'steam', choices: [['hand', 'Needle (1 at a time)'], ['boots', 'Boots'], ['pin', 'Rolling pin (3 wide)'], ['roller', 'Lawn roller (5 wide)'], ['steam', 'Steamroller (11 wide)']] }, seconds: { label: 'seconds', def: 30, min: 1, max: 3600 } } },
@@ -2673,7 +2732,7 @@ function renderRules() {
         <button class="small" data-prev aria-label="Play sound" ${r.sound ? '' : 'disabled'}>${IC.play}</button>
         <label class="small ghost" style="cursor:pointer"><input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/*" data-upsound hidden><span class="pill" style="text-decoration:underline">Upload sound…</span></label>
         <label class="vol" title="How loud this gift's sound is">vol <input type="range" min="0" max="1" step="0.05" value="${r.volume}" data-f="volume"> <span class="volpct">${Math.round(r.volume * 100)}%</span></label>
-        <button class="small cutbtn ${partText(r) ? 'on' : ''}" data-cut title="Pick the part of the sound that plays (cut out the start or the end)" ${r.sound && !/^random:/.test(r.sound) ? '' : 'disabled'}>✂ ${partText(r) || 'Cut'}</button>
+        <button class="small cutbtn ${partText(r) ? 'on' : ''}" data-cut title="Pick the part of the sound that plays (cut out the start or the end)" ${r.sound && !/^(random|pick):/.test(r.sound) ? '' : 'disabled'}>✂ ${partText(r) || 'Cut'}</button>
         <label class="check"><input type="checkbox" data-f="alert" ${r.alert ? 'checked' : ''}> Pop up on stream</label>
         <label class="check" title="On: a streak of 5 Roses does it 5 times. Off: once per streak, however many are sent"><input type="checkbox" data-f="perCount" ${r.perCount ? 'checked' : ''}> Repeat for every gift in a streak</label>
       </div>
@@ -2833,15 +2892,15 @@ $('addAny').onclick = () => {
 
 // ----- The part of a gift's sound that plays (cut out the start or the end) -----
 const secs = t => (Math.round(t * 10) / 10).toFixed(1) + ' s';
-const partText = r => !r.sound || /^random:/.test(r.sound) || (!r.soundStart && !r.soundEnd) ? '' : `${secs(r.soundStart || 0)} – ${r.soundEnd ? secs(r.soundEnd) : 'end'}`;
+const partText = r => !r.sound || /^(random|pick):/.test(r.sound) || (!r.soundStart && !r.soundEnd) ? '' : `${secs(r.soundStart || 0)} – ${r.soundEnd ? secs(r.soundEnd) : 'end'}`;
 const partOpts = r => {
-  if (!r.sound || /^random:/.test(r.sound)) return { len: settings.soundMax || 0 };
+  if (!r.sound || /^(random|pick):/.test(r.sound)) return { len: settings.soundMax || 0 };
   const start = r.soundStart || 0;
   return { start, len: r.soundEnd ? r.soundEnd - start : settings.soundMax || 0 };
 };
 let cut = null;   // { r, start, end, dur, peaks, audio }
 async function openCut(r) {
-  if (!r.sound || /^random:/.test(r.sound)) return;
+  if (!r.sound || /^(random|pick):/.test(r.sound)) return;
   cut = { r, start: r.soundStart || 0, end: r.soundEnd || 0, dur: 0, peaks: null, audio: null };
   $('cutName').textContent = soundName(r.sound);
   $('cutLoading').hidden = false; $('cutLoading').textContent = 'Loading the sound…';
