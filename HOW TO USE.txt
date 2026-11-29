@@ -55,22 +55,29 @@ KEEP QUIET (Unbound's own horror runner)
   "Keep Quiet · Unbound"). Press PLAY in its menu.
   Controls: W A S D run, mouse look, Space jump (even from a standstill it carries you over things),
   Ctrl or C slide, and jump next to a wall to WALL RUN along it. Hold E (or Q, or the right mouse button)
-  to raise a hand MIRROR (held in your left fist) and see what's behind you. Esc opens the menu and PAUSES the game:
+  to raise a hand MIRROR (held in your left fist) and see what's behind you.
+  "Autopilot (curves)" in the menu: ON (running forward follows the corridor round its curves by
+  itself) or OFF (the curves don't turn you: steer round them with the mouse). Esc opens the menu and PAUSES the game:
   nothing moves and the spider waits (it also pauses when its window isn't the one in front, e.g. while
   you click in TikTok LIVE Studio: click the game to carry on). The menu has Resume, Back to level 1,
   Sound, Microphone, Mic sensitivity, View bobbing, Quality and Mouse speed.
-  SECTIONS: each level is made of sections, each with its own look and its own obstacles, with a big
-  frame where one turns into the next:
-    HOTEL - orange walls, red carpet, room doors: desks, boxes and room-service trolleys (jump), roller
-      shutters and hanging lights (slide), poles, sliding walls, pillars and gaps.
-    OFFICE - grey-blue carpet tiles, filing cabinets: OFFICE CHAIRS that roll down the corridor at you
-      once you're close (jump them or dodge), desks, cubicle partitions, hanging lights, gaps.
-    POOL ROOMS - white tiles everywhere: gaps full of water (fall in and she gets you), poles, pillars,
-      sliding walls and floors that give way.
-    WAREHOUSE - concrete, yellow lines, storage racks: FLOORS THAT COLLAPSE (the tiles crack and drop
-      one after another once you're close: keep running!), crates, shutters, sliding walls, gaps.
-    LIBRARY - wooden walls, green carpet, bookshelves: BIG BOOKSHELVES THAT TOPPLE towards you as you
-      come (then jump them), piles of books, a beam with a chandelier to slide under, pillars, gaps.
+  SECTIONS: each level is made of sections, each with its own look and its OWN obstacles (none of them
+  shared), with a big frame where one turns into the next. Anything with a glowing YELLOW top edge you
+  jump; anything with a glowing RED bottom edge you slide under.
+    HOTEL - orange walls, red carpet: room doors that burst open across the corridor as you come (go
+      round: one wide door, or one from each side and you squeeze through the middle), room-service
+      trolleys rolling at you (jump or dodge), a reception-desk barricade (jump), a light bar that drops
+      on its chains (slide), torn-up floor (wall run across).
+    OFFICE - grey-blue carpet tiles: office chairs rolling at you, zig-zags of cubicle walls, a huge
+      ceiling panel that swings down on its hinge (slide under it), desks (jump).
+    POOL ROOMS - white tiles: water channels with rafts to hop across (jump from near the edge; a
+      running jump lands on the next raft), lane ropes (jump), water gaps (wall run), and floor tiles
+      that crack and drop into the water.
+    WAREHOUSE - concrete: COLLAPSING FLOORS in two lanes (one side drops away ahead of you: get in the
+      other lane, and be ready to switch), crates that drop from the ceiling into a lane (a shadow shows
+      where; then jump it or go round), crate walls (jump), shutters that roll down as you come (slide).
+    LIBRARY - wooden walls, green carpet: big bookshelves that topple towards you (then jump them),
+      piles of books (jump), a beam with a chandelier (slide), rolling library ladders sliding across.
   Level 1 has two sections, harder levels more, and level 100 has all five in a row (about 630 m:
   a minute and a half or so at a run). You can stand on desks, boxes and fallen shelves.
   Run through the door frame at the end (before the light): the screen fades out and you start the next

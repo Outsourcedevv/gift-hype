@@ -180,8 +180,9 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
     <button class="opt" id="oSound">Sound <b></b></button><button class="opt" id="oMic">Microphone <b></b></button>
     <button class="opt" id="oSens">Mic sensitivity <b></b></button><button class="opt" id="oBob">View bobbing <b></b></button>
     <button class="opt" id="oQuality">Quality <b></b></button><button class="opt" id="oLook">Mouse speed <b></b></button>
+    <button class="opt" id="oSteer" title="AUTO: running forward follows the corridor round its curves by itself. YOU: the curves don't turn you, you steer with the mouse">Autopilot (curves) <b></b></button>
   </div>
-  <div class="keys"><kbd>W A S D</kbd> run &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Ctrl</kbd> / <kbd>C</kbd> slide<br>Jump next to a wall to <b>wall run</b> over gaps &nbsp; Hold <kbd>E</kbd> / <kbd>Right mouse</kbd> mirror (look behind) &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Esc</kbd> pause</div>
+  <div class="keys"><kbd>W A S D</kbd> run &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Ctrl</kbd> / <kbd>C</kbd> slide<br>Jump next to a wall to <b>wall run</b> over gaps &nbsp; <b>Yellow edge</b> = jump it, <b>red edge</b> = slide under &nbsp; Hold <kbd>E</kbd> / <kbd>Right mouse</kbd> mirror (look behind) &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Esc</kbd> pause</div>
 </div></div>
 <div class="hud" id="nogl" hidden><div><h2>3D doesn't work on this PC</h2><p>Keep Quiet needs WebGL. Update your graphics driver, or turn on hardware acceleration in Microsoft Edge's settings.</p></div></div>
 
@@ -239,27 +240,38 @@ const stdMat = (map, nmap, o = {}) => new THREE.MeshStandardMaterial({ map: tex(
 const THEMES = {
   hotel: { name: 'HOTEL', wall: wallMat, floor: carpetMat, ceil: ceilMat, wallRep: 2, floorRep: 1.4, ceilRep: 2.4,
     trim: '#f0e1c0', edge: '#d9a73a', light: LIT, lamp: '#fff1dc', decor: ['RoomDoor', 6, 12, 0, 1],
-    jump: ['Desk', 'Boxes', 'Cart'], slide: ['Shutter', 'LampBar'], pool: ['jump', 'slide', 'pillar', 'poles', 'mover', 'pit', 'jump', 'slide'] },
+    pool: ['doors', 'carts', 'desk', 'dropbar', 'doors', 'gap', 'carts', 'dropbar'] },
   office: { name: 'OFFICE', wall: stdMat('office_wall.jpg', 'office_wall_n.jpg'), floor: stdMat('office_floor.jpg', 'office_floor_n.jpg', { roughness: 1 }),
     ceil: stdMat('office_ceil.jpg', 'office_ceil_n.jpg', { emissive: new THREE.Color('#5a5f66'), emissiveIntensity: 0.5 }), wallRep: 2, floorRep: 2, ceilRep: 2.4,
     trim: '#c9ced3', edge: null, light: new THREE.Color(1.65, 1.68, 1.72), lamp: '#f2f6ff', decor: ['FilingCabinet', 5, 9, 0, 0.3],
-    jump: ['Desk'], slide: ['LampBar'], pool: ['chairs', 'jump', 'pillar', 'chairs', 'slide', 'pit', 'poles', 'chairs', 'pillar'] },
+    pool: ['chairs', 'cubicles', 'panel', 'officedesk', 'chairs', 'cubicles', 'panel'] },
   pool: { name: 'POOL ROOMS', wall: stdMat('pool_tile.jpg', 'pool_tile_n.jpg', { roughness: .25 }), floor: stdMat('pool_tile.jpg', 'pool_tile_n.jpg', { roughness: .2 }),
     ceil: stdMat('pool_tile.jpg', 'pool_tile_n.jpg', { roughness: .3, emissive: new THREE.Color('#6f8890'), emissiveIntensity: 0.55 }), wallRep: 1.2, floorRep: 1.2, ceilRep: 1.2,
     trim: '#e6f3f5', edge: '#2a9ec4', light: new THREE.Color(1.5, 1.75, 1.85), lamp: '#e8fbff', decor: ['LifeRing', 9, 15, 0, 1], water: true,
-    jump: [], slide: ['LampBar'], pool: ['pit', 'poles', 'pit', 'slide', 'pillar', 'mover', 'fall', 'pit'] },
+    pool: ['rafts', 'rope', 'water', 'collapse', 'rope', 'rafts', 'water'] },
   warehouse: { name: 'WAREHOUSE', wall: stdMat('ware_wall.jpg', 'ware_wall_n.jpg', { roughness: .95 }), floor: stdMat('ware_floor.jpg', 'ware_floor_n.jpg', { roughness: .6 }),
     ceil: stdMat('ware_ceil.jpg', 'ware_ceil_n.jpg', { metalness: .5, roughness: .5, emissive: new THREE.Color('#2a2c30'), emissiveIntensity: 0.6 }), wallRep: 3, floorRep: 3, ceilRep: 3,
     trim: '#3a3c40', edge: '#f2c21b', light: new THREE.Color(1.75, 1.55, 1.25), lamp: '#ffe2b8', decor: ['Rack', 7, 11, 0, 0.32],
-    jump: ['Crates'], slide: ['Shutter'], pool: ['fall', 'jump', 'slide', 'mover', 'poles', 'fall', 'pit', 'jump'] },
+    pool: ['collapse', 'cratefall', 'shutter', 'crates', 'cratefall', 'collapse', 'shutter'] },
   library: { name: 'LIBRARY', wall: stdMat('lib_wall.jpg', 'lib_wall_n.jpg', { roughness: .6 }), floor: stdMat('lib_floor.jpg', 'lib_floor_n.jpg', { roughness: 1 }), ceil: ceilMat,
     wallRep: 2, floorRep: 1.6, ceilRep: 2.4, trim: '#3b2414', edge: '#c9a24a', light: new THREE.Color(1.75, 1.5, 1.15), lamp: '#ffd9a0', decor: ['Bookshelf', 1.3, 2.2, 0, 0.36],
-    jump: ['BookPiles'], slide: ['ChandBeam'], pool: ['topple', 'jump', 'slide', 'topple', 'pillar', 'pit', 'jump'] },
+    pool: ['topple', 'books', 'chand', 'ladder', 'topple', 'books', 'ladder'] },
 };
 const THEME_ORDER = ['hotel', 'office', 'pool', 'warehouse', 'library'];
 for (const t of Object.values(THEMES)) { t.trimMat = new THREE.MeshStandardMaterial({ color: t.trim, roughness: .55 }); t.edgeMat = t.edge ? new THREE.MeshStandardMaterial({ color: t.edge, roughness: .6 }) : null; }
+// glowing edges: yellow along the top of anything you jump, red along the bottom of anything you slide under
+const jumpGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.9, 0.25), toneMapped: false });
+const slideGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.22, 0.18), toneMapped: false });
+const doorWood = new THREE.MeshStandardMaterial({ color: '#6e4426', roughness: .6 });
+const brassMat = new THREE.MeshStandardMaterial({ color: '#d4a64a', roughness: .3, metalness: .9 });
+const raftMat = new THREE.MeshStandardMaterial({ color: '#f2f6f8', roughness: .5 });
+const raftStripe = new THREE.MeshStandardMaterial({ color: '#2a9ec4', roughness: .5 });
+const floatRed = new THREE.MeshStandardMaterial({ color: '#e8302a', roughness: .45 });
+const floatWhite = new THREE.MeshStandardMaterial({ color: '#f4f4f4', roughness: .45 });
+const ladderWood = new THREE.MeshStandardMaterial({ color: '#6b4326', roughness: .55 });
+const shadowMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0, depthWrite: false });
 const waterMat = new THREE.MeshStandardMaterial({ color: '#1aa3cc', roughness: .06, metalness: .2, emissive: new THREE.Color('#06506a'), emissiveIntensity: .6, transparent: true, opacity: .9, normalMap: tex('pool_tile_n.jpg', false, [6, 6]), normalScale: new THREE.Vector2(.25, .25) });
-const voidMat = new THREE.MeshBasicMaterial({ color: '#050402' });
+const voidMat = new THREE.MeshBasicMaterial({ color: '#050402', side: THREE.DoubleSide });
 const pillarMat = wallMat;
 const doorGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.5, 2.3), toneMapped: false });
 const doorGlowSoft = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.42, 1.3), toneMapped: false });
@@ -327,35 +339,52 @@ function spec(n) {
     while (z > end + 10) {
       let kind = T.pool[Math.floor(r() * T.pool.length)];
       if (kind === last) kind = T.pool[Math.floor(r() * T.pool.length)];
-      if (minus && (kind === 'pit' && r() < .5)) kind = 'poles';
-      if (kind === 'jump' && !T.jump.length) kind = 'poles';
+      if (minus && (kind === 'gap' || kind === 'water') && r() < .5) kind = T.pool[0];
       last = kind;
-      if (kind === 'pit') { const L = minus ? 6.2 : 6.4 + t * 2.8 + r() * 1.0; obs.push({ kind, z0: z, z1: z - L, water: !!T.water }); z -= L; next(); }
-      else if (kind === 'fall') {
-        // floor tiles that crack and drop away once you're close: keep running!
-        const tiles = 3 + Math.floor(r() * (2 + t * 2)), lt = 2.0;
-        obs.push({ kind, z0: z, z1: z - tiles * lt, tiles, lt, water: !!T.water }); z -= tiles * lt; next();
-      } else if (kind === 'pillar') {
-        const side = r() < .5 ? -1 : 1, style = th;
-        obs.push({ kind, z0: z, z1: z - (th === 'office' ? 0.12 : 1.1), side, style });
-        if (t > .2 && r() < .5) { z -= 3.4; obs.push({ kind, z0: z, z1: z - (th === 'office' ? 0.12 : 1.1), side: -side, style }); }
+      const add = o => { obs.push({ theme: th, ...o }); };
+      if (kind === 'gap' || kind === 'water') { const L = minus ? 6.2 : 6.4 + t * 2.8 + r() * 1.0; add({ kind: 'pit', z0: z, z1: z - L, water: kind === 'water' }); z -= L; next(); }
+      else if (kind === 'rafts') {
+        // a channel of water with rafts to hop across (left, right, left...)
+        // (a running jump carries you about 5.7 m: gaps of 2 m and rafts of 4 m, so a jump from near an edge lands on the next raft)
+        const n3 = 2 + (r() < t + .3 ? 1 : 0), rafts = []; let zz = z - 2.0, side = r() < .5 ? -1 : 1;
+        for (let q = 0; q < n3; q++) { rafts.push({ x: side * 0.6, z0: zz, z1: zz - 4.0, ph: r() * 6 }); zz -= 4.0 + 2.0; side = -side; }
+        const zEnd = zz + 2.0 - 2.0;
+        add({ kind: 'rafts', z0: z, z1: zEnd, rafts, water: true }); z = zEnd; next();
+      } else if (kind === 'collapse') {
+        // two lanes of floor tiles: one side drops away ahead of you, then the other... switch lanes
+        const segs = 4 + Math.floor(r() * (2 + t * 3)), lt = 2.2, pattern = []; let side = r() < .5 ? -1 : 1;
+        for (let q = 0; q < segs; q++) { pattern.push(side); if (r() < .55) side = -side; }
+        add({ kind: 'collapse', z0: z, z1: z - segs * lt, segs, lt, pattern, water: !!T.water }); z -= segs * lt; next();
+      } else if (kind === 'cratefall') {
+        // crates drop from the ceiling into a lane in front of you (a shadow shows where)
+        const n2 = 1 + (r() < .5 + t * .4 ? 1 : 0), crates = []; let side = r() < .5 ? -1 : 1;
+        for (let q = 0; q < n2; q++) { crates.push({ x: side * 1.15, z: z - q * 3.2 }); side = -side; }
+        add({ kind: 'cratefall', z0: z + 0.5, z1: z - (n2 - 1) * 3.2 - 0.5, crates }); z -= (n2 - 1) * 3.2; next();
+      } else if (kind === 'doors') {
+        // room doors burst open into the corridor as you come: one wide one, or one from each side
+        const both = r() < .45, side = r() < .5 ? -1 : 1;
+        add({ kind: 'doors', z0: z + 0.1, z1: z - 0.1, doors: both ? [{ side: -1, w: 1.65 }, { side: 1, w: 1.65 }] : [{ side, w: 2.6 }] });
+        if (!both && t > .25 && r() < .5) { z -= 3.4; add({ kind: 'doors', z0: z + 0.1, z1: z - 0.1, doors: [{ side: -side, w: 2.6 }] }); }
         next();
-      } else if (kind === 'poles') {
-        const rows = minus ? 2 : 2 + (r() < t ? 1 : 0), poles = [];
-        for (let q = 0; q < rows; q++) { const off = q % 2 ? 0.58 : 0; for (let x = -W / 2 + 0.6 + off; x < W / 2 - 0.4; x += 1.16) poles.push({ x, z: z - q * 1.7 }); }
-        obs.push({ kind, z0: z + 0.3, z1: z - (rows - 1) * 1.7 - 0.3, poles }); z -= (rows - 1) * 1.7; next();
-      } else if (kind === 'mover') { obs.push({ kind, z0: z, z1: z - 0.4, ph: r() * 6.28, sp: 1.1 + t * 0.9 + r() * 0.4 }); next(); }
-      else if (kind === 'chairs') {
-        // office chairs that roll down the corridor at you when you get close: jump them or dodge
-        const n2 = 2 + Math.floor(r() * (1.5 + t * 2)), chairs = [];
+      } else if (kind === 'carts' || kind === 'chairs') {
+        // trolleys (hotel) or office chairs (office) that roll at you once you're close: jump them or dodge
+        const n2 = 2 + Math.floor(r() * (1.5 + t * 2)), items = [];
         const lanes = [-1.5, -0.5, 0.5, 1.5]; for (let q = lanes.length - 1; q > 0; q--) { const w = Math.floor(r() * (q + 1)); [lanes[q], lanes[w]] = [lanes[w], lanes[q]]; }
-        for (let q = 0; q < n2; q++) chairs.push({ x0: lanes[q % 4] + (r() - .5) * 0.3, z0: z - 6 - q * 2.2, v: 3.2 + r() * 1.6 + t * 1.2 });
-        obs.push({ kind, z0: z, z1: z - 6 - n2 * 2.2, chairs }); z -= 4; next();
-      } else if (kind === 'topple') {
-        // a big bookshelf across the corridor topples towards you as you come: then jump it
-        obs.push({ kind, z0: z, z1: z - 0.45, zb: z - 0.45 }); next();
-      } else if (kind === 'slide') { obs.push({ kind, z0: z, z1: z - (r() < .5 ? 0.3 : 0.4), model: T.slide[Math.floor(r() * T.slide.length)] }); next(); }
-      else { const m = T.jump[Math.floor(r() * T.jump.length)]; obs.push({ kind: 'jump', z0: z, z1: z - 0.8, model: m }); next(); }
+        for (let q = 0; q < n2; q++) items.push({ x0: lanes[q % 4] + (r() - .5) * 0.3, z0: z - 6 - q * 2.4, v: 3.2 + r() * 1.6 + t * 1.2 });
+        add({ kind: 'rollers', model: kind === 'carts' ? 'Cart' : 'OfficeChair', z0: z, z1: z - 6 - n2 * 2.4, items }); z -= 4; next();
+      } else if (kind === 'cubicles') {
+        // a zig-zag of cubicle walls
+        let side = r() < .5 ? -1 : 1; const n2 = 2 + (r() < t + .3 ? 1 : 0);
+        for (let q = 0; q < n2; q++) { add({ kind: 'pillar', z0: z, z1: z - 0.12, side, style: 'office' }); z -= 3.3; side = -side; }
+        next();
+      } else if (kind === 'ladder') { add({ kind: 'mover', z0: z, z1: z - 0.3, ph: r() * 6.28, sp: 1.2 + t * 0.9 + r() * 0.4, style: 'ladder' }); next(); }
+      else if (kind === 'topple') { add({ kind: 'topple', z0: z, z1: z - 0.45, zb: z - 0.45 }); next(); }
+      else if (kind === 'dropbar' || kind === 'shutter' || kind === 'chand' || kind === 'panel') {
+        add({ kind: 'slide', z0: z, z1: z - (kind === 'panel' ? 0.3 : 0.4), model: { dropbar: 'LampBar', shutter: 'Shutter', chand: 'ChandBeam', panel: 'Panel' }[kind], drops: kind !== 'chand' }); next();
+      } else {
+        const m = { desk: 'Desk', officedesk: 'OfficeDesk', crates: 'Crates', books: 'BookPiles', rope: 'Rope' }[kind] || 'Boxes';
+        add({ kind: 'jump', z0: z, z1: z - (m === 'Rope' ? 0.3 : 0.8), model: m }); next();
+      }
     }
     z = end;
     sections.push({ theme: th, z0, z1: end });
@@ -366,7 +395,7 @@ function spec(n) {
   for (const sec of sections) {
     const T = THEMES[sec.theme], [model, a, b] = T.decor;
     for (let dz = sec.z0 - 4; dz > sec.z1 + 3; dz -= a + r() * (b - a)) {
-      if (obs.some(o => (o.kind === 'pit' || o.kind === 'fall') && dz < o.z0 + 1.5 && dz > o.z1 - 1.5)) continue;
+      if (obs.some(o => (o.kind === 'pit' || o.kind === 'collapse' || o.kind === 'rafts' || o.kind === 'doors') && dz < o.z0 + 2 && dz > o.z1 - 2)) continue;
       decor.push({ z: dz, side: r() < .5 ? -1 : 1, model, theme: sec.theme });
     }
   }
@@ -442,9 +471,9 @@ function buildLevel(n) {
   // each section's stretch of corridor (the first one runs back behind the start, the last one past the exit)
   S.forEach((sec, q) => {
     const T = THEMES[sec.theme];
-    const a = q === 0 ? z0w : sec.z0, b = q === S.length - 1 ? z1w : sec.z1, len = a - b, mid = (a + b) / 2;
+    const a = q === 0 ? z0w : sec.z0, b = q === S.length - 1 ? zf : sec.z1, len = a - b, mid = (a + b) / 2;
     // floor, with holes for the gaps and the falling floors
-    const holes = L.obs.filter(o => (o.kind === 'pit' || o.kind === 'fall') && o.z0 <= a && o.z1 >= b).sort((x, y) => y.z0 - x.z0);
+    const holes = L.obs.filter(o => (o.kind === 'pit' || o.kind === 'collapse' || o.kind === 'rafts') && o.z0 <= a && o.z1 >= b).sort((x, y) => y.z0 - x.z0);
     let from = a;
     for (const p of [...holes, { z0: b, z1: b, end: true }]) {
       const fa = from, fb = p.z0;
@@ -475,8 +504,12 @@ function buildLevel(n) {
   world.add(box((W - DW) / 2 - 0.1, HT, 0.25, TL.wall, -(W + DW) / 4 - 0.05, HT / 2, zf - 0.02));
   world.add(box((W - DW) / 2 - 0.1, HT, 0.25, TL.wall, (W + DW) / 4 + 0.05, HT / 2, zf - 0.02));
   world.add(box(DW + 0.2, HT - DH, 0.25, TL.wall, 0, DH + (HT - DH) / 2, zf - 0.02));
+  // beyond the frame it's all light: the walls, the ceiling, the floor and the end
+  const gl = zf - z1w, gz = (zf + z1w) / 2;
   world.add(plane(W, HT, doorGlow, null, 0, 0, 0, HT / 2, z1w + 0.05));
-  world.add(plane(W, 5.8, doorGlowSoft, null, -Math.PI / 2, 0, 0, 0.006, zf - 3));
+  world.add(plane(W, gl, doorGlowSoft, null, -Math.PI / 2, 0, 0, 0.004, gz));
+  world.add(plane(W, gl, doorGlow, null, Math.PI / 2, 0, 0, HT - 0.004, gz));
+  for (const sx of [-1, 1]) world.add(plane(gl, HT, doorGlow, null, 0, -sx * Math.PI / 2, sx * (W / 2 - 0.004), HT / 2, gz));
   L.exitZ = zf + 0.2;
   // ceiling lights every 4 m, coloured by their section
   const r = rng(L.lightSeed), spots = [];
@@ -502,58 +535,95 @@ function buildLevel(n) {
     if (m && depth !== 1) m.scale.z = depth;
   }
   // obstacles
+  const edge = (mat, y, z, x0 = -W / 2 + 0.05, x1 = W / 2 - 0.05) => world.add(box(x1 - x0, 0.045, 0.045, mat, (x0 + x1) / 2, y, z));
   for (const o of L.obs) {
-    const zc = (o.z0 + o.z1) / 2, T = themeAt(zc);
+    const zc = (o.z0 + o.z1) / 2, T = THEMES[o.theme] || themeAt(zc);
     if (o.kind === 'jump') {
-      if (o.model === 'Desk') { addModel('Desk', -1.0, 0, zc, Math.PI); addModel('Desk', 0.6, 0, zc, Math.PI); addModel('Boxes', 1.9, 0, zc, -0.3, [0.4, 1, 1]); addModel('Boxes', -2.0, 0, zc, 0.3, [0.3, 1, 1]); }
-      else if (o.model === 'Cart') { addModel('Cart', -1.5, 0, zc, 0.05); addModel('Cart', 0.0, 0, zc, -0.04); addModel('Cart', 1.5, 0, zc, 0.06); }
-      else if (o.model === 'Crates') { for (const [x, rot] of [[-1.7, 0.1], [-0.6, -0.05], [0.55, 0.08], [1.7, -0.1]]) addModel('Crate', x, 0, zc, rot, [1.05, 0.84, 0.8]); }
-      else if (o.model === 'BookPiles') { addModel('BookPiles', 0, 0, zc, 0, [1.12, 1, 1]); }
-      else { addModel('Boxes', -1.4, 0, zc, 0, [1.05, 1, 1]); addModel('Boxes', 0.0, 0, zc - 0.1, 0.15, [0.85, 1, 1]); addModel('Boxes', 1.4, 0, zc, Math.PI, [1.05, 1, 1]); }
       o.h = 0.84;
+      if (o.model === 'Desk') { addModel('Desk', -1.0, 0, zc, Math.PI); addModel('Desk', 0.6, 0, zc, Math.PI); addModel('Boxes', 1.9, 0, zc, -0.3, [0.4, 1, 1]); addModel('Boxes', -2.0, 0, zc, 0.3, [0.3, 1, 1]); }
+      else if (o.model === 'OfficeDesk') { addModel('Desk', -1.2, 0, zc, Math.PI); addModel('Desk', 1.2, 0, zc, 0); addModel('Boxes', 0, 0, zc, 0, [0.6, 1, 1]); }
+      else if (o.model === 'Crates') { for (const [x, rot] of [[-1.7, 0.1], [-0.6, -0.05], [0.55, 0.08], [1.7, -0.1]]) addModel('Crate', x, 0, zc, rot, [1.05, 0.84, 0.8]); }
+      else if (o.model === 'BookPiles') addModel('BookPiles', 0, 0, zc, 0, [1.12, 1, 1]);
+      else if (o.model === 'Rope') {
+        // a pool lane rope across the corridor: red and white floats on a line, posts at the walls
+        o.h = 0.5;
+        for (let x = -W / 2 + 0.15; x < W / 2 - 0.1; x += 0.16) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.14, 12), Math.floor((x + 3) / 0.16) % 4 < 2 ? floatRed : floatWhite); f.rotation.z = Math.PI / 2; const g = new THREE.Group(); g.add(f); placeAt(g, x + 0.08, 0.42, zc); world.add(g); }
+        for (const sx of [-1, 1]) world.add(box(0.08, 0.5, 0.08, raftStripe, sx * (W / 2 - 0.06), 0.25, zc));
+      }
+      edge(jumpGlow, o.h + 0.03, o.z0);
     } else if (o.kind === 'slide') {
-      addModel(o.model, 0, 0, zc, 0, o.model === 'LampBar' ? [1.25, 1, 1] : 1);
       o.yb = 1.12;
+      if (o.model === 'Panel') {
+        // a huge ceiling panel swings down on its hinge as you come
+        const piv = new THREE.Group(); piv.rotation.order = 'YXZ';
+        const pan = new THREE.Mesh(new THREE.BoxGeometry(W - 0.04, HT - 1.12, 0.08), T.ceil); pan.position.y = -(HT - 1.12) / 2; piv.add(pan);
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(W - 0.04, 0.05, 0.1), slideGlow); lip.position.y = -(HT - 1.12); piv.add(lip);
+        placeAt(piv, 0, HT, o.z0); piv.rotation.order = 'YXZ'; piv.rotation.x = Math.PI / 2; world.add(piv);
+        o.mesh = piv; o.down = 0;
+      } else {
+        const g = new THREE.Group(), m = M[o.model]?.clone();
+        if (m) { if (o.model === 'LampBar') m.scale.set(1.25, 1, 1); g.add(m); }
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, 0.045, 0.06), slideGlow); lip.position.y = 1.12; g.add(lip);
+        placeAt(g, 0, o.drops ? 3.4 : 0, zc); world.add(g); o.mesh = g; o.down = o.drops ? 0 : 1; o.base = g.position.clone();
+      }
     } else if (o.kind === 'pillar') {
       const office = o.style === 'office', pw = W * 0.58, x = o.side * (W / 2 - pw / 2), depth = office ? 0.12 : 1.1;
-      if (office) {
-        // a cubicle partition: grey-blue fabric in an aluminium frame, full height
-        world.add(box(pw, HT, depth, partitionMat, x, HT / 2, zc));
-        world.add(box(pw + 0.04, 0.06, depth + 0.03, T.trimMat, x, 1.5, zc));
-      } else {
-        world.add(box(pw, HT, depth, T.wall, x, HT / 2, zc));
-        world.add(box(pw + .02, 0.16, depth + .02, T.trimMat, x, 0.08, zc));
-      }
+      if (office) { world.add(box(pw, HT, depth, partitionMat, x, HT / 2, zc)); world.add(box(pw + 0.04, 0.06, depth + 0.03, T.trimMat, x, 1.5, zc)); }
+      else { world.add(box(pw, HT, depth, T.wall, x, HT / 2, zc)); world.add(box(pw + .02, 0.16, depth + .02, T.trimMat, x, 0.08, zc)); }
       o.x0 = x - pw / 2; o.x1 = x + pw / 2;
-    } else if (o.kind === 'poles') {
-      for (const pl of o.poles) addModel('Pole', pl.x, 0, pl.z);
     } else if (o.kind === 'mover') {
-      const g = new THREE.Group(), bx = (w, h, d, m, y) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.y = y; g.add(b); };
-      bx(2.3, HT - 0.1, 0.4, T.wall, (HT - 0.1) / 2); bx(2.32, 0.16, 0.42, T.trimMat, 0.08); bx(2.36, 0.08, 0.46, hazardMat, HT - 0.14);
-      placeAt(g, 0, 0, zc); world.add(g); o.mesh = g; o.w = 2.3;
-    } else if (o.kind === 'chairs') {
-      for (const c of o.chairs) { c.z = c.z0; c.x = c.x0; c.on = false; c.down = 0; c.mesh = addModel('OfficeChair', c.x, 0, c.z, Math.PI); }
+      // the library's rolling ladder, sliding along its rail across the corridor
+      const g = new THREE.Group(), bx = (w, h, d, m, x, y) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, 0); g.add(b); };
+      for (const sx of [-0.4, 0.4]) bx(0.07, HT - 0.1, 0.07, ladderWood, sx, (HT - 0.1) / 2);
+      for (let y = 0.3; y < HT - 0.2; y += 0.32) bx(0.8, 0.04, 0.05, ladderWood, 0, y);
+      bx(W, 0.06, 0.06, brassMat, 0, HT - 0.25);
+      placeAt(g, 0, 0, zc); world.add(g); o.mesh = g; o.w = 0.95;
+    } else if (o.kind === 'rollers') {
+      for (const c of o.items) { c.z = c.z0; c.x = c.x0; c.on = false; c.down = 0; c.mesh = addModel(o.model, c.x, 0, c.z, o.model === 'Cart' ? Math.PI / 2 : Math.PI); c.hx = o.model === 'Cart' ? 0.4 : 0.33; c.hz = o.model === 'Cart' ? 0.74 : 0.33; c.h = o.model === 'Cart' ? 0.88 : 0.9;
+        if (c.mesh) { const lip = new THREE.Mesh(new THREE.BoxGeometry(c.hx * 2, 0.04, 0.04), jumpGlow); lip.position.set(0, c.h + 0.02, 0); const holder = new THREE.Group(); holder.add(lip); c.mesh.add(holder); holder.rotation.y = o.model === 'Cart' ? -Math.PI / 2 : 0; } }
+    } else if (o.kind === 'doors') {
+      for (const d of o.doors) {
+        // hinged at the wall; it swings out across the corridor
+        const piv = new THREE.Group(); piv.rotation.order = 'YXZ';
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(d.w, 2.5, 0.08), doorWood); leaf.position.set(-d.side * d.w / 2, 1.25, 0); piv.add(leaf);
+        for (const [px, py] of [[0.25, 1.7], [0.25, 0.7], [0.75, 1.7], [0.75, 0.7]]) { if (px * d.w > d.w - 0.2) continue; const pn = new THREE.Mesh(new THREE.BoxGeometry(d.w * 0.36, 0.75, 0.1), doorWood); pn.position.set(-d.side * px * d.w, py, 0); piv.add(pn); }
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), brassMat); knob.position.set(-d.side * (d.w - 0.12), 1.05, 0.07); piv.add(knob);
+        placeAt(piv, d.side * (W / 2 - 0.02), 0, zc); piv.rotation.order = 'YXZ';
+        d.piv = piv; d.ang = 0; d.y0 = piv.rotation.y; world.add(piv);
+        // shut, it lies flat against the wall (turned along the corridor)
+        piv.rotation.y = d.y0 + d.side * Math.PI / 2;
+      }
+      o.state = 'shut';
     } else if (o.kind === 'topple') {
-      // the shelf turns on its front bottom edge (towards you)
       const piv = new THREE.Group(); piv.rotation.order = 'YXZ';
       const sh = M.BigShelf ? M.BigShelf.clone() : new THREE.Mesh(new THREE.BoxGeometry(4.3, 2.2, 0.42), T.wall);
       if (!M.BigShelf) sh.position.y = 1.1;
       sh.position.z = -0.21; piv.add(sh);
       placeAt(piv, 0, 0, o.z0); piv.rotation.order = 'YXZ'; world.add(piv);
       o.piv = piv; o.ang = 0; o.av = 0; o.state = 'up';
-    } else if (o.kind === 'fall') {
-      // the floor tiles (over a closed shaft, built with the floor's holes)
-      o.tileMeshes = [];
-      for (let q = 0; q < o.tiles; q++) {
-        const za = o.z0 - q * o.lt, zb = za - o.lt;
-        const g = new THREE.Group();
-        const top = new THREE.Mesh(new THREE.BoxGeometry(W - 0.02, 0.12, o.lt - 0.04), T.floor);
-        top.position.y = -0.06; g.add(top);
-        const crack = new THREE.Mesh(new THREE.BoxGeometry(W * 0.7, 0.002, 0.03), crackMat); crack.position.set(0.2, 0.002, (q % 2 ? 0.3 : -0.4)); crack.rotation.y = 0.4; g.add(crack);
-        placeAt(g, 0, 0, (za + zb) / 2); world.add(g);
-        o.tileMeshes.push({ g, za, zb, base: g.position.clone(), drop: 0, vy: 0, gone: false });
+    } else if (o.kind === 'rafts') {
+      for (const rf of o.rafts) {
+        const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.22, 4.0), raftMat); body.position.y = -0.19; g.add(body);
+        for (const sz of [-1.5, 0, 1.5]) { const st = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.06, 0.2), raftStripe); st.position.set(0, -0.08, sz); g.add(st); }
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.03, 0.04), jumpGlow); lip.position.set(0, -0.06, 2.0); g.add(lip);
+        placeAt(g, rf.x, 0, (rf.z0 + rf.z1) / 2); world.add(g); rf.g = g; rf.base = g.position.clone();
       }
-      o.trig = 0;
+    } else if (o.kind === 'collapse') {
+      o.tiles = [];
+      for (let q = 0; q < o.segs; q++) for (const side of [-1, 1]) {
+        const za = o.z0 - q * o.lt, zb = za - o.lt, g = new THREE.Group();
+        const top = new THREE.Mesh(new THREE.BoxGeometry(W / 2 - 0.03, 0.14, o.lt - 0.04), T.floor); top.position.y = -0.07; g.add(top);
+        if (o.pattern[q] === side) { const crack = new THREE.Mesh(new THREE.BoxGeometry(W * 0.36, 0.002, 0.035), crackMat); crack.position.set(0.1 * side, 0.002, q % 2 ? 0.3 : -0.4); crack.rotation.y = 0.5 * side; g.add(crack); }
+        placeAt(g, side * W / 4, 0, (za + zb) / 2); world.add(g);
+        o.tiles.push({ g, za, zb, side, falls: o.pattern[q] === side, base: g.position.clone(), drop: 0, vy: 0, gone: false, at: 0 });
+      }
+    } else if (o.kind === 'cratefall') {
+      for (const c of o.crates) {
+        const g = new THREE.Group(); const m = M.Crate?.clone(); if (m) { m.scale.set(1.0, 0.9, 1.0); g.add(m); }
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 0.04), jumpGlow); lip.position.set(0, 0.92, 0.5); g.add(lip);
+        placeAt(g, c.x, HT + 1, c.z); g.visible = false; world.add(g); c.g = g; c.y = HT + 1; c.vy = 0; c.state = 'wait';
+        const sh = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), shadowMat.clone()); sh.rotation.x = -Math.PI / 2; const sg = new THREE.Group(); sg.add(sh); placeAt(sg, c.x, 0.01, c.z); world.add(sg); c.shadow = sh;
+      }
     }
   }
   scene.fog.density = L.minus ? 0.024 : 0.018;
@@ -564,8 +634,8 @@ function buildHole(p, T) {
   const shaft = wet ? T.wall : voidMat, deep = wet ? 1.6 : 9;
   world.add(plane(W, pl, wet ? T.wall : voidMat, wet ? [W / T.wallRep, pl / T.wallRep] : null, -Math.PI / 2, 0, 0, -deep, zc));
   for (const sx of [-1, 1]) world.add(plane(pl, deep, shaft, wet ? [pl / T.wallRep, deep / T.wallRep] : null, 0, -sx * Math.PI / 2, sx * W / 2 * 0.999, -deep / 2, zc));
-  world.add(plane(W, deep, shaft, wet ? [W / T.wallRep, deep / T.wallRep] : null, 0, 0, 0, -deep / 2, p.z0 - 0.01));
-  world.add(plane(W, deep, shaft, wet ? [W / T.wallRep, deep / T.wallRep] : null, 0, Math.PI, 0, -deep / 2, p.z1 + 0.01));
+  world.add(plane(W, deep, shaft, wet ? [W / T.wallRep, deep / T.wallRep] : null, 0, Math.PI, 0, -deep / 2, p.z0 - 0.01));   // the near side (faces away from you)
+  world.add(plane(W, deep, shaft, wet ? [W / T.wallRep, deep / T.wallRep] : null, 0, 0, 0, -deep / 2, p.z1 + 0.01));         // the far side (faces you)
   if (wet) {
     world.add(plane(W, pl, waterMat, null, -Math.PI / 2, 0, 0, -0.45, zc));
     if (M.PoolLadder) addModel('PoolLadder', W / 2 - 0.6, 0, p.z0 - 0.25, Math.PI);
@@ -580,7 +650,7 @@ const moverX = (o, now) => Math.sin(now / 1000 * o.sp + o.ph) * (W / 2 - o.w / 2
 const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ground: true, slide: 0, wall: 0, wallSide: 0, wallTime: 0, step: 0, dead: false, still: true, fall: false, coyote: 0 };
 const RUN = 7.2, STRAFE = 4.6, JUMP = 6.8, GRAV = 17, RAD = 0.32;
 const SPIDER = { z: 0, x: 0, on: false, wait: 0, phase: 0, speed: 0, mesh: null, legs: [] };
-let gt = 0, noise = 0, megaUntil = 0, viewBob = true, lookSpeed = 1, muted = false, micOn = false, micSens = 1;
+let autoSteer = true, gt = 0, noise = 0, megaUntil = 0, viewBob = true, lookSpeed = 1, muted = false, micOn = false, micSens = 1;
 const keys = new Set();
 let state = 'menu';                     // menu, play, caught, exit
 let transitionUntil = 0;
@@ -801,6 +871,10 @@ const SND = {
   crack: () => { for (let k = 0; k < 5; k++) burst(.05, 2500 + k * 300, 3, .3, 'bandpass', null); tone(60, .5, 'sine', .25, 40); },
   drop: () => { burst(.6, 250, .6, .35, 'lowpass', 80); },
   creak: () => { tone(140, .9, 'sawtooth', .07, 90); burst(.9, 700, 3, .08, 'bandpass', 300); },
+  shutter: () => { for (let k = 0; k < 14; k++) burst(.05, 1800 + Math.random() * 800, 2, .12, 'bandpass', null); burst(1.0, 500, .5, .15, 'bandpass', 200); },
+  thud: () => { burst(.25, 160, .6, .45, 'lowpass'); tone(70, .2, 'sine', .25, 45); },
+  slam: () => { burst(.3, 300, .6, .6, 'lowpass'); burst(.12, 1600, 1.5, .25); tone(110, .15, 'square', .1, 60); },
+  whistle: () => { tone(1400, .65, 'sine', .07, 500); },
   splash: () => { burst(.8, 1200, .5, .45, 'bandpass', 300); burst(.4, 300, .5, .3, 'lowpass'); },
   heart: () => { tone(58, .14, 'sine', .4, 40); tone(52, .16, 'sine', .3, 36, .18); },
   gift: big => { tone(big ? 880 : 660, .08, 'square', .05); },
@@ -851,63 +925,100 @@ function slide() {
 function solid(o, x, y, z, top) {
   if (o.kind === 'topple') { if (z > o.z0 + 2.4 + RAD || z < o.z0 - 0.5 - RAD) return false; }
   else if (z > o.z0 + RAD || z < o.z1 - RAD) return false;
-  if (o.kind === 'jump') return y < o.h - 0.3;          // (within 30 cm of its top you step up onto it)
-  if (o.kind === 'slide') return top > o.yb;
+  if (o.kind === 'jump') return y < o.h - 0.3 && (o.x0 === undefined || (x + RAD > o.x0 && x - RAD < o.x1));   // (within 30 cm of its top you step up onto it)
+  if (o.kind === 'slide') return o.down > 0.85 && top > o.yb;
   if (o.kind === 'pillar') return x + RAD > o.x0 && x - RAD < o.x1;
-  if (o.kind === 'poles') return o.poles.some(p => Math.abs(x - p.x) < RAD + 0.08 && Math.abs(z - p.z) < RAD + 0.08);
   if (o.kind === 'mover') { const mx = moverX(o, gt); return x + RAD > mx - o.w / 2 && x - RAD < mx + o.w / 2; }
+  if (o.kind === 'doors') return o.doors.some(d => d.ang > 0.7 && (d.side > 0 ? x + RAD > W / 2 - d.w * Math.sin(d.ang) : x - RAD < -W / 2 + d.w * Math.sin(d.ang)));
   if (o.kind === 'topple') {
-    // standing: a wall across the corridor; down: a low pile you jump, lying towards you
     if (o.ang < 1.1) return z <= o.z0 + RAD && z >= o.z0 - 0.42 - RAD;
     return z >= o.z0 - RAD && z <= o.z0 + 2.2 * Math.sin(o.ang) + RAD && y < 0.46;
   }
   return false;
 }
-const SIDEWAYS = new Set(['pillar', 'poles', 'mover']);    // things you can bump into from the side too
-function overPit(z) {
-  return L.obs.some(o => (o.kind === 'pit' && z < o.z0 - 0.15 && z > o.z1 + 0.15)
-    || (o.kind === 'fall' && o.tileMeshes?.some(t => t.gone && z < t.za - 0.1 && z > t.zb + 0.1)));
+const SIDEWAYS = new Set(['pillar', 'mover', 'doors']);    // things you can bump into from the side too
+// over a hole? (a gap, the water between rafts, or a floor tile that's dropped away under you)
+function overPit(x, z) {
+  for (const o of L.obs) {
+    if (z > o.z0 || z < o.z1) continue;
+    if (o.kind === 'pit' && z < o.z0 - 0.15 && z > o.z1 + 0.15) return true;
+    if (o.kind === 'rafts') return !o.rafts.some(rf => z <= rf.z0 + 0.1 && z >= rf.z1 - 0.1 && Math.abs(x - rf.x) < 1.15);
+    if (o.kind === 'collapse') return o.tiles.some(t => t.gone && z < t.za - 0.05 && z > t.zb + 0.05 && (t.side < 0 ? x < 0 : x >= 0));
+  }
+  return false;
 }
-// the floor under you: 0, or the top of something you can stand on (desks, boxes, a fallen shelf...)
-function floorAt(z) {
+// the floor under you: 0, a raft (just above the water), or the top of something you can stand on
+function floorAt(x, z) {
   let h = 0;
-  for (const o of L.obs) if (o.kind === 'jump' && z <= o.z0 + RAD * 0.6 && z >= o.z1 - RAD * 0.6) h = Math.max(h, o.h);
+  for (const o of L.obs) {
+    if (o.kind === 'jump' && z <= o.z0 + RAD * 0.6 && z >= o.z1 - RAD * 0.6 && (o.x0 === undefined || (x > o.x0 && x < o.x1))) h = Math.max(h, o.h);
+    if (o.kind === 'rafts' && z <= o.z0 && z >= o.z1) for (const rf of o.rafts) if (z <= rf.z0 + 0.1 && z >= rf.z1 - 0.1 && Math.abs(x - rf.x) < 1.15) h = -0.06;
+  }
   return h;
 }
-const pitWater = z => L.obs.some(o => (o.kind === 'pit' || o.kind === 'fall') && o.water && z <= o.z0 && z >= o.z1);
+const pitWater = z => L.obs.some(o => (o.kind === 'pit' || o.kind === 'collapse' || o.kind === 'rafts') && o.water && z <= o.z0 && z >= o.z1);
 // the moving obstacles: rolling chairs, falling floors, toppling shelves
 function updateMoving(dt) {
+  const near = (z, d) => P.z - z < d && P.z > z - 1;
   for (const o of L.obs) {
-    if (o.kind === 'chairs') {
-      for (const c of o.chairs) {
+    if (o.kind === 'rollers') {
+      for (const c of o.items) {
         if (!c.mesh) continue;
         if (!c.on && P.z - c.z < 26 && P.z > c.z) { c.on = true; SND.roll(); }
-        if (c.on && !c.down) { c.z += c.v * dt; c.mesh.children[0] && (c.mesh.rotation.z = 0); }
-        if (c.down) { c.down = Math.min(1, c.down + dt * 3); }
-        placeAt(c.mesh, c.x, 0, c.z, Math.PI + (c.on ? Math.sin(gt / 120 + c.x0) * 0.15 : 0));
+        if (c.on && !c.down) c.z += c.v * dt;
+        if (c.down) c.down = Math.min(1, c.down + dt * 3);
+        placeAt(c.mesh, c.x, 0, c.z, (o.model === 'Cart' ? Math.PI / 2 : Math.PI) + (c.on && !c.down ? Math.sin(gt / 120 + c.x0) * 0.12 : 0));
         if (c.down) { c.mesh.rotateZ(c.down * 1.4 * (c.x0 > 0 ? 1 : -1)); c.mesh.position.y = -c.down * 0.1; }
         c.mesh.visible = c.z < P.z + 8;
-        // hits you: knocks you back
-        if (!c.down && Math.abs(P.x - c.x) < 0.33 + RAD && Math.abs(P.z - c.z) < 0.33 + RAD && P.y < 0.9) {
-          c.down = 0.01; P.z = Math.max(P.z, c.z + 0.33 + RAD + 0.05); P.vz = 3; bumpAt = performance.now(); SND.crash();
+        // it hits you (unless you jumped it): knocks you back
+        if (!c.down && Math.abs(P.x - c.x) < c.hx + RAD && Math.abs(P.z - c.z) < c.hz + RAD && P.y < c.h) {
+          c.down = 0.01; P.z = Math.max(P.z, c.z + c.hz + RAD + 0.05); P.vz = 3; bumpAt = performance.now(); SND.crash();
         }
       }
-    } else if (o.kind === 'fall') {
-      if (!o.trig && P.z < o.z0 + 2.5) { o.trig = gt; SND.crack(); }
-      if (!o.trig) continue;
-      o.tileMeshes.forEach((tm, q) => {
-        const at = o.trig + 750 + q * 300, el = gt - at;
-        if (el > -320 && el < 0) { tm.g.position.copy(tm.base); tm.g.position.x += (Math.random() - .5) * 0.04; tm.g.position.y += (Math.random() - .5) * 0.03; }
-        if (el >= 0 && !tm.gone) { tm.gone = true; SND.drop(); }
-        if (tm.gone) { tm.vy -= 18 * dt; tm.drop += tm.vy * dt; tm.g.position.copy(tm.base); tm.g.position.y += tm.drop; tm.g.visible = tm.drop > -9; }
-      });
+    } else if (o.kind === 'slide' && o.drops && o.down < 1) {
+      // it comes down by itself as you get close (the shutter rolls down, the light drops on its chains, the panel swings)
+      if (!o.go && near(o.z0, 17)) { o.go = true; o.model === 'Shutter' ? SND.shutter() : SND.creak(); }
+      if (o.go) {
+        o.down = Math.min(1, o.down + dt * (o.model === 'Panel' ? 1.4 : 1.25));
+        const e = 1 - Math.pow(1 - o.down, 3);
+        if (o.model === 'Panel') o.mesh.rotation.x = (Math.PI / 2) * (1 - e) + Math.sin(e * Math.PI) * -0.12;
+        else { o.mesh.position.copy(o.base); o.mesh.position.y = 3.4 * (1 - e); }
+        if (o.down >= 1) SND.thud();
+      }
+    } else if (o.kind === 'doors') {
+      if (o.state === 'shut' && near(o.z0, 11)) { o.state = 'open'; SND.slam(); }
+      if (o.state === 'open') for (const d of o.doors) { d.ang = Math.min(Math.PI / 2, d.ang + dt * 7); d.piv.rotation.y = d.y0 + d.side * (Math.PI / 2 - d.ang); }
+    } else if (o.kind === 'collapse') {
+      // each tile that's going to drop: shakes, then falls, a few metres before you reach it
+      for (const t of o.tiles) {
+        if (!t.falls) continue;
+        if (!t.at && P.z - t.za < 8.5) { t.at = gt + 550; SND.crack(); }
+        if (!t.at) continue;
+        const el = gt - t.at;
+        if (el < 0) { t.g.position.copy(t.base); t.g.position.x += (Math.random() - .5) * 0.05; t.g.position.y += (Math.random() - .5) * 0.04; }
+        else if (!t.gone) { t.gone = true; SND.drop(); }
+        if (t.gone) { t.vy -= 18 * dt; t.drop += t.vy * dt; t.g.position.copy(t.base); t.g.position.y += t.drop; t.g.visible = t.drop > -9; }
+      }
+    } else if (o.kind === 'cratefall') {
+      for (const c of o.crates) {
+        if (c.state === 'wait' && P.z - c.z < 15) { c.state = 'warn'; c.t = gt; }
+        if (c.state === 'warn') { const k = Math.min(1, (gt - c.t) / 700); c.shadow.material.opacity = 0.15 + k * 0.4; c.shadow.scale.setScalar(1.4 - k * 0.5); if (k >= 1) { c.state = 'fall'; c.g.visible = true; SND.whistle(); } }
+        if (c.state === 'fall') {
+          c.vy -= 22 * dt; c.y += c.vy * dt;
+          if (c.y <= 0) { c.y = 0; c.state = 'down'; SND.crash(); bumpAt = performance.now() - 150;
+            // now it's a crate you jump (or go round)
+            L.obs.push({ kind: 'jump', z0: c.z + 0.5, z1: c.z - 0.5, h: 0.9, x0: c.x - 0.52, x1: c.x + 0.52, theme: o.theme }); }
+          c.g.position.copy(toWorld(c.x, c.y, c.z));
+        }
+      }
+    } else if (o.kind === 'rafts') {
+      for (const rf of o.rafts) { rf.g.position.copy(rf.base); rf.g.position.y += Math.sin(gt / 600 + rf.ph) * 0.03; }
     } else if (o.kind === 'topple') {
       if (o.state === 'up' && P.z < o.z0 + 14) { o.state = 'falling'; SND.creak(); }
       if (o.state === 'falling') {
         o.av += (2.2 + Math.sin(o.ang) * 9) * dt; o.ang += o.av * dt;
         if (o.ang >= Math.PI / 2) {
           o.ang = Math.PI / 2; o.state = 'down'; SND.crash(); bumpAt = performance.now() - 120;
-          // lying on the floor towards you: now just something low to jump
           o.kind = 'jump'; o.z1 = o.z0; o.z0 = o.z0 + 2.2; o.h = 0.46;
         }
         o.piv.rotation.x = o.ang;
@@ -967,10 +1078,10 @@ function move(dt, now) {
     if (Math.abs(P.x - mx) < o.w / 2 + RAD) P.z = P.z > (o.z0 + o.z1) / 2 ? o.z0 + RAD + 0.01 : o.z1 - RAD - 0.01;
   }
   // landing on the floor (unless there's a gap)
-  const pit = overPit(P.z), fh = pit ? -99 : floorAt(P.z);
+  const pit = overPit(P.x, P.z), fh = pit ? -99 : floorAt(P.x, P.z);
   // something ended up where you are (a shelf fell on you, say): you end up on top of it
   if (!pit && fh > 0 && ny < fh - 0.3 && ny > -0.5) { ny = fh; P.vy = 0; }
-  if (!pit && ny <= fh && P.y >= fh - 0.32) { ny = fh; if (!P.ground) { P.ground = true; P.wall = 0; if (P.vy < -4) SND.land(); } P.vy = 0; }
+  if (!pit && ny <= fh && P.y >= fh - 0.32 && P.y >= -0.3) { ny = fh; if (!P.ground) { P.ground = true; P.wall = 0; if (P.vy < -4) SND.land(); } P.vy = 0; }
   else if (ny > fh || pit) { if (P.ground) P.coyote = 0.1; P.ground = false; }
   P.coyote = Math.max(0, P.coyote - dt);
   // the ceiling: your head stops at it
@@ -978,7 +1089,7 @@ function move(dt, now) {
   if (ny > head) { ny = head; if (P.vy > 0) P.vy = 0; }
   P.y = ny;
   // fell into a gap: back before it
-  if (P.y < (pitWater(P.z) ? -0.35 : -0.9) && !P.fall) { P.fall = true; if (pitWater(P.z)) SND.splash(); caught(now, 'fell'); }
+  if (P.y < (pitWater(P.z) ? -0.3 : -0.9) && !P.fall) { P.fall = true; if (pitWater(P.z)) SND.splash(); caught(now, 'fell'); }
   // steps
   if (P.ground && !P.still && !P.slide) { const prev = P.step; P.step += Math.hypot(P.vx, P.vz) * dt * 0.42; if (Math.floor(prev) !== Math.floor(P.step)) SND.step(); }
   wasGround = P.ground;
@@ -995,6 +1106,7 @@ function fellTo(now) {
 
 // ---------- the chase ----------
 function chase(dt, now) {
+  if (window.__kqNoSpider) { SPIDER.on = false; SPIDER.wait = 1e9; }
   if (SPIDER.wait > 0) { SPIDER.wait -= dt; if (SPIDER.wait <= 0) { SPIDER.on = true; SND.coming(); } }
   const loud = noise / 100;
   SPIDER.speed = SPIDER.on ? L.chaser + Math.pow(loud, 1.25) * 6.8 : 0;
@@ -1284,6 +1396,7 @@ function menuOpts() {
   const set = (id, on, txt) => { const b = document.querySelector(`#${id} b`); if (b) { b.textContent = txt || (on ? 'ON' : 'OFF'); b.classList.toggle('off', !on); } };
   set('oSound', !muted); set('oMic', micOn); set('oSens', true, ['LOW', 'MEDIUM', 'HIGH'][micSens]); set('oBob', viewBob); set('oQuality', quality.high, quality.high ? 'HIGH' : 'FAST');
   set('oLook', true, lookSpeed < 1 ? 'SLOW' : lookSpeed > 1 ? 'FAST' : 'NORMAL');
+  set('oSteer', autoSteer, autoSteer ? 'ON' : 'OFF');
   $('mic').hidden = !micOn;
 }
 function openMenu() { if (document.pointerLockElement) document.exitPointerLock?.(); if (!menuEl.hidden) return; menuEl.hidden = false; $('mSure').hidden = true; $('mReset').hidden = false; keys.clear(); if (state === 'play') state = 'menu'; menuOpts(); }
@@ -1296,6 +1409,8 @@ $('oSound').onclick = () => setMuted(!muted);
 $('oMic').onclick = () => { const v = !micOn; post('/api/kq/options', { mic: v }).catch(() => setOptions({ mic: v })); setOptions({ mic: v }); };
 $('oSens').onclick = () => { micSens = (micSens + 1) % 3; post('/api/kq/options', { sens: micSens }).catch(() => {}); menuOpts(); };
 $('oBob').onclick = () => { viewBob = !viewBob; post('/api/kq/options', { bob: viewBob }).catch(() => {}); menuOpts(); };
+$('oSteer').onclick = () => { autoSteer = !autoSteer; try { localStorage.setItem('kqSteer', autoSteer ? '1' : '0'); } catch { } menuOpts(); };
+try { autoSteer = localStorage.getItem('kqSteer') !== '0'; } catch { }
 $('oQuality').onclick = () => { quality.auto = false; setQuality(!quality.high); };
 $('oLook').onclick = () => { lookSpeed = lookSpeed < 1 ? 1 : lookSpeed > 1 ? 0.6 : 1.5; try { localStorage.setItem('kqLook', lookSpeed); } catch { } menuOpts(); };
 try { const v = +localStorage.getItem('kqLook'); if (v) lookSpeed = v; } catch { }
@@ -1318,7 +1433,12 @@ function frame(now) {
   if (L && !paused) {
     for (const o of L.obs) if (o.kind === 'mover' && o.mesh) toWorld(moverX(o, gt), 0, (o.z0 + o.z1) / 2, o.mesh.position);
     updateMoving(dt);
-    if (state === 'play') { move(dt, now); if (P.z < L.exitZ) reachedExit(); }
+    if (state === 'play') {
+      const h0 = headingAt(P.z);
+      move(dt, now);
+      if (!autoSteer) P.yaw -= headingAt(P.z) - h0;      // you keep facing the same way in the world: steer round the curve yourself
+      if (P.z < L.exitZ) reachedExit();
+    }
     updateNoise(dt, gt);
     chase(dt, now);
     if (state === 'caught') scare(now);
