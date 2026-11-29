@@ -1940,7 +1940,7 @@ function allowed(req) {
     const host = String(req.headers.host || '').replace(/:\d+$/, '');
     if (overlayOnly(req)) {
         const p = new URL(req.url, 'http://x').pathname;
-        return req.method === 'GET' && (OVERLAY_PATHS.has(p) || p.startsWith('/sounds/') || /^\/fonts\/[\w-]+\.ttf$/.test(p) || /^\/mc\/block\/[a-z0-9_]+\.png$/.test(p));
+        return req.method === 'GET' && (OVERLAY_PATHS.has(p) || p.startsWith('/sounds/') || /^\/fonts\/[\w-]+\.(ttf|woff2)$/.test(p) || /^\/mc\/block\/[a-z0-9_]+\.png$/.test(p));
     }
     if (!['localhost', '127.0.0.1'].includes(host)) return false;
     const origin = req.headers.origin;
@@ -2018,9 +2018,9 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Length': p.data.length });
         return res.end(p.data);
     }
-    if (req.method === 'GET' && /^\/fonts\/[\w-]+\.ttf$/.test(url.pathname)) {
+    if (req.method === 'GET' && /^\/fonts\/[\w-]+\.(ttf|woff2)$/.test(url.pathname)) {
         const f = path.join(ROOT, 'public', url.pathname);
-        if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': 'font/ttf', 'Cache-Control': 'max-age=86400', 'Access-Control-Allow-Origin': '*' }); return res.end(fs.readFileSync(f)); }
+        if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': url.pathname.endsWith('.woff2') ? 'font/woff2' : 'font/ttf', 'Cache-Control': 'max-age=86400', 'Access-Control-Allow-Origin': '*' }); return res.end(fs.readFileSync(f)); }
     }
     // three.js, for Bubble Wrap (kept here so the game works without the internet)
     if (req.method === 'GET' && /^\/vendor\/([\w-]+\/)*[\w.-]+\.js$/.test(url.pathname) && !url.pathname.includes('..')) {

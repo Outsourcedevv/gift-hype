@@ -21,16 +21,18 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .hud { position: fixed; pointer-events: none; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(6px); box-shadow: 0 10px 30px rgba(0,0,0,.30); }
 
-#counter { top: 14px; left: 50%; transform: translateX(-50%); padding: 10px 22px 12px; text-align: center; min-width: 360px; }
-#counter .num { font: 900 46px/1 var(--big); letter-spacing: -1px; text-shadow: 0 3px 0 rgba(0,0,0,.35); font-variant-numeric: tabular-nums; }
-#counter .of { color: var(--muted); font-weight: 700; font-size: 15px; margin-top: 2px; }
-#counter .bar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.14); margin-top: 8px; overflow: hidden; }
-#counter .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--cyan), #9b7bff, var(--pink)); transition: width .25s; }
-#counter .pct { position: absolute; right: 14px; top: 10px; color: var(--muted); font-weight: 800; font-size: 13px; }
+/* the counter: big chunky cartoon numbers, cream with a thick dark outline and a drop shadow (no box) */
+@font-face { font-family: 'Fredoka'; src: url('/fonts/Fredoka-Bold.woff2') format('woff2'); font-weight: 700; font-display: block; }
+#counter { top: 6px; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; font-family: 'Fredoka', var(--big); font-weight: 700; --fill: #fff4c8; --ink: #17120e; }
+#counter .lbl, #counter .num, #counter .of { paint-order: stroke fill; -webkit-text-stroke: var(--sw) var(--ink); color: var(--fill); }
+#counter .lbl { --sw: 9px; --fill: #ffffff; font-size: 44px; line-height: 1; letter-spacing: 1px; text-shadow: 0 5px 0 var(--ink); }
+#counter .num { --sw: 16px; font-size: 96px; line-height: .95; letter-spacing: 1px; font-variant-numeric: tabular-nums; text-shadow: 0 8px 0 var(--ink), 0 12px 18px rgba(0,0,0,.35); display: inline-block; }
+#counter .of { --sw: 6px; --fill: #ffffff; font-size: 19px; margin-top: 6px; letter-spacing: .5px; text-shadow: 0 3px 0 var(--ink); }
+#counter .bar { display: none; }
 #counter.bump .num { animation: bump .25s; }
-#counter.over { border-color: rgba(255,79,139,.6); box-shadow: 0 0 0 2px rgba(255,79,139,.25), 0 10px 30px rgba(0,0,0,.3); }
-#counter.over .num { color: #ffd0e0; }
-#counter.over .bar i { background: linear-gradient(90deg, #ff4f8b, #ffd84a, #ff4f8b); }
+@media (max-width: 1100px) { #counter .lbl { font-size: 32px; --sw: 7px; } #counter .num { font-size: 68px; --sw: 12px; } #counter .of { font-size: 16px; } }
+#counter.over .num { --fill: #ffc2dc; }
+#counter.zero .num { --fill: #b9ffcf; }
 @keyframes bump { 40% { transform: scale(1.06); } }
 
 #tool { top: 14px; left: 14px; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; min-width: 250px; }
@@ -63,7 +65,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 @keyframes rankup { 25% { transform: translateX(6px) scale(1.04); background: rgba(92,240,138,.4); } }
 #top li.got .c { animation: gotpop .35s ease-out; }
 @keyframes gotpop { 40% { transform: scale(1.18); color: #fff; } }
-#gold { left: 50%; top: 132px; transform: translateX(-50%); padding: 6px 14px; font-weight: 800; font-size: 14px; color: #ffe08a; border-color: rgba(255,216,74,.45); transition: opacity .4s; }
+#gold { left: 50%; top: 192px; transform: translateX(-50%); padding: 6px 14px; font-weight: 800; font-size: 14px; color: #ffe08a; border-color: rgba(255,216,74,.45); transition: opacity .4s; }
 #mini { right: 14px; bottom: 14px; padding: 8px; }
 #mini canvas { display: block; width: 170px; height: 170px; border-radius: 8px; image-rendering: pixelated; }
 #help { left: 14px; bottom: 14px; padding: 8px 12px; color: var(--muted); font-size: 13px; font-weight: 600; }
@@ -140,7 +142,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #jail b { font: 900 30px var(--big); color: var(--red); letter-spacing: 1px; }
 #jail span { display: block; font-weight: 800; color: #ffd0d0; }
 
-#reset { top: 150px; left: 50%; transform: translateX(-50%); padding: 12px 22px 14px; text-align: center; min-width: 380px; border: 2px solid rgba(255,90,90,.75); background: rgba(40,6,12,.78); }
+#reset { top: 196px; left: 50%; transform: translateX(-50%); padding: 12px 22px 14px; text-align: center; min-width: 380px; border: 2px solid rgba(255,90,90,.75); background: rgba(40,6,12,.78); }
 #reset .lbl { font: 900 16px var(--big); letter-spacing: 2px; color: #ffb0b0; }
 #reset .secs { font: 900 64px/1 var(--big); color: #ff5a5a; text-shadow: 0 4px 0 rgba(0,0,0,.5); font-variant-numeric: tabular-nums; }
 #reset .save { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; font-size: 17px; margin-top: 4px; }
@@ -150,8 +152,8 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #reset.urgent { animation: urgent .5s ease-in-out infinite alternate; }
 @keyframes urgent { to { box-shadow: 0 0 0 6px rgba(255,60,60,.35), 0 0 50px rgba(255,40,40,.6); } }
 @keyframes bob { to { transform: translateY(-6px) rotate(6deg); } }
-#survive { top: 150px; left: 50%; transform: translateX(-50%); padding: 12px 26px 14px; text-align: center; min-width: 420px; border: 2px solid rgba(92,240,138,.8); background: rgba(6,36,22,.82); }
-#reset:not([hidden]) ~ #survive { top: 330px; }
+#survive { top: 196px; left: 50%; transform: translateX(-50%); padding: 12px 26px 14px; text-align: center; min-width: 420px; border: 2px solid rgba(92,240,138,.8); background: rgba(6,36,22,.82); }
+#reset:not([hidden]) ~ #survive { top: 376px; }
 #survive .lbl { font: 900 18px var(--big); letter-spacing: 3px; color: #b6ffd0; }
 #survive .secs { font: 900 72px/1 var(--big); color: var(--green); text-shadow: 0 4px 0 rgba(0,0,0,.5), 0 0 26px rgba(92,240,138,.55); font-variant-numeric: tabular-nums; }
 #survive .secs.tick { animation: stick .35s ease-out; }
@@ -163,7 +165,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 @keyframes surg { to { box-shadow: 0 0 0 6px rgba(92,240,138,.35), 0 0 50px rgba(92,240,138,.6); } }
 #vignette { inset: 0; box-shadow: inset 0 0 0 rgba(255,0,0,0); transition: box-shadow .4s; }
 #vignette.on { box-shadow: inset 0 0 160px rgba(255,30,30,.55); }
-#shield { top: 150px; right: 14px; padding: 6px 12px; font-weight: 800; color: #9ee8ff; }
+#shield { top: 196px; right: 14px; padding: 6px 12px; font-weight: 800; color: #9ee8ff; }
 #combo { left: 50%; bottom: 210px; transform: translateX(-50%); text-align: center; transition: opacity .3s; }
 #combo .x { font: 900 54px/1 var(--big); color: #fff; -webkit-text-stroke: 2px rgba(0,0,0,.35); text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 24px var(--c, #5ee6ff); }
 #combo .l { font: 900 15px var(--big); letter-spacing: 4px; color: var(--c, #5ee6ff); text-shadow: 0 2px 4px rgba(0,0,0,.6); }
@@ -190,7 +192,7 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 
 <div class="hud" id="cross"></div>
 <div class="hud panel" id="lock">Click to look around with the mouse</div>
-<div class="hud panel" id="counter"><div class="num" id="num">1,000,000</div><div class="of" id="of">bubbles left</div><div class="bar"><i id="bar"></i></div></div>
+<div class="hud" id="counter"><div class="lbl">BUBBLES LEFT</div><div class="num" id="num">1,000,000</div><div class="of" id="of"></div><div class="bar"><i id="bar"></i></div></div>
 <div class="hud panel" id="tool"><div class="ic" id="toolIc"></div><div style="flex:1;min-width:0"><b id="toolName">Hand</b><span id="toolInfo">pops 1 at a time</span><div class="tbar" id="toolBar" hidden><i id="toolLeft"></i></div></div></div>
 <div class="hud" id="feed"></div>
 <div class="hud panel" id="top" hidden><div class="th">🏆 TOP POPPERS <span>this stream</span></div><ol id="topList"></ol></div>
@@ -1407,14 +1409,14 @@ function hud(now) {
   if (left !== shownPopped) {
     const el = document.getElementById('counter');
     document.getElementById('bar').style.width = Math.min(100, left / TOTAL * 100) + '%';
-    el.classList.toggle('over', left > TOTAL);
+    el.classList.toggle('over', left > TOTAL); el.classList.toggle('zero', left === 0);
     if (left < shownPopped && shownPopped >= 0) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
     shownPopped = left;
     const done = Math.max(0, TOTAL - left), pct = (done / TOTAL * 100).toFixed(done && done < TOTAL / 100 ? 2 : 1);
     document.getElementById('of').textContent = left > TOTAL
-      ? `bubbles left · ${fmt(left - TOTAL)} over 1,000,000: popped bubbles grow back`
-      : left === 0 ? 'bubbles left · survive the countdown to finish the sheet!'
-      : `bubbles left${sheets ? ` · sheet ${sheets + 1}` : ''} · ${pct}% done`;
+      ? `${fmt(left - TOTAL)} over 1,000,000: popped bubbles grow back`
+      : left === 0 ? 'survive the countdown to finish the sheet!'
+      : `${sheets ? `sheet ${sheets + 1} · ` : ''}${pct}% done`;
   }
   if (P.tool !== 'hand' && !P.keep) {
     const left = Math.max(0, P.toolUntil - now);
