@@ -323,12 +323,8 @@ for (const [x0, z0, x1, z1] of [[-1300, -1300, 1800, 0], [-1300, SIZE, 1800, 180
 }
 scene.add(grass);
 
-// The sheet is a patchwork: 100 x 100-bubble patches (50 m) in bright colours, in rainbow bands corner to
-// corner, so it's colourful and you can see where you are (the minimap shows them too)
-const PATCH = 100, PAL_HEX = ['#3fbcff', '#ff5fa8', '#4ff08a', '#ffd23a', '#a07bff', '#ff8f3d', '#2ee8d0', '#ff5c5c'];
-const PAL = PAL_HEX.map(c => new THREE.Color(c));
-const FLAT_GREY = new THREE.Color('#5d6670'), PAL_FLAT = PAL.map(c => c.clone().lerp(FLAT_GREY, .72));
-const patchOf = (i, j) => (Math.floor(i / PATCH) + Math.floor(j / PATCH)) % PAL.length;
+// The bubbles' colour: a clear, bright blue; popped ones are a dull dark grey-blue
+const BUBBLE_HEX = '#46b6ff', BUBBLE_COL = new THREE.Color(BUBBLE_HEX), FLAT_COL = BUBBLE_COL.clone().lerp(new THREE.Color('#5d6670'), .75);
 // The far sheet: one big plane, drawn as bubbles (or flat ones, where they're popped) from a small map of
 // what's popped. Close to you the real 3D bubbles are on top, so the plane is plain plastic there.
 function tileTex(poppedLook) {
@@ -350,16 +346,13 @@ const progData = new Uint8Array(PM * PM * 4), progCount = new Uint8Array(PM * PM
 const progTex = new THREE.DataTexture(progData, PM, PM, THREE.RGBAFormat); progTex.magFilter = THREE.LinearFilter; progTex.needsUpdate = true;
 const R = 30;                                           // 3D bubbles this many rows round you
 const farMat = new THREE.ShaderMaterial({
-  uniforms: { pal: { value: PAL }, palFlat: { value: PAL_FLAT }, tFull: { value: tileTex(false) }, tFlat: { value: tileTex(true) }, tProg: { value: progTex }, fogColor: { value: SKY }, fogNear: { value: FOG_NEAR }, fogFar: { value: FOG_FAR }, near: { value: new THREE.Vector2() }, nearR: { value: (R - 1) * SP } },
+  uniforms: { tint: { value: BUBBLE_COL }, tintF: { value: FLAT_COL }, tFull: { value: tileTex(false) }, tFlat: { value: tileTex(true) }, tProg: { value: progTex }, fogColor: { value: SKY }, fogNear: { value: FOG_NEAR }, fogFar: { value: FOG_FAR }, near: { value: new THREE.Vector2() }, nearR: { value: (R - 1) * SP } },
   vertexShader: `varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `uniform vec3 pal[8]; uniform vec3 palFlat[8]; uniform sampler2D tFull; uniform sampler2D tFlat; uniform sampler2D tProg; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; uniform vec2 near; uniform float nearR;
+  fragmentShader: `uniform vec3 tint; uniform vec3 tintF; uniform sampler2D tFull; uniform sampler2D tFlat; uniform sampler2D tProg; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; uniform vec2 near; uniform float nearR;
     varying vec2 vUv; varying vec3 vW;
     void main() {
       vec2 t = vec2(vUv.x, 1.0 - vUv.y) * ${N}.0;
       float p = texture2D(tProg, vec2(vUv.x, 1.0 - vUv.y)).r;
-      int id = int(mod(floor(t.x / ${PATCH}.0) + floor(t.y / ${PATCH}.0), 8.0));
-      vec3 tint = pal[0], tintF = palFlat[0];
-      for (int k = 1; k < 8; k++) if (k == id) { tint = pal[k]; tintF = palFlat[k]; }
       vec3 c = mix(texture2D(tFull, t).rgb * mix(tint, vec3(1.0), .12), texture2D(tFlat, t).rgb * mix(tintF, vec3(1.0), .25), p);
       float sq = max(abs(vW.x - near.x), abs(vW.z - near.y));
       c = mix(mix(tint, vec3(1.0), .42), c, smoothstep(nearR - 0.6, nearR + 0.2, sq));   // plain plastic under the 3D bubbles
@@ -380,7 +373,7 @@ let progDirty = true;
 const WN = R * 2 + 1, SLOTS = WN * WN;
 const bubbleGeo = new THREE.SphereGeometry(0.205, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2); bubbleGeo.scale(1, 0.62, 1);
 // bubbles: shiny, with the rainbow sheen real plastic film has
-const bubbleMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.035, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.8, transparent: true, opacity: 0.95,
+const bubbleMat = new THREE.MeshPhysicalMaterial({ color: BUBBLE_COL, roughness: 0.035, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.8, transparent: true, opacity: 0.95,
   iridescence: 0.45, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 520], sheen: 0.12, sheenColor: new THREE.Color('#e6f6ff') });
 const flatGeo = (() => {
   const g = new THREE.CircleGeometry(0.19, 10); const p = g.attributes.position;
@@ -388,7 +381,7 @@ const flatGeo = (() => {
   g.rotateX(-Math.PI / 2); g.computeVertexNormals(); return g;
 })();
 // popped: flat, torn, dull grey (seen from either side, so they always show)
-const flatMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, envMapIntensity: 0.3, side: THREE.DoubleSide });
+const flatMat = new THREE.MeshStandardMaterial({ color: FLAT_COL, roughness: 0.95, envMapIntensity: 0.3, side: THREE.DoubleSide });
 const bubbles = new THREE.InstancedMesh(bubbleGeo, bubbleMat, SLOTS), flats = new THREE.InstancedMesh(flatGeo, flatMat, SLOTS);
 // golden bubbles: about 1 in 1,000 (a different 1,000 on every sheet). Pop one yourself and it pops
 // GOLD_BONUS more round it, credited to whoever gave you the tool
@@ -404,7 +397,6 @@ const starTex = (() => { const c = document.createElement('canvas'); c.width = c
   g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(32, 32, 5, 0, 7); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const stars = Array.from({ length: 24 }, (_, k) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false, toneMapped: false })); m.visible = false; m.userData.ph = k * 1.7; scene.add(m); return m; });
-bubbles.setColorAt(0, PAL[0]); flats.setColorAt(0, PAL_FLAT[0]);      // (makes their colour buffers)
 for (const m of [bubbles, flats, golds]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = true; scene.add(m); }
 const slotCell = new Int32Array(SLOTS).fill(-1), M4 = new THREE.Matrix4(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const grow = new Map();     // new wrap: bubbles growing in (slot -> start time)
@@ -415,7 +407,6 @@ function writeSlot(i, j, now = performance.now()) {
   golds.instanceMatrix.needsUpdate = true;
   if (i < 0 || j < 0 || i >= N || j >= N) { slotCell[s] = -2 - s; bubbles.setMatrixAt(s, ZERO); flats.setMatrixAt(s, ZERO); golds.setMatrixAt(s, ZERO); bubbles.instanceMatrix.needsUpdate = flats.instanceMatrix.needsUpdate = true; return; }
   slotCell[s] = j * N + i;
-  const pc = patchOf(i, j); bubbles.setColorAt(s, PAL[pc]); flats.setColorAt(s, PAL_FLAT[pc]); bubbles.instanceColor.needsUpdate = flats.instanceColor.needsUpdate = true;
   const gold = isGold(i, j), bm = gold ? golds : bubbles;
   (gold ? bubbles : golds).setMatrixAt(s, ZERO);
   const x = (i + .5) * SP, z = (j + .5) * SP, rot = ((i * 928371 + j * 12345) % 628) / 100;
@@ -620,8 +611,8 @@ function burst(x, z, n = 4, gold = false) {
 
 // ---------- minimap: 200 x 200, each pixel 5 x 5 bubbles ----------
 const mini = document.getElementById('miniCv'), mg = mini.getContext('2d'), mimg = mg.createImageData(200, 200), mcount = new Uint8Array(200 * 200);
-const PAL_RGB = PAL_HEX.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)));
-function miniPx(m) { const f = mcount[m] / 25, o = m * 4, c = PAL_RGB[patchOf((m % 200) * 5, ((m / 200) | 0) * 5)]; mimg.data[o] = c[0] + (28 - c[0]) * f; mimg.data[o + 1] = c[1] + (34 - c[1]) * f; mimg.data[o + 2] = c[2] + (52 - c[2]) * f; mimg.data[o + 3] = 255; }
+const MINI_RGB = [1, 3, 5].map(k => parseInt(BUBBLE_HEX.slice(k, k + 2), 16));
+function miniPx(m) { const f = mcount[m] / 25, o = m * 4, c = MINI_RGB; mimg.data[o] = c[0] + (28 - c[0]) * f; mimg.data[o + 1] = c[1] + (34 - c[1]) * f; mimg.data[o + 2] = c[2] + (52 - c[2]) * f; mimg.data[o + 3] = 255; }
 function rebuildMaps() {
   mcount.fill(0); progCount.fill(0);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (isPopped(i, j)) { mcount[((j / 5) | 0) * 200 + ((i / 5) | 0)]++; progCount[(j >> 1) * PM + (i >> 1)]++; }

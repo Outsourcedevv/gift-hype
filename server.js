@@ -514,9 +514,9 @@ if (!settings.bubbleStack) {
     settings.bubbleStack = true; saveSettings();
 }
 // 2.41: Bubble Wrap's new, brighter cover (only the starting one: a cover you picked yourself has its own file)
-if (!settings.bubbleCover2) {
+if (!settings.bubbleCover3) {
     try { const to = path.join(COVERS_DIR, 'bubblewrap.jpg'); if (fs.existsSync(to)) fs.copyFileSync(path.join(ROOT, 'public', 'img', 'game-bubblewrap.jpg'), to); } catch { }
-    settings.bubbleCover2 = true; saveSettings();
+    settings.bubbleCover3 = true; saveSettings();
 }
 // Bubble Wrap is added once (next to Minecraft), for everyone
 if (!settings.bubbleGame) {
