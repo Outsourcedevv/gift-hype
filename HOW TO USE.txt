@@ -83,7 +83,8 @@ KEEP QUIET (Unbound's own horror runner)
   Run through the door frame at the end (before the light): the screen fades out and you start the next
   level.
   The spider: the bar at the top shows how close it is (spider on the left, you on the right). When she's
-  right behind you, her legs reach round into the edges of your screen. Get caught
+  about 10 m behind you, her legs start reaching round into the edges of your screen (further in the
+  closer she gets). Get caught
   and it leaps at you (a jump scare), and you start that level again from the beginning (the level
   doesn't change). Levels go up to 100 (beat 100 and you've escaped); level-down gifts can send you below
   level 1 into the minus levels (in purple), which go on for ever: ten shorter, easier rooms
@@ -101,6 +102,8 @@ KEEP QUIET (Unbound's own horror runner)
   every time it passes an option, and lands on one at random. Set its options on the gift, with commas.
   The game knows "level up 2", "level down", "mega noise 10", "silence", "back to the start" and
   "noise 30"; any other option is just shown big when it lands.
+  Level up / level down gifts queue up: send five level-ups in a row and you go up five levels (in one
+  fade), even if some arrive while the screen is still white.
   Gift actions: Make noise (how much, 0-100; mega seconds, 0 = not mega), Spin the wheel, Level up, Level down, Back to
   level 1 countdown (with the save gift, like the other games' resets: SAVE? over the save gift's
   picture, the time left, RESET BY) and Save from the countdown.

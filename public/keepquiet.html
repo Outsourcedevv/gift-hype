@@ -768,7 +768,7 @@ function creep(dt, now, want) {
     const k = creepK, tw = Math.sin(now / 90 + c.ph) * 0.03 * k;
     c.g.visible = k > 0.02;
     // from behind your shoulders (out of sight) round into the edges of the view
-    c.g.position.set(c.side * (0.95 - k * 0.38), c.top ? 0.55 - k * 0.12 : -0.55 + k * 0.1, 0.9 - k * 1.25 + tw);
+    c.g.position.set(c.side * (0.9 - k * 0.33), c.top ? 0.55 - k * 0.12 : -0.55 + k * 0.1, 0.08 - k * 0.43 + tw);      // tips at the edges from far back, further in as she closes
     c.g.rotation.set(tw * 2, -c.side * (0.5 - k * 0.25), 0);
   }
 }
@@ -1125,7 +1125,7 @@ function chase(dt, now) {
     skit.lfo.frequency.setTargetAtTime(9 + SPIDER.speed * 2.2, ac.currentTime, .2);
     if (SPIDER.on && d < 12 && now > heart) { SND.heart(); heart = now + 280 + d * 70; }
   }
-  creep(dt, now, SPIDER.on && state === 'play' ? clamp(1 - (d - 1.1) / 4.5, 0, 1) : 0);
+  creep(dt, now, SPIDER.on && state === 'play' ? clamp(1 - (d - 2) / 12, 0, 1) : 0);      // her legs start reaching in from about 14 m behind
   grade.uniforms.fear.value += ((SPIDER.on ? clamp(1 - d / 10, 0, 1) * 0.35 : 0) - grade.uniforms.fear.value) * Math.min(1, dt * 3);
 }
 let caughtAt = 0;
@@ -1221,10 +1221,8 @@ function onEvent(m) {
     giftLine(from, m.gift || (secs > 0 ? 'Mega' : 'Noise'), Math.max(1, m.count || 1), secs > 0);
   } else if (m.kind === 'level') {
     const d = Math.round(+m.amount || 0); if (!d) return;
-    const to = Math.min(MAX_LEVEL, level + d);
-    flash(d > 0 ? `LEVEL UP +${d}` : `LEVEL DOWN ${d}`, `${esc(from)} sent you to level ${to}`, d > 0 ? '#5cf08a' : '#ff3b30');
-    if (state === 'play' || state === 'menu') { const was = state; state = 'exit'; fadeTo(d > 0 ? 'white' : 'black', () => { startLevel(to, d > 0 ? 'up' : 'down'); if (was === 'menu') setTimeout(() => state = menuOpen() ? 'menu' : 'play', 800); }); }
-    else setTimeout(() => startLevel(to, 'gift'), 1500);
+    flash(d > 0 ? `LEVEL UP +${d}` : `LEVEL DOWN ${d}`, esc(from), d > 0 ? '#5cf08a' : '#ff3b30');
+    queueLevel(d);
   } else if (m.kind === 'level1') {
     flash('BACK TO LEVEL 1', m.why || '', '#ff3b30');
     state = 'exit'; fadeTo('black', () => startLevel(1, 'reset'));
@@ -1336,6 +1334,23 @@ function wheelResult(opt, from) {
   else if (/back to (the )?start|restart/.test(o)) { state = 'exit'; fadeTo('black', () => startLevel(level, 'wheel')); }
   else if (/noise/.test(o)) onEvent({ kind: 'noise', amount: num || 30, from, gift: 'Wheel' });
   else flash(String(opt).toUpperCase(), `${esc(from)} spun the wheel`, '#ffd84a');
+}
+
+// Level gifts queue up: every one counts, even ones that arrive while the screen is faded (five +1s in a
+// row = up five levels). They're added up and done in one go as soon as the game's back.
+let levelDelta = 0, levelBusy = false;
+function queueLevel(d) { levelDelta += d; runLevelQueue(); }
+function runLevelQueue() {
+  if (levelBusy || !levelDelta) return;
+  if (state !== 'play' && state !== 'menu' && state !== 'cover') { setTimeout(runLevelQueue, 250); return; }
+  levelBusy = true;
+  fadeTo(levelDelta > 0 ? 'white' : 'black', () => {
+    // (gifts that came in during the fade are in levelDelta too)
+    const to = Math.min(MAX_LEVEL, level + levelDelta); levelDelta = 0;
+    startLevel(to, 'gift'); flash(`LEVEL ${to}`, '', to <= 0 ? '#c04bff' : '#ff4a3d');
+  });
+  state = 'exit';
+  setTimeout(() => { levelBusy = false; runLevelQueue(); }, 1250);
 }
 
 let msgT = null;
