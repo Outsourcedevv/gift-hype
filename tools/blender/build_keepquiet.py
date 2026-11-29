@@ -161,129 +161,161 @@ def build_spider():
 
 
 # ---------------------------------------------------------------- first-person arms (a fist and an open hand, each side)
-def hand_parts(side, pose, skinm, nail, sleeve):
-    """One arm, palm down, fingers forward along +Y, the elbow at the origin. side 1 = right hand
-    (thumb on -X), -1 = left (mirrored). pose 'fist' (running) or 'open' (touching a wall / sliding)."""
-    m = -side                                         # which way the thumb is (x sign)
-    X = lambda x: x * side                            # mirror for the left hand
-    parts = []
-    # forearm: round at the elbow, flatter and narrower at the wrist
-    parts.append(tube('Forearm', [(0, -0.1, -0.012), (0, 0.04, 0.0), (X(0.002), 0.16, 0.004), (X(0.004), 0.268, 0.0)],
-                      [(0.05, 0.046), (0.049, 0.043), (0.039, 0.031), (0.03, 0.02)], skinm, subdiv=3))
-    # the wrist bone bump on the little-finger side
-    parts.append(sphere('WristBone', 0.011, (X(0.027), 0.262, 0.006), skinm, segs=12, rings=8))
-    # sleeve: a dark hoodie sleeve pushed up to mid forearm, with a ribbed cuff
-    parts.append(tube('Sleeve', [(0, -0.16, -0.014), (0, -0.04, -0.006), (0, 0.075, 0.0)], [(0.062, 0.058), (0.06, 0.055), (0.056, 0.05)], sleeve, subdiv=2))
-    for k in range(3):
-        parts.append(torus('Cuff', 0.056 - k * 0.001, 0.007, (0, 0.06 + k * 0.012, 0.0), sleeve, rot=(math.pi / 2, 0, 0), maj=28, mi=8))
-    # palm: a soft rounded block, a touch thicker on the thumb side
-    palm = box('Palm', (0.08, 0.092, 0.03), (X(0.0), 0.316, -0.004), skinm, bevel=0.013, segs=3)
-    sub = palm.modifiers.new('sub', 'SUBSURF'); sub.levels = 1; sub.render_levels = 1
-    parts.append(palm)
-    parts.append(sphere('ThumbPad', 0.022, (X(-0.026), 0.296, -0.012), skinm, segs=16, rings=10, scale=(1.0, 1.4, 0.75)))
-    fingers = [(-0.028, 0.0098, 1.0), (-0.0093, 0.0102, 1.08), (0.0095, 0.0096, 1.02), (0.027, 0.0085, 0.82)]   # index..little: x, radius, length
-    for k, (fx, r, ln) in enumerate(fingers):
-        x = X(fx)
-        if pose == 'fist':
-            # knuckle, bent straight down, then back under the palm, the tip tucked into it
-            pts = [(x, 0.356, 0.004), (x, 0.371, -0.012), (X(fx * 1.02), 0.374 + 0.004 * ln, -0.036 * ln), (X(fx * 1.02), 0.352, -0.047), (X(fx * 1.0), 0.334, -0.036)]
-            rr = [(r * 1.06, r), (r, r * 0.95), (r * 0.95, r * 0.9), (r * 0.9, r * 0.85), (r * 0.8, r * 0.75)]
-            parts.append(sphere('Knuckle', r * 1.02, (x, 0.358, 0.012), skinm, segs=14, rings=8, scale=(1, 1, 0.8)))
-        else:
-            sp = 1 + 0.18 * (k - 1.5) / 1.5 * 0.0
-            L1, L2, L3 = 0.044 * ln, 0.027 * ln, 0.022 * ln
-            dx = X(fx * 0.22)
-            pts = [(x, 0.356, 0.004), (x + dx * 0.5, 0.356 + L1, 0.004), (x + dx * 0.8, 0.356 + L1 + L2, -0.001), (x + dx, 0.356 + L1 + L2 + L3, -0.008)]
-            rr = [(r * 1.05, r * 0.95), (r, r * 0.9), (r * 0.92, r * 0.82), (r * 0.78, r * 0.68)]
-            parts.append(sphere('Nail', r * 0.68, (pts[-1][0], pts[-1][1] - 0.006, pts[-1][2] + r * 0.62), nail, segs=10, rings=6, scale=(1, 1.4, 0.3)))
-        parts.append(tube('Finger', pts, rr, skinm, subdiv=2))
-    # thumb
-    if pose == 'fist':
-        tp = [(X(-0.034), 0.284, -0.014), (X(-0.05), 0.31, -0.026), (X(-0.042), 0.344, -0.044), (X(-0.02), 0.37, -0.05), (X(-0.004), 0.38, -0.046)]
-    else:
-        tp = [(X(-0.034), 0.284, -0.01), (X(-0.055), 0.31, -0.013), (X(-0.07), 0.336, -0.012), (X(-0.08), 0.357, -0.009), (X(-0.086), 0.372, -0.006)]
-    parts.append(tube('Thumb', tp, [(0.016, 0.014), (0.015, 0.013), (0.0135, 0.012), (0.012, 0.0105), (0.0095, 0.0085)], skinm, subdiv=2))
-    tip = tp[-1]
-    parts.append(sphere('ThumbNail', 0.0075, (tip[0], tip[1] - 0.004, tip[2] + 0.007), nail, segs=10, rings=6, scale=(1, 1.4, 0.35)))
-    o = join(f"Arm{'R' if side > 0 else 'L'}_{'Fist' if pose == 'fist' else 'Open'}", parts)
+def smooth_fuse(o, voxel, smooth=0.6, reps=6, ratio=None):
+    """Melts the parts into one smooth skin: a voxel remesh, a soft smoothing pass, then fewer faces."""
+    rm = o.modifiers.new('remesh', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = voxel; rm.adaptivity = 0.0
+    sm = o.modifiers.new('smooth', 'SMOOTH'); sm.factor = smooth; sm.iterations = reps
+    if ratio:
+        dc = o.modifiers.new('dec', 'DECIMATE'); dc.ratio = ratio
+    apply_mods(o)
     for p in o.data.polygons:
         p.use_smooth = True
     return o
 
 
+def hand_parts(side, pose, skinm):
+    """A bare arm, palm down, fingers forward along +Y, the elbow at the origin, melted into one smooth
+    shape. side 1 = right hand (thumb on -X), -1 = left (mirrored). pose 'fist' or 'open'."""
+    X = lambda x: x * side
+    parts = []
+    # forearm: long enough to reach off the bottom of the screen; round at the elbow, flatter at the wrist
+    parts.append(tube('Forearm', [(0, -0.3, -0.02), (0, -0.12, -0.008), (0, 0.04, 0.0), (X(0.002), 0.17, 0.004), (X(0.003), 0.26, 0.0), (X(0.003), 0.3, -0.003)],
+                      [(0.054, 0.05), (0.052, 0.047), (0.049, 0.043), (0.039, 0.031), (0.031, 0.022), (0.034, 0.018)], skinm, subdiv=2))
+    palm = box('Palm', (0.08, 0.092, 0.034), (0, 0.318, -0.004), skinm, bevel=0.016, segs=4)
+    parts.append(sphere('PalmSoft', 0.046, (0, 0.322, -0.004), skinm, segs=24, rings=12, scale=(0.9, 1.0, 0.38)))
+    parts.append(palm)
+    parts.append(sphere('ThumbPad', 0.023, (X(-0.027), 0.297, -0.012), skinm, segs=16, rings=10, scale=(1.0, 1.4, 0.8)))
+    fingers = [(-0.0285, 0.0108, 1.0), (-0.0095, 0.0112, 1.08), (0.0097, 0.0106, 1.02), (0.0275, 0.0094, 0.84)]
+    for k, (fx, r, ln) in enumerate(fingers):
+        x = X(fx)
+        if pose == 'fist':
+            pts = [(x, 0.354, 0.006), (x, 0.371, -0.01), (x, 0.376 + 0.004 * ln, -0.035 * ln), (x, 0.354, -0.048), (x, 0.336, -0.038)]
+            rr = [(r, r * 0.95), (r, r * 0.95), (r * 0.96, r * 0.92), (r * 0.92, r * 0.86), (r * 0.82, r * 0.78)]
+        else:
+            L1, L2, L3 = 0.045 * ln, 0.028 * ln, 0.023 * ln
+            dx = X(fx * 0.35)
+            pts = [(x, 0.354, 0.004), (x + dx * 0.4, 0.354 + L1, 0.004), (x + dx * 0.7, 0.354 + L1 + L2, -0.002), (x + dx, 0.354 + L1 + L2 + L3, -0.01)]
+            rr = [(r * 0.95, r * 0.88), (r * 0.9, r * 0.84), (r * 0.82, r * 0.76), (r * 0.7, r * 0.64)]
+        parts.append(tube('Finger', pts, rr, skinm, subdiv=2))
+    if pose == 'fist':
+        tp = [(X(-0.035), 0.284, -0.014), (X(-0.05), 0.31, -0.024), (X(-0.043), 0.343, -0.043), (X(-0.021), 0.37, -0.052), (X(-0.006), 0.379, -0.049)]
+    else:
+        tp = [(X(-0.035), 0.284, -0.01), (X(-0.056), 0.31, -0.013), (X(-0.072), 0.336, -0.012), (X(-0.083), 0.358, -0.009), (X(-0.09), 0.374, -0.006)]
+    parts.append(tube('Thumb', tp, [(0.017, 0.015), (0.016, 0.014), (0.0145, 0.013), (0.013, 0.0115), (0.0105, 0.0095)], skinm, subdiv=2))
+    o = join(f"Arm{'R' if side > 0 else 'L'}_{'Fist' if pose == 'fist' else 'Open'}", parts)
+    # melt it into one smooth skin (the open hand finer, so its fingers stay apart)
+    smooth_fuse(o, 0.0026 if pose == 'fist' else 0.002, smooth=0.6, reps=6, ratio=0.16 if pose == 'fist' else 0.12)
+    # knuckle creases and nails would be lost in the melt: the fist gets soft knuckle bumps on top
+    return o
+
+
 def build_arms():
     reset()
-    skinm = mat('Skin', '#d99e7c', 0.52)
-    nail = mat('Nail', '#dfae9c', 0.3)
-    sleeve = mat('Sleeve', '#2b2d33', 0.85)
+    skinm = mat('Skin', '#eda57c', 0.58)
     for side in (1, -1):
         for pose in ('fist', 'open'):
-            o = hand_parts(side, pose, skinm, nail, sleeve)
+            o = hand_parts(side, pose, skinm)
             o.location = (0, 0, 0)
     export('arms.glb')
 
 
-# ---------------------------------------------------------------- the props: obstacles, ceiling lights, the exit door frame
+# ---------------------------------------------------------------- the props: obstacles, lights, doors, the exit frame
 def build_props():
     reset()
-    metal = mat('Metal', '#b9b6ad', 0.4, 0.7)
-    lightm = mat('LightPanel', '#fffbe8', 0.3, emit='#fff6d2', strength=7)
-    wood = mat('DeskWood', '#7a5a3a', 0.65)
-    woodDark = mat('DeskWoodDark', '#4d3824', 0.7)
-    tileM = mat('CeilTile', '#d9d3c0', 0.9)
-    wire = mat('Wire', '#1a1a1a', 0.5)
-    trim = mat('Trim', '#d8cfae', 0.55)
+    metal = mat('Metal', '#a9aab0', 0.35, 0.8)
+    dark = mat('DarkMetal', '#3b3d42', 0.45, 0.6)
+    lightm = mat('LightPanel', '#fff7e6', 0.3, emit='#fff1d6', strength=4)
+    wood = mat('DeskWood', '#7a4f30', 0.6)
+    woodDark = mat('DeskWoodDark', '#4a2f1c', 0.65)
+    trim = mat('Trim', '#efe2c4', 0.5)
     card = mat('Cardboard', '#b58a55', 0.85)
     tape = mat('Tape', '#c9b78a', 0.5)
+    brass = mat('Brass', '#d4a64a', 0.3, 0.9)
+    cloth = mat('Cloth', '#f4f1ea', 0.85)
+    hazard = mat('Hazard', '#f2c21b', 0.5)
+    hazard2 = mat('HazardDark', '#1c1c1c', 0.5)
+    W = 4.6
 
-    # a recessed ceiling light: a metal frame, a glowing diffuser and a louvre grid (1.2 x 0.6 m)
-    parts = [box('LFrame', (1.24, 0.64, 0.05), (0, 0, 0), metal, bevel=0.01)]
-    parts.append(box('LGlow', (1.16, 0.56, 0.02), (0, 0, -0.03), lightm, bevel=0.0))
-    for k in range(-5, 6):
-        parts.append(box('LLouvre', (0.012, 0.56, 0.03), (k * 0.1, 0, -0.045), metal, bevel=0.0))
-    parts.append(box('LBar', (1.16, 0.012, 0.03), (0, 0, -0.045), metal, bevel=0.0))
-    join('Light', parts)
+    # a recessed ceiling light: a frame and a softly glowing panel (1.2 x 0.6 m)
+    join('Light', [box('LFrame', (1.26, 0.66, 0.04), (0, 0, 0), trim, bevel=0.01),
+                   box('LGlow', (1.16, 0.56, 0.02), (0, 0, -0.025), lightm, bevel=0.0)])
 
-    # an old office desk knocked on its side: jump over it (1 m high)
-    d = [box('DeskTop', (1.6, 0.06, 0.9), (0, 0.0, 0.45), wood, bevel=0.01),
-         box('DeskSideL', (0.06, 0.7, 0.88), (-0.77, -0.35, 0.44), woodDark, bevel=0.01),
-         box('DeskSideR', (0.06, 0.7, 0.88), (0.77, -0.35, 0.44), woodDark, bevel=0.01),
+    # an office desk knocked on its side (jump it)
+    d = [box('DeskTop', (1.6, 0.06, 0.88), (0, 0.0, 0.44), wood, bevel=0.01),
+         box('DeskSideL', (0.06, 0.7, 0.86), (-0.77, -0.35, 0.43), woodDark, bevel=0.01),
+         box('DeskSideR', (0.06, 0.7, 0.86), (0.77, -0.35, 0.43), woodDark, bevel=0.01),
          box('DeskBack', (1.5, 0.02, 0.6), (0, -0.68, 0.5), woodDark, bevel=0.0),
          box('DeskDrawer', (0.5, 0.66, 0.24), (0.48, -0.36, 0.2), wood, bevel=0.01)]
-    for z in (0.12, 0.4, 0.68):
-        d.append(box('Knob', (0.08, 0.03, 0.02), (0.48, -0.7, z * 0.3 + 0.08), metal, bevel=0.005))
     join('Desk', d)
-
-    # a pile of soggy boxes (another thing to jump)
+    # a pile of boxes (jump it)
     b = []
-    for (x, y, z, s, a) in ((-0.5, 0, 0.3, 0.6, 0.1), (0.15, 0.05, 0.27, 0.54, -0.2), (0.7, -0.05, 0.25, 0.5, 0.3), (-0.2, 0.02, 0.83, 0.46, 0.4), (0.4, 0, 0.75, 0.42, -0.1)):
-        b.append(box('Box', (s, s, s), (x, y, z), card, bevel=0.015, rot=(0, 0, a)))
-        b.append(box('BoxTape', (s + 0.004, 0.08, s + 0.004), (x, y, z), tape, bevel=0.0, rot=(0, 0, a)))
+    for (x, y, z, sz, a) in ((-0.5, 0, 0.3, 0.6, 0.1), (0.15, 0.05, 0.27, 0.54, -0.2), (0.7, -0.05, 0.25, 0.5, 0.3), (-0.2, 0.02, 0.78, 0.38, 0.4), (0.45, 0, 0.7, 0.36, -0.1)):
+        b.append(box('Box', (sz, sz, sz), (x, y, z), card, bevel=0.015, rot=(0, 0, a)))
+        b.append(box('BoxTape', (sz + 0.004, 0.08, sz + 0.004), (x, y, z), tape, bevel=0.0, rot=(0, 0, a)))
     join('Boxes', b)
+    # a room-service trolley with a white cloth (jump it): 0.85 m high, 1.4 m long, across the corridor
+    t = [box('CartTop', (1.4, 0.7, 0.05), (0, 0, 0.82), cloth, bevel=0.01),
+         box('CartCloth', (1.42, 0.72, 0.45), (0, 0, 0.6), cloth, bevel=0.02),
+         box('CartShelf', (1.3, 0.6, 0.03), (0, 0, 0.18), metal, bevel=0.005)]
+    for (x, y) in ((-0.65, -0.3), (0.65, -0.3), (-0.65, 0.3), (0.65, 0.3)):
+        t.append(cyl('CartLeg', 0.015, 0.8, (x, y, 0.45), metal, verts=8))
+        t.append(cyl('CartWheel', 0.045, 0.03, (x, y, 0.045), dark, rot=(0, math.pi / 2, 0), verts=14))
+    t.append(sphere('Cloche', 0.16, (0.3, 0, 0.86), metal, segs=20, rings=10, scale=(1, 1, 0.7)))
+    t.append(cyl('Plate', 0.18, 0.012, (-0.35, 0.05, 0.85), cloth, verts=20))
+    join('Cart', t)
 
-    # a sagging bit of fallen ceiling: tiles and the grid hanging down to 1.05 m, wires dangling (slide under)
-    c = []
-    for k in range(-2, 2):
-        x = k * 0.62 + 0.31
-        c.append(box('SagTile', (0.6, 1.0, 0.025), (x, 0, 1.25 + abs(x) * 0.25), tileM, bevel=0.004, rot=(0, math.atan(0.25) * (1 if x > 0 else -1), 0)))
-    c.append(box('SagBeam', (2.8, 0.12, 0.12), (0, 0, 1.14), metal, bevel=0.015))
-    # a big broken sheet of ceiling board hanging down in front: obviously something to get under
-    drywall = mat('Drywall', '#cfc6ae', 0.9)
-    c.append(box('SagBoard', (1.5, 0.05, 0.75), (-0.62, 0.08, 1.52), drywall, bevel=0.01, rot=(0.25, 0.06, 0.03)))
-    c.append(box('SagBoard2', (1.25, 0.05, 0.62), (0.75, 0.1, 1.46), drywall, bevel=0.01, rot=(0.32, -0.05, -0.05)))
-    for (x, z) in ((-1.2, 1.2), (-0.3, 1.18), (0.4, 1.2), (1.25, 1.17)):
-        c.append(box('Shard', (0.1, 0.03, 0.08), (x, 0.0, z), drywall, bevel=0.0, rot=(0.4, 0.3, x)))
-    for x in (-1.2, -0.4, 0.5, 1.1):
-        c.append(cyl('SagWire', 0.008, 1.6, (x, 0.2, 1.95), wire, verts=6))
-    c.append(box('SagLight', (1.1, 0.5, 0.05), (0.3, -0.1, 1.17), metal, bevel=0.01, rot=(0.0, 0.18, 0)))
-    c.append(box('SagGlow', (1.0, 0.42, 0.02), (0.3, -0.1, 1.14), mat('LightDead', '#cfcab8', 0.5), bevel=0.0, rot=(0, 0.18, 0)))
-    join('Sag', c)
-
-    # the exit door frame: chunky wooden trim round a 1.4 x 2.3 m opening
-    f = [box('FrameL', (0.14, 0.2, 2.4), (-0.77, 0, 1.2), trim, bevel=0.015),
-         box('FrameR', (0.14, 0.2, 2.4), (0.77, 0, 1.2), trim, bevel=0.015),
-         box('FrameT', (1.68, 0.2, 0.16), (0, 0, 2.38), trim, bevel=0.015)]
-    join('DoorFrame', f)
+    # a roller shutter pulled half down (slide under): side rails, the roll box at the top, slats down to
+    # 1.15 m, and a hazard-striped bottom bar. As wide as the corridor, 4.2 m high.
+    HT = 4.2
+    sh = [box('ShRailL', (0.12, 0.16, HT), (-W / 2 + 0.06, 0, HT / 2), dark, bevel=0.01),
+          box('ShRailR', (0.12, 0.16, HT), (W / 2 - 0.06, 0, HT / 2), dark, bevel=0.01),
+          box('ShBox', (W, 0.36, 0.42), (0, 0.06, HT - 0.21), dark, bevel=0.02)]
+    z = HT - 0.42
+    k = 0
+    while z > 1.32:
+        sh.append(box('ShSlat', (W - 0.2, 0.05, 0.11), (0, 0, z - 0.055), metal, bevel=0.02, segs=2))
+        z -= 0.115; k += 1
+    for i in range(12):                                   # the striped bottom bar
+        sh.append(box('ShBar', ((W - 0.2) / 12, 0.07, 0.16), (-(W - 0.2) / 2 + (i + 0.5) * (W - 0.2) / 12, 0, 1.23), hazard if i % 2 else hazard2, bevel=0.0))
+    join('Shutter', sh)
+    # a long light bar hanging low on two chains (slide under): bottom at 1.15 m
+    lb = [box('LBHousing', (3.6, 0.22, 0.1), (0, 0, 1.25), metal, bevel=0.02),
+          box('LBGlow', (3.5, 0.16, 0.02), (0, 0, 1.195), lightm, bevel=0.0)]
+    for x in (-1.5, 1.5):
+        for zc in range(14):
+            lb.append(torus('Chain', 0.025, 0.006, (x, 0, 1.33 + zc * 0.2), dark, rot=(0, (zc % 2) * math.pi / 2, 0), maj=10, mi=5))
+    join('LampBar', lb)
+    # a metal pole (rows of them to weave through)
+    join('Pole', [cyl('PoleBody', 0.07, HT, (0, 0, HT / 2), metal, verts=20),
+                  cyl('PoleFoot', 0.16, 0.05, (0, 0, 0.025), dark, verts=20),
+                  cyl('PoleTop', 0.16, 0.05, (0, 0, HT - 0.025), dark, verts=20),
+                  cyl('PoleBand', 0.075, 0.25, (0, 0, 1.0), hazard, verts=20)])
+    # a hotel room door (on the walls, for looks): panelled wood, a cream frame, a brass handle and number plate
+    rd = [box('RDDoor', (1.0, 0.06, 2.3), (0, 0, 1.15), wood, bevel=0.01)]
+    for (x, z, w, h) in ((-0.22, 1.7, 0.36, 0.8), (0.22, 1.7, 0.36, 0.8), (-0.22, 0.6, 0.36, 0.8), (0.22, 0.6, 0.36, 0.8)):
+        rd.append(box('RDPanel', (w, 0.02, h), (x, -0.035, z), woodDark, bevel=0.01))
+    rd += [box('RDFrameL', (0.1, 0.1, 2.42), (-0.55, 0, 1.21), trim, bevel=0.01), box('RDFrameR', (0.1, 0.1, 2.42), (0.55, 0, 1.21), trim, bevel=0.01),
+           box('RDFrameT', (1.2, 0.1, 0.12), (0, 0, 2.42), trim, bevel=0.01),
+           sphere('RDKnob', 0.035, (0.38, -0.07, 1.05), brass, segs=14, rings=8), box('RDPlate', (0.16, 0.02, 0.07), (0, -0.04, 1.95), brass, bevel=0.005)]
+    join('RoomDoor', rd)
+    # the exit door frame: chunky cream trim round a 1.7 x 2.8 m opening
+    join('DoorFrame', [box('FrameL', (0.18, 0.26, 2.95), (-0.94, 0, 1.475), trim, bevel=0.02),
+                       box('FrameR', (0.18, 0.26, 2.95), (0.94, 0, 1.475), trim, bevel=0.02),
+                       box('FrameT', (2.06, 0.26, 0.2), (0, 0, 2.9), trim, bevel=0.02)])
+    # a hand mirror (to look behind you): an oval wooden frame with a brass rim, a turned handle, and the
+    # glass (its own object, "MirrorGlass": the game shows the view behind you on it). It faces -Y, the
+    # handle's middle is at the origin. 26 cm tall overall.
+    frameW = mat('MirrorWood', '#5a3420', 0.45)
+    rim = torus('MRim', 0.072, 0.011, (0, 0, 0.16), brass, rot=(math.pi / 2, 0, 0), maj=48, mi=10); rim.scale = (1.0, 1.0, 1.25)
+    back = cyl('MBack', 0.08, 0.016, (0, 0.012, 0.16), frameW, rot=(math.pi / 2, 0, 0), verts=40); back.scale = (1.0, 1.25, 1.0)
+    neck = sphere('MNeck', 0.016, (0, 0.006, 0.055), brass, segs=14, rings=8)
+    handle = tube('MHandle', [(0, 0.006, 0.05), (0, 0.006, -0.02), (0, 0.006, -0.08), (0, 0.006, -0.1)], [(0.011, 0.011), (0.014, 0.014), (0.012, 0.012), (0.016, 0.016)], frameW)
+    m = join('HandMirror', [rim, back, neck, handle])
+    bpy.ops.mesh.primitive_circle_add(vertices=48, radius=0.07, fill_type='NGON', location=(0, -0.002, 0.16), rotation=(math.pi / 2, 0, 0))
+    g = bpy.context.active_object; g.name = 'MirrorGlass'; g.scale = (1.0, 1.25, 1.0)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    g.data.materials.append(mat('MirrorGlass', '#c8d0d8', 0.05, 0.6))
+    join('HandMirror', [m, g])          # (one object; the glass is its own material, "MirrorGlass")
     # every prop turns round (and is placed by) the floor point under it: move each origin to (0, 0, 0)
     bpy.context.view_layer.update()
     for o in bpy.context.scene.objects:

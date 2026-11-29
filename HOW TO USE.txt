@@ -48,24 +48,37 @@ MINECRAFT'S TYPES
   where gifts go. On a type's page, "Change cover" changes that type's picture.
 
 KEEP QUIET (Unbound's own horror runner)
-  Run through endless yellow rooms (old wallpaper, damp carpet, buzzing lights) while a spider chases
-  you. The louder it is, the faster it runs. Press Play Keep Quiet: it opens in a window of its own (add
-  it to TikTok LIVE Studio or OBS with Window capture, "Keep Quiet · Unbound"). Press PLAY in its menu.
-  Controls: W A S D run, mouse look, Space jump, Ctrl or C slide, and jump next to a wall to WALL RUN
-  along it. Esc opens the menu (Resume, Back to level 1, Sound, Microphone, Mic sensitivity, View
-  bobbing, Quality, Mouse speed).
-  Each level is a corridor with things in the way: knocked-over desks and piles of boxes (jump them),
-  fallen ceiling hanging down (slide under), pillars (go round them, sometimes a zig-zag) and gaps in the
-  floor (wall run across; fall in and you're put back before the gap while the spider keeps coming).
-  Run into the glowing doorway at the end: the screen fades out and you start the next level.
-  The spider: the bar at the top shows how close it is (spider on the left, you on the right). Get caught
+  Run down long orange corridors that curve gently left and right (red carpet with gold edges, a high
+  cream ceiling, hotel room doors)
+  while a spider chases you. "THE LOUDER IT GETS, THE FASTER SHE RUNS" is at the top. Press Play Keep
+  Quiet: it opens in a window of its own (add it to TikTok LIVE Studio or OBS with Window capture,
+  "Keep Quiet · Unbound"). Press PLAY in its menu.
+  Controls: W A S D run, mouse look, Space jump (even from a standstill it carries you over things),
+  Ctrl or C slide, and jump next to a wall to WALL RUN along it. Hold E (or Q, or the right mouse button)
+  to raise a hand MIRROR and see what's behind you. Esc opens the menu and PAUSES the game:
+  nothing moves and the spider waits (it also pauses when its window isn't the one in front, e.g. while
+  you click in TikTok LIVE Studio: click the game to carry on). The menu has Resume, Back to level 1,
+  Sound, Microphone, Mic sensitivity, View bobbing, Quality and Mouse speed.
+  The levels are long (about 170 m at level 1, up to 360 m at level 100) and packed with things in the
+  way: desks, piles of boxes and room-service trolleys (jump them), roller shutters pulled half down and
+  long lights hanging on chains (slide under), rows of poles (weave between them), walls that slide from
+  side to side (go past on the open side), pillars (go round, sometimes a zig-zag) and gaps in the floor
+  (wall run across; fall into one and she gets you: the jump scare, and you start the level again from
+  the beginning).
+  Run through the door frame at the end (before the light): the screen fades out and you start the next
+  level.
+  The spider: the bar at the top shows how close it is (spider on the left, you on the right). When she's
+  right behind you, her legs reach round into the edges of your screen. Get caught
   and it leaps at you (a jump scare), and you go down a level. Levels go up to 100 (beat 100 and you've
   escaped); below level 1 you go into the minus levels (in purple) for ever: ten shorter, easier rooms
   that loop. The top shows your level, your best and the deepest you've been. It's all saved.
   NOISE: the meter on the left. Gifts fill it: "little sounds" stack up (send enough and the spider
-  catches up), and it calms down by itself. A MEGA sound keeps it full for as long as it lasts (more megas
-  add on): the spider runs flat out and can catch you again and again, and the gift's sound keeps playing
-  (looping on your stream overlay) all that time. The gifts making noise are listed under the bar
+  catches up). Each one keeps the noise up for about as long as its sound (3 seconds), then it drops
+  fast. A MEGA sound keeps it full for its seconds ("MEGA NOISE 20s" counts down under the meter; more
+  megas add on): the spider runs flat out and can catch you again and again, and the gift's sound keeps
+  playing (looping on your stream overlay) all that time; then the noise drops straight down.
+  While a back-to-level-1 countdown is on screen the game waits (the spider doesn't move) until it's
+  saved or runs out. The gifts making noise are listed under the bar
   ("NAME · ROSE x6"). Your microphone can make noise too: tick "My mic makes noise too" on its page in
   Unbound (or Microphone in the game's menu), and pick the mic sensitivity (Low, Medium, High).
   Gift actions: Make noise (how much, 0-100; mega seconds, 0 = not mega), Level up, Level down, Back to
@@ -74,8 +87,8 @@ KEEP QUIET (Unbound's own horror runner)
   Starting gifts: Follow = a little noise, Rose and Finger Heart = tiny sounds, Doughnut = a loud sound,
   Hand Hearts = level up, Corgi = level down, Money Gun = MEGA sound (20s), Galaxy = back to level 1 in
   60s, Glowing Jellyfish = saves you, Whale Diving = MEGA sound (45s), Interstellar = level up 5.
-  The models (the spider, your arms, desks, boxes, the fallen ceiling, the lights, the door frame) are
-  made in Blender (tools/blender/build_keepquiet.py) and the wallpaper, carpet and ceiling textures by
+  The models (the spider, your arms, desks, boxes, trolleys, roller shutters, hanging lights, poles, room doors, the door frame) are
+  made in Blender (tools/blender/build_keepquiet.py) and the wall, carpet and ceiling textures by
   tools/keepquiet/make_textures.py. Its game sounds (footsteps, jumps, slides, the hum of the lights, the
   spider skittering, a heartbeat when it's close, the scream) are made in the game itself.
 

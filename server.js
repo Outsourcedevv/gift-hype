@@ -555,6 +555,11 @@ if (!settings.bubbleWords) {
     }
     settings.bubbleWords = true; saveSettings();
 }
+// 2.50: Keep Quiet's new look, and its cover to match (only the starting cover)
+if (!settings.kqCover2) {
+    try { const to = path.join(COVERS_DIR, 'keepquiet.jpg'); if (fs.existsSync(to)) fs.copyFileSync(path.join(ROOT, 'public', 'img', 'game-keepquiet.jpg'), to); } catch { }
+    settings.kqCover2 = true; saveSettings();
+}
 // Keep Quiet is added once too
 if (!settings.kqGame) {
     if (!Object.values(games).some(g => g.connector === 'keepquiet')) { const k = makeKqGame(); games[k.id] = k; saveGame(k); }
