@@ -1320,13 +1320,13 @@ function bubbleAction(a, ctx) {
     } else if (a.type === 'bubbleTool') {
         broadcast('bubble', { ...base, kind: 'tool', tool: BUBBLE_TOOLS.includes(a.tool) ? a.tool : 'steam', seconds: Math.min(3600, secs(a.seconds) * n) });
     } else if (a.type === 'bubbleRandom') {
-        // picked here, with the chances set on the action; the game spins and lands on it
+        // the game picks it, with these chances, so it's never the tool you already have (this pick is only a fallback)
         const chances = Object.fromEntries(BUBBLE_TOOLS.map(t => [t, Math.max(0, +a[t] || 0)]));
         const total = Object.values(chances).reduce((x, y) => x + y, 0);
         for (let k = 0; k < Math.min(n, 5); k++) {
             let roll = Math.random() * (total || 1), tool = 'hand';
             if (total) for (const t of BUBBLE_TOOLS) { if ((roll -= chances[t]) < 0) { tool = t; break; } }
-            log(`Random tool for ${ctx.from}: ${tool}`);
+            log(`Random tool for ${ctx.from}`);
             // seconds 0 (the usual): you keep it until another tool is sent
             const keep = !(+a.seconds > 0);
             broadcast('bubble', { ...base, kind: 'tool', tool, seconds: keep ? 0 : secs(a.seconds), keep, spin: true, chances });
