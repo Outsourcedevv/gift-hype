@@ -326,7 +326,7 @@ const BUBBLE_RULES = [
     { gift: 'Boxing Gloves', sound: 'builtin/fahh.mp3', label: '+10,000 bubble wrap', actions: [{ type: 'bubbleAdd', amount: 10000 }] },
     { gift: 'Money Gun', sound: 'builtin/here-comes-the-money.mp3', label: 'Steamroller for 30s', actions: [{ type: 'bubbleTool', tool: 'steam', seconds: 30 }] },
     { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'Reset in 60s', perCount: false, actions: [{ type: 'bubbleReset', seconds: 60 }] },
-    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves the sheet', perCount: false, actions: [{ type: 'bubbleSave' }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves the bubbles', perCount: false, actions: [{ type: 'bubbleSave' }] },
     { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: '+50,000 bubble wrap', actions: [{ type: 'bubbleAdd', amount: 50000 }] },
     { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Pops 100,000 for you', actions: [{ type: 'bubbleRemove', amount: 100000 }] },
 ];
@@ -517,6 +517,15 @@ if (!settings.bubbleStack) {
 if (!settings.bubbleCover3) {
     try { const to = path.join(COVERS_DIR, 'bubblewrap.jpg'); if (fs.existsSync(to)) fs.copyFileSync(path.join(ROOT, 'public', 'img', 'game-bubblewrap.jpg'), to); } catch { }
     settings.bubbleCover3 = true; saveSettings();
+}
+// 2.45: Bubble Wrap doesn't say "sheet" any more
+if (!settings.bubbleWords) {
+    for (const g of Object.values(games)) if (g.connector === 'bubblewrap') {
+        let changed = false;
+        for (const m of g.modes) for (const r of m.rules) if (r.label === 'Saves the sheet') { r.label = 'Saves the bubbles'; changed = true; }
+        if (changed) saveGame(g);
+    }
+    settings.bubbleWords = true; saveSettings();
 }
 // Bubble Wrap is added once (next to Minecraft), for everyone
 if (!settings.bubbleGame) {
@@ -1331,9 +1340,10 @@ function bubbleNewSheet(why) {
     fs.rmSync(BUBBLE_FILE, { force: true });
     broadcast('bubble', { kind: 'newsheet', why: why || null });
     setStatus({ bubble: { ...(status.bubble || {}), popped: 0 } });
-    log(`Bubble Wrap: a new sheet${why ? ` (${why})` : ''}, 1,000,000 bubbles to go.`);
+    log(`Bubble Wrap: every bubble is back${why ? ` (${why})` : ''}, 1,000,000 to go.`);
 }
 // Is the game's window open? It says hello every few seconds.
+const bubbleOptions = () => ({ bob: settings.bubbleBob !== false, survive: Number.isFinite(settings.bubbleSurvive) ? settings.bubbleSurvive : 15 });
 let bubbleSeen = 0;
 setInterval(() => { if (status.bubble?.open && Date.now() - bubbleSeen > 9000) setStatus({ bubble: { ...status.bubble, open: false } }); }, 3000);
 function openBubbleWindow() {
@@ -1755,11 +1765,13 @@ const routes = {
     },
     'POST /api/bubble/open': () => { openBubbleWindow(); return { ok: true }; },
     // the game's options: bob = the view bobs as you walk (and shakes in the steamroller)
-    'GET /api/bubble/options': () => ({ bob: settings.bubbleBob !== false }),
+    // survive: the seconds to survive with nobody adding bubble wrap once every bubble is popped (0 = none)
+    'GET /api/bubble/options': () => bubbleOptions(),
     'POST /api/bubble/options': b => {
         if (typeof b.bob === 'boolean') settings.bubbleBob = b.bob;
+        if (b.survive !== undefined && Number.isFinite(+b.survive)) settings.bubbleSurvive = Math.max(0, Math.min(300, Math.round(+b.survive)));
         saveSettings();
-        const o = { bob: settings.bubbleBob !== false };
+        const o = bubbleOptions();
         broadcast('bubble', { kind: 'options', ...o });
         return o;
     },
@@ -1937,7 +1949,7 @@ function allowed(req) {
     const host = String(req.headers.host || '').replace(/:\d+$/, '');
     if (overlayOnly(req)) {
         const p = new URL(req.url, 'http://x').pathname;
-        return req.method === 'GET' && (OVERLAY_PATHS.has(p) || p.startsWith('/sounds/') || /^\/fonts\/[\w-]+\.ttf$/.test(p) || /^\/mc\/block\/[a-z0-9_]+\.png$/.test(p));
+        return req.method === 'GET' && (OVERLAY_PATHS.has(p) || p.startsWith('/sounds/') || /^\/fonts\/[\w-]+\.(ttf|woff2)$/.test(p) || /^\/mc\/block\/[a-z0-9_]+\.png$/.test(p));
     }
     if (!['localhost', '127.0.0.1'].includes(host)) return false;
     const origin = req.headers.origin;
@@ -2015,9 +2027,9 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Length': p.data.length });
         return res.end(p.data);
     }
-    if (req.method === 'GET' && /^\/fonts\/[\w-]+\.ttf$/.test(url.pathname)) {
+    if (req.method === 'GET' && /^\/fonts\/[\w-]+\.(ttf|woff2)$/.test(url.pathname)) {
         const f = path.join(ROOT, 'public', url.pathname);
-        if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': 'font/ttf', 'Cache-Control': 'max-age=86400', 'Access-Control-Allow-Origin': '*' }); return res.end(fs.readFileSync(f)); }
+        if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': url.pathname.endsWith('.woff2') ? 'font/woff2' : 'font/ttf', 'Cache-Control': 'max-age=86400', 'Access-Control-Allow-Origin': '*' }); return res.end(fs.readFileSync(f)); }
     }
     // three.js, for Bubble Wrap (kept here so the game works without the internet)
     if (req.method === 'GET' && /^\/vendor\/([\w-]+\/)*[\w.-]+\.js$/.test(url.pathname) && !url.pathname.includes('..')) {

@@ -48,23 +48,28 @@ MINECRAFT'S TYPES
   where gifts go. On a type's page, "Change cover" changes that type's picture.
 
 BUBBLE WRAP (its own game, next to Minecraft)
-  Pop 1,000,000 bubbles, in 3D, first person: a sheet of bright blue bubble wrap 1,000 by 1,000 bubbles on a field,
+  Pop 1,000,000 bubbles, in 3D, first person: a field of bright blue bubble wrap 1,000 by 1,000 bubbles,
   next to the Bubble Wrap Co. factory (giant rolls, box stacks, floodlights, a billboard, bunting round the
   fence, giant presents, a pond with a giant rubber duck, party tents, wild flowers, trees, rolling hills,
   snowy mountains and hot-air balloons, all in bright colours under a blue sky;
   the models and the map are made in Blender: tools/blender/build_bubblewrap.py makes them again).
   Press Play Bubble Wrap and it opens in a window of its own: add that window to TikTok LIVE Studio or OBS
-  (Window capture, "Bubble Wrap · Unbound"). Click in it to look round with the mouse (Esc lets go).
-  You start in a corner of the sheet, looking out across it (every time it opens, and after a reset).
-  The counter at the top shows the bubbles LEFT on the sheet (from 1,000,000 down to 0), with the bar
-  draining and how much is done. Pop the whole sheet and a fresh one rolls out (sheet 2,
-  sheet 3...). A reset nobody saves takes it back to 0.
+  (Window capture, "Bubble Wrap · Unbound"). Press PLAY in its menu and look round with the mouse.
+  Esc opens the MENU: Resume, Reset bubbles (every bubble back, 1,000,000 to pop again; it asks first),
+  Sound, View bobbing, Quality and Minimap (shown or hidden), and the controls. (Clicking away to another
+  window doesn't open it, so it won't pop up on stream while you're in TikTok LIVE Studio.)
+  You start in a corner of the bubble wrap, looking out across it (every time it opens, and after a reset).
+  The counter at the top shows the BUBBLES LEFT (from 1,000,000 down to 0), and how much is done. Pop every bubble and a SURVIVE countdown starts (15 seconds): get through
+  it with nobody adding bubble wrap and they're all cleared: fresh bubbles roll out for round 2, 3...
+  If anyone adds bubble wrap during it, the countdown stops: pop it all again and it starts again from the
+  top. Set the seconds on Bubble Wrap's page in Unbound ("Survive ... seconds at 0 left"; 0 = a new
+  round starts straight away). A reset nobody saves takes it back to 0.
   W A S D walk; Shift runs (on foot); hold the mouse button (or Space) and the needle keeps popping what
   you look at, so you can sweep it across the wrap; H sounds the horn in the rollers; B turns view
   bobbing off and on (the view bobbing as you walk and shaking in the steamroller; also "View bobbing when
   you walk" on Bubble Wrap's page in Unbound). A controller works
   too: left stick moves, right stick looks, A or the right trigger pops, the left stick pressed in runs.
-  GOLDEN BUBBLES: about 1 in 1,000 bubbles is gold (a new 1,000 on every sheet), with a twinkling star over
+  GOLDEN BUBBLES: about 1 in 1,000 bubbles is gold (a new 1,000 every round), with a twinkling star over
   it, and the game tells you when one is near and which way. Pop one yourself and a gold wave pops 250
   more round it.
   TOP POPPERS: a board on the game screen shows the 5 viewers who popped the most this stream: every
@@ -93,14 +98,14 @@ BUBBLE WRAP (its own game, next to Minecraft)
   Starting gifts: Rose = pops 50 for you, Finger Heart = +500 bubble wrap, Rosa = jail 10s, Doughnut =
   boots 30s, Paper Crane = rolling pin 30s, Hand Hearts = random tool, Corgi = lawn roller 30s, Boxing
   Gloves = +10,000 bubble wrap, Money Gun = steamroller 30s, Galaxy = reset in 60s, Glowing Jellyfish =
-  saves the sheet, Whale Diving = +50,000 bubble wrap, Interstellar = pops 100,000 for you. Change any
+  saves the bubbles, Whale Diving = +50,000 bubble wrap, Interstellar = pops 100,000 for you. Change any
   of them like other gifts.
   Gifts never cancel each other, they stack: send two "pops 100,000" and both waves run at once, each on
   its own bubbles (200,000 popped); a streak counts every gift. A new tool doesn't throw away the one you
   had: when the new one runs out you get the old one back with the time it had left. Wheel spins, jail
   time and the gift popups queue up the same way.
-  The sheet is saved as you go (in Unbound's data folder), so next stream you carry on. "New sheet" on its
-  page starts again from 0. Deleted it by mistake? "+ Add a game" > Bubble Wrap makes it again.
+  The bubbles are saved as you go (in Unbound's data folder), so next stream you carry on. "Reset bubbles"
+  (in the game's Esc menu, or on its page) starts again from 1,000,000. Deleted it by mistake? "+ Add a game" > Bubble Wrap makes it again.
 
 PARKOUR PARADISE (Minecraft -> Parkour Paradise)
   Played on Parkour Paradise 3, Hielke's free 100-level parkour map. Unbound doesn't include the map:

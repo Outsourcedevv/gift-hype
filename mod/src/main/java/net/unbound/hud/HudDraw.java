@@ -114,7 +114,10 @@ public final class HudDraw {
 			case "level": {
 				String v = HudState.level != null ? HudState.level : ex ? "1" : null;
 				if (v == null || (!ex && !HudState.active())) return null;
-				return new Line(t("Level ", ChatFormatting.AQUA).append(t(v, ChatFormatting.WHITE, ChatFormatting.BOLD)));
+				// out of the 100 levels: "1/100" (the Dropper's secret level 101 just says SECRET)
+				String shown = v;
+				try { int n = Integer.parseInt(v.trim()); shown = n > 100 ? "SECRET" : n + "/100"; } catch (NumberFormatException e) { }
+				return new Line(t("Level ", ChatFormatting.AQUA).append(t(shown, ChatFormatting.WHITE, ChatFormatting.BOLD)));
 			}
 			case "count":
 				if (!ex && !HudState.active()) return null;

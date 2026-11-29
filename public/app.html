@@ -1840,7 +1840,7 @@ function renderStatus() {
   $('gmDot').className = 'dot ' + dot;
   if (c === 'bubblewrap') {
     const b = status.bubble || {};
-    if ($('bwState')) $('bwState').textContent = b.open ? `Open: ` + `${(b.left ?? 1000000).toLocaleString('en-US')} bubbles left${(b.sheet || 1) > 1 ? ` (sheet ${b.sheet})` : ''}` : 'Not open';
+    if ($('bwState')) $('bwState').textContent = b.open ? `Open: ` + `${(b.left ?? 1000000).toLocaleString('en-US')} bubbles left${(b.sheet || 1) > 1 ? ` (round ${b.sheet})` : ''}` : 'Not open';
     if ($('playBw')) $('playBw').textContent = b.open ? 'Bubble Wrap is open' : 'Play Bubble Wrap';
   }
   $('gmText').textContent = text;
@@ -2045,19 +2045,23 @@ function renderConnector() {
   } else if (game.connector === 'bubblewrap') {
     const b = status.bubble || {};
     box.innerHTML = `<div class="conn-box">
-        <p class="wide" style="margin:0"><b>Pop 1,000,000 bubbles</b>, in 3D, first person. A huge sheet of bubble wrap, 1,000 by 1,000 bubbles. Walk on it with <b>W A S D</b>, look round with the mouse (click the game first), and pop it all while gifts help you and troll you. You start with a <b>needle</b> (1 bubble at a time: click the one you look at, or <b>Space</b>); gifts give you better tools for a while: <b>boots</b> (pop where you step), a <b>rolling pin</b> (3 wide), a <b>lawn roller</b> (5 wide) and the <b>steamroller</b> (11 wide, you drive it from the cab and turn it with the mouse; <b>A D</b> always move you sideways), or a random one. Other gifts add bubble wrap, pop bubbles for you, jail you, or start a <b>reset countdown</b>: at 0 every bubble comes back, unless someone sends the save gift. The counter shows the bubbles left, from 1,000,000 down; pop the whole sheet and a fresh one rolls out (sheet 2, 3...).</p>
-        <p class="wide" style="margin:0"><span class="pill" id="bwState">${b.open ? `Open: ` + `${(b.left ?? 1000000).toLocaleString('en-US')} bubbles left${(b.sheet || 1) > 1 ? ` (sheet ${b.sheet})` : ''}` : 'Not open'}</span></p>
+        <p class="wide" style="margin:0"><b>Pop 1,000,000 bubbles</b>, in 3D, first person. A huge field of bubble wrap, 1,000 by 1,000 bubbles. Walk on it with <b>W A S D</b>, look round with the mouse (click the game first), and pop it all while gifts help you and troll you. You start with a <b>needle</b> (1 bubble at a time: click the one you look at, or <b>Space</b>); gifts give you better tools for a while: <b>boots</b> (pop where you step), a <b>rolling pin</b> (3 wide), a <b>lawn roller</b> (5 wide) and the <b>steamroller</b> (11 wide, you drive it from the cab and turn it with the mouse; <b>A D</b> always move you sideways), or a random one. Other gifts add bubble wrap, pop bubbles for you, jail you, or start a <b>reset countdown</b>: at 0 every bubble comes back, unless someone sends the save gift. The counter shows the bubbles left, from 1,000,000 down; pop them all, survive the countdown with nobody adding bubble wrap, and fresh bubbles roll out for round 2, 3... <b>Esc</b> in the game opens its menu (resume, reset the bubbles, settings).</p>
+        <p class="wide" style="margin:0"><span class="pill" id="bwState">${b.open ? `Open: ` + `${(b.left ?? 1000000).toLocaleString('en-US')} bubbles left${(b.sheet || 1) > 1 ? ` (round ${b.sheet})` : ''}` : 'Not open'}</span></p>
         <div class="wide row"><label class="check" style="flex-direction:row" title="The camera bobs up and down as you walk, and shakes in the steamroller. Turn it off for a steady view. (B in the game does the same.)"><input type="checkbox" id="bwBob" checked> View bobbing when you walk</label>
-          <button class="small ghost danger" id="bwNew" title="Every bubble back: start again from 0" style="margin-left:auto">New sheet</button></div>
+          <label class="check" style="flex-direction:row;gap:6px" title="When every bubble is popped, survive this many seconds with nobody adding bubble wrap to clear them all and start a new round. If someone adds some, the countdown stops until it's all popped again. 0 = a new round starts straight away.">Survive <input type="number" id="bwSurvive" min="0" max="300" value="15" style="width:64px"> seconds at 0 left</label>
+          <button class="small ghost danger" id="bwNew" title="Every bubble back: start again from 1,000,000 (Esc in the game does this too)" style="margin-left:auto">Reset bubbles</button></div>
       </div>
       <p class="hint"><b>How to stream it:</b> press <b>Play Bubble Wrap</b> and it opens in a window of its own. In TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Bubble Wrap · Unbound"). The counter is saved as you go, so next stream you carry on where you stopped. <b>M</b> turns the game's pop sounds off and on.</p>`;
-    api('/api/bubble/options').then(o => { if ($('bwBob')) $('bwBob').checked = o.bob !== false; }).catch(() => {});
+    api('/api/bubble/options').then(o => { if ($('bwBob')) $('bwBob').checked = o.bob !== false; if ($('bwSurvive')) $('bwSurvive').value = o.survive ?? 15; }).catch(() => {});
+    $('bwSurvive').onchange = async e => {
+      try { const o = await api('/api/bubble/options', { survive: +e.target.value }); e.target.value = o.survive; toast(o.survive ? `At 0 left: survive ${o.survive} seconds with no one adding bubble wrap` : 'A new round starts as soon as every bubble is popped'); } catch (err) { toast(err.message, true); }
+    };
     $('bwBob').onchange = async e => {
       try { await api('/api/bubble/options', { bob: e.target.checked }); toast(e.target.checked ? 'View bobbing on' : 'View bobbing off: a steady view'); } catch (err) { toast(err.message, true); }
     };
     $('bwNew').onclick = async () => {
-      if (!confirm('Start a new sheet?\n\nEvery bubble comes back: 1,000,000 left again.')) return;
-      try { await api('/api/bubble/new-sheet', {}); toast('New sheet: 1,000,000 bubbles to go'); } catch (e) { toast(e.message, true); }
+      if (!confirm('Reset the bubbles?\n\nEvery bubble comes back: 1,000,000 left again.')) return;
+      try { await api('/api/bubble/new-sheet', {}); toast('Reset: 1,000,000 bubbles to go'); } catch (e) { toast(e.message, true); }
     };
   } else if (game.connector === 'keys') {
     box.innerHTML = `<p class="hint">Unbound presses keys in <b>whatever window is in front</b>, so click into your game before going live. Type keys like <code>w</code>, <code>{SPACE}</code>, <code>{ENTER}</code>, <code>{UP}</code>, <code>{F1}</code>. <code>^</code> = Ctrl, <code>+</code> = Shift, <code>%</code> = Alt (e.g. <code>^s</code>). It works in lots of PC games; a few (mostly anti-cheat ones) ignore pretend key presses.</p>`;

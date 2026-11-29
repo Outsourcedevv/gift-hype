@@ -21,16 +21,18 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .hud { position: fixed; pointer-events: none; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(6px); box-shadow: 0 10px 30px rgba(0,0,0,.30); }
 
-#counter { top: 14px; left: 50%; transform: translateX(-50%); padding: 10px 22px 12px; text-align: center; min-width: 360px; }
-#counter .num { font: 900 46px/1 var(--big); letter-spacing: -1px; text-shadow: 0 3px 0 rgba(0,0,0,.35); font-variant-numeric: tabular-nums; }
-#counter .of { color: var(--muted); font-weight: 700; font-size: 15px; margin-top: 2px; }
-#counter .bar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.14); margin-top: 8px; overflow: hidden; }
-#counter .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--cyan), #9b7bff, var(--pink)); transition: width .25s; }
-#counter .pct { position: absolute; right: 14px; top: 10px; color: var(--muted); font-weight: 800; font-size: 13px; }
+/* the counter: big chunky cartoon numbers, cream with a thick dark outline and a drop shadow (no box) */
+@font-face { font-family: 'Fredoka'; src: url('/fonts/Fredoka-Bold.woff2') format('woff2'); font-weight: 700; font-display: block; }
+#counter { top: 6px; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; font-family: 'Fredoka', var(--big); font-weight: 700; --fill: #fff4c8; --ink: #17120e; }
+#counter .lbl, #counter .num, #counter .of { paint-order: stroke fill; -webkit-text-stroke: var(--sw) var(--ink); color: var(--fill); }
+#counter .lbl { --sw: 9px; --fill: #ffffff; font-size: 44px; line-height: 1; letter-spacing: 1px; text-shadow: 0 5px 0 var(--ink); }
+#counter .num { --sw: 16px; font-size: 96px; line-height: .95; letter-spacing: 1px; font-variant-numeric: tabular-nums; text-shadow: 0 8px 0 var(--ink), 0 12px 18px rgba(0,0,0,.35); display: inline-block; }
+#counter .of { --sw: 6px; --fill: #ffffff; font-size: 19px; margin-top: 6px; letter-spacing: .5px; text-shadow: 0 3px 0 var(--ink); }
+#counter .bar { display: none; }
 #counter.bump .num { animation: bump .25s; }
-#counter.over { border-color: rgba(255,79,139,.6); box-shadow: 0 0 0 2px rgba(255,79,139,.25), 0 10px 30px rgba(0,0,0,.3); }
-#counter.over .num { color: #ffd0e0; }
-#counter.over .bar i { background: linear-gradient(90deg, #ff4f8b, #ffd84a, #ff4f8b); }
+@media (max-width: 1100px) { #counter .lbl { font-size: 32px; --sw: 7px; } #counter .num { font-size: 68px; --sw: 12px; } #counter .of { font-size: 16px; } }
+#counter.over .num { --fill: #ffc2dc; }
+#counter.zero .num { --fill: #b9ffcf; }
 @keyframes bump { 40% { transform: scale(1.06); } }
 
 #tool { top: 14px; left: 14px; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; min-width: 250px; }
@@ -63,14 +65,31 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 @keyframes rankup { 25% { transform: translateX(6px) scale(1.04); background: rgba(92,240,138,.4); } }
 #top li.got .c { animation: gotpop .35s ease-out; }
 @keyframes gotpop { 40% { transform: scale(1.18); color: #fff; } }
-#gold { left: 50%; top: 132px; transform: translateX(-50%); padding: 6px 14px; font-weight: 800; font-size: 14px; color: #ffe08a; border-color: rgba(255,216,74,.45); transition: opacity .4s; }
+#gold { left: 50%; top: 192px; transform: translateX(-50%); padding: 6px 14px; font-weight: 800; font-size: 14px; color: #ffe08a; border-color: rgba(255,216,74,.45); transition: opacity .4s; }
 #mini { right: 14px; bottom: 14px; padding: 8px; }
 #mini canvas { display: block; width: 170px; height: 170px; border-radius: 8px; image-rendering: pixelated; }
-#help { left: 14px; bottom: 14px; padding: 8px 12px; color: var(--muted); font-size: 13px; font-weight: 600; }
-#help kbd { background: rgba(255,255,255,.14); border-radius: 5px; padding: 1px 6px; color: #fff; font: 700 12px var(--font); }
 #conn { left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 14px; color: #ffcf8a; font-weight: 700; font-size: 13px; }
 #cross { left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.45); }
-#lock { left: 50%; top: 58%; transform: translateX(-50%); padding: 8px 16px; font-weight: 800; font-size: 14px; }
+/* the menu (Esc): resume, reset the bubbles, settings, controls */
+#menu { inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(10,20,50,.35), rgba(5,8,25,.72)); pointer-events: auto; animation: fadein .2s ease-out; z-index: 20; }
+#menu .box { width: min(520px, calc(100vw - 32px)); padding: 26px 28px 22px; border-radius: 26px; background: rgba(14,20,44,.92); border: 2px solid rgba(255,255,255,.14); box-shadow: 0 20px 60px rgba(0,0,0,.5); text-align: center; animation: menuin .3s cubic-bezier(.2,1.4,.4,1); }
+@keyframes menuin { from { transform: scale(.85); opacity: 0; } }
+#menu h1 { margin: 0 0 18px; font: 700 54px/1 'Fredoka', var(--big); color: #fff4c8; paint-order: stroke fill; -webkit-text-stroke: 10px #17120e; text-shadow: 0 6px 0 #17120e; letter-spacing: 1px; }
+#menu .btn { display: block; width: 100%; margin: 0 0 12px; padding: 14px; border: 0; border-radius: 16px; font: 700 26px 'Fredoka', var(--big); letter-spacing: .5px; color: #fff; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,.35); transition: transform .08s, filter .15s; }
+#menu .btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+#menu .btn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+#menu .go { background: linear-gradient(180deg, #5cf08a, #22b45a); text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+#menu .rs { background: linear-gradient(180deg, #ff7a7a, #e0303f); text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+#menu .ghost { background: rgba(255,255,255,.12); font-size: 20px; }
+#menu .sure { margin: 0 0 12px; padding: 12px; border-radius: 16px; background: rgba(255,90,90,.14); border: 1px solid rgba(255,90,90,.45); font-weight: 800; }
+#menu .sure p { margin: 0 0 10px; }
+#menu .row2 { display: flex; gap: 10px; } #menu .row2 .btn { margin: 0; font-size: 20px; padding: 11px; }
+#menu .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 14px; }
+#menu .opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.07); border: 0; color: #fff; font: 700 15px var(--font); cursor: pointer; }
+#menu .opt b { font-size: 13px; padding: 2px 9px; border-radius: 99px; background: rgba(92,240,138,.22); color: #9dffbe; }
+#menu .opt b.off { background: rgba(255,255,255,.1); color: #c3cbea; }
+#menu .keys { color: var(--muted); font-size: 13px; font-weight: 600; line-height: 1.9; }
+#menu kbd { background: rgba(255,255,255,.14); border-radius: 5px; padding: 1px 6px; color: #fff; font: 700 12px var(--font); }
 
 #gpop { top: 26%; left: 50%; transform: translateX(-50%); }
 .gp { position: relative; display: flex; align-items: center; gap: 18px; padding: 14px 30px 14px 16px; min-width: 430px; border-radius: 28px;
@@ -140,7 +159,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #jail b { font: 900 30px var(--big); color: var(--red); letter-spacing: 1px; }
 #jail span { display: block; font-weight: 800; color: #ffd0d0; }
 
-#reset { top: 150px; left: 50%; transform: translateX(-50%); padding: 12px 22px 14px; text-align: center; min-width: 380px; border: 2px solid rgba(255,90,90,.75); background: rgba(40,6,12,.78); }
+#reset { top: 196px; left: 50%; transform: translateX(-50%); padding: 12px 22px 14px; text-align: center; min-width: 380px; border: 2px solid rgba(255,90,90,.75); background: rgba(40,6,12,.78); }
 #reset .lbl { font: 900 16px var(--big); letter-spacing: 2px; color: #ffb0b0; }
 #reset .secs { font: 900 64px/1 var(--big); color: #ff5a5a; text-shadow: 0 4px 0 rgba(0,0,0,.5); font-variant-numeric: tabular-nums; }
 #reset .save { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; font-size: 17px; margin-top: 4px; }
@@ -150,9 +169,20 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #reset.urgent { animation: urgent .5s ease-in-out infinite alternate; }
 @keyframes urgent { to { box-shadow: 0 0 0 6px rgba(255,60,60,.35), 0 0 50px rgba(255,40,40,.6); } }
 @keyframes bob { to { transform: translateY(-6px) rotate(6deg); } }
+#survive { top: 196px; left: 50%; transform: translateX(-50%); padding: 12px 26px 14px; text-align: center; min-width: 420px; border: 2px solid rgba(92,240,138,.8); background: rgba(6,36,22,.82); }
+#reset:not([hidden]) ~ #survive { top: 376px; }
+#survive .lbl { font: 900 18px var(--big); letter-spacing: 3px; color: #b6ffd0; }
+#survive .secs { font: 900 72px/1 var(--big); color: var(--green); text-shadow: 0 4px 0 rgba(0,0,0,.5), 0 0 26px rgba(92,240,138,.55); font-variant-numeric: tabular-nums; }
+#survive .secs.tick { animation: stick .35s ease-out; }
+@keyframes stick { 0% { transform: scale(1.22); } }
+#survive .why { font-weight: 800; font-size: 16px; margin-top: 4px; color: #e6fff0; }
+#survive .rbar { height: 9px; border-radius: 99px; background: rgba(255,255,255,.12); margin-top: 8px; overflow: hidden; }
+#survive .rbar i { display: block; height: 100%; background: linear-gradient(90deg, #5cf08a, #d6ff5a); }
+#survive.urgent { animation: surg .5s ease-in-out infinite alternate; }
+@keyframes surg { to { box-shadow: 0 0 0 6px rgba(92,240,138,.35), 0 0 50px rgba(92,240,138,.6); } }
 #vignette { inset: 0; box-shadow: inset 0 0 0 rgba(255,0,0,0); transition: box-shadow .4s; }
 #vignette.on { box-shadow: inset 0 0 160px rgba(255,30,30,.55); }
-#shield { top: 150px; right: 14px; padding: 6px 12px; font-weight: 800; color: #9ee8ff; }
+#shield { top: 196px; right: 14px; padding: 6px 12px; font-weight: 800; color: #9ee8ff; }
 #combo { left: 50%; bottom: 210px; transform: translateX(-50%); text-align: center; transition: opacity .3s; }
 #combo .x { font: 900 54px/1 var(--big); color: #fff; -webkit-text-stroke: 2px rgba(0,0,0,.35); text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 24px var(--c, #5ee6ff); }
 #combo .l { font: 900 15px var(--big); letter-spacing: 4px; color: var(--c, #5ee6ff); text-shadow: 0 2px 4px rgba(0,0,0,.6); }
@@ -178,14 +208,12 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <canvas id="game"></canvas>
 
 <div class="hud" id="cross"></div>
-<div class="hud panel" id="lock">Click to look around with the mouse</div>
-<div class="hud panel" id="counter"><div class="num" id="num">1,000,000</div><div class="of" id="of">bubbles left</div><div class="bar"><i id="bar"></i></div></div>
+<div class="hud" id="counter"><div class="lbl">BUBBLES LEFT</div><div class="num" id="num">1,000,000</div><div class="of" id="of"></div><div class="bar"><i id="bar"></i></div></div>
 <div class="hud panel" id="tool"><div class="ic" id="toolIc"></div><div style="flex:1;min-width:0"><b id="toolName">Hand</b><span id="toolInfo">pops 1 at a time</span><div class="tbar" id="toolBar" hidden><i id="toolLeft"></i></div></div></div>
 <div class="hud" id="feed"></div>
 <div class="hud panel" id="top" hidden><div class="th">🏆 TOP POPPERS <span>this stream</span></div><ol id="topList"></ol></div>
 <div class="hud panel" id="gold" hidden>✨ A golden bubble is near: pop it for a bonus!</div>
 <div class="hud panel" id="mini"><canvas id="miniCv" width="200" height="200"></canvas></div>
-<div class="hud panel" id="help"><span id="helpMove"><kbd>W A S D</kbd> move</span> &nbsp; <kbd>Mouse</kbd> look &nbsp; <span id="helpPop"><kbd>Click</kbd> pop (hold it)</span> &nbsp; <span id="helpRun"><kbd>Shift</kbd> run</span><span id="helpHorn" hidden><kbd>H</kbd> horn</span> &nbsp; <span id="helpBob"><kbd>B</kbd> bobbing on</span> &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> quality</div>
 <div class="hud panel" id="conn" hidden>Not connected to Unbound: open Unbound to get gifts</div>
 <div class="hud" id="toast"></div>
 <div class="hud" id="gpop"></div>
@@ -205,7 +233,19 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <div class="hud" id="combo" hidden><div class="x" id="comboX">x0</div><div class="l">COMBO</div></div>
 <div class="hud" id="mile"></div>
 <div class="hud panel" id="reset" hidden><div class="lbl">RESET IN</div><div class="secs" id="resetSecs">60</div><div class="save" id="resetSave"></div><div class="rbar"><i id="resetBar"></i></div></div>
+<div class="hud panel" id="survive" hidden><div class="lbl">0 LEFT! SURVIVE</div><div class="secs" id="surviveSecs">15</div><div class="why">If anyone adds bubble wrap, the countdown stops</div><div class="rbar"><i id="surviveBar"></i></div></div>
 
+<div class="hud" id="menu"><div class="box">
+  <h1>BUBBLE WRAP</h1>
+  <button class="btn go" id="mResume">PLAY</button>
+  <button class="btn rs" id="mReset">RESET BUBBLES</button>
+  <div class="sure" id="mSure" hidden><p>Every bubble comes back: 1,000,000 to pop again. Sure?</p><div class="row2"><button class="btn rs" id="mYes">YES, RESET</button><button class="btn ghost" id="mNo">CANCEL</button></div></div>
+  <div class="opts">
+    <button class="opt" id="oSound">Sound <b></b></button><button class="opt" id="oBob">View bobbing <b></b></button>
+    <button class="opt" id="oQuality">Quality <b></b></button><button class="opt" id="oMini">Minimap <b></b></button>
+  </div>
+  <div class="keys"><kbd>W A S D</kbd> move &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Click</kbd> pop (hold it) &nbsp; <kbd>Shift</kbd> run<br><kbd>H</kbd> horn &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>B</kbd> bobbing &nbsp; <kbd>Q</kbd> quality &nbsp; <kbd>Esc</kbd> this menu</div>
+</div></div>
 <div class="hud" id="nogl" hidden><div><h2>3D doesn't work on this PC</h2><p>Bubble Wrap needs WebGL. Update your graphics driver, or turn on hardware acceleration in Microsoft Edge's settings.</p></div></div>
 
 <script type="module">
@@ -665,7 +705,7 @@ function pop(i, j, fx = true, by = P.toolFrom, mine = true) {
   // over 1,000,000 left: it grows back (golden ones don't, or you could pop the same one for bonus after bonus)
   if (extra - regenPending > 0 && !gold) { regenPending++; regen.push(j * N + i, performance.now() + 450); regenSet.add(j * N + i); }
   const left = leftNow();
-  if (popped >= TOTAL && !regenPending) sheetDone();
+  if (popped >= TOTAL && !regenPending) startSurvive();
   else if (left % 1000 === 0 && left < TOTAL + extra) milestone(left);
   return true;
 }
@@ -712,7 +752,8 @@ function goldBonus(x, z, by) {
   toast('GOLDEN BUBBLE!', `+${GOLD_BONUS} popped round it${by ? ` · for <span class="who">${esc(by)}</span>` : ''}`, '#ffd84a');
   feed(`✨ A golden bubble popped ${GOLD_BONUS} more${by ? ` for <span class="who">${esc(by)}</span>` : ''}`);
 }
-function addWrap(n) {
+function addWrap(n, who) {
+  stopSurvive(who);
   let done = 0;
   if (popped - regenPending > 0) for (const [i, j] of around(P.x, P.z, 1)) { if (regenSet.has(j * N + i)) continue; unpop(i, j); if (++done >= n) break; }
   extra += n - done;         // no popped bubbles left to bring back: the rest goes on top (over 1,000,000)
@@ -804,7 +845,8 @@ function engineHum(on, rate) {
 
 // view bobbing: the camera bobs as you walk and shakes in the steamroller (B, or Unbound's Bubble Wrap page)
 let viewBob = true;
-function setBob(on) { viewBob = !!on; const h = document.getElementById('helpBob'); if (h) h.innerHTML = `<kbd>B</kbd> bobbing ${viewBob ? 'on' : 'off'}`; }
+function setSurvive(v) { if (v !== undefined && v !== null && Number.isFinite(+v)) SURVIVE = Math.max(0, Math.min(300, Math.round(+v))); }
+function setBob(on) { viewBob = !!on; menuOpts(); }
 
 // ---------- input: mouse to look, keys to move ----------
 const keys = new Set();
@@ -812,8 +854,10 @@ addEventListener('keydown', e => {
   audio();
   const k = e.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-  if (k === 'm' && !e.repeat) { muted = !muted; toast(muted ? 'SOUND OFF' : 'SOUND ON', ''); if (window.__wind) window.__wind.gain.value = muted ? 0 : .045; return; }
-  if (k === 'q' && !e.repeat) { quality.auto = false; quality.set(!quality.high, true); return; }
+  if (k === 'escape' && !e.repeat) { if (menuOpen()) resume(); else openMenu(); return; }
+  if (k === 'm' && !e.repeat) { setMuted(!muted); toast(muted ? 'SOUND OFF' : 'SOUND ON', ''); return; }
+  if (k === 'q' && !e.repeat) { quality.auto = false; quality.set(!quality.high, true); menuOpts(); return; }
+  if (menuOpen()) return;          // (no walking or popping behind the menu)
   if (k === ' ' && !e.repeat) { handPop(); P.holdPop = true; }
   if (k === 'h' && !e.repeat) horn();
   if (k === 'b' && !e.repeat) { setBob(!viewBob); post('/api/bubble/options', { bob: viewBob }).catch(() => {}); toast(viewBob ? 'VIEW BOBBING ON' : 'VIEW BOBBING OFF', 'B turns it off and on', '#fff'); }
@@ -850,7 +894,35 @@ function pad(dt) {
   padA = a;
   return { fw: -dz(gp.axes[1]), st: dz(gp.axes[0]), run: !!(gp.buttons[10]?.pressed || gp.buttons[6]?.pressed) };
 }
-document.addEventListener('pointerlockchange', () => { document.getElementById('lock').hidden = document.pointerLockElement === canvas; });
+// ---------- the menu: Esc (letting go of the mouse) opens it ----------
+const menuEl = document.getElementById('menu'), menuOpen = () => !menuEl.hidden;
+let showMini = true;
+try { showMini = localStorage.getItem('bwMini') !== '0'; } catch { }
+function setMuted(v) { muted = v; if (window.__wind) window.__wind.gain.value = muted ? 0 : .045; menuOpts(); }
+function menuOpts() {
+  const set = (id, on, txt) => { const b = document.querySelector(`#${id} b`); if (b) { b.textContent = txt || (on ? 'ON' : 'OFF'); b.classList.toggle('off', !on); } };
+  set('oSound', !muted); set('oBob', viewBob); set('oQuality', quality.high, quality.high ? 'HIGH' : 'FAST'); set('oMini', showMini, showMini ? 'SHOWN' : 'HIDDEN');
+  document.getElementById('mini').hidden = !showMini;
+}
+function openMenu() { if (document.pointerLockElement) document.exitPointerLock?.(); if (!menuEl.hidden) return; menuEl.hidden = false; document.getElementById('mSure').hidden = true; document.getElementById('mReset').hidden = false; menuOpts(); keys.clear(); P.holdPop = false; }
+function resume() { menuEl.hidden = true; document.getElementById('mResume').textContent = 'RESUME'; audio(); canvas.requestPointerLock?.(); }
+document.getElementById('mResume').onclick = resume;
+document.getElementById('mReset').onclick = () => { document.getElementById('mReset').hidden = true; document.getElementById('mSure').hidden = false; };
+document.getElementById('mNo').onclick = () => { document.getElementById('mReset').hidden = false; document.getElementById('mSure').hidden = true; };
+document.getElementById('mYes').onclick = async () => {
+  try { await post('/api/bubble/new-sheet', {}); } catch { toast('COULDN\'T RESET', 'is Unbound open?', '#ff5a5a'); }
+  resume();
+};
+document.getElementById('oSound').onclick = () => setMuted(!muted);
+document.getElementById('oBob').onclick = () => { setBob(!viewBob); post('/api/bubble/options', { bob: viewBob }).catch(() => {}); };
+document.getElementById('oQuality').onclick = () => { quality.auto = false; quality.set(!quality.high, false); menuOpts(); };
+document.getElementById('oMini').onclick = () => { showMini = !showMini; try { localStorage.setItem('bwMini', showMini ? '1' : '0'); } catch { } menuOpts(); };
+// the mouse let go: Esc opens the menu (but not clicking away to another window, e.g. TikTok LIVE Studio)
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === canvas) { menuEl.hidden = true; return; }
+  setTimeout(() => { if (document.hasFocus() && document.pointerLockElement !== canvas) openMenu(); }, 120);
+});
+menuOpts();
 document.addEventListener('mousemove', e => {
   if (document.pointerLockElement !== canvas) return;
   P.wantYaw -= e.movementX * .0023;
@@ -886,17 +958,51 @@ function milestone(n) {   // n: bubbles left
   } else floatMsg(`🎉 ${fmt(n)} left!`);
 }
 let fovKick = 0;
+// every bubble popped: survive a countdown (15 seconds, set on Bubble Wrap's page in Unbound) with nobody
+// adding bubble wrap. Someone adds some and it stops: pop it all again and it starts again from the top.
+// At 0 the sheet is done
+let SURVIVE = 15, survive = null;
+function startSurvive() {
+  if (survive || sheetBusy) return;
+  if (!SURVIVE) return sheetDone();
+  survive = { until: performance.now() + SURVIVE * 1000, shown: -1 };
+  document.getElementById('survive').hidden = false;
+  chime(2); confetti(120); fovKick = 8; whoosh(true);
+  toast('0 LEFT!', `survive ${SURVIVE} seconds with no one adding bubble wrap`, '#5cf08a');
+  feed(`🏁 Every bubble popped! Survive ${SURVIVE}s with no bubble wrap added`);
+}
+function stopSurvive(who) {
+  if (!survive) return;
+  survive = null;
+  const el = document.getElementById('survive'); el.hidden = true; el.classList.remove('urgent');
+  clank(); tone([392, 311, 233], .16, 'sawtooth', .12);
+  toast('COUNTDOWN STOPPED!', `${who ? `<span class="who">${esc(who)}</span> added bubble wrap: ` : ''}pop it all again`, '#ff5a5a');
+  feed(`⛔ ${who ? `<span class="who">${esc(who)}</span>` : 'Someone'} stopped the countdown`);
+}
+function surviveTick(now) {
+  if (!survive) return;
+  const left = Math.max(0, survive.until - now), secs = Math.ceil(left / 1000);
+  document.getElementById('surviveBar').style.width = (left / (SURVIVE * 1000) * 100) + '%';
+  if (secs !== survive.shown) {
+    survive.shown = secs;
+    const el = document.getElementById('surviveSecs'); el.textContent = secs; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick');
+    document.getElementById('survive').classList.toggle('urgent', secs <= 5);
+    if (secs > 0) tone([secs <= 3 ? 1175 : secs <= 5 ? 988 : 784], .07, 'square', .08);
+  }
+  if (left <= 0) { survive = null; const el = document.getElementById('survive'); el.hidden = true; el.classList.remove('urgent'); sheetDone(); }
+}
+function clearSurvive() { survive = null; const el = document.getElementById('survive'); el.hidden = true; el.classList.remove('urgent'); }
 let sheetBusy = false;
 function sheetDone() {
   if (sheetBusy) return; sheetBusy = true;
   const n = sheets + 1;
   chime(3); confetti(420); fovKick = 12;
   const el = document.getElementById('mile');
-  el.innerHTML = `<div class="t"><div class="big">0 LEFT!</div><div class="sub">SHEET ${n} POPPED! A NEW ONE ROLLS OUT…</div></div>`;
+  el.innerHTML = `<div class="t"><div class="big">0 LEFT!</div><div class="sub">ROUND ${n} CLEARED! FRESH BUBBLES ROLL OUT…</div></div>`;
   clearTimeout(milestone.t); milestone.t = setTimeout(() => el.innerHTML = '', 1900);
   setTimeout(() => {
     sheets = n; waves.length = 0; reserved.fill(0); clearExtra(); bits.fill(0); popped = 0; rebuildMaps(); updateWindow(true); dirty = true; sheetBusy = false;
-    whoosh(true); toast(`SHEET ${n + 1}`, 'a fresh 1,000,000 bubbles to pop', '#5ee6ff');
+    whoosh(true); toast(`ROUND ${n + 1}`, '1,000,000 fresh bubbles to pop', '#5ee6ff');
     for (let s2 = 0; s2 < SLOTS; s2++) if (slotCell[s2] >= 0) grow.set(s2, performance.now() + Math.random() * 600);
   }, 2600);
 }
@@ -929,11 +1035,7 @@ function renderTool() {
   document.getElementById('toolInfo').textContent = t.info;
   document.getElementById('toolBar').hidden = P.tool === 'hand' || P.keep;
   if (P.keep && P.tool !== 'hand') document.getElementById('toolInfo').textContent = `${t.info} · until another tool`;
-  document.getElementById('helpPop').hidden = P.tool !== 'hand';
   document.getElementById('cross').hidden = P.tool !== 'hand';
-  document.getElementById('helpMove').innerHTML = '<kbd>W A S D</kbd> move';
-  document.getElementById('helpRun').hidden = !['hand', 'boots'].includes(P.tool);
-  document.getElementById('helpHorn').hidden = !['roller', 'steam'].includes(P.tool);
 }
 function jail(seconds) {
   const now = performance.now();
@@ -1107,7 +1209,7 @@ function nextSpin() { if (!spinning && spinQueue.length) spinTool(...spinQueue.s
 function onGift(m) {
   const from = m.from || 'Someone', img = giftImg(m.image), who = `<span class="who">${esc(from)}</span>`;
   if (m.kind === 'add') {
-    const n = addWrap(Math.max(1, Math.floor(+m.amount) || 1)); whoosh(true);
+    const n = addWrap(Math.max(1, Math.floor(+m.amount) || 1), from); whoosh(true);
     giftPop({ img, emoji: '🫧', who: esc(from), title: `+${fmt(n)} WRAP`, line: 'more bubble wrap to pop', color: '#5ee6ff' });
     feed(`${who} added ${fmt(n)} bubble wrap`, img);
   } else if (m.kind === 'remove') {
@@ -1125,13 +1227,13 @@ function onGift(m) {
     giftPop({ img, emoji: '⛓️', who: esc(from), title: 'JAILED!', line: `locked up for ${secs}s`, color: '#ff5a5a' });
     feed(`${who} jailed you for ${secs}s`, img);
   } else if (m.kind === 'options') {
-    setBob(m.bob !== false);
+    setBob(m.bob !== false); setSurvive(m.survive);
   } else if (m.kind === 'newsheet') {
     // a new sheet from Unbound (the button, or a reset nobody saved): back to 0, sheets and all
-    waves.length = 0; reserved.fill(0); clearExtra();
+    waves.length = 0; reserved.fill(0); clearExtra(); clearSurvive();
     bits.fill(0); popped = 0; sheets = 0; rebuildMaps(); updateWindow(true); dirty = true;
     toCorner();
-    if (!m.why) toast('NEW SHEET!', '1,000,000 bubbles to go', '#5ee6ff');
+    if (!m.why) toast('RESET!', '1,000,000 bubbles to go', '#5ee6ff');
   }
 }
 window.onGift = onGift;   // (for testing)
@@ -1163,7 +1265,7 @@ async function load() {
     // the top poppers carry on if this is the same stream (saved in the last 6 hours)
     if (r.fans && Date.now() - (+r.fans.at || 0) < 6 * 3600 * 1000) for (const [n, c] of r.fans.list || []) fans.set(n, c);
   } catch { }
-  try { setBob((await (await fetch('/api/bubble/options')).json()).bob !== false); } catch { }
+  try { const o = await (await fetch('/api/bubble/options')).json(); setBob(o.bob !== false); setSurvive(o.survive); } catch { }
   popped = 0; for (let k = 0; k < bits.length; k++) { let v = bits[k]; while (v) { v &= v - 1; popped++; } }
   rebuildMaps();
 }
@@ -1180,20 +1282,20 @@ function onReset(r) {
     document.getElementById('resetSecs').textContent = r.secondsLeft;
     document.getElementById('resetBar').style.width = (r.secondsLeft / (r.total || 60) * 100) + '%';
     const sg = r.saveGift;
-    document.getElementById('resetSave').innerHTML = sg ? `${sg.image ? `<img src="${giftImg(sg.image)}" alt="">` : ''}<span>Send <b style="color:#ffd84a">${esc(sg.name)}</b> to SAVE the sheet!</span>` : '<span>Every bubble comes back at 0!</span>';
+    document.getElementById('resetSave').innerHTML = sg ? `${sg.image ? `<img src="${giftImg(sg.image)}" alt="">` : ''}<span>Send <b style="color:#ffd84a">${esc(sg.name)}</b> to SAVE the bubbles!</span>` : '<span>Every bubble comes back at 0!</span>';
     const urgent = r.secondsLeft <= 10;
     box.classList.toggle('urgent', urgent); document.getElementById('vignette').classList.toggle('on', urgent);
     if (urgent && r.secondsLeft !== resetShownSecs) tone([r.secondsLeft <= 3 ? 1100 : 880], .06, 'square', .08);
-    if (resetShownSecs < 0) { giftPop({ emoji: '⏰', who, title: 'RESET!', line: `${r.total}s to save the sheet`, color: '#ff5a5a' }); clank(); }
+    if (resetShownSecs < 0) { giftPop({ emoji: '⏰', who, title: 'RESET!', line: `${r.total}s to save the bubbles`, color: '#ff5a5a' }); clank(); }
     resetShownSecs = r.secondsLeft;
     return;
   }
   box.hidden = true; box.classList.remove('urgent'); document.getElementById('vignette').classList.remove('on');
   resetShownSecs = -1;
-  if (r.event === 'saved') { giftPop({ img: r.saveGift?.image ? giftImg(r.saveGift.image) : null, emoji: '🛟', who, title: 'SAVED!', line: 'the sheet is safe', color: '#5cf08a' }); tone([523, 659, 784, 1047], .12, 'square', .1); feed(`${who} saved the sheet from the reset`); }
+  if (r.event === 'saved') { giftPop({ img: r.saveGift?.image ? giftImg(r.saveGift.image) : null, emoji: '🛟', who, title: 'SAVED!', line: 'the bubbles are safe', color: '#5cf08a' }); tone([523, 659, 784, 1047], .12, 'square', .1); feed(`${who} saved the bubbles from the reset`); }
   else if (r.event === 'shield') { giftPop({ emoji: '🛡️', who, title: 'SHIELD!', line: 'blocks the next reset', color: '#5ee6ff' }); feed(`${who} gave you a shield`); }
   else if (r.event === 'blocked') { giftPop({ emoji: '🛡️', who, title: 'BLOCKED!', line: 'the shield stopped the reset', color: '#5ee6ff' }); feed(`The shield blocked ${who}'s reset`); }
-  else if (r.event === 'done') { giftPop({ emoji: '💀', who, title: 'RESET!', line: 'every bubble is back', color: '#ff5a5a' }); feed(`${who}'s reset: the sheet is back to 0`); }
+  else if (r.event === 'done') { giftPop({ emoji: '💀', who, title: 'RESET!', line: 'every bubble is back', color: '#ff5a5a' }); feed(`${who}'s reset: every bubble is back`); }
 }
 
 function listen() {
@@ -1262,7 +1364,7 @@ function frame(now) {
   }
   engineHum(P.tool === 'steam' && !jailed(), Math.min(1, speed / t.speed));
 
-  regenTick(now);
+  regenTick(now); surviveTick(now);
   // "pop for you" waves
   for (const w of waves) { w.t += dt; for (let n = 0; n < w.per && w.k < w.list.length; n++, w.k++) { const c = w.list[w.k]; reserved[c] = 0; pop(c % N, (c / N) | 0, popsThisFrame < 80, w.from, false); } }
   for (let q = waves.length - 1; q >= 0; q--) if (waves[q].k >= waves[q].list.length && waves[q].t > 1) waves.splice(q, 1);
@@ -1359,13 +1461,14 @@ function hud(now) {
   if (left !== shownPopped) {
     const el = document.getElementById('counter');
     document.getElementById('bar').style.width = Math.min(100, left / TOTAL * 100) + '%';
-    el.classList.toggle('over', left > TOTAL);
+    el.classList.toggle('over', left > TOTAL); el.classList.toggle('zero', left === 0);
     if (left < shownPopped && shownPopped >= 0) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
     shownPopped = left;
     const done = Math.max(0, TOTAL - left), pct = (done / TOTAL * 100).toFixed(done && done < TOTAL / 100 ? 2 : 1);
     document.getElementById('of').textContent = left > TOTAL
-      ? `bubbles left · ${fmt(left - TOTAL)} over 1,000,000: popped bubbles grow back`
-      : `bubbles left${sheets ? ` · sheet ${sheets + 1}` : ''} · ${pct}% done`;
+      ? `${fmt(left - TOTAL)} over 1,000,000: popped bubbles grow back`
+      : left === 0 ? 'survive the countdown to clear them all!'
+      : `${sheets ? `round ${sheets + 1} · ` : ''}${pct}% done`;
   }
   if (P.tool !== 'hand' && !P.keep) {
     const left = Math.max(0, P.toolUntil - now);
@@ -1483,7 +1586,8 @@ async function loadModels() {
 
 for (const [k, m] of Object.entries(models)) m.visible = k === 'hand';
 renderTool();
-Promise.all([load(), loadModels()]).then(() => { for (const [k, m] of Object.entries(models)) m.visible = k === P.tool; updateWindow(true); listen(); requestAnimationFrame(frame); });
+Promise.all([load(), loadModels()]).then(() => {
+  if (popped >= TOTAL) setTimeout(startSurvive, 1500); for (const [k, m] of Object.entries(models)) m.visible = k === P.tool; updateWindow(true); listen(); requestAnimationFrame(frame); });
 </script>
 </body>
 </html>
