@@ -28,6 +28,9 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #counter .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--cyan), #9b7bff, var(--pink)); transition: width .25s; }
 #counter .pct { position: absolute; right: 14px; top: 10px; color: var(--muted); font-weight: 800; font-size: 13px; }
 #counter.bump .num { animation: bump .25s; }
+#counter.over { border-color: rgba(255,79,139,.6); box-shadow: 0 0 0 2px rgba(255,79,139,.25), 0 10px 30px rgba(0,0,0,.3); }
+#counter.over .num { color: #ffd0e0; }
+#counter.over .bar i { background: linear-gradient(90deg, #ff4f8b, #ffd84a, #ff4f8b); }
 @keyframes bump { 40% { transform: scale(1.06); } }
 
 #tool { top: 14px; left: 14px; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; min-width: 250px; }
@@ -46,6 +49,21 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #feed .ev.out { opacity: 0; transition: opacity .6s; }
 @keyframes slidein { from { transform: translateX(30px); opacity: 0; } }
 
+#top { top: 104px; left: 14px; width: 262px; padding: 10px 10px 8px; }
+#top .th { font: 900 13px var(--big); letter-spacing: 3px; color: var(--gold); margin: 0 4px 7px; display: flex; justify-content: space-between; }
+#top .th span { color: var(--muted); letter-spacing: 0; font: 700 12px var(--font); }
+#top ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+#top li { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; padding: 5px 9px; border-radius: 10px; background: rgba(255,255,255,.06); }
+#top li .r { width: 24px; text-align: center; font: 900 15px var(--big); flex: none; }
+#top li .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#top li .c { font-variant-numeric: tabular-nums; color: var(--cyan); font-weight: 900; }
+#top li.k1 { background: linear-gradient(90deg, rgba(255,216,74,.32), rgba(255,216,74,.06)); }
+#top li.k1 .n { color: var(--gold); }
+#top li.up { animation: rankup .7s ease-out; }
+@keyframes rankup { 25% { transform: translateX(6px) scale(1.04); background: rgba(92,240,138,.4); } }
+#top li.got .c { animation: gotpop .35s ease-out; }
+@keyframes gotpop { 40% { transform: scale(1.18); color: #fff; } }
+#gold { left: 50%; top: 132px; transform: translateX(-50%); padding: 6px 14px; font-weight: 800; font-size: 14px; color: #ffe08a; border-color: rgba(255,216,74,.45); transition: opacity .4s; }
 #mini { right: 14px; bottom: 14px; padding: 8px; }
 #mini canvas { display: block; width: 170px; height: 170px; border-radius: 8px; image-rendering: pixelated; }
 #help { left: 14px; bottom: 14px; padding: 8px 12px; color: var(--muted); font-size: 13px; font-weight: 600; }
@@ -164,8 +182,10 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <div class="hud panel" id="counter"><div class="num" id="num">1,000,000</div><div class="of" id="of">bubbles left</div><div class="bar"><i id="bar"></i></div></div>
 <div class="hud panel" id="tool"><div class="ic" id="toolIc"></div><div style="flex:1;min-width:0"><b id="toolName">Hand</b><span id="toolInfo">pops 1 at a time</span><div class="tbar" id="toolBar" hidden><i id="toolLeft"></i></div></div></div>
 <div class="hud" id="feed"></div>
+<div class="hud panel" id="top" hidden><div class="th">🏆 TOP POPPERS <span>this stream</span></div><ol id="topList"></ol></div>
+<div class="hud panel" id="gold" hidden>✨ A golden bubble is near: pop it for a bonus!</div>
 <div class="hud panel" id="mini"><canvas id="miniCv" width="200" height="200"></canvas></div>
-<div class="hud panel" id="help"><span id="helpMove"><kbd>W A S D</kbd> move</span> &nbsp; <kbd>Mouse</kbd> look &nbsp; <span id="helpPop"><kbd>Click</kbd> pop</span> &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> quality</div>
+<div class="hud panel" id="help"><span id="helpMove"><kbd>W A S D</kbd> move</span> &nbsp; <kbd>Mouse</kbd> look &nbsp; <span id="helpPop"><kbd>Click</kbd> pop (hold it)</span> &nbsp; <span id="helpRun"><kbd>Shift</kbd> run</span><span id="helpHorn" hidden><kbd>H</kbd> horn</span> &nbsp; <span id="helpBob"><kbd>B</kbd> bobbing on</span> &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> quality</div>
 <div class="hud panel" id="conn" hidden>Not connected to Unbound: open Unbound to get gifts</div>
 <div class="hud" id="toast"></div>
 <div class="hud" id="gpop"></div>
@@ -204,6 +224,12 @@ const bits = new Uint8Array(TOTAL / 8);   // 1 = popped
 let popped = 0;            // on this sheet
 let sheets = 0;            // whole sheets popped before this one (the counter goes past 1,000,000)
 const total = () => sheets * TOTAL + popped;
+// bubble wrap added past 1,000,000 left: the extra isn't lost. While there's extra, each bubble you pop
+// grows back a moment later (and takes 1 off the extra), so the count still goes down 1 a pop, until
+// you're under 1,000,000 again and popped bubbles stay popped
+let extra = 0, regenPending = 0;
+const regen = [], regenSet = new Set();   // [cell, when, ...]: bubbles to grow back
+const leftNow = () => TOTAL - popped + extra;
 const isPopped = (i, j) => (bits[(j * N + i) >> 3] >> ((j * N + i) & 7)) & 1;
 const setBit = (i, j, v) => { const k = j * N + i; if (v) bits[k >> 3] |= 1 << (k & 7); else bits[k >> 3] &= ~(1 << (k & 7)); };
 const cellOf = v => Math.floor(v / SP);
@@ -355,27 +381,44 @@ const flatGeo = (() => {
 // popped: flat, torn, dull grey (seen from either side, so they always show)
 const flatMat = new THREE.MeshStandardMaterial({ color: '#76828d', roughness: 0.95, envMapIntensity: 0.3, side: THREE.DoubleSide });
 const bubbles = new THREE.InstancedMesh(bubbleGeo, bubbleMat, SLOTS), flats = new THREE.InstancedMesh(flatGeo, flatMat, SLOTS);
-for (const m of [bubbles, flats]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = true; scene.add(m); }
+// golden bubbles: about 1 in 1,000 (a different 1,000 on every sheet). Pop one yourself and it pops
+// GOLD_BONUS more round it, credited to whoever gave you the tool
+const GOLD_BONUS = 250;
+const goldMat = new THREE.MeshStandardMaterial({ color: '#ffc83a', metalness: 1, roughness: .16, emissive: '#ff9a00', emissiveIntensity: .5, envMapIntensity: 1.7 });
+const golds = new THREE.InstancedMesh(bubbleGeo, goldMat, SLOTS);
+const isGold = (i, j) => { let h = Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(sheets + 1, 83492791); h = Math.imul(h ^ (h >>> 13), 0x5bd1e995); h ^= h >>> 15; return (h >>> 0) % 1000 === 7; };
+// a twinkling star over each golden bubble near you, so you can spot them from across the wrap
+const starTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,236,150,1)'); gr.addColorStop(.3, 'rgba(255,196,40,.7)'); gr.addColorStop(1, 'rgba(255,170,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#ffd23a'; g.strokeStyle = 'rgba(230,130,0,.6)'; g.lineWidth = 1.2;
+  for (const [r, l] of [[0, 31], [Math.PI / 2, 31], [Math.PI / 4, 17], [-Math.PI / 4, 17]]) { g.save(); g.translate(32, 32); g.rotate(r); g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, 4, l, 0); g.quadraticCurveTo(0, -4, -l, 0); g.fill(); g.stroke(); g.restore(); }
+  g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(32, 32, 5, 0, 7); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const stars = Array.from({ length: 24 }, (_, k) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false, toneMapped: false })); m.visible = false; m.userData.ph = k * 1.7; scene.add(m); return m; });
+for (const m of [bubbles, flats, golds]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = true; scene.add(m); }
 const slotCell = new Int32Array(SLOTS).fill(-1), M4 = new THREE.Matrix4(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const grow = new Map();     // new wrap: bubbles growing in (slot -> start time)
 const popAnim = new Map();  // bubbles popping right now (slot -> start time)
 const slotOf = (i, j) => (((i % WN) + WN) % WN) + (((j % WN) + WN) % WN) * WN;
 function writeSlot(i, j, now = performance.now()) {
   const s = slotOf(i, j);
-  if (i < 0 || j < 0 || i >= N || j >= N) { slotCell[s] = -2 - s; bubbles.setMatrixAt(s, ZERO); flats.setMatrixAt(s, ZERO); bubbles.instanceMatrix.needsUpdate = flats.instanceMatrix.needsUpdate = true; return; }
+  golds.instanceMatrix.needsUpdate = true;
+  if (i < 0 || j < 0 || i >= N || j >= N) { slotCell[s] = -2 - s; bubbles.setMatrixAt(s, ZERO); flats.setMatrixAt(s, ZERO); golds.setMatrixAt(s, ZERO); bubbles.instanceMatrix.needsUpdate = flats.instanceMatrix.needsUpdate = true; return; }
   slotCell[s] = j * N + i;
+  const gold = isGold(i, j), bm = gold ? golds : bubbles;
+  (gold ? bubbles : golds).setMatrixAt(s, ZERO);
   const x = (i + .5) * SP, z = (j + .5) * SP, rot = ((i * 928371 + j * 12345) % 628) / 100;
   const pa = popAnim.get(s);
   if (isPopped(i, j) && pa) {
     // the pop: it swells for a moment, then bursts flat with a little bounce
     const t = (now - pa) / 1000;
-    if (t < 0.055) { const k = t / 0.055; bubbles.setMatrixAt(s, M4.compose(V.set(x, 0.004, z), Q.setFromAxisAngle(UP, rot), SC.set(1 + k * .2, 1 - k * .35, 1 + k * .2))); flats.setMatrixAt(s, ZERO); }
-    else { const k = Math.min(1, (t - .055) / .22), e = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); bubbles.setMatrixAt(s, ZERO); flats.setMatrixAt(s, M4.compose(V.set(x, 0.006, z), Q.setFromAxisAngle(UP, rot), SC.set(.55 + .45 * e, 1, .55 + .45 * e))); if (k >= 1) popAnim.delete(s); }
+    if (t < 0.055) { const k = t / 0.055; bm.setMatrixAt(s, M4.compose(V.set(x, 0.004, z), Q.setFromAxisAngle(UP, rot), SC.set(1 + k * .2, 1 - k * .35, 1 + k * .2))); flats.setMatrixAt(s, ZERO); }
+    else { const k = Math.min(1, (t - .055) / .22), e = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); bm.setMatrixAt(s, ZERO); flats.setMatrixAt(s, M4.compose(V.set(x, 0.006, z), Q.setFromAxisAngle(UP, rot), SC.set(.55 + .45 * e, 1, .55 + .45 * e))); if (k >= 1) popAnim.delete(s); }
   }
-  else if (isPopped(i, j)) { bubbles.setMatrixAt(s, ZERO); flats.setMatrixAt(s, M4.compose(V.set(x, 0.006, z), Q.setFromAxisAngle(UP, rot), SC.set(1, 1, 1))); }
+  else if (isPopped(i, j)) { bm.setMatrixAt(s, ZERO); flats.setMatrixAt(s, M4.compose(V.set(x, 0.006, z), Q.setFromAxisAngle(UP, rot), SC.set(1, 1, 1))); }
   else {
     let k = 1; const g0 = grow.get(s); if (g0) { k = Math.max(0, Math.min(1, (now - g0) / 350)); if (k >= 1) grow.delete(s); k = 1 - Math.pow(1 - k, 3); }
-    bubbles.setMatrixAt(s, M4.compose(V.set(x, 0.004, z), Q.setFromAxisAngle(UP, rot), SC.set(k, k, k)));
+    bm.setMatrixAt(s, M4.compose(V.set(x, 0.004, z), Q.setFromAxisAngle(UP, rot), gold ? SC.set(k * 1.12, k * 1.25, k * 1.12) : SC.set(k, k, k)));
     flats.setMatrixAt(s, ZERO);
   }
   bubbles.instanceMatrix.needsUpdate = flats.instanceMatrix.needsUpdate = true;
@@ -553,12 +596,14 @@ function puff(x, z) {
 }
 let pNext = 0;
 for (let k = 0; k < PCOUNT; k++) pPos[k * 3 + 1] = -10;
-function burst(x, z, n = 4) {
+function burst(x, z, n = 4, gold = false) {
   for (let q = 0; q < n; q++) {
     const k = pNext = (pNext + 1) % PCOUNT, a = Math.random() * 7, v = .6 + Math.random() * 1.4;
     pPos[k * 3] = x; pPos[k * 3 + 1] = .08; pPos[k * 3 + 2] = z;
     pVel[k * 3] = Math.cos(a) * v; pVel[k * 3 + 1] = 1 + Math.random() * 1.6; pVel[k * 3 + 2] = Math.sin(a) * v; pLife[k] = .7;
-    const c = Math.random(); pCol[k * 3] = .75 + c * .25; pCol[k * 3 + 1] = .88 + c * .12; pCol[k * 3 + 2] = 1;
+    const c = Math.random();
+    if (gold) { pCol[k * 3] = 1; pCol[k * 3 + 1] = .75 + c * .2; pCol[k * 3 + 2] = .2 + c * .2; pVel[k * 3] *= 2.2; pVel[k * 3 + 1] *= 1.8; pVel[k * 3 + 2] *= 2.2; pLife[k] = 1.2; }
+    else { pCol[k * 3] = .75 + c * .25; pCol[k * 3 + 1] = .88 + c * .12; pCol[k * 3 + 2] = 1; }
   }
 }
 
@@ -573,6 +618,26 @@ function rebuildMaps() {
   progDirty = true;
 }
 
+// ---------- the top poppers: who popped the most this stream (their "pop for you" waves, and every
+// bubble popped with a tool they gave you) ----------
+const fans = new Map();
+let topKey = '', topOrder = [], topFirst = null, crownAt = 0;
+function credit(name, n = 1) { if (name) fans.set(name, (fans.get(name) || 0) + n); }
+const medal = k => ['🥇', '🥈', '🥉'][k] || k + 1;
+function renderTop() {
+  const list = [...fans].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const key = list.map(f => f.join(':')).join('|');
+  if (key === topKey) return; topKey = key;
+  document.getElementById('top').hidden = !list.length;
+  const names = list.map(f => f[0]);
+  document.getElementById('topList').innerHTML = list.map(([n, c], k) => {
+    const was = topOrder.indexOf(n), cls = [k === 0 ? 'k1' : '', was < 0 || was > k ? 'up' : '', was === k ? 'got' : ''].join(' ');
+    return `<li class="${cls}"><span class="r">${medal(k)}</span><span class="n">${esc(n)}</span><span class="c">${fmt(c)}</span></li>`;
+  }).join('');
+  if (names[0] && names[0] !== topFirst && topFirst !== null && list[0][1] >= 100 && performance.now() - crownAt > 8000) { crownAt = performance.now(); feed(`👑 <span class="who">${esc(names[0])}</span> is the TOP POPPER!`); tone([784, 988, 1175], .09, 'triangle', .09); }
+  topFirst = names[0] || null; topOrder = names;
+}
+
 // ---------- popping ----------
 const combo = { n: 0, at: 0, shown: 0 };
 const popSpots = [];        // where this frame's pops were (for the sound's left / right)
@@ -581,17 +646,24 @@ function mark(i, j, d) {
   const m = ((j / 5) | 0) * 200 + ((i / 5) | 0); mcount[m] += d; miniPx(m);
   const q = (j >> 1) * PM + (i >> 1); progCount[q] += d; progPx(q); progDirty = true;
 }
-function pop(i, j, fx = true) {
+// by: who the pop is credited to (the top poppers); mine: you popped it (a golden one gives its bonus)
+function pop(i, j, fx = true, by = P.toolFrom, mine = true) {
   if (i < 0 || j < 0 || i >= N || j >= N || isPopped(i, j)) return false;
   setBit(i, j, 1); popped++; dirty = true; popsThisFrame++;
+  credit(by);
   if (inWindow(i, j)) { popAnim.set(slotOf(i, j), performance.now()); writeSlot(i, j); }
   mark(i, j, 1);
   const x = (i + .5) * SP, z = (j + .5) * SP;
   if (fx) { burst(x, z, 4); puff(x, z); }
   popSpots.push(x, z);
   combo.n++; combo.at = performance.now();
-  if (popped >= TOTAL) sheetDone();
-  else if (total() % 1000 === 0) milestone(total());
+  const gold = isGold(i, j);
+  if (mine && gold) goldBonus(x, z, by);
+  // over 1,000,000 left: it grows back (golden ones don't, or you could pop the same one for bonus after bonus)
+  if (extra - regenPending > 0 && !gold) { regenPending++; regen.push(j * N + i, performance.now() + 450); regenSet.add(j * N + i); }
+  const left = leftNow();
+  if (popped >= TOTAL && !regenPending) sheetDone();
+  else if (left % 1000 === 0 && left < TOTAL + extra) milestone(left);
   return true;
 }
 function unpop(i, j) {
@@ -618,19 +690,42 @@ function* around(cx, cz, want) {
     if (!any && r > 2) return;
   }
 }
-const waves = [];
-const ringMesh = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 64), new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: .7, side: THREE.DoubleSide, depthWrite: false }));
-ringMesh.rotation.x = -Math.PI / 2; ringMesh.visible = false; scene.add(ringMesh);
-function popWave(n) {
-  const list = []; for (const c of around(P.x, P.z, 0)) { list.push(c); if (list.length >= n) break; }
-  if (list.length) waves.push({ list, k: 0, per: Math.max(1, Math.ceil(list.length / 80)), x: P.x, z: P.z, t: 0 });
+// "Pop for you" waves. Several can run at once: each one reserves its own bubbles as it starts, so a second
+// wave carries on past the first one's instead of popping the same ones (two 100,000s = 200,000)
+const waves = [], reserved = new Uint8Array(TOTAL);
+const ringGeo = new THREE.RingGeometry(.9, 1, 64);
+const rings = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: .7, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m; });
+function popWave(n, from = null, cx = P.x, cz = P.z, color = '#7dffb0') {
+  const list = [];
+  for (const [i, j] of around(cx, cz, 0)) { const c = j * N + i; if (reserved[c]) continue; reserved[c] = 1; list.push(c); if (list.length >= n) break; }
+  if (list.length) waves.push({ list, k: 0, per: Math.max(1, Math.ceil(list.length / 80)), x: cx, z: cz, t: 0, from, color });
   return list.length;
+}
+// a golden bubble: a gold wave round it, a chime, confetti
+function goldBonus(x, z, by) {
+  popWave(GOLD_BONUS, by, x, z, '#ffd84a');
+  chime(2); confetti(90); fovKick = Math.max(fovKick, 6);
+  for (let q = 0; q < 24; q++) burst(x, z, 1, true);
+  toast('GOLDEN BUBBLE!', `+${GOLD_BONUS} popped round it${by ? ` · for <span class="who">${esc(by)}</span>` : ''}`, '#ffd84a');
+  feed(`✨ A golden bubble popped ${GOLD_BONUS} more${by ? ` for <span class="who">${esc(by)}</span>` : ''}`);
 }
 function addWrap(n) {
   let done = 0;
-  for (const [i, j] of around(P.x, P.z, 1)) { unpop(i, j); if (++done >= n) break; }
-  return done;
+  if (popped - regenPending > 0) for (const [i, j] of around(P.x, P.z, 1)) { if (regenSet.has(j * N + i)) continue; unpop(i, j); if (++done >= n) break; }
+  extra += n - done;         // no popped bubbles left to bring back: the rest goes on top (over 1,000,000)
+  return n;
 }
+// bubbles growing back while there's extra
+function regenTick(now) {
+  let k = 0;
+  while (k < regen.length && regen[k + 1] <= now) {
+    const c = regen[k];
+    unpop(c % N, (c / N) | 0); extra = Math.max(0, extra - 1); regenPending--; regenSet.delete(c);
+    k += 2;
+  }
+  if (k) regen.splice(0, k);
+}
+function clearExtra() { extra = 0; regenPending = 0; regen.length = 0; regenSet.clear(); }
 
 // ---------- sound (made here, no files) ----------
 let ac = null, master = null, noise = null, engine = null, muted = false;
@@ -704,6 +799,10 @@ function engineHum(on, rate) {
   engine.o.frequency.setTargetAtTime(40 + rate * 30, ac.currentTime, .1);
 }
 
+// view bobbing: the camera bobs as you walk and shakes in the steamroller (B, or Unbound's Bubble Wrap page)
+let viewBob = true;
+function setBob(on) { viewBob = !!on; const h = document.getElementById('helpBob'); if (h) h.innerHTML = `<kbd>B</kbd> bobbing ${viewBob ? 'on' : 'off'}`; }
+
 // ---------- input: mouse to look, keys to move ----------
 const keys = new Set();
 addEventListener('keydown', e => {
@@ -712,16 +811,42 @@ addEventListener('keydown', e => {
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (k === 'm' && !e.repeat) { muted = !muted; toast(muted ? 'SOUND OFF' : 'SOUND ON', ''); if (window.__wind) window.__wind.gain.value = muted ? 0 : .045; return; }
   if (k === 'q' && !e.repeat) { quality.auto = false; quality.set(!quality.high, true); return; }
-  if (k === ' ' && !e.repeat) handPop();
+  if (k === ' ' && !e.repeat) { handPop(); P.holdPop = true; }
+  if (k === 'h' && !e.repeat) horn();
+  if (k === 'b' && !e.repeat) { setBob(!viewBob); post('/api/bubble/options', { bob: viewBob }).catch(() => {}); toast(viewBob ? 'VIEW BOBBING ON' : 'VIEW BOBBING OFF', 'B turns it off and on', '#fff'); }
   keys.add(k);
 });
-addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-addEventListener('blur', () => keys.clear());
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys.delete(k); if (k === ' ') P.holdPop = false; });
+addEventListener('blur', () => { keys.clear(); P.holdPop = false; });
+// hold the mouse button (or Space) and the needle keeps popping what you look at: sweep it across the wrap
 canvas.addEventListener('mousedown', () => {
   audio();
   if (document.pointerLockElement !== canvas) { canvas.requestPointerLock?.(); return; }
-  handPop();
+  handPop(); P.holdPop = true;
 });
+addEventListener('mouseup', () => { if (!keys.has(' ')) P.holdPop = false; });
+// a horn in the rollers (H), for fun
+function horn() {
+  if ((P.tool !== 'steam' && P.tool !== 'roller') || muted || !audio()) return;
+  const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = P.tool === 'steam' ? 1400 : 2600;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .03); g.gain.setValueAtTime(.16, t + .45); g.gain.exponentialRampToValueAtTime(.0001, t + .6);
+  for (const fr of P.tool === 'steam' ? [185, 233] : [415, 523]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.connect(f); o.start(t); o.stop(t + .62); }
+  f.connect(g).connect(master);
+}
+// a controller: left stick moves, right stick looks, A or the right trigger pops, the left stick pressed in runs
+let padA = false;
+function pad(dt) {
+  const gp = [...(navigator.getGamepads?.() || [])].find(g => g && g.connected);
+  if (!gp) return null;
+  const dz = v => Math.abs(v || 0) < .18 ? 0 : v;
+  P.wantYaw -= dz(gp.axes[2]) * 2.8 * dt;
+  P.pitch = Math.max(-1.45, Math.min(1.2, P.pitch - dz(gp.axes[3]) * 2 * dt));
+  const a = !!(gp.buttons[0]?.pressed || (gp.buttons[7]?.value || 0) > .5);
+  if (a && !padA) { audio(); handPop(); }
+  if (a) P.holdPop = true; else if (padA) P.holdPop = keys.has(' ');
+  padA = a;
+  return { fw: -dz(gp.axes[1]), st: dz(gp.axes[0]), run: !!(gp.buttons[10]?.pressed || gp.buttons[6]?.pressed) };
+}
 document.addEventListener('pointerlockchange', () => { document.getElementById('lock').hidden = document.pointerLockElement === canvas; });
 document.addEventListener('mousemove', e => {
   if (document.pointerLockElement !== canvas) return;
@@ -732,7 +857,7 @@ document.addEventListener('mousemove', e => {
 const RAY = new THREE.Raycaster(), PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.06), HIT = new THREE.Vector3();
 function handPop() {
   if (P.tool !== 'hand' || jailed()) return;
-  P.poke = 1;
+  P.poke = 1; P.pokeAt = performance.now();
   RAY.setFromCamera({ x: 0, y: 0 }, camera);
   if (!RAY.ray.intersectPlane(PLANE, HIT)) return;
   if (Math.hypot(HIT.x - P.x, HIT.z - P.z) > 3.2) return floatMsg('Too far: look down at a bubble');
@@ -746,16 +871,16 @@ function confetti(n) {
   const cols = ['#ff4f8b', '#ffd84a', '#5ee6ff', '#5cf08a', '#9b7bff', '#ffffff'];
   for (let k = 0; k < n; k++) bits2.push({ x: innerWidth * (.2 + Math.random() * .6), y: innerHeight * .35, vx: (Math.random() - .5) * 900, vy: -300 - Math.random() * 700, r: Math.random() * 6, vr: (Math.random() - .5) * 14, w: 6 + Math.random() * 8, h: 4 + Math.random() * 6, c: cols[k % cols.length], life: 2.6 + Math.random() });
 }
-function milestone(n) {
+function milestone(n) {   // n: bubbles left
   const level = n % 100000 === 0 ? 3 : n % 10000 === 0 ? 2 : 1;
   chime(level);
   confetti(level === 3 ? 360 : level === 2 ? 180 : 50);
   if (level > 1) {
     const el = document.getElementById('mile');
-    el.innerHTML = `<div class="t"><div class="big">${fmt(TOTAL - popped)}</div><div class="sub">BUBBLES LEFT!</div></div>`;
+    el.innerHTML = `<div class="t"><div class="big">${fmt(n)}</div><div class="sub">BUBBLES LEFT!</div></div>`;
     clearTimeout(milestone.t); milestone.t = setTimeout(() => el.innerHTML = '', 1900);
     fovKick = level === 3 ? 10 : 6;
-  } else floatMsg(`🎉 ${fmt(TOTAL - popped)} left!`);
+  } else floatMsg(`🎉 ${fmt(n)} left!`);
 }
 let fovKick = 0;
 let sheetBusy = false;
@@ -767,15 +892,24 @@ function sheetDone() {
   el.innerHTML = `<div class="t"><div class="big">0 LEFT!</div><div class="sub">SHEET ${n} POPPED! A NEW ONE ROLLS OUT…</div></div>`;
   clearTimeout(milestone.t); milestone.t = setTimeout(() => el.innerHTML = '', 1900);
   setTimeout(() => {
-    sheets = n; bits.fill(0); popped = 0; rebuildMaps(); updateWindow(true); dirty = true; sheetBusy = false;
+    sheets = n; waves.length = 0; reserved.fill(0); clearExtra(); bits.fill(0); popped = 0; rebuildMaps(); updateWindow(true); dirty = true; sheetBusy = false;
     whoosh(true); toast(`SHEET ${n + 1}`, 'a fresh 1,000,000 bubbles to pop', '#5ee6ff');
     for (let s2 = 0; s2 < SLOTS; s2++) if (slotCell[s2] >= 0) grow.set(s2, performance.now() + Math.random() * 600);
   }, 2600);
 }
 
 // ---------- tools and jail ----------
-function giveTool(id, seconds, keep = false) {
+// tools don't cancel each other: a new tool sends the one you had (with its time left, or "until another tool")
+// to wait, and when the new one runs out you get the waiting one back
+const toolWait = [];
+function giveTool(id, seconds, keep = false, resumed = false, from = null) {
   const now = performance.now();
+  if (!resumed && P.tool !== 'hand' && id !== P.tool && (P.keep || P.toolUntil > now)) {
+    if (!keep) toolWait.push({ tool: P.tool, left: P.keep ? 0 : P.toolUntil - now, keep: P.keep, from: P.toolFrom });   // a kept tool from the wheel is replaced by the next kept one
+    else if (!P.keep) toolWait.push({ tool: P.tool, left: P.toolUntil - now, keep: false, from: P.toolFrom });
+  }
+  P.toolFrom = id === 'hand' ? null : from;
+  if (keep) for (let q = toolWait.length - 1; q >= 0; q--) if (toolWait[q].keep) toolWait.splice(q, 1);  // only one kept tool at a time
   if (id === 'hand' && !keep) { P.tool = 'hand'; P.toolUntil = 0; P.keep = false; }
   else if (keep) { P.tool = id; P.toolUntil = 0; P.toolTotal = 0; P.keep = true; }          // until another tool is sent
   else if (P.tool === id && P.toolUntil > now) { P.toolUntil += seconds * 1000; P.toolTotal += seconds * 1000; P.keep = false; }
@@ -795,6 +929,8 @@ function renderTool() {
   document.getElementById('helpPop').hidden = P.tool !== 'hand';
   document.getElementById('cross').hidden = P.tool !== 'hand';
   document.getElementById('helpMove').innerHTML = '<kbd>W A S D</kbd> move';
+  document.getElementById('helpRun').hidden = !['hand', 'boots'].includes(P.tool);
+  document.getElementById('helpHorn').hidden = !['roller', 'steam'].includes(P.tool);
 }
 function jail(seconds) {
   const now = performance.now();
@@ -956,7 +1092,7 @@ function showReveal(result, seconds, from, image, keep) {
   document.getElementById('revNm').textContent = TOOLS[result].name.toUpperCase() + '!';
   document.getElementById('revSub').innerHTML = `<span class="who">${esc(from)}</span> spun the wheel · ${keep ? 'yours until another tool' : seconds + ' seconds'}`;
   rv.hidden = false; rv.classList.remove('out');
-  giveTool(result, seconds, keep);
+  giveTool(result, seconds, keep, false, from);
   fovKick = 9; confetti(result === 'steam' ? 220 : result === 'hand' ? 20 : 90);
   chime(result === 'steam' ? 3 : 1);
   feed(`<span class="who">${esc(from)}</span> spun the wheel: <b>${TOOLS[result].name}</b>`, image);
@@ -968,32 +1104,35 @@ function nextSpin() { if (!spinning && spinQueue.length) spinTool(...spinQueue.s
 function onGift(m) {
   const from = m.from || 'Someone', img = giftImg(m.image), who = `<span class="who">${esc(from)}</span>`;
   if (m.kind === 'add') {
-    const n = addWrap(Math.max(1, +m.amount || 1)); whoosh(true);
+    const n = addWrap(Math.max(1, Math.floor(+m.amount) || 1)); whoosh(true);
     giftPop({ img, emoji: '🫧', who: esc(from), title: `+${fmt(n)} WRAP`, line: 'more bubble wrap to pop', color: '#5ee6ff' });
     feed(`${who} added ${fmt(n)} bubble wrap`, img);
   } else if (m.kind === 'remove') {
-    const n = popWave(Math.max(1, +m.amount || 1)); whoosh(false);
+    const n = popWave(Math.max(1, +m.amount || 1), from); whoosh(false);
     giftPop({ img, emoji: '💥', who: esc(from), title: `POP ${fmt(n)}!`, line: 'popped for you', color: '#5cf08a' });
     feed(`${who} popped ${fmt(n)} for you`, img);
   } else if (m.kind === 'tool' && TOOLS[m.tool]) {
     const secs = Math.max(1, +m.seconds || 30);
     if (m.spin) { spinQueue.push([m.tool, secs, m.chances, from, img, !!m.keep]); nextSpin(); return; }
-    giveTool(m.tool, secs); tone([523, 659, 784], .1, 'square', .1);
+    giveTool(m.tool, secs, false, false, from); tone([523, 659, 784], .1, 'square', .1);
     giftPop({ img, who: esc(from), title: TOOLS[m.tool].name.toUpperCase() + '!', line: `${secs} seconds`, color: '#ffd84a' });
     feed(`${who} gave you the <b>${TOOLS[m.tool].name}</b> (${secs}s)`, img);
   } else if (m.kind === 'jail') {
     const secs = Math.max(1, +m.seconds || 10); jail(secs);
     giftPop({ img, emoji: '⛓️', who: esc(from), title: 'JAILED!', line: `locked up for ${secs}s`, color: '#ff5a5a' });
     feed(`${who} jailed you for ${secs}s`, img);
+  } else if (m.kind === 'options') {
+    setBob(m.bob !== false);
   } else if (m.kind === 'newsheet') {
     // a new sheet from Unbound (the button, or a reset nobody saved): back to 0, sheets and all
+    waves.length = 0; reserved.fill(0); clearExtra();
     bits.fill(0); popped = 0; sheets = 0; rebuildMaps(); updateWindow(true); dirty = true;
     toCorner();
     if (!m.why) toast('NEW SHEET!', '1,000,000 bubbles to go', '#5ee6ff');
   }
 }
 window.onGift = onGift;   // (for testing)
-window.__bw = { P, keys, TOOLS, get popped() { return popped; }, get total() { return total(); }, setPopped: n => { for (let k = 0; k < n; k++) { const c = k; setBit(c % N, (c / N) | 0, 1); } popped = n; rebuildMaps(); updateWindow(true); }, far, grass, scene, renderer, camera, bubbles, popAt, models, cam: null, quality, milestone, combo };
+window.__bw = { P, keys, TOOLS, isGold, fans, get extra() { return extra; }, get left() { return leftNow(); }, get popped() { return popped; }, get total() { return total(); }, setPopped: n => { for (let k = 0; k < n; k++) { const c = k; setBit(c % N, (c / N) | 0, 1); } popped = n; rebuildMaps(); updateWindow(true); }, far, grass, scene, renderer, camera, bubbles, popAt, models, cam: null, quality, milestone, combo };
 
 // ---------- saving (into Unbound) ----------
 async function gz(u8) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }
@@ -1005,7 +1144,7 @@ let saving = false;
 async function save(keepalive = false) {
   if (!dirty || saving) return;
   saving = true; dirty = false;
-  try { await post('/api/bubble/save', { data: toB64(await gz(bits)), x: Math.round(P.x / SP), y: Math.round(P.z / SP), popped: total(), sheets }, keepalive); }
+  try { await post('/api/bubble/save', { data: toB64(await gz(bits)), x: Math.round(P.x / SP), y: Math.round(P.z / SP), popped: total(), sheets, extra, fans: [...fans].sort((a, b) => b[1] - a[1]).slice(0, 50) }, keepalive); }
   catch { dirty = true; }
   saving = false;
 }
@@ -1016,14 +1155,18 @@ async function load() {
       const u = await gunz(fromB64(r.data));
       if (u.length === bits.length) bits.set(u);
       sheets = Math.max(0, Math.floor(+r.sheets || 0));
+      extra = Math.max(0, Math.floor(+r.extra || 0));
     }
+    // the top poppers carry on if this is the same stream (saved in the last 6 hours)
+    if (r.fans && Date.now() - (+r.fans.at || 0) < 6 * 3600 * 1000) for (const [n, c] of r.fans.list || []) fans.set(n, c);
   } catch { }
+  try { setBob((await (await fetch('/api/bubble/options')).json()).bob !== false); } catch { }
   popped = 0; for (let k = 0; k < bits.length; k++) { let v = bits[k]; while (v) { v &= v - 1; popped++; } }
   rebuildMaps();
 }
 setInterval(() => save(), 4000);
 addEventListener('beforeunload', () => { dirty = true; save(true); });
-setInterval(() => post('/api/bubble/hello', { popped: total(), left: TOTAL - popped, sheet: sheets + 1, tool: P.tool }).catch(() => {}), 3000);
+setInterval(() => post('/api/bubble/hello', { popped: total(), left: leftNow(), sheet: sheets + 1, tool: P.tool, top: topOrder[0] || null }).catch(() => {}), 3000);
 
 // ---------- the reset: a countdown; at 0 the whole sheet comes back, unless someone sends the save gift ----------
 let resetShownSecs = -1;
@@ -1065,11 +1208,20 @@ let rolled = TOTAL, last = performance.now(), shownPopped = -1, soundBudget = 0,
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   const t = TOOLS[P.tool];
-  if (P.toolUntil && now > P.toolUntil) { giveTool('hand', 0); toast('BACK TO THE NEEDLE', 'pops 1 at a time', '#ffcf8a'); }
+  if (P.toolUntil && now > P.toolUntil) {
+    const back = toolWait.pop();
+    if (back) { giveTool(back.tool, back.left / 1000, back.keep, true, back.from); toast(`BACK TO THE ${TOOLS[back.tool].name.toUpperCase()}`, back.keep ? 'yours until another tool' : `${Math.ceil(back.left / 1000)}s left`, '#ffd84a'); }
+    else { giveTool('hand', 0); toast('BACK TO THE NEEDLE', 'pops 1 at a time', '#ffcf8a'); }
+  }
   const vehicle = P.tool === 'roller' || P.tool === 'steam';
   const k = n => keys.has(n);
   let fw = (k('w') || k('arrowup') ? 1 : 0) - (k('s') || k('arrowdown') ? 1 : 0);
   let st = (k('d') ? 1 : 0) - (k('a') ? 1 : 0);
+  const gp = pad(dt);
+  if (gp && (gp.fw || gp.st)) { fw = gp.fw; st = gp.st; }
+  // Shift runs (on foot: the needle and the boots)
+  const run = (k('shift') || gp?.run) && !vehicle && P.tool !== 'pin' && fw > 0;
+  if (P.holdPop && P.tool === 'hand' && now - (P.pokeAt || 0) > 110) handPop();
   // arrow keys turn too (for anyone without a mouse)
   if (k('arrowleft')) P.wantYaw += 2.2 * dt;
   if (k('arrowright')) P.wantYaw -= 2.2 * dt;
@@ -1081,7 +1233,8 @@ function frame(now) {
   if (slow) P.wantYaw = P.yaw + Math.max(-.6, Math.min(.6, P.wantYaw - P.yaw));
   const [fx, fz] = fwd(), rx = -fz, rz = fx;
   let tx = fx * fw + rx * st, tz = fz * fw + rz * st; const tl = Math.hypot(tx, tz) || 1, go = fw || st ? 1 : 0;
-  tx = tx / tl * t.speed * go; tz = tz / tl * t.speed * go;
+  const sp0 = t.speed * (run ? 1.75 : 1);
+  tx = tx / tl * sp0 * go; tz = tz / tl * sp0 * go;
   if (fw < 0) { tx *= .6; tz *= .6; }
   const acc = Math.min(1, dt * (vehicle ? 2.5 : 10));
   P.vx += (tx - P.vx) * acc; P.vz += (tz - P.vz) * acc;
@@ -1106,12 +1259,13 @@ function frame(now) {
   }
   engineHum(P.tool === 'steam' && !jailed(), Math.min(1, speed / t.speed));
 
+  regenTick(now);
   // "pop for you" waves
-  for (const w of waves) { w.t += dt; for (let n = 0; n < w.per && w.k < w.list.length; n++, w.k++) pop(w.list[w.k][0], w.list[w.k][1], popsThisFrame < 80); }
+  for (const w of waves) { w.t += dt; for (let n = 0; n < w.per && w.k < w.list.length; n++, w.k++) { const c = w.list[w.k]; reserved[c] = 0; pop(c % N, (c / N) | 0, popsThisFrame < 80, w.from, false); } }
   for (let q = waves.length - 1; q >= 0; q--) if (waves[q].k >= waves[q].list.length && waves[q].t > 1) waves.splice(q, 1);
-  const w0 = waves[0];
-  ringMesh.visible = !!w0;
-  if (w0) { const rr = 1 + w0.t * 16; ringMesh.position.set(w0.x, .08, w0.z); ringMesh.scale.set(rr, rr, 1); ringMesh.material.opacity = Math.max(0, .7 - w0.t * .5); }
+  // each wave has its own ring going out
+  rings.forEach(m => m.visible = false);
+  waves.forEach((w, q) => { const m = rings[q % rings.length], rr = 1 + w.t * 16; m.visible = true; m.material.color.set(w.color); m.position.set(w.x, .08 + q * .01, w.z); m.scale.set(rr, rr, 1); m.material.opacity = Math.max(0, .7 - w.t * .5); });
 
   // pop sounds: many at once crackle, without hundreds of sounds
   soundBudget = Math.min(4, soundBudget + dt * 50);
@@ -1160,10 +1314,10 @@ function frame(now) {
 
   // camera: your eyes (higher in the steamroller), a little bob as you walk
   P.eye += (t.eye - P.eye) * Math.min(1, dt * 3);
-  const bob = !vehicle && P.moving ? Math.sin(P.step * Math.PI * 2) * .035 : 0;
-  const shake = P.tool === 'steam' && P.moving ? (Math.random() - .5) * .03 * Math.min(1, speed / 3) : 0;
+  const bob = viewBob && !vehicle && P.moving ? Math.sin(P.step * Math.PI * 2) * .035 : 0;
+  const shake = viewBob && P.tool === 'steam' && P.moving ? (Math.random() - .5) * .03 * Math.min(1, speed / 3) : 0;
   fovKick += (0 - fovKick) * Math.min(1, dt * 4);
-  const fov = 72 + fovKick + (vehicle ? Math.min(1, speed / t.speed) * 4 : 0);
+  const fov = 72 + fovKick + (vehicle ? Math.min(1, speed / t.speed) * 4 : 0) + Math.max(0, speed - t.speed) * 2;
   if (Math.abs(camera.fov - fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   const back = P.tool === 'steam' ? -.55 : 0;
   camera.position.set(P.x - fx * back, P.eye + bob + shake, P.z - fz * back);
@@ -1184,6 +1338,8 @@ function frame(now) {
       cg2.save(); cg2.translate(b.x, b.y); cg2.rotate(b.r); cg2.globalAlpha = Math.min(1, b.life); cg2.fillStyle = b.c; cg2.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.abs(Math.cos(b.r * 2))); cg2.restore(); }
     if (!bits2.length) cg2.clearRect(0, 0, conf.width, conf.height);
   }
+  goldMat.emissiveIntensity = .42 + Math.sin(now / 260) * .22;
+  for (const st of stars) if (st.visible) { const ph = now / 380 + st.userData.ph, k = .5 + .5 * Math.sin(ph); st.scale.setScalar(.5 + k * .4); st.position.y = .62 + k * .08; st.material.rotation = ph * .25; st.material.opacity = .55 + k * .45; }
   if (progDirty && now - progAt > 300) { progAt = now; progDirty = false; progTex.needsUpdate = true; }
   if (quality.high) composer.render(); else renderer.render(scene, camera);
   quality.tick(now, dt);
@@ -1193,17 +1349,20 @@ function frame(now) {
 
 function hud(now) {
   // bubbles LEFT on this sheet: the number rolls down (or back up) to the real count, and the bar drains
-  const left = TOTAL - popped;
+  const left = leftNow();
   rolled += (left - rolled) * Math.min(1, .2 + Math.abs(left - rolled) / 4000);
   if (Math.abs(left - rolled) < 1) rolled = left;
   document.getElementById('num').textContent = fmt(rolled);
-  if (popped !== shownPopped) {
+  if (left !== shownPopped) {
     const el = document.getElementById('counter');
-    document.getElementById('bar').style.width = (left / TOTAL * 100) + '%';
-    if (popped > shownPopped && shownPopped >= 0) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
-    shownPopped = popped;
-    const pct = (popped / TOTAL * 100).toFixed(popped && popped < TOTAL / 100 ? 2 : 1);
-    document.getElementById('of').textContent = `bubbles left${sheets ? ` · sheet ${sheets + 1}` : ''} · ${pct}% done`;
+    document.getElementById('bar').style.width = Math.min(100, left / TOTAL * 100) + '%';
+    el.classList.toggle('over', left > TOTAL);
+    if (left < shownPopped && shownPopped >= 0) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+    shownPopped = left;
+    const done = Math.max(0, TOTAL - left), pct = (done / TOTAL * 100).toFixed(done && done < TOTAL / 100 ? 2 : 1);
+    document.getElementById('of').textContent = left > TOTAL
+      ? `bubbles left · ${fmt(left - TOTAL)} over 1,000,000: popped bubbles grow back`
+      : `bubbles left${sheets ? ` · sheet ${sheets + 1}` : ''} · ${pct}% done`;
   }
   if (P.tool !== 'hand' && !P.keep) {
     const left = Math.max(0, P.toolUntil - now);
@@ -1214,6 +1373,21 @@ function hud(now) {
   if (jailed()) { j.hidden = false; document.getElementById('jailLeft').textContent = `${Math.ceil((P.jailUntil - now) / 1000)}s left`; } else j.hidden = true;
   if (now - miniAt > 250) {
     miniAt = now;
+    renderTop();
+    // the nearest golden bubble round you
+    let best = 1e9, bi = 0, bj = 0, ns = 0;
+    for (let j = Math.max(0, winJ - R); j <= Math.min(N - 1, winJ + R); j++) for (let i = Math.max(0, winI - R); i <= Math.min(N - 1, winI + R); i++)
+      if (isGold(i, j) && !isPopped(i, j)) {
+        const d = Math.hypot((i + .5) * SP - P.x, (j + .5) * SP - P.z); if (d < best) { best = d; bi = i; bj = j; }
+        if (ns < stars.length) { const st = stars[ns++]; st.position.set((i + .5) * SP, .62, (j + .5) * SP); st.visible = true; }
+      }
+    for (let q = ns; q < stars.length; q++) stars[q].visible = false;
+    const gh = document.getElementById('gold');
+    if (best < 13 && document.getElementById('reset').hidden) {
+      const [gx, gz] = fwd(), dx = (bi + .5) * SP - P.x, dz2 = (bj + .5) * SP - P.z, ahead = dx * gx + dz2 * gz, side = dx * -gz + dz2 * gx;
+      const where = ahead > Math.abs(side) ? 'ahead' : ahead < -Math.abs(side) ? 'behind you' : side > 0 ? 'to your right' : 'to your left';
+      gh.textContent = `✨ A golden bubble ${Math.max(1, Math.round(best))} m ${where}: pop it for +${GOLD_BONUS}!`; gh.hidden = false;
+    } else gh.hidden = true;
     mg.putImageData(mimg, 0, 0);
     const kk = 200 / SIZE, [fx, fz] = fwd();
     mg.fillStyle = '#ffd84a'; mg.strokeStyle = '#000'; mg.lineWidth = 1;

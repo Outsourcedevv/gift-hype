@@ -58,7 +58,19 @@ BUBBLE WRAP (its own game, next to Minecraft)
   The counter at the top shows the bubbles LEFT on the sheet (from 1,000,000 down to 0), with the bar
   draining and how much is done. Pop the whole sheet and a fresh one rolls out (sheet 2,
   sheet 3...). A reset nobody saves takes it back to 0.
-  W A S D walk; M turns its sounds off and on; Q switches between high quality (glow, shadows) and fast
+  W A S D walk; Shift runs (on foot); hold the mouse button (or Space) and the needle keeps popping what
+  you look at, so you can sweep it across the wrap; H sounds the horn in the rollers; B turns view
+  bobbing off and on (the view bobbing as you walk and shaking in the steamroller; also "View bobbing when
+  you walk" on Bubble Wrap's page in Unbound). A controller works
+  too: left stick moves, right stick looks, A or the right trigger pops, the left stick pressed in runs.
+  GOLDEN BUBBLES: about 1 in 1,000 bubbles is gold (a new 1,000 on every sheet), with a twinkling star over
+  it, and the game tells you when one is near and which way. Pop one yourself and a gold wave pops 250
+  more round it.
+  TOP POPPERS: a board on the game screen shows the 5 viewers who popped the most this stream: every
+  bubble their "pop for you" gifts popped, and every bubble you popped with a tool they gave you (golden
+  bonuses included). It carries on if you close the game and open it again in the same stream, and
+  Unbound's status line shows the top popper. A follow pops 100 for you (the Follow gift on its page).
+  M turns its sounds off and on; Q switches between high quality (glow, shadows) and fast
   mode (it goes to fast mode by itself if the PC can't keep up). Each pop swells, bursts and throws bits
   of plastic, and sounds from the side it's on; pop quickly to build a COMBO (the pops rise in pitch);
   every 1,000 popped gets a chime and confetti (it says how many are left), with bigger celebrations at
@@ -68,7 +80,9 @@ BUBBLE WRAP (its own game, next to Minecraft)
   BOOTS (pop where you step), a ROLLING PIN (3 wide), a LAWN ROLLER (5 wide) and the STEAMROLLER (11 wide:
   you sit in the cab and turn it with the mouse). A and D always move you sideways, they never turn you. Gifts give you one for some seconds, then you're back to
   the needle (the same tool again adds time).
-  The gift actions: Add bubble wrap (that many popped bubbles come back round you: more left to pop),
+  The gift actions: Add bubble wrap (that many popped bubbles come back round you: more left to pop; if
+  that would go over 1,000,000 left, the rest isn't lost: the counter goes over 1,000,000, turns pink, and
+  every bubble you pop grows back a moment later, still taking 1 off, until you're under 1,000,000 again),
   Pop bubbles for you (a wave goes out from you), Give a tool (which one, how many seconds), Random tool
   (a prize wheel spins, ticks past its pegs, slows right down and lands on one, then a big reveal; you keep it until another tool is sent; set each
   tool's chance, e.g. 10 / 30 / 30 / 20 / 10, 0 = never; or give it seconds to run out), Jail (a cage drops round you for the seconds you set; more jail adds more time), the Reset
@@ -80,6 +94,10 @@ BUBBLE WRAP (its own game, next to Minecraft)
   Gloves = +10,000 bubble wrap, Money Gun = steamroller 30s, Galaxy = reset in 60s, Glowing Jellyfish =
   saves the sheet, Whale Diving = +50,000 bubble wrap, Interstellar = pops 100,000 for you. Change any
   of them like other gifts.
+  Gifts never cancel each other, they stack: send two "pops 100,000" and both waves run at once, each on
+  its own bubbles (200,000 popped); a streak counts every gift. A new tool doesn't throw away the one you
+  had: when the new one runs out you get the old one back with the time it had left. Wheel spins, jail
+  time and the gift popups queue up the same way.
   The sheet is saved as you go (in Unbound's data folder), so next stream you carry on. "New sheet" on its
   page starts again from 0. Deleted it by mistake? "+ Add a game" > Bubble Wrap makes it again.
 

@@ -1835,7 +1835,7 @@ function renderStatus() {
   else if (c === 'bubblewrap') {
     const b = status.bubble;
     dot = b?.open ? 'on' : '';
-    text = b?.open ? `Bubble Wrap is open: ${(b.left ?? 1000000).toLocaleString('en-US')} left` : 'Bubble Wrap: press Play Bubble Wrap';
+    text = b?.open ? `Bubble Wrap is open: ${(b.left ?? 1000000).toLocaleString('en-US')} left${b.top ? ` · top popper: ${b.top}` : ''}` : 'Bubble Wrap: press Play Bubble Wrap';
   }
   $('gmDot').className = 'dot ' + dot;
   if (c === 'bubblewrap') {
@@ -2047,9 +2047,14 @@ function renderConnector() {
     box.innerHTML = `<div class="conn-box">
         <p class="wide" style="margin:0"><b>Pop 1,000,000 bubbles</b>, in 3D, first person. A huge sheet of bubble wrap, 1,000 by 1,000 bubbles. Walk on it with <b>W A S D</b>, look round with the mouse (click the game first), and pop it all while gifts help you and troll you. You start with a <b>needle</b> (1 bubble at a time: click the one you look at, or <b>Space</b>); gifts give you better tools for a while: <b>boots</b> (pop where you step), a <b>rolling pin</b> (3 wide), a <b>lawn roller</b> (5 wide) and the <b>steamroller</b> (11 wide, you drive it from the cab and turn it with the mouse; <b>A D</b> always move you sideways), or a random one. Other gifts add bubble wrap, pop bubbles for you, jail you, or start a <b>reset countdown</b>: at 0 every bubble comes back, unless someone sends the save gift. The counter shows the bubbles left, from 1,000,000 down; pop the whole sheet and a fresh one rolls out (sheet 2, 3...).</p>
         <p class="wide" style="margin:0"><span class="pill" id="bwState">${b.open ? `Open: ` + `${(b.left ?? 1000000).toLocaleString('en-US')} bubbles left${(b.sheet || 1) > 1 ? ` (sheet ${b.sheet})` : ''}` : 'Not open'}</span></p>
-        <div class="wide row"><button class="small ghost danger" id="bwNew" title="Every bubble back: start again from 0">New sheet</button></div>
+        <div class="wide row"><label class="check" style="flex-direction:row" title="The camera bobs up and down as you walk, and shakes in the steamroller. Turn it off for a steady view. (B in the game does the same.)"><input type="checkbox" id="bwBob" checked> View bobbing when you walk</label>
+          <button class="small ghost danger" id="bwNew" title="Every bubble back: start again from 0" style="margin-left:auto">New sheet</button></div>
       </div>
       <p class="hint"><b>How to stream it:</b> press <b>Play Bubble Wrap</b> and it opens in a window of its own. In TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Bubble Wrap · Unbound"). The counter is saved as you go, so next stream you carry on where you stopped. <b>M</b> turns the game's pop sounds off and on.</p>`;
+    api('/api/bubble/options').then(o => { if ($('bwBob')) $('bwBob').checked = o.bob !== false; }).catch(() => {});
+    $('bwBob').onchange = async e => {
+      try { await api('/api/bubble/options', { bob: e.target.checked }); toast(e.target.checked ? 'View bobbing on' : 'View bobbing off: a steady view'); } catch (err) { toast(err.message, true); }
+    };
     $('bwNew').onclick = async () => {
       if (!confirm('Start a new sheet?\n\nEvery bubble comes back: 1,000,000 left again.')) return;
       try { await api('/api/bubble/new-sheet', {}); toast('New sheet: 1,000,000 bubbles to go'); } catch (e) { toast(e.message, true); }
@@ -2271,9 +2276,9 @@ const ACTION_TYPES = {
   command: { label: 'Custom command', conn: 'minecraft', fields: { command: { text: 'e.g. give {player} diamond 5', def: '' } } },
   message: { label: 'Send to my game', conn: 'websocket', fields: { name: { text: 'action name, e.g. spawnEnemy', def: '' }, amount: { label: 'amount', def: 1, min: 1 } } },
   keys: { label: 'Press keys', conn: 'keys', fields: { keys: { text: 'e.g. {SPACE} or w', def: '' }, times: { label: 'times', def: 1, min: 1 } } },
-  bubbleAdd: { label: 'Add bubble wrap', conn: 'bubblewrap', desc: 'Fresh bubble wrap lands round you: that many popped bubbles come back (more left to pop)', fields: { amount: { label: 'bubbles', def: 1000, min: 1, max: 1000000 } } },
-  bubbleRemove: { label: 'Pop bubbles for you', conn: 'bubblewrap', desc: 'A wave goes out from you and pops that many bubbles (fewer left)', fields: { amount: { label: 'bubbles', def: 1000, min: 1, max: 1000000 } } },
-  bubbleTool: { label: 'Give a tool', conn: 'bubblewrap', desc: 'You get that tool for a while, then go back to the needle. Needle: 1 at a time (worst) · Boots: where you step · Rolling pin: 3 wide · Lawn roller: 5 wide · Steamroller: 11 wide, you drive it (best)', fields: { tool: { label: 'tool', def: 'steam', choices: [['hand', 'Needle (1 at a time)'], ['boots', 'Boots'], ['pin', 'Rolling pin (3 wide)'], ['roller', 'Lawn roller (5 wide)'], ['steam', 'Steamroller (11 wide)']] }, seconds: { label: 'seconds', def: 30, min: 1, max: 3600 } } },
+  bubbleAdd: { label: 'Add bubble wrap', conn: 'bubblewrap', desc: 'Fresh bubble wrap lands round you: that many popped bubbles come back (more left to pop). It can go over 1,000,000 left: then every bubble you pop grows back (still 1 off the count) until it\'s under 1,000,000 again', fields: { amount: { label: 'bubbles', def: 1000, min: 1, max: 1000000 } } },
+  bubbleRemove: { label: 'Pop bubbles for you', conn: 'bubblewrap', desc: 'A wave goes out from you and pops that many bubbles (fewer left). More of these stack: each wave runs at the same time on its own bubbles', fields: { amount: { label: 'bubbles', def: 1000, min: 1, max: 1000000 } } },
+  bubbleTool: { label: 'Give a tool', conn: 'bubblewrap', desc: 'You get that tool for a while, then go back to the needle (or to the tool you had before, with its time left: a new tool never cancels one). Needle: 1 at a time (worst) · Boots: where you step · Rolling pin: 3 wide · Lawn roller: 5 wide · Steamroller: 11 wide, you drive it (best)', fields: { tool: { label: 'tool', def: 'steam', choices: [['hand', 'Needle (1 at a time)'], ['boots', 'Boots'], ['pin', 'Rolling pin (3 wide)'], ['roller', 'Lawn roller (5 wide)'], ['steam', 'Steamroller (11 wide)']] }, seconds: { label: 'seconds', def: 30, min: 1, max: 3600 } } },
   bubbleRandom: { label: 'Random tool', conn: 'bubblewrap', desc: 'A wheel spins through the five tools on the game screen and lands on one, and you keep it until another tool is sent (or set seconds for it to run out). The numbers are the chances (they don\'t have to add up to 100: a tool with 20 is twice as likely as one with 10, 0 = never)', fields: { seconds: { label: 'seconds (0 = until another tool)', def: 0, min: 0, max: 3600 }, hand: { label: 'Needle', def: 10, min: 0 }, boots: { label: 'Boots', def: 30, min: 0 }, pin: { label: 'Rolling pin', def: 30, min: 0 }, roller: { label: 'Lawn roller', def: 20, min: 0 }, steam: { label: 'Steamroller', def: 10, min: 0 } } },
   bubbleReset: { label: 'Reset countdown', conn: 'bubblewrap', desc: 'A countdown starts on the game screen and the stream overlay. At 0 every bubble comes back (1,000,000 left again), unless someone sends the save gift. A shield blocks it', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
   bubbleSave: { label: 'Save from the reset', conn: 'bubblewrap', desc: 'Stops the reset countdown. With no countdown running, you get a shield that blocks the next reset' },
