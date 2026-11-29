@@ -48,9 +48,11 @@ MINECRAFT'S TYPES
   where gifts go. On a type's page, "Change cover" changes that type's picture.
 
 BUBBLE WRAP (its own game, next to Minecraft)
-  Pop 1,000,000 bubbles, in 3D, first person: a sheet of bubble wrap 1,000 by 1,000 bubbles on a field,
+  Pop 1,000,000 bubbles, in 3D, first person: a sheet of bubble wrap 1,000 by 1,000 bubbles on a field
+  (a patchwork of bright colours, 100 by 100 bubbles each, in rainbow bands: the minimap shows them too),
   next to the Bubble Wrap Co. factory (giant rolls, box stacks, floodlights, a billboard, bunting round the
-  fence, a pond, wild flowers, trees, rolling hills, snowy mountains and hot-air balloons;
+  fence, giant presents, a pond with a giant rubber duck, party tents, wild flowers, trees, rolling hills,
+  snowy mountains and hot-air balloons, all in bright colours under a blue sky;
   the models and the map are made in Blender: tools/blender/build_bubblewrap.py makes them again).
   Press Play Bubble Wrap and it opens in a window of its own: add that window to TikTok LIVE Studio or OBS
   (Window capture, "Bubble Wrap · Unbound"). Click in it to look round with the mouse (Esc lets go).
