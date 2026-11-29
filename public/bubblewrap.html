@@ -32,7 +32,8 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #counter.bump .num { animation: bump .25s; }
 @media (max-width: 1100px) { #counter .lbl { font-size: 32px; --sw: 7px; } #counter .num { font-size: 68px; --sw: 12px; } #counter .of { font-size: 16px; } }
 #counter.over .num { --fill: #ffc2dc; }
-#counter.zero .num { --fill: #b9ffcf; }
+#counter.zero .num { --fill: #fff0a0; }
+#counter.holding .of { display: none; }
 @keyframes bump { 40% { transform: scale(1.06); } }
 
 #tool { top: 14px; left: 14px; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; min-width: 250px; }
@@ -159,27 +160,36 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #jail b { font: 900 30px var(--big); color: var(--red); letter-spacing: 1px; }
 #jail span { display: block; font-weight: 800; color: #ffd0d0; }
 
-#reset { top: 196px; left: 50%; transform: translateX(-50%); padding: 12px 22px 14px; text-align: center; min-width: 380px; border: 2px solid rgba(255,90,90,.75); background: rgba(40,6,12,.78); }
-#reset .lbl { font: 900 16px var(--big); letter-spacing: 2px; color: #ffb0b0; }
-#reset .secs { font: 900 64px/1 var(--big); color: #ff5a5a; text-shadow: 0 4px 0 rgba(0,0,0,.5); font-variant-numeric: tabular-nums; }
-#reset .save { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; font-size: 17px; margin-top: 4px; }
-#reset .save img { width: 44px; height: 44px; object-fit: contain; animation: bob 1.2s ease-in-out infinite alternate; }
-#reset .rbar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); margin-top: 8px; overflow: hidden; }
-#reset .rbar i { display: block; height: 100%; background: linear-gradient(90deg, #ff5a5a, #ffb84a); transition: width 1s linear; }
-#reset.urgent { animation: urgent .5s ease-in-out infinite alternate; }
-@keyframes urgent { to { box-shadow: 0 0 0 6px rgba(255,60,60,.35), 0 0 50px rgba(255,40,40,.6); } }
+/* big outlined cartoon words (like the counter): the reset, "+100 name" and HOLD ZERO */
+.ol { font-family: 'Fredoka', var(--big); font-weight: 700; paint-order: stroke fill; -webkit-text-stroke: var(--sw, 8px) #17120e; color: var(--fill, #fff); letter-spacing: 1px; white-space: nowrap; }
+/* the reset: SAVE? over the save gift's picture, the time left in pink, and who reset it at the bottom */
+#reset { inset: 0; }
+#reset .rq { position: absolute; left: 0; right: 0; top: 214px; text-align: center; --sw: 14px; font-size: 92px; line-height: 1; text-shadow: 0 8px 0 #17120e; animation: rqin .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes rqin { from { transform: scale(.3); opacity: 0; } }
+#reset .rimg { position: absolute; left: 0; right: 0; top: 318px; display: flex; justify-content: center; }
+#reset .rimg img { width: 190px; height: 190px; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(0,0,0,.45)); animation: bob 1.1s ease-in-out infinite alternate; }
+#reset .rimg .nm { --sw: 7px; font-size: 34px; margin-top: 60px; --fill: #ffd84a; }
+#reset .rsecs { position: absolute; left: 0; right: 0; top: 512px; text-align: center; --sw: 13px; --fill: #ff9fb2; font-size: 84px; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 7px 0 #17120e; }
+#reset .rby { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; --sw: 9px; font-size: 44px; line-height: 1; text-shadow: 0 5px 0 #17120e; }
+#reset.urgent .rsecs { animation: rpulse .5s ease-in-out infinite alternate; --fill: #ff6b86; }
+@keyframes rpulse { to { transform: scale(1.1); } }
 @keyframes bob { to { transform: translateY(-6px) rotate(6deg); } }
-#survive { top: 196px; left: 50%; transform: translateX(-50%); padding: 12px 26px 14px; text-align: center; min-width: 420px; border: 2px solid rgba(92,240,138,.8); background: rgba(6,36,22,.82); }
-#reset:not([hidden]) ~ #survive { top: 376px; }
-#survive .lbl { font: 900 18px var(--big); letter-spacing: 3px; color: #b6ffd0; }
-#survive .secs { font: 900 72px/1 var(--big); color: var(--green); text-shadow: 0 4px 0 rgba(0,0,0,.5), 0 0 26px rgba(92,240,138,.55); font-variant-numeric: tabular-nums; }
-#survive .secs.tick { animation: stick .35s ease-out; }
-@keyframes stick { 0% { transform: scale(1.22); } }
-#survive .why { font-weight: 800; font-size: 16px; margin-top: 4px; color: #e6fff0; }
-#survive .rbar { height: 9px; border-radius: 99px; background: rgba(255,255,255,.12); margin-top: 8px; overflow: hidden; }
-#survive .rbar i { display: block; height: 100%; background: linear-gradient(90deg, #5cf08a, #d6ff5a); }
-#survive.urgent { animation: surg .5s ease-in-out infinite alternate; }
-@keyframes surg { to { box-shadow: 0 0 0 6px rgba(92,240,138,.35), 0 0 50px rgba(92,240,138,.6); } }
+@media (max-height: 760px) { #reset .rq { top: 196px; font-size: 70px; --sw: 11px; } #reset .rimg { top: 276px; } #reset .rimg img { width: 140px; height: 140px; } #reset .rsecs { top: 420px; font-size: 66px; --sw: 10px; } #reset .rby { font-size: 34px; --sw: 7px; } }
+/* "+100 / name" when someone adds bubble wrap (red) or pops some for you (green) */
+#deltas { inset: 0; overflow: hidden; }
+.dl { position: absolute; text-align: center; animation: dlin .4s cubic-bezier(.2,1.7,.4,1), dlout .7s 2.3s ease-in forwards; }
+.dl .dn { --sw: 12px; font-size: 76px; line-height: 1; text-shadow: 0 7px 0 #17120e; }
+.dl .dw { --sw: 8px; font-size: 34px; line-height: 1; margin-top: 2px; text-shadow: 0 4px 0 #17120e; }
+.dl.bad .dn { --fill: #ff4a4a; } .dl.good .dn { --fill: #5cf08a; }
+@keyframes dlin { from { transform: scale(.2) rotate(-8deg); opacity: 0; } }
+@keyframes dlout { to { transform: translateY(-60px) scale(.9); opacity: 0; } }
+/* HOLD ZERO: a bar under the counter while you hold 0 */
+#hold { display: flex; width: max-content; justify-content: space-between; align-items: center; gap: 40px; min-width: 330px; margin: 10px auto 0; padding: 6px 20px 7px; border-radius: 12px; background: linear-gradient(180deg, #23336e, #16224f); border: 3px solid #f2c94c; box-shadow: 0 5px 0 #17120e, 0 0 0 2px #17120e; }
+#hold span, #hold b { --sw: 6px; --fill: #ffe7a0; font-size: 30px; line-height: 1; }
+#hold.tick b { animation: stick .35s ease-out; }
+@keyframes stick { 0% { transform: scale(1.3); } }
+#hold.urgent { animation: holdu .5s ease-in-out infinite alternate; }
+@keyframes holdu { to { border-color: #ff6b6b; box-shadow: 0 5px 0 #17120e, 0 0 0 2px #17120e, 0 0 30px rgba(255,107,107,.7); } }
 #vignette { inset: 0; box-shadow: inset 0 0 0 rgba(255,0,0,0); transition: box-shadow .4s; }
 #vignette.on { box-shadow: inset 0 0 160px rgba(255,30,30,.55); }
 #shield { top: 196px; right: 14px; padding: 6px 12px; font-weight: 800; color: #9ee8ff; }
@@ -208,7 +218,7 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <canvas id="game"></canvas>
 
 <div class="hud" id="cross"></div>
-<div class="hud" id="counter"><div class="lbl">BUBBLES LEFT</div><div class="num" id="num">1,000,000</div><div class="of" id="of"></div><div class="bar"><i id="bar"></i></div></div>
+<div class="hud" id="counter"><div class="lbl">BUBBLES LEFT</div><div class="num" id="num">1,000,000</div><div class="of" id="of"></div><div id="hold" hidden><span class="ol">HOLD ZERO</span><b class="ol" id="holdSecs">15S</b></div><div class="bar"><i id="bar"></i></div></div>
 <div class="hud panel" id="tool"><div class="ic" id="toolIc"></div><div style="flex:1;min-width:0"><b id="toolName">Hand</b><span id="toolInfo">pops 1 at a time</span><div class="tbar" id="toolBar" hidden><i id="toolLeft"></i></div></div></div>
 <div class="hud" id="feed"></div>
 <div class="hud panel" id="top" hidden><div class="th">🏆 TOP POPPERS <span>this stream</span></div><ol id="topList"></ol></div>
@@ -232,8 +242,8 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <canvas id="confetti"></canvas>
 <div class="hud" id="combo" hidden><div class="x" id="comboX">x0</div><div class="l">COMBO</div></div>
 <div class="hud" id="mile"></div>
-<div class="hud panel" id="reset" hidden><div class="lbl">RESET IN</div><div class="secs" id="resetSecs">60</div><div class="save" id="resetSave"></div><div class="rbar"><i id="resetBar"></i></div></div>
-<div class="hud panel" id="survive" hidden><div class="lbl">0 LEFT! SURVIVE</div><div class="secs" id="surviveSecs">15</div><div class="why">If anyone adds bubble wrap, the countdown stops</div><div class="rbar"><i id="surviveBar"></i></div></div>
+<div class="hud" id="reset" hidden><div class="rq ol">SAVE?</div><div class="rimg" id="resetSave"></div><div class="rsecs ol" id="resetSecs">00:60</div><div class="rby ol" id="resetBy"></div></div>
+<div class="hud" id="deltas"></div>
 
 <div class="hud" id="menu"><div class="box">
   <h1>BUBBLE WRAP</h1>
@@ -966,15 +976,14 @@ function startSurvive() {
   if (survive || sheetBusy) return;
   if (!SURVIVE) return sheetDone();
   survive = { until: performance.now() + SURVIVE * 1000, shown: -1 };
-  document.getElementById('survive').hidden = false;
+  holdShow(true);
   chime(2); confetti(120); fovKick = 8; whoosh(true);
-  toast('0 LEFT!', `survive ${SURVIVE} seconds with no one adding bubble wrap`, '#5cf08a');
-  feed(`🏁 Every bubble popped! Survive ${SURVIVE}s with no bubble wrap added`);
+  feed(`🏁 Every bubble popped! Hold zero for ${SURVIVE}s: no bubble wrap added`);
 }
 function stopSurvive(who) {
   if (!survive) return;
   survive = null;
-  const el = document.getElementById('survive'); el.hidden = true; el.classList.remove('urgent');
+  holdShow(false);
   clank(); tone([392, 311, 233], .16, 'sawtooth', .12);
   toast('COUNTDOWN STOPPED!', `${who ? `<span class="who">${esc(who)}</span> added bubble wrap: ` : ''}pop it all again`, '#ff5a5a');
   feed(`⛔ ${who ? `<span class="who">${esc(who)}</span>` : 'Someone'} stopped the countdown`);
@@ -982,16 +991,16 @@ function stopSurvive(who) {
 function surviveTick(now) {
   if (!survive) return;
   const left = Math.max(0, survive.until - now), secs = Math.ceil(left / 1000);
-  document.getElementById('surviveBar').style.width = (left / (SURVIVE * 1000) * 100) + '%';
   if (secs !== survive.shown) {
     survive.shown = secs;
-    const el = document.getElementById('surviveSecs'); el.textContent = secs; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick');
-    document.getElementById('survive').classList.toggle('urgent', secs <= 5);
+    const el = document.getElementById('hold'); document.getElementById('holdSecs').textContent = secs + 'S'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick');
+    el.classList.toggle('urgent', secs <= 5);
     if (secs > 0) tone([secs <= 3 ? 1175 : secs <= 5 ? 988 : 784], .07, 'square', .08);
   }
-  if (left <= 0) { survive = null; const el = document.getElementById('survive'); el.hidden = true; el.classList.remove('urgent'); sheetDone(); }
+  if (left <= 0) { survive = null; holdShow(false); sheetDone(); }
 }
-function clearSurvive() { survive = null; const el = document.getElementById('survive'); el.hidden = true; el.classList.remove('urgent'); }
+function holdShow(on) { const el = document.getElementById('hold'); el.hidden = !on; el.classList.remove('urgent'); document.getElementById('counter').classList.toggle('holding', on); if (on) document.getElementById('holdSecs').textContent = SURVIVE + 'S'; }
+function clearSurvive() { survive = null; holdShow(false); }
 let sheetBusy = false;
 function sheetDone() {
   if (sheetBusy) return; sheetBusy = true;
@@ -1053,6 +1062,20 @@ function toast(big, sub, color = '#fff', image = null) {
   const el = document.getElementById('toast');
   el.innerHTML = `<div class="t">${image ? `<img src="${image}" alt="">` : ''}<div class="big" style="color:${color}">${big}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.innerHTML = '', 2600);
+}
+// someone added bubble wrap (+100, red) or popped some for you (-100, green): the number and their name pop
+// up big at the side of the screen and float away; several at once spread out
+let deltaSide = 0;
+function delta(txt, who, good) {
+  const box = document.getElementById('deltas'), el = document.createElement('div');
+  el.className = 'dl ' + (good ? 'good' : 'bad');
+  el.innerHTML = `<div class="dn ol">${esc(txt)}</div><div class="dw ol">${esc(String(who || '').toUpperCase())}</div>`;
+  const left = (deltaSide++ % 2) === 0;
+  el.style.left = (left ? 6 + Math.random() * 14 : 66 + Math.random() * 14) + '%';
+  el.style.top = (30 + Math.random() * 30) + '%';
+  box.append(el);
+  while (box.children.length > 8) box.firstChild.remove();
+  setTimeout(() => el.remove(), 3100);
 }
 // a gift's popup: a big card (the gift's picture on spinning rays, who sent it, what it did); they queue up
 const gpQueue = [];
@@ -1210,11 +1233,11 @@ function onGift(m) {
   const from = m.from || 'Someone', img = giftImg(m.image), who = `<span class="who">${esc(from)}</span>`;
   if (m.kind === 'add') {
     const n = addWrap(Math.max(1, Math.floor(+m.amount) || 1), from); whoosh(true);
-    giftPop({ img, emoji: '🫧', who: esc(from), title: `+${fmt(n)} WRAP`, line: 'more bubble wrap to pop', color: '#5ee6ff' });
+    delta(`+${fmt(n)}`, from, false);
     feed(`${who} added ${fmt(n)} bubble wrap`, img);
   } else if (m.kind === 'remove') {
     const n = popWave(Math.max(1, +m.amount || 1), from); whoosh(false);
-    giftPop({ img, emoji: '💥', who: esc(from), title: `POP ${fmt(n)}!`, line: 'popped for you', color: '#5cf08a' });
+    delta(`-${fmt(n)}`, from, true);
     feed(`${who} popped ${fmt(n)} for you`, img);
   } else if (m.kind === 'tool' && TOOLS[m.tool]) {
     const secs = Math.max(1, +m.seconds || 30);
@@ -1236,7 +1259,7 @@ function onGift(m) {
     if (!m.why) toast('RESET!', '1,000,000 bubbles to go', '#5ee6ff');
   }
 }
-window.onGift = onGift;   // (for testing)
+window.onGift = onGift; window.onReset = (...a) => onReset(...a);   // (for testing)
 window.__bw = { P, keys, TOOLS, isGold, fans, get extra() { return extra; }, get left() { return leftNow(); }, get popped() { return popped; }, get total() { return total(); }, setPopped: n => { for (let k = 0; k < n; k++) { const c = k; setBit(c % N, (c / N) | 0, 1); } popped = n; rebuildMaps(); updateWindow(true); }, far, grass, scene, renderer, camera, bubbles, popAt, models, cam: null, quality, milestone, combo };
 
 // ---------- saving (into Unbound) ----------
@@ -1279,14 +1302,16 @@ function onReset(r) {
   const box = document.getElementById('reset'), who = r.by ? `<span class="who">${esc(r.by)}</span>` : 'Someone';
   if (r.active) {
     box.hidden = false;
-    document.getElementById('resetSecs').textContent = r.secondsLeft;
-    document.getElementById('resetBar').style.width = (r.secondsLeft / (r.total || 60) * 100) + '%';
-    const sg = r.saveGift;
-    document.getElementById('resetSave').innerHTML = sg ? `${sg.image ? `<img src="${giftImg(sg.image)}" alt="">` : ''}<span>Send <b style="color:#ffd84a">${esc(sg.name)}</b> to SAVE the bubbles!</span>` : '<span>Every bubble comes back at 0!</span>';
+    const sec = Math.max(0, r.secondsLeft | 0);
+    document.getElementById('resetSecs').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    document.getElementById('resetBy').textContent = `RESET BY ${String(r.by || 'someone').toUpperCase()}`;
+    const sg = r.saveGift, key = sg ? sg.name + '|' + (sg.image || '') : '';
+    const rs = document.getElementById('resetSave');
+    if (rs.dataset.k !== key) { rs.dataset.k = key; rs.innerHTML = sg ? (sg.image ? `<img src="${giftImg(sg.image)}" alt="${esc(sg.name)}">` : `<div class="nm ol">SEND ${esc(sg.name.toUpperCase())}</div>`) : ''; }
     const urgent = r.secondsLeft <= 10;
     box.classList.toggle('urgent', urgent); document.getElementById('vignette').classList.toggle('on', urgent);
     if (urgent && r.secondsLeft !== resetShownSecs) tone([r.secondsLeft <= 3 ? 1100 : 880], .06, 'square', .08);
-    if (resetShownSecs < 0) { giftPop({ emoji: '⏰', who, title: 'RESET!', line: `${r.total}s to save the bubbles`, color: '#ff5a5a' }); clank(); }
+    if (resetShownSecs < 0) { clank(); feed(`⏰ ${who} started a reset: ${r.total}s to save the bubbles`); }
     resetShownSecs = r.secondsLeft;
     return;
   }
