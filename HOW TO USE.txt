@@ -57,8 +57,11 @@ BUBBLE WRAP (its own game, next to Minecraft)
   (Window capture, "Bubble Wrap · Unbound"). Click in it to look round with the mouse (Esc lets go).
   You start in a corner of the sheet, looking out across it (every time it opens, and after a reset).
   The counter at the top shows the bubbles LEFT on the sheet (from 1,000,000 down to 0), with the bar
-  draining and how much is done. Pop the whole sheet and a fresh one rolls out (sheet 2,
-  sheet 3...). A reset nobody saves takes it back to 0.
+  draining and how much is done. Pop every bubble and a SURVIVE countdown starts (15 seconds): get through
+  it with nobody adding bubble wrap and the sheet is done, and a fresh one rolls out (sheet 2, sheet 3...).
+  If anyone adds bubble wrap during it, the countdown stops: pop it all again and it starts again from the
+  top. Set the seconds on Bubble Wrap's page in Unbound ("Survive ... seconds at 0 left"; 0 = the sheet
+  finishes straight away). A reset nobody saves takes it back to 0.
   W A S D walk; Shift runs (on foot); hold the mouse button (or Space) and the needle keeps popping what
   you look at, so you can sweep it across the wrap; H sounds the horn in the rollers; B turns view
   bobbing off and on (the view bobbing as you walk and shaking in the steamroller; also "View bobbing when

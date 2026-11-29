@@ -150,6 +150,17 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #reset.urgent { animation: urgent .5s ease-in-out infinite alternate; }
 @keyframes urgent { to { box-shadow: 0 0 0 6px rgba(255,60,60,.35), 0 0 50px rgba(255,40,40,.6); } }
 @keyframes bob { to { transform: translateY(-6px) rotate(6deg); } }
+#survive { top: 150px; left: 50%; transform: translateX(-50%); padding: 12px 26px 14px; text-align: center; min-width: 420px; border: 2px solid rgba(92,240,138,.8); background: rgba(6,36,22,.82); }
+#reset:not([hidden]) ~ #survive { top: 330px; }
+#survive .lbl { font: 900 18px var(--big); letter-spacing: 3px; color: #b6ffd0; }
+#survive .secs { font: 900 72px/1 var(--big); color: var(--green); text-shadow: 0 4px 0 rgba(0,0,0,.5), 0 0 26px rgba(92,240,138,.55); font-variant-numeric: tabular-nums; }
+#survive .secs.tick { animation: stick .35s ease-out; }
+@keyframes stick { 0% { transform: scale(1.22); } }
+#survive .why { font-weight: 800; font-size: 16px; margin-top: 4px; color: #e6fff0; }
+#survive .rbar { height: 9px; border-radius: 99px; background: rgba(255,255,255,.12); margin-top: 8px; overflow: hidden; }
+#survive .rbar i { display: block; height: 100%; background: linear-gradient(90deg, #5cf08a, #d6ff5a); }
+#survive.urgent { animation: surg .5s ease-in-out infinite alternate; }
+@keyframes surg { to { box-shadow: 0 0 0 6px rgba(92,240,138,.35), 0 0 50px rgba(92,240,138,.6); } }
 #vignette { inset: 0; box-shadow: inset 0 0 0 rgba(255,0,0,0); transition: box-shadow .4s; }
 #vignette.on { box-shadow: inset 0 0 160px rgba(255,30,30,.55); }
 #shield { top: 150px; right: 14px; padding: 6px 12px; font-weight: 800; color: #9ee8ff; }
@@ -205,6 +216,7 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <div class="hud" id="combo" hidden><div class="x" id="comboX">x0</div><div class="l">COMBO</div></div>
 <div class="hud" id="mile"></div>
 <div class="hud panel" id="reset" hidden><div class="lbl">RESET IN</div><div class="secs" id="resetSecs">60</div><div class="save" id="resetSave"></div><div class="rbar"><i id="resetBar"></i></div></div>
+<div class="hud panel" id="survive" hidden><div class="lbl">0 LEFT! SURVIVE</div><div class="secs" id="surviveSecs">15</div><div class="why">If anyone adds bubble wrap, the countdown stops</div><div class="rbar"><i id="surviveBar"></i></div></div>
 
 <div class="hud" id="nogl" hidden><div><h2>3D doesn't work on this PC</h2><p>Bubble Wrap needs WebGL. Update your graphics driver, or turn on hardware acceleration in Microsoft Edge's settings.</p></div></div>
 
@@ -665,7 +677,7 @@ function pop(i, j, fx = true, by = P.toolFrom, mine = true) {
   // over 1,000,000 left: it grows back (golden ones don't, or you could pop the same one for bonus after bonus)
   if (extra - regenPending > 0 && !gold) { regenPending++; regen.push(j * N + i, performance.now() + 450); regenSet.add(j * N + i); }
   const left = leftNow();
-  if (popped >= TOTAL && !regenPending) sheetDone();
+  if (popped >= TOTAL && !regenPending) startSurvive();
   else if (left % 1000 === 0 && left < TOTAL + extra) milestone(left);
   return true;
 }
@@ -712,7 +724,8 @@ function goldBonus(x, z, by) {
   toast('GOLDEN BUBBLE!', `+${GOLD_BONUS} popped round it${by ? ` · for <span class="who">${esc(by)}</span>` : ''}`, '#ffd84a');
   feed(`✨ A golden bubble popped ${GOLD_BONUS} more${by ? ` for <span class="who">${esc(by)}</span>` : ''}`);
 }
-function addWrap(n) {
+function addWrap(n, who) {
+  stopSurvive(who);
   let done = 0;
   if (popped - regenPending > 0) for (const [i, j] of around(P.x, P.z, 1)) { if (regenSet.has(j * N + i)) continue; unpop(i, j); if (++done >= n) break; }
   extra += n - done;         // no popped bubbles left to bring back: the rest goes on top (over 1,000,000)
@@ -804,6 +817,7 @@ function engineHum(on, rate) {
 
 // view bobbing: the camera bobs as you walk and shakes in the steamroller (B, or Unbound's Bubble Wrap page)
 let viewBob = true;
+function setSurvive(v) { if (v !== undefined && v !== null && Number.isFinite(+v)) SURVIVE = Math.max(0, Math.min(300, Math.round(+v))); }
 function setBob(on) { viewBob = !!on; const h = document.getElementById('helpBob'); if (h) h.innerHTML = `<kbd>B</kbd> bobbing ${viewBob ? 'on' : 'off'}`; }
 
 // ---------- input: mouse to look, keys to move ----------
@@ -886,6 +900,40 @@ function milestone(n) {   // n: bubbles left
   } else floatMsg(`🎉 ${fmt(n)} left!`);
 }
 let fovKick = 0;
+// every bubble popped: survive a countdown (15 seconds, set on Bubble Wrap's page in Unbound) with nobody
+// adding bubble wrap. Someone adds some and it stops: pop it all again and it starts again from the top.
+// At 0 the sheet is done
+let SURVIVE = 15, survive = null;
+function startSurvive() {
+  if (survive || sheetBusy) return;
+  if (!SURVIVE) return sheetDone();
+  survive = { until: performance.now() + SURVIVE * 1000, shown: -1 };
+  document.getElementById('survive').hidden = false;
+  chime(2); confetti(120); fovKick = 8; whoosh(true);
+  toast('0 LEFT!', `survive ${SURVIVE} seconds with no one adding bubble wrap`, '#5cf08a');
+  feed(`🏁 Every bubble popped! Survive ${SURVIVE}s with no bubble wrap added`);
+}
+function stopSurvive(who) {
+  if (!survive) return;
+  survive = null;
+  const el = document.getElementById('survive'); el.hidden = true; el.classList.remove('urgent');
+  clank(); tone([392, 311, 233], .16, 'sawtooth', .12);
+  toast('COUNTDOWN STOPPED!', `${who ? `<span class="who">${esc(who)}</span> added bubble wrap: ` : ''}pop it all again`, '#ff5a5a');
+  feed(`⛔ ${who ? `<span class="who">${esc(who)}</span>` : 'Someone'} stopped the countdown`);
+}
+function surviveTick(now) {
+  if (!survive) return;
+  const left = Math.max(0, survive.until - now), secs = Math.ceil(left / 1000);
+  document.getElementById('surviveBar').style.width = (left / (SURVIVE * 1000) * 100) + '%';
+  if (secs !== survive.shown) {
+    survive.shown = secs;
+    const el = document.getElementById('surviveSecs'); el.textContent = secs; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick');
+    document.getElementById('survive').classList.toggle('urgent', secs <= 5);
+    if (secs > 0) tone([secs <= 3 ? 1175 : secs <= 5 ? 988 : 784], .07, 'square', .08);
+  }
+  if (left <= 0) { survive = null; const el = document.getElementById('survive'); el.hidden = true; el.classList.remove('urgent'); sheetDone(); }
+}
+function clearSurvive() { survive = null; const el = document.getElementById('survive'); el.hidden = true; el.classList.remove('urgent'); }
 let sheetBusy = false;
 function sheetDone() {
   if (sheetBusy) return; sheetBusy = true;
@@ -1107,7 +1155,7 @@ function nextSpin() { if (!spinning && spinQueue.length) spinTool(...spinQueue.s
 function onGift(m) {
   const from = m.from || 'Someone', img = giftImg(m.image), who = `<span class="who">${esc(from)}</span>`;
   if (m.kind === 'add') {
-    const n = addWrap(Math.max(1, Math.floor(+m.amount) || 1)); whoosh(true);
+    const n = addWrap(Math.max(1, Math.floor(+m.amount) || 1), from); whoosh(true);
     giftPop({ img, emoji: '🫧', who: esc(from), title: `+${fmt(n)} WRAP`, line: 'more bubble wrap to pop', color: '#5ee6ff' });
     feed(`${who} added ${fmt(n)} bubble wrap`, img);
   } else if (m.kind === 'remove') {
@@ -1125,10 +1173,10 @@ function onGift(m) {
     giftPop({ img, emoji: '⛓️', who: esc(from), title: 'JAILED!', line: `locked up for ${secs}s`, color: '#ff5a5a' });
     feed(`${who} jailed you for ${secs}s`, img);
   } else if (m.kind === 'options') {
-    setBob(m.bob !== false);
+    setBob(m.bob !== false); setSurvive(m.survive);
   } else if (m.kind === 'newsheet') {
     // a new sheet from Unbound (the button, or a reset nobody saved): back to 0, sheets and all
-    waves.length = 0; reserved.fill(0); clearExtra();
+    waves.length = 0; reserved.fill(0); clearExtra(); clearSurvive();
     bits.fill(0); popped = 0; sheets = 0; rebuildMaps(); updateWindow(true); dirty = true;
     toCorner();
     if (!m.why) toast('NEW SHEET!', '1,000,000 bubbles to go', '#5ee6ff');
@@ -1163,7 +1211,7 @@ async function load() {
     // the top poppers carry on if this is the same stream (saved in the last 6 hours)
     if (r.fans && Date.now() - (+r.fans.at || 0) < 6 * 3600 * 1000) for (const [n, c] of r.fans.list || []) fans.set(n, c);
   } catch { }
-  try { setBob((await (await fetch('/api/bubble/options')).json()).bob !== false); } catch { }
+  try { const o = await (await fetch('/api/bubble/options')).json(); setBob(o.bob !== false); setSurvive(o.survive); } catch { }
   popped = 0; for (let k = 0; k < bits.length; k++) { let v = bits[k]; while (v) { v &= v - 1; popped++; } }
   rebuildMaps();
 }
@@ -1262,7 +1310,7 @@ function frame(now) {
   }
   engineHum(P.tool === 'steam' && !jailed(), Math.min(1, speed / t.speed));
 
-  regenTick(now);
+  regenTick(now); surviveTick(now);
   // "pop for you" waves
   for (const w of waves) { w.t += dt; for (let n = 0; n < w.per && w.k < w.list.length; n++, w.k++) { const c = w.list[w.k]; reserved[c] = 0; pop(c % N, (c / N) | 0, popsThisFrame < 80, w.from, false); } }
   for (let q = waves.length - 1; q >= 0; q--) if (waves[q].k >= waves[q].list.length && waves[q].t > 1) waves.splice(q, 1);
@@ -1365,6 +1413,7 @@ function hud(now) {
     const done = Math.max(0, TOTAL - left), pct = (done / TOTAL * 100).toFixed(done && done < TOTAL / 100 ? 2 : 1);
     document.getElementById('of').textContent = left > TOTAL
       ? `bubbles left · ${fmt(left - TOTAL)} over 1,000,000: popped bubbles grow back`
+      : left === 0 ? 'bubbles left · survive the countdown to finish the sheet!'
       : `bubbles left${sheets ? ` · sheet ${sheets + 1}` : ''} · ${pct}% done`;
   }
   if (P.tool !== 'hand' && !P.keep) {
@@ -1483,7 +1532,8 @@ async function loadModels() {
 
 for (const [k, m] of Object.entries(models)) m.visible = k === 'hand';
 renderTool();
-Promise.all([load(), loadModels()]).then(() => { for (const [k, m] of Object.entries(models)) m.visible = k === P.tool; updateWindow(true); listen(); requestAnimationFrame(frame); });
+Promise.all([load(), loadModels()]).then(() => {
+  if (popped >= TOTAL) setTimeout(startSurvive, 1500); for (const [k, m] of Object.entries(models)) m.visible = k === P.tool; updateWindow(true); listen(); requestAnimationFrame(frame); });
 </script>
 </body>
 </html>

@@ -1334,6 +1334,7 @@ function bubbleNewSheet(why) {
     log(`Bubble Wrap: a new sheet${why ? ` (${why})` : ''}, 1,000,000 bubbles to go.`);
 }
 // Is the game's window open? It says hello every few seconds.
+const bubbleOptions = () => ({ bob: settings.bubbleBob !== false, survive: Number.isFinite(settings.bubbleSurvive) ? settings.bubbleSurvive : 15 });
 let bubbleSeen = 0;
 setInterval(() => { if (status.bubble?.open && Date.now() - bubbleSeen > 9000) setStatus({ bubble: { ...status.bubble, open: false } }); }, 3000);
 function openBubbleWindow() {
@@ -1755,11 +1756,13 @@ const routes = {
     },
     'POST /api/bubble/open': () => { openBubbleWindow(); return { ok: true }; },
     // the game's options: bob = the view bobs as you walk (and shakes in the steamroller)
-    'GET /api/bubble/options': () => ({ bob: settings.bubbleBob !== false }),
+    // survive: the seconds to survive with nobody adding bubble wrap once every bubble is popped (0 = none)
+    'GET /api/bubble/options': () => bubbleOptions(),
     'POST /api/bubble/options': b => {
         if (typeof b.bob === 'boolean') settings.bubbleBob = b.bob;
+        if (b.survive !== undefined && Number.isFinite(+b.survive)) settings.bubbleSurvive = Math.max(0, Math.min(300, Math.round(+b.survive)));
         saveSettings();
-        const o = { bob: settings.bubbleBob !== false };
+        const o = bubbleOptions();
         broadcast('bubble', { kind: 'options', ...o });
         return o;
     },
