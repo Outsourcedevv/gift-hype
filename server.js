@@ -5,6 +5,7 @@
 //   minecraft - commands sent to a Minecraft server over RCON
 //   websocket - JSON messages to your own game, which connects to ws://127.0.0.1:<wsPort>
 //   bubblewrap - Bubble Wrap, Unbound's own game (public/bubblewrap.html, in a window of its own)
+//   keepquiet  - Keep Quiet, Unbound's own runner: a spider chases you, louder = faster (public/keepquiet.html)
 //   keys      - key presses sent to whatever window is in front (works in many PC games)
 //   none      - sounds and overlay only
 //
@@ -147,7 +148,7 @@ function normalizeGame(g) {
         // Cover picture on the games screen: '' (none), 'file:<name>' (uploaded, in data/covers)
         // or a link to an official store picture (downloaded once, then kept in data/covers).
         cover: typeof g.cover === 'string' && (/^file:[\w.-]+$/.test(g.cover) || isCoverUrl(g.cover)) ? g.cover : '',
-        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap'].includes(g.connector) ? g.connector : 'none',
+        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet'].includes(g.connector) ? g.connector : 'none',
         // serverFolder: a server found on this PC; its RCON port and password are read from its
         // server.properties. Without one, host/port/password are used as typed.
         // single: a singleplayer world (world = its folder name in .minecraft/saves) instead of a server
@@ -331,6 +332,33 @@ const BUBBLE_RULES = [
     { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Pops 100,000 for you', actions: [{ type: 'bubbleRemove', amount: 100000 }] },
 ];
 const BUBBLE_FILE = path.join(DATA, 'bubblewrap.json'), BUBBLE_FANS = path.join(DATA, 'bubblefans.json');
+
+// ---------- Keep Quiet: run from the spider (Unbound's own game, public/keepquiet.html) ----------
+// Its gifts make noise (a little at a time, stacking up; or a "mega" sound that keeps it maxed while it
+// plays), move you up or down levels, or start the reset (back to level 1) and save you from it.
+const KQ_RULES = [
+    { gift: 'Follow', sound: 'builtin/bonk.mp3', label: 'A little noise', actions: [{ type: 'kqNoise', amount: 6, seconds: 0 }] },
+    { gift: 'Rose', sound: 'builtin/bonk.mp3', label: 'Tiny sound', actions: [{ type: 'kqNoise', amount: 10, seconds: 0 }] },
+    { gift: 'Finger Heart', sound: 'builtin/boing.mp3', label: 'Tiny sound', actions: [{ type: 'kqNoise', amount: 14, seconds: 0 }] },
+    { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: 'Loud sound', actions: [{ type: 'kqNoise', amount: 35, seconds: 0 }] },
+    { gift: 'Hand Hearts', sound: 'builtin/level-up.mp3', label: 'Level up', actions: [{ type: 'kqLevelUp', amount: 1 }] },
+    { gift: 'Corgi', sound: 'builtin/wrong-buzzer.mp3', label: 'Level down', actions: [{ type: 'kqLevelDown', amount: 1 }] },
+    { gift: 'Money Gun', sound: 'builtin/fahh.mp3', label: 'MEGA sound', perCount: true, actions: [{ type: 'kqNoise', amount: 0, seconds: 20 }] },
+    { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'Back to level 1 in 60s', perCount: false, actions: [{ type: 'kqReset', seconds: 60 }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you', perCount: false, actions: [{ type: 'kqSave' }] },
+    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: 'MEGA sound (long)', actions: [{ type: 'kqNoise', amount: 0, seconds: 45 }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Level up 5', actions: [{ type: 'kqLevelUp', amount: 5 }] },
+];
+const KQ_FILE = path.join(DATA, 'keepquiet.json');
+function kqCover() {
+    try {
+        fs.mkdirSync(COVERS_DIR, { recursive: true });
+        const to = path.join(COVERS_DIR, 'keepquiet.jpg'), from = path.join(ROOT, 'public', 'img', 'game-keepquiet.jpg');
+        if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+        return fs.existsSync(to) ? 'file:keepquiet.jpg' : '';
+    } catch { return ''; }
+}
+const makeKqGame = (name = 'Keep Quiet') => normalizeGame({ id: newId(), name, connector: 'keepquiet', cover: kqCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(KQ_RULES) }] });
 // its cover, kept with the other covers
 function bubbleCover() {
     try {
@@ -526,6 +554,11 @@ if (!settings.bubbleWords) {
         if (changed) saveGame(g);
     }
     settings.bubbleWords = true; saveSettings();
+}
+// Keep Quiet is added once too
+if (!settings.kqGame) {
+    if (!Object.values(games).some(g => g.connector === 'keepquiet')) { const k = makeKqGame(); games[k.id] = k; saveGame(k); }
+    settings.kqGame = true; saveSettings();
 }
 // Bubble Wrap is added once (next to Minecraft), for everyone
 if (!settings.bubbleGame) {
@@ -740,8 +773,13 @@ function listSounds() {
 }
 const soundGroups = () => Object.entries(SOUND_GROUPS).map(([id, name]) => ({ id, name }));
 
-// A gift's sound can be one file, or a random pick: "random:all", "random:favs" or "random:<group>"
+// A gift's sound can be one file, a random pick from a group ("random:all", "random:favs" or
+// "random:<group>"), or a random one of the sounds you chose for it ("pick:a.mp3|b.mp3|c.mp3")
 function pickSound(sound) {
+    if (/^pick:/.test(sound || '')) {
+        const list = sound.slice(5).split('|').filter(f => soundFilePath(f));
+        return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+    }
     const m = /^random:([\w-]+)$/.exec(sound || '');
     if (!m) return sound;
     const all = listSounds(), pool = m[1] === 'all' ? all : m[1] === 'favs' ? all.filter(s => s.fav) : all.filter(s => s.group === m[1]);
@@ -1288,6 +1326,7 @@ async function runAction(game, a, ctx) {
         return;
     }
     if (game.connector === 'bubblewrap' && /^bubble/.test(a.type)) return bubbleAction(a, ctx);
+    if (game.connector === 'keepquiet' && /^kq/.test(a.type)) return kqAction(a, ctx);
     if (a.type === 'command') {
         if (game.connector !== 'minecraft') return;
         for (let i = 0; i < times; i++) await mc(fill(a.command || '', ctx)).catch(e => log(`Command failed: ${e.message}`));
@@ -1335,6 +1374,36 @@ function bubbleAction(a, ctx) {
         broadcast('bubble', { ...base, kind: 'jail', seconds: Math.min(3600, secs(a.seconds) * n) });
     }
 }
+// A Keep Quiet gift action, sent to the game's window
+function kqAction(a, ctx) {
+    const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
+    const base = { from: ctx.from, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
+    if (!status.kq?.open) log('Keep Quiet is not open: press Play Keep Quiet in Unbound to get gifts in the game.');
+    if (a.type === 'kqNoise') {
+        broadcast('kq', { ...base, kind: 'noise', amount: Math.max(0, Math.min(100, +a.amount || 0)) * n, seconds: Math.max(0, Math.min(600, +a.seconds || 0)) * n });
+    } else if (a.type === 'kqLevelUp' || a.type === 'kqLevelDown') {
+        const k = Math.max(1, Math.min(99, Math.round(+a.amount || 1))) * n;
+        broadcast('kq', { ...base, kind: 'level', amount: a.type === 'kqLevelUp' ? k : -k });
+    }
+    // (kqReset / kqSave: the reset countdown does those)
+}
+function kqLevel1(why) {
+    try { const st = readJson(KQ_FILE, {}); writeJson(KQ_FILE, { ...st, level: 1, at: Date.now() }); } catch { }
+    broadcast('kq', { kind: 'level1', why: why || null });
+    log(`Keep Quiet: back to level 1${why ? ` (${why})` : ''}.`);
+}
+const kqOptions = () => ({ mic: !!settings.kqMic, sens: Number.isFinite(settings.kqSens) ? settings.kqSens : 1, bob: settings.kqBob !== false });
+let kqSeen = 0, kqMegaUntil = 0;
+setInterval(() => { if (status.kq?.open && Date.now() - kqSeen > 9000) setStatus({ kq: { ...status.kq, open: false } }); }, 3000);
+function openKqWindow() {
+    const url = `http://localhost:${settings.port}/keepquiet`;
+    if (NO_OPEN) return;
+    if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
+    // (its own window; the mic, if you turn it on, works without asking every time)
+    spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
+        { stdio: 'ignore', detached: true }).on('error', e => log(`Keep Quiet's window couldn't open: ${e.message}`)).unref();
+}
+
 // a new sheet: every bubble back, 0 popped (the button, or a reset nobody saved)
 function bubbleNewSheet(why) {
     fs.rmSync(BUBBLE_FILE, { force: true });
@@ -1368,7 +1437,7 @@ function resetPublic() {
     return { active: true, secondsLeft: Math.max(0, Math.ceil((dropperReset.endsAt - Date.now()) / 1000)), total: dropperReset.total, saveGift: dropperReset.save };
 }
 // the reset and the save: the Dropper's / Wipeout's, and Bubble Wrap's (there a reset brings the whole sheet back)
-const RESET_TYPES = new Set(['resetTimer', 'bubbleReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave']);
+const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave']);
 function saveGiftOf(game) {
     const r = rulesOf(game).find(x => x.actions.some(a => SAVE_TYPES.has(a.type)));
     return r ? { name: r.gift, image: findGift(r.gift)?.image || r.image || null } : null;
@@ -1379,15 +1448,16 @@ function dropperResetGift(game, rule, from) {
         if (dropperShields > 0) { dropperShields--; broadcast('reset', { active: false, event: 'blocked', by: from }); return 'blocked'; }
         if (dropperReset) return 'running';
         const secs = Math.max(5, Math.min(600, Math.round(+reset.seconds || 60)));
-        dropperReset = { endsAt: Date.now() + secs * 1000, total: secs, save: saveGiftOf(game), by: from, bubble: game.connector === 'bubblewrap' };
+        dropperReset = { endsAt: Date.now() + secs * 1000, total: secs, save: saveGiftOf(game), by: from, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet' };
         clearInterval(resetTicker);
         resetTicker = setInterval(() => {
             if (!dropperReset) return clearInterval(resetTicker);
             if (Date.now() >= dropperReset.endsAt) {
-                const by = dropperReset.by, bubble = dropperReset.bubble; dropperReset = null; clearInterval(resetTicker);
+                const by = dropperReset.by, bubble = dropperReset.bubble, kq = dropperReset.kq; dropperReset = null; clearInterval(resetTicker);
                 broadcast('stopSound', { id: 'reset' });
                 broadcast('reset', { active: false, event: 'done', by });
                 if (bubble) bubbleNewSheet(`${by}'s reset ran out`);
+                if (kq) kqLevel1(`${by}'s reset ran out`);
                 return;
             }
             broadcast('reset', resetPublic());
@@ -1426,14 +1496,18 @@ async function handleGift(giftName, count, from, image, coins) {
     log(`${from} ${entry.event === 'follow' ? 'followed you' : `sent ${count > 1 ? count + ' x ' : ''}${giftName}`}${rule ? ` -> ${entry.did}` : ' (nothing set up for it)'}`);
     if (!rule) return;
 
-    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' ? dropperResetGift(game, rule, from) : null;
+    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' ? dropperResetGift(game, rule, from) : null;
     // a reset's sound plays on (looping) for the whole countdown, until it's saved or runs out
     const soundFile = pickSound(rule.sound);
     // the part that plays: the gift's own cut (not for random sounds: each is a different file), and the
     // longest any sound may play when it has no end of its own (0 = all of it)
-    const cut = !/^random:/.test(rule.sound || ''), start = cut ? rule.soundStart : 0;
+    const cut = !/^(random|pick):/.test(rule.sound || ''), start = cut ? rule.soundStart : 0;
     const len = cut && rule.soundEnd ? rule.soundEnd - start : settings.soundMax || 0;
-    if (soundFile) broadcast('play', { file: soundFile, volume: rule.volume * settings.masterVolume, ...(resetEvent === 'started' ? { id: 'reset', loopFor: dropperReset.total } : { start, len }) });
+    // Keep Quiet's mega sound plays on (looping) for as long as its noise lasts; more megas add on
+    const mega = game.connector === 'keepquiet' ? rule.actions.find(a => a.type === 'kqNoise' && +a.seconds > 0) : null;
+    let megaFor = 0;
+    if (mega) { const now = Date.now(); kqMegaUntil = Math.max(now, kqMegaUntil) + Math.min(600, +mega.seconds) * (rule.perCount ? Math.max(1, Math.min(100, count)) : 1) * 1000; megaFor = Math.min(900, (kqMegaUntil - now) / 1000); }
+    if (soundFile) broadcast('play', { file: soundFile, volume: rule.volume * settings.masterVolume, ...(resetEvent === 'started' ? { id: 'reset', loopFor: dropperReset.total } : megaFor ? { id: 'kqmega', loopFor: megaFor } : { start, len }) });
     if (rule.alert && (from === 'TEST' || entry.coins == null || entry.coins * count >= settings.overlay.popMinCoins)) broadcast('alert', { ...entry, label: rule.label, ...(dropper ? { dropper: true, action: dropperAlertText(rule, count).what, actionColor: dropperAlertText(rule, count).color } : {}) });
 
     const ctx = { player: game.minecraft.player || await onlinePlayer(game) || '@p', from, gift: giftName, count, perCount: rule.perCount, image: entry.image };
@@ -1764,6 +1838,31 @@ const routes = {
         return { ok: true };
     },
     'POST /api/bubble/open': () => { openBubbleWindow(); return { ok: true }; },
+    // Keep Quiet: your level (and best / deepest), its window, its options (the mic)
+    'GET /api/kq/state': () => readJson(KQ_FILE, { level: 1, best: 1, deepest: 1 }),
+    'POST /api/kq/save': b => {
+        const lv = v => Math.max(-1e6, Math.min(100, Math.round(+v || 0)));
+        writeJson(KQ_FILE, { level: lv(b.level ?? 1), best: lv(b.best ?? 1), deepest: lv(b.deepest ?? 1), at: Date.now() });
+        return { ok: true };
+    },
+    'POST /api/kq/hello': b => {
+        kqSeen = Date.now();
+        const next = { open: true, level: Math.round(+b.level || 0), best: Math.round(+b.best || 1), deepest: Math.round(+b.deepest || 1) };
+        if (!status.kq?.open || status.kq.level !== next.level || status.kq.best !== next.best) setStatus({ kq: next });
+        return { ok: true };
+    },
+    'POST /api/kq/open': () => { openKqWindow(); return { ok: true }; },
+    'POST /api/kq/level1': () => { kqLevel1(); return { ok: true }; },
+    'GET /api/kq/options': () => kqOptions(),
+    'POST /api/kq/options': b => {
+        if (typeof b.mic === 'boolean') settings.kqMic = b.mic;
+        if (typeof b.bob === 'boolean') settings.kqBob = b.bob;
+        if (b.sens !== undefined && Number.isFinite(+b.sens)) settings.kqSens = Math.max(0, Math.min(2, Math.round(+b.sens)));
+        saveSettings();
+        const o = kqOptions();
+        broadcast('kq', { kind: 'options', ...o });
+        return o;
+    },
     // the game's options: bob = the view bobs as you walk (and shakes in the steamroller)
     // survive: the seconds to survive with nobody adding bubble wrap once every bubble is popped (0 = none)
     'GET /api/bubble/options': () => bubbleOptions(),
@@ -1779,6 +1878,7 @@ const routes = {
     'POST /api/bubble/new-sheet': () => { bubbleNewSheet(); return { ok: true }; },
     'POST /api/games/new': b => {
         if (b.connector === 'bubblewrap') { const bg = makeBubbleGame(String(b.name || 'Bubble Wrap').slice(0, 60)); games[bg.id] = bg; saveGame(bg); setActive(bg.id); return { ok: true, id: bg.id }; }
+        if (b.connector === 'keepquiet') { const kg = makeKqGame(String(b.name || 'Keep Quiet').slice(0, 60)); games[kg.id] = kg; saveGame(kg); setActive(kg.id); return { ok: true, id: kg.id }; }
         const g = normalizeGame({ id: newId(), name: b.name || 'New game', connector: b.connector || 'none', cover: /minecraft/i.test(b.name || '') && b.connector === 'minecraft' ? MINECRAFT_COVER : '', rules: [] });
         if (g.connector === 'minecraft') g.minecraft.serverFolder = findServers().find(f => f.rcon)?.folder || '';
         games[g.id] = g;
@@ -1957,7 +2057,7 @@ function allowed(req) {
     return true;
 }
 
-const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html' };
+const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html' };
 
 // ---------- Covers ----------
 const coverVersion = g => g.cover ? crypto.createHash('md5').update(g.cover).digest('hex').slice(0, 8) : '';
@@ -2037,6 +2137,11 @@ const server = http.createServer(async (req, res) => {
         if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'max-age=86400' }); return res.end(fs.readFileSync(f)); }
     }
     // Bubble Wrap's 3D models (made in Blender: tools/blender/build_bubblewrap.py)
+    // Keep Quiet's models and textures (tools/blender/build_keepquiet.py, tools/keepquiet/make_textures.py)
+    if (req.method === 'GET' && /^\/kq\/(models\/[\w-]+\.glb|tex\/[\w-]+\.jpg)$/.test(url.pathname)) {
+        const f = path.join(ROOT, 'public', url.pathname);
+        if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': url.pathname.endsWith('.glb') ? 'model/gltf-binary' : 'image/jpeg', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(f)); }
+    }
     if (req.method === 'GET' && /^\/models\/[\w-]+\.glb$/.test(url.pathname)) {
         const f = path.join(ROOT, 'public', url.pathname);
         if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': 'model/gltf-binary', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(f)); }
