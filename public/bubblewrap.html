@@ -68,11 +68,28 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #gold { left: 50%; top: 192px; transform: translateX(-50%); padding: 6px 14px; font-weight: 800; font-size: 14px; color: #ffe08a; border-color: rgba(255,216,74,.45); transition: opacity .4s; }
 #mini { right: 14px; bottom: 14px; padding: 8px; }
 #mini canvas { display: block; width: 170px; height: 170px; border-radius: 8px; image-rendering: pixelated; }
-#help { left: 14px; bottom: 14px; padding: 8px 12px; color: var(--muted); font-size: 13px; font-weight: 600; }
-#help kbd { background: rgba(255,255,255,.14); border-radius: 5px; padding: 1px 6px; color: #fff; font: 700 12px var(--font); }
 #conn { left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 14px; color: #ffcf8a; font-weight: 700; font-size: 13px; }
 #cross { left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.45); }
-#lock { left: 50%; top: 58%; transform: translateX(-50%); padding: 8px 16px; font-weight: 800; font-size: 14px; }
+/* the menu (Esc): resume, reset the bubbles, settings, controls */
+#menu { inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(10,20,50,.35), rgba(5,8,25,.72)); pointer-events: auto; animation: fadein .2s ease-out; z-index: 20; }
+#menu .box { width: min(520px, calc(100vw - 32px)); padding: 26px 28px 22px; border-radius: 26px; background: rgba(14,20,44,.92); border: 2px solid rgba(255,255,255,.14); box-shadow: 0 20px 60px rgba(0,0,0,.5); text-align: center; animation: menuin .3s cubic-bezier(.2,1.4,.4,1); }
+@keyframes menuin { from { transform: scale(.85); opacity: 0; } }
+#menu h1 { margin: 0 0 18px; font: 700 54px/1 'Fredoka', var(--big); color: #fff4c8; paint-order: stroke fill; -webkit-text-stroke: 10px #17120e; text-shadow: 0 6px 0 #17120e; letter-spacing: 1px; }
+#menu .btn { display: block; width: 100%; margin: 0 0 12px; padding: 14px; border: 0; border-radius: 16px; font: 700 26px 'Fredoka', var(--big); letter-spacing: .5px; color: #fff; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,.35); transition: transform .08s, filter .15s; }
+#menu .btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+#menu .btn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+#menu .go { background: linear-gradient(180deg, #5cf08a, #22b45a); text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+#menu .rs { background: linear-gradient(180deg, #ff7a7a, #e0303f); text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+#menu .ghost { background: rgba(255,255,255,.12); font-size: 20px; }
+#menu .sure { margin: 0 0 12px; padding: 12px; border-radius: 16px; background: rgba(255,90,90,.14); border: 1px solid rgba(255,90,90,.45); font-weight: 800; }
+#menu .sure p { margin: 0 0 10px; }
+#menu .row2 { display: flex; gap: 10px; } #menu .row2 .btn { margin: 0; font-size: 20px; padding: 11px; }
+#menu .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 14px; }
+#menu .opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.07); border: 0; color: #fff; font: 700 15px var(--font); cursor: pointer; }
+#menu .opt b { font-size: 13px; padding: 2px 9px; border-radius: 99px; background: rgba(92,240,138,.22); color: #9dffbe; }
+#menu .opt b.off { background: rgba(255,255,255,.1); color: #c3cbea; }
+#menu .keys { color: var(--muted); font-size: 13px; font-weight: 600; line-height: 1.9; }
+#menu kbd { background: rgba(255,255,255,.14); border-radius: 5px; padding: 1px 6px; color: #fff; font: 700 12px var(--font); }
 
 #gpop { top: 26%; left: 50%; transform: translateX(-50%); }
 .gp { position: relative; display: flex; align-items: center; gap: 18px; padding: 14px 30px 14px 16px; min-width: 430px; border-radius: 28px;
@@ -191,14 +208,12 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <canvas id="game"></canvas>
 
 <div class="hud" id="cross"></div>
-<div class="hud panel" id="lock">Click to look around with the mouse</div>
 <div class="hud" id="counter"><div class="lbl">BUBBLES LEFT</div><div class="num" id="num">1,000,000</div><div class="of" id="of"></div><div class="bar"><i id="bar"></i></div></div>
 <div class="hud panel" id="tool"><div class="ic" id="toolIc"></div><div style="flex:1;min-width:0"><b id="toolName">Hand</b><span id="toolInfo">pops 1 at a time</span><div class="tbar" id="toolBar" hidden><i id="toolLeft"></i></div></div></div>
 <div class="hud" id="feed"></div>
 <div class="hud panel" id="top" hidden><div class="th">🏆 TOP POPPERS <span>this stream</span></div><ol id="topList"></ol></div>
 <div class="hud panel" id="gold" hidden>✨ A golden bubble is near: pop it for a bonus!</div>
 <div class="hud panel" id="mini"><canvas id="miniCv" width="200" height="200"></canvas></div>
-<div class="hud panel" id="help"><span id="helpMove"><kbd>W A S D</kbd> move</span> &nbsp; <kbd>Mouse</kbd> look &nbsp; <span id="helpPop"><kbd>Click</kbd> pop (hold it)</span> &nbsp; <span id="helpRun"><kbd>Shift</kbd> run</span><span id="helpHorn" hidden><kbd>H</kbd> horn</span> &nbsp; <span id="helpBob"><kbd>B</kbd> bobbing on</span> &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> quality</div>
 <div class="hud panel" id="conn" hidden>Not connected to Unbound: open Unbound to get gifts</div>
 <div class="hud" id="toast"></div>
 <div class="hud" id="gpop"></div>
@@ -220,6 +235,17 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <div class="hud panel" id="reset" hidden><div class="lbl">RESET IN</div><div class="secs" id="resetSecs">60</div><div class="save" id="resetSave"></div><div class="rbar"><i id="resetBar"></i></div></div>
 <div class="hud panel" id="survive" hidden><div class="lbl">0 LEFT! SURVIVE</div><div class="secs" id="surviveSecs">15</div><div class="why">If anyone adds bubble wrap, the countdown stops</div><div class="rbar"><i id="surviveBar"></i></div></div>
 
+<div class="hud" id="menu"><div class="box">
+  <h1>BUBBLE WRAP</h1>
+  <button class="btn go" id="mResume">PLAY</button>
+  <button class="btn rs" id="mReset">RESET BUBBLES</button>
+  <div class="sure" id="mSure" hidden><p>Every bubble comes back: 1,000,000 to pop again. Sure?</p><div class="row2"><button class="btn rs" id="mYes">YES, RESET</button><button class="btn ghost" id="mNo">CANCEL</button></div></div>
+  <div class="opts">
+    <button class="opt" id="oSound">Sound <b></b></button><button class="opt" id="oBob">View bobbing <b></b></button>
+    <button class="opt" id="oQuality">Quality <b></b></button><button class="opt" id="oMini">Minimap <b></b></button>
+  </div>
+  <div class="keys"><kbd>W A S D</kbd> move &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Click</kbd> pop (hold it) &nbsp; <kbd>Shift</kbd> run<br><kbd>H</kbd> horn &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>B</kbd> bobbing &nbsp; <kbd>Q</kbd> quality &nbsp; <kbd>Esc</kbd> this menu</div>
+</div></div>
 <div class="hud" id="nogl" hidden><div><h2>3D doesn't work on this PC</h2><p>Bubble Wrap needs WebGL. Update your graphics driver, or turn on hardware acceleration in Microsoft Edge's settings.</p></div></div>
 
 <script type="module">
@@ -820,7 +846,7 @@ function engineHum(on, rate) {
 // view bobbing: the camera bobs as you walk and shakes in the steamroller (B, or Unbound's Bubble Wrap page)
 let viewBob = true;
 function setSurvive(v) { if (v !== undefined && v !== null && Number.isFinite(+v)) SURVIVE = Math.max(0, Math.min(300, Math.round(+v))); }
-function setBob(on) { viewBob = !!on; const h = document.getElementById('helpBob'); if (h) h.innerHTML = `<kbd>B</kbd> bobbing ${viewBob ? 'on' : 'off'}`; }
+function setBob(on) { viewBob = !!on; menuOpts(); }
 
 // ---------- input: mouse to look, keys to move ----------
 const keys = new Set();
@@ -828,8 +854,10 @@ addEventListener('keydown', e => {
   audio();
   const k = e.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-  if (k === 'm' && !e.repeat) { muted = !muted; toast(muted ? 'SOUND OFF' : 'SOUND ON', ''); if (window.__wind) window.__wind.gain.value = muted ? 0 : .045; return; }
-  if (k === 'q' && !e.repeat) { quality.auto = false; quality.set(!quality.high, true); return; }
+  if (k === 'escape' && !e.repeat) { if (menuOpen()) resume(); else openMenu(); return; }
+  if (k === 'm' && !e.repeat) { setMuted(!muted); toast(muted ? 'SOUND OFF' : 'SOUND ON', ''); return; }
+  if (k === 'q' && !e.repeat) { quality.auto = false; quality.set(!quality.high, true); menuOpts(); return; }
+  if (menuOpen()) return;          // (no walking or popping behind the menu)
   if (k === ' ' && !e.repeat) { handPop(); P.holdPop = true; }
   if (k === 'h' && !e.repeat) horn();
   if (k === 'b' && !e.repeat) { setBob(!viewBob); post('/api/bubble/options', { bob: viewBob }).catch(() => {}); toast(viewBob ? 'VIEW BOBBING ON' : 'VIEW BOBBING OFF', 'B turns it off and on', '#fff'); }
@@ -866,7 +894,35 @@ function pad(dt) {
   padA = a;
   return { fw: -dz(gp.axes[1]), st: dz(gp.axes[0]), run: !!(gp.buttons[10]?.pressed || gp.buttons[6]?.pressed) };
 }
-document.addEventListener('pointerlockchange', () => { document.getElementById('lock').hidden = document.pointerLockElement === canvas; });
+// ---------- the menu: Esc (letting go of the mouse) opens it ----------
+const menuEl = document.getElementById('menu'), menuOpen = () => !menuEl.hidden;
+let showMini = true;
+try { showMini = localStorage.getItem('bwMini') !== '0'; } catch { }
+function setMuted(v) { muted = v; if (window.__wind) window.__wind.gain.value = muted ? 0 : .045; menuOpts(); }
+function menuOpts() {
+  const set = (id, on, txt) => { const b = document.querySelector(`#${id} b`); if (b) { b.textContent = txt || (on ? 'ON' : 'OFF'); b.classList.toggle('off', !on); } };
+  set('oSound', !muted); set('oBob', viewBob); set('oQuality', quality.high, quality.high ? 'HIGH' : 'FAST'); set('oMini', showMini, showMini ? 'SHOWN' : 'HIDDEN');
+  document.getElementById('mini').hidden = !showMini;
+}
+function openMenu() { if (document.pointerLockElement) document.exitPointerLock?.(); if (!menuEl.hidden) return; menuEl.hidden = false; document.getElementById('mSure').hidden = true; document.getElementById('mReset').hidden = false; menuOpts(); keys.clear(); P.holdPop = false; }
+function resume() { menuEl.hidden = true; document.getElementById('mResume').textContent = 'RESUME'; audio(); canvas.requestPointerLock?.(); }
+document.getElementById('mResume').onclick = resume;
+document.getElementById('mReset').onclick = () => { document.getElementById('mReset').hidden = true; document.getElementById('mSure').hidden = false; };
+document.getElementById('mNo').onclick = () => { document.getElementById('mReset').hidden = false; document.getElementById('mSure').hidden = true; };
+document.getElementById('mYes').onclick = async () => {
+  try { await post('/api/bubble/new-sheet', {}); } catch { toast('COULDN\'T RESET', 'is Unbound open?', '#ff5a5a'); }
+  resume();
+};
+document.getElementById('oSound').onclick = () => setMuted(!muted);
+document.getElementById('oBob').onclick = () => { setBob(!viewBob); post('/api/bubble/options', { bob: viewBob }).catch(() => {}); };
+document.getElementById('oQuality').onclick = () => { quality.auto = false; quality.set(!quality.high, false); menuOpts(); };
+document.getElementById('oMini').onclick = () => { showMini = !showMini; try { localStorage.setItem('bwMini', showMini ? '1' : '0'); } catch { } menuOpts(); };
+// the mouse let go: Esc opens the menu (but not clicking away to another window, e.g. TikTok LIVE Studio)
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === canvas) { menuEl.hidden = true; return; }
+  setTimeout(() => { if (document.hasFocus() && document.pointerLockElement !== canvas) openMenu(); }, 120);
+});
+menuOpts();
 document.addEventListener('mousemove', e => {
   if (document.pointerLockElement !== canvas) return;
   P.wantYaw -= e.movementX * .0023;
@@ -942,11 +998,11 @@ function sheetDone() {
   const n = sheets + 1;
   chime(3); confetti(420); fovKick = 12;
   const el = document.getElementById('mile');
-  el.innerHTML = `<div class="t"><div class="big">0 LEFT!</div><div class="sub">SHEET ${n} POPPED! A NEW ONE ROLLS OUT…</div></div>`;
+  el.innerHTML = `<div class="t"><div class="big">0 LEFT!</div><div class="sub">ROUND ${n} CLEARED! FRESH BUBBLES ROLL OUT…</div></div>`;
   clearTimeout(milestone.t); milestone.t = setTimeout(() => el.innerHTML = '', 1900);
   setTimeout(() => {
     sheets = n; waves.length = 0; reserved.fill(0); clearExtra(); bits.fill(0); popped = 0; rebuildMaps(); updateWindow(true); dirty = true; sheetBusy = false;
-    whoosh(true); toast(`SHEET ${n + 1}`, 'a fresh 1,000,000 bubbles to pop', '#5ee6ff');
+    whoosh(true); toast(`ROUND ${n + 1}`, '1,000,000 fresh bubbles to pop', '#5ee6ff');
     for (let s2 = 0; s2 < SLOTS; s2++) if (slotCell[s2] >= 0) grow.set(s2, performance.now() + Math.random() * 600);
   }, 2600);
 }
@@ -979,11 +1035,7 @@ function renderTool() {
   document.getElementById('toolInfo').textContent = t.info;
   document.getElementById('toolBar').hidden = P.tool === 'hand' || P.keep;
   if (P.keep && P.tool !== 'hand') document.getElementById('toolInfo').textContent = `${t.info} · until another tool`;
-  document.getElementById('helpPop').hidden = P.tool !== 'hand';
   document.getElementById('cross').hidden = P.tool !== 'hand';
-  document.getElementById('helpMove').innerHTML = '<kbd>W A S D</kbd> move';
-  document.getElementById('helpRun').hidden = !['hand', 'boots'].includes(P.tool);
-  document.getElementById('helpHorn').hidden = !['roller', 'steam'].includes(P.tool);
 }
 function jail(seconds) {
   const now = performance.now();
@@ -1181,7 +1233,7 @@ function onGift(m) {
     waves.length = 0; reserved.fill(0); clearExtra(); clearSurvive();
     bits.fill(0); popped = 0; sheets = 0; rebuildMaps(); updateWindow(true); dirty = true;
     toCorner();
-    if (!m.why) toast('NEW SHEET!', '1,000,000 bubbles to go', '#5ee6ff');
+    if (!m.why) toast('RESET!', '1,000,000 bubbles to go', '#5ee6ff');
   }
 }
 window.onGift = onGift;   // (for testing)
@@ -1230,20 +1282,20 @@ function onReset(r) {
     document.getElementById('resetSecs').textContent = r.secondsLeft;
     document.getElementById('resetBar').style.width = (r.secondsLeft / (r.total || 60) * 100) + '%';
     const sg = r.saveGift;
-    document.getElementById('resetSave').innerHTML = sg ? `${sg.image ? `<img src="${giftImg(sg.image)}" alt="">` : ''}<span>Send <b style="color:#ffd84a">${esc(sg.name)}</b> to SAVE the sheet!</span>` : '<span>Every bubble comes back at 0!</span>';
+    document.getElementById('resetSave').innerHTML = sg ? `${sg.image ? `<img src="${giftImg(sg.image)}" alt="">` : ''}<span>Send <b style="color:#ffd84a">${esc(sg.name)}</b> to SAVE the bubbles!</span>` : '<span>Every bubble comes back at 0!</span>';
     const urgent = r.secondsLeft <= 10;
     box.classList.toggle('urgent', urgent); document.getElementById('vignette').classList.toggle('on', urgent);
     if (urgent && r.secondsLeft !== resetShownSecs) tone([r.secondsLeft <= 3 ? 1100 : 880], .06, 'square', .08);
-    if (resetShownSecs < 0) { giftPop({ emoji: '⏰', who, title: 'RESET!', line: `${r.total}s to save the sheet`, color: '#ff5a5a' }); clank(); }
+    if (resetShownSecs < 0) { giftPop({ emoji: '⏰', who, title: 'RESET!', line: `${r.total}s to save the bubbles`, color: '#ff5a5a' }); clank(); }
     resetShownSecs = r.secondsLeft;
     return;
   }
   box.hidden = true; box.classList.remove('urgent'); document.getElementById('vignette').classList.remove('on');
   resetShownSecs = -1;
-  if (r.event === 'saved') { giftPop({ img: r.saveGift?.image ? giftImg(r.saveGift.image) : null, emoji: '🛟', who, title: 'SAVED!', line: 'the sheet is safe', color: '#5cf08a' }); tone([523, 659, 784, 1047], .12, 'square', .1); feed(`${who} saved the sheet from the reset`); }
+  if (r.event === 'saved') { giftPop({ img: r.saveGift?.image ? giftImg(r.saveGift.image) : null, emoji: '🛟', who, title: 'SAVED!', line: 'the bubbles are safe', color: '#5cf08a' }); tone([523, 659, 784, 1047], .12, 'square', .1); feed(`${who} saved the bubbles from the reset`); }
   else if (r.event === 'shield') { giftPop({ emoji: '🛡️', who, title: 'SHIELD!', line: 'blocks the next reset', color: '#5ee6ff' }); feed(`${who} gave you a shield`); }
   else if (r.event === 'blocked') { giftPop({ emoji: '🛡️', who, title: 'BLOCKED!', line: 'the shield stopped the reset', color: '#5ee6ff' }); feed(`The shield blocked ${who}'s reset`); }
-  else if (r.event === 'done') { giftPop({ emoji: '💀', who, title: 'RESET!', line: 'every bubble is back', color: '#ff5a5a' }); feed(`${who}'s reset: the sheet is back to 0`); }
+  else if (r.event === 'done') { giftPop({ emoji: '💀', who, title: 'RESET!', line: 'every bubble is back', color: '#ff5a5a' }); feed(`${who}'s reset: every bubble is back`); }
 }
 
 function listen() {
@@ -1415,8 +1467,8 @@ function hud(now) {
     const done = Math.max(0, TOTAL - left), pct = (done / TOTAL * 100).toFixed(done && done < TOTAL / 100 ? 2 : 1);
     document.getElementById('of').textContent = left > TOTAL
       ? `${fmt(left - TOTAL)} over 1,000,000: popped bubbles grow back`
-      : left === 0 ? 'survive the countdown to finish the sheet!'
-      : `${sheets ? `sheet ${sheets + 1} · ` : ''}${pct}% done`;
+      : left === 0 ? 'survive the countdown to clear them all!'
+      : `${sheets ? `round ${sheets + 1} · ` : ''}${pct}% done`;
   }
   if (P.tool !== 'hand' && !P.keep) {
     const left = Math.max(0, P.toolUntil - now);
