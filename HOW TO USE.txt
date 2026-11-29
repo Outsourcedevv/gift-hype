@@ -55,16 +55,24 @@ KEEP QUIET (Unbound's own horror runner)
   "Keep Quiet · Unbound"). Press PLAY in its menu.
   Controls: W A S D run, mouse look, Space jump (even from a standstill it carries you over things),
   Ctrl or C slide, and jump next to a wall to WALL RUN along it. Hold E (or Q, or the right mouse button)
-  to raise a hand MIRROR and see what's behind you. Esc opens the menu and PAUSES the game:
+  to raise a hand MIRROR (held in your left fist) and see what's behind you. Esc opens the menu and PAUSES the game:
   nothing moves and the spider waits (it also pauses when its window isn't the one in front, e.g. while
   you click in TikTok LIVE Studio: click the game to carry on). The menu has Resume, Back to level 1,
   Sound, Microphone, Mic sensitivity, View bobbing, Quality and Mouse speed.
-  The levels are long (about 170 m at level 1, up to 360 m at level 100) and packed with things in the
-  way: desks, piles of boxes and room-service trolleys (jump them), roller shutters pulled half down and
-  long lights hanging on chains (slide under), rows of poles (weave between them), walls that slide from
-  side to side (go past on the open side), pillars (go round, sometimes a zig-zag) and gaps in the floor
-  (wall run across; fall into one and she gets you: the jump scare, and you start the level again from
-  the beginning).
+  SECTIONS: each level is made of sections, each with its own look and its own obstacles, with a big
+  frame where one turns into the next:
+    HOTEL - orange walls, red carpet, room doors: desks, boxes and room-service trolleys (jump), roller
+      shutters and hanging lights (slide), poles, sliding walls, pillars and gaps.
+    OFFICE - grey-blue carpet tiles, filing cabinets: OFFICE CHAIRS that roll down the corridor at you
+      once you're close (jump them or dodge), desks, cubicle partitions, hanging lights, gaps.
+    POOL ROOMS - white tiles everywhere: gaps full of water (fall in and she gets you), poles, pillars,
+      sliding walls and floors that give way.
+    WAREHOUSE - concrete, yellow lines, storage racks: FLOORS THAT COLLAPSE (the tiles crack and drop
+      one after another once you're close: keep running!), crates, shutters, sliding walls, gaps.
+    LIBRARY - wooden walls, green carpet, bookshelves: BIG BOOKSHELVES THAT TOPPLE towards you as you
+      come (then jump them), piles of books, a beam with a chandelier to slide under, pillars, gaps.
+  Level 1 has two sections, harder levels more, and level 100 has all five in a row (about 630 m:
+  a minute and a half or so at a run). You can stand on desks, boxes and fallen shelves.
   Run through the door frame at the end (before the light): the screen fades out and you start the next
   level.
   The spider: the bar at the top shows how close it is (spider on the left, you on the right). When she's
@@ -82,7 +90,11 @@ KEEP QUIET (Unbound's own horror runner)
   saved or runs out. The gifts making noise are listed under the bar
   ("NAME · ROSE x6"). Your microphone can make noise too: tick "My mic makes noise too" on its page in
   Unbound (or Microphone in the game's menu), and pick the mic sensitivity (Low, Medium, High).
-  Gift actions: Make noise (how much, 0-100; mega seconds, 0 = not mega), Level up, Level down, Back to
+  SPIN THE WHEEL (a gift action): a prize wheel spins in the game (the game waits while it spins), ticking
+  every time it passes an option, and lands on one at random. Set its options on the gift, with commas.
+  The game knows "level up 2", "level down", "mega noise 10", "silence", "back to the start" and
+  "noise 30"; any other option is just shown big when it lands.
+  Gift actions: Make noise (how much, 0-100; mega seconds, 0 = not mega), Spin the wheel, Level up, Level down, Back to
   level 1 countdown (with the save gift, like the other games' resets: SAVE? over the save gift's
   picture, the time left, RESET BY) and Save from the countdown.
   Starting gifts: Follow = a little noise, Rose and Finger Heart = tiny sounds, Doughnut = a loud sound,
