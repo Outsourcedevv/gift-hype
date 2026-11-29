@@ -69,8 +69,9 @@ KEEP QUIET (Unbound's own horror runner)
   level.
   The spider: the bar at the top shows how close it is (spider on the left, you on the right). When she's
   right behind you, her legs reach round into the edges of your screen. Get caught
-  and it leaps at you (a jump scare), and you go down a level. Levels go up to 100 (beat 100 and you've
-  escaped); below level 1 you go into the minus levels (in purple) for ever: ten shorter, easier rooms
+  and it leaps at you (a jump scare), and you start that level again from the beginning (the level
+  doesn't change). Levels go up to 100 (beat 100 and you've escaped); level-down gifts can send you below
+  level 1 into the minus levels (in purple), which go on for ever: ten shorter, easier rooms
   that loop. The top shows your level, your best and the deepest you've been. It's all saved.
   NOISE: the meter on the left. Gifts fill it: "little sounds" stack up (send enough and the spider
   catches up). Each one keeps the noise up for about as long as its sound (3 seconds), then it drops

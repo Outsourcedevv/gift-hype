@@ -8,7 +8,7 @@
 <style>
 /* Keep Quiet: run down long orange corridors while a spider chases you. The louder it gets (gifts,
    and your mic if you turn it on), the faster it runs. Reach the glowing doorway to go up a level;
-   get caught and you go down one. Levels 1-100, and below 1 the minus levels go on forever. */
+   get caught and you start that level again. Levels 1-100, and below 1 the minus levels go on forever. */
 @font-face { font-family: 'Fredoka'; src: url('/fonts/Fredoka-Bold.woff2') format('woff2'); font-weight: 700; font-display: block; }
 @font-face { font-family: 'Creepster'; src: url('/fonts/Creepster.woff2') format('woff2'); font-display: block; }
 :root { --ink: #160f0a; --cream: #fff1c6; --red: #ff3b30; --blood: #b3121b; color-scheme: dark; }
@@ -819,9 +819,9 @@ function caught(now, why) {
   SND.scream();
   $('redflash').style.transition = 'none'; $('redflash').style.opacity = '1';
   setTimeout(() => { $('redflash').style.transition = 'opacity .8s'; $('redflash').style.opacity = '0'; }, 120);
-  // caught: down a level; fell into a gap: back to the start of this level
-  const to = why === 'fell' ? level : level - 1;
-  setTimeout(() => flash(why === 'fell' ? 'YOU FELL!' : 'CAUGHT!', why === 'fell' ? 'back to the start' : `back to level ${to}`, '#ff3b30'), 750);
+  // caught, or fell into a gap: back to the start of this level (the level stays the same)
+  const to = level;
+  setTimeout(() => flash(why === 'fell' ? 'YOU FELL!' : 'CAUGHT!', 'back to the start', '#ff3b30'), 750);
   setTimeout(() => fadeTo('black', () => startLevel(to, 'caught')), 1500);
 }
 // the jump scare: it leaps at your face
