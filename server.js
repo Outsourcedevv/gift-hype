@@ -1390,6 +1390,10 @@ function kqAction(a, ctx) {
         const k = Math.max(1, Math.min(99, Math.round(+a.amount || 1))) * n;
         broadcast('kq', { ...base, kind: 'level', amount: a.type === 'kqLevelUp' ? k : -k });
     }
+    else if (a.type === 'kqWheel') {
+        const options = String(a.options || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 16);
+        for (let k = 0; k < Math.min(n, 5); k++) broadcast('kq', { ...base, kind: 'wheel', options });
+    }
     // (kqReset / kqSave: the reset countdown does those)
 }
 function kqLevel1(why) {

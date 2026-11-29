@@ -316,6 +316,105 @@ def build_props():
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     g.data.materials.append(mat('MirrorGlass', '#c8d0d8', 0.05, 0.6))
     join('HandMirror', [m, g])          # (one object; the glass is its own material, "MirrorGlass")
+    # ---------------- the office: a rolling office chair, a filing cabinet
+    fabric = mat('ChairFabric', '#22262e', 0.85)
+    chrome = mat('Chrome', '#d8dde2', 0.12, 1.0)
+    oc = [cyl('ChGas', 0.025, 0.32, (0, 0, 0.3), chrome, verts=14),
+          box('ChSeat', (0.5, 0.48, 0.09), (0, 0, 0.5), fabric, bevel=0.035, segs=3),
+          box('ChBack', (0.46, 0.08, 0.55), (0, 0.24, 0.86), fabric, bevel=0.035, segs=3),
+          box('ChBackBar', (0.05, 0.05, 0.3), (0, 0.25, 0.5), dark, bevel=0.01)]
+    for sx in (-1, 1):
+        oc.append(box('ChArm', (0.05, 0.3, 0.04), (sx * 0.27, 0.02, 0.68), dark, bevel=0.012))
+        oc.append(box('ChArmPost', (0.035, 0.035, 0.16), (sx * 0.27, 0.08, 0.6), dark, bevel=0.008))
+    for k in range(5):                                   # the five-star base on casters
+        a = k / 5 * math.tau
+        oc.append(box('ChLeg', (0.05, 0.3, 0.04), (math.sin(a) * 0.15, math.cos(a) * 0.15, 0.1), dark, bevel=0.01, rot=(0, 0, -a)))
+        oc.append(sphere('ChCaster', 0.035, (math.sin(a) * 0.29, math.cos(a) * 0.29, 0.04), dark, segs=12, rings=6))
+    join('OfficeChair', oc)
+    fc = [box('FCBody', (0.48, 0.6, 1.3), (0, 0, 0.65), mat('FileGrey', '#9aa0a6', 0.45, 0.5), bevel=0.01)]
+    for k in range(4):
+        fc.append(box('FCDrawer', (0.44, 0.02, 0.29), (0, -0.305, 0.17 + k * 0.315), mat('FileGrey2', '#b1b6bb', 0.4, 0.5), bevel=0.005))
+        fc.append(box('FCHandle', (0.12, 0.03, 0.02), (0, -0.325, 0.25 + k * 0.315), chrome, bevel=0.004))
+    join('FilingCabinet', fc)
+
+    # ---------------- the warehouse: a wooden crate, a storage rack
+    plank = mat('CratePlank', '#a67c4a', 0.8)
+    plank2 = mat('CratePlankDark', '#7e5a32', 0.85)
+    cr = [box('CrBody', (0.98, 0.98, 0.98), (0, 0, 0.49), plank, bevel=0.01)]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cr.append(box('CrEdge', (0.1, 0.1, 1.0), (sx * 0.46, sy * 0.46, 0.5), plank2, bevel=0.008))
+    for face in (-1, 1):
+        cr.append(box('CrBrace', (0.12, 0.03, 1.2), (0, face * 0.5, 0.5), plank2, bevel=0.006, rot=(0, math.radians(45), 0)))
+        cr.append(box('CrBrace2', (0.03, 0.12, 1.2), (face * 0.5, 0, 0.5), plank2, bevel=0.006, rot=(math.radians(45), 0, 0)))
+    join('Crate', cr)
+    orange = mat('RackOrange', '#e06a1b', 0.5, 0.3)
+    rk = []
+    for x in (-1.2, 0, 1.2):
+        rk.append(box('RkUp', (0.08, 0.5, 2.8), (x, 0, 1.4), mat('RackBlue', '#2b5aa8', 0.5, 0.3), bevel=0.005))
+    for z in (0.15, 1.15, 2.15):
+        for y in (-0.22, 0.22):
+            rk.append(box('RkBeam', (2.5, 0.06, 0.1), (0, y, z), orange, bevel=0.005))
+        for x in (-0.65, 0.6):
+            sz = random.uniform(0.5, 0.75)
+            rk.append(box('RkBox', (sz * 1.3, 0.42, sz), (x, 0, z + 0.06 + sz / 2), card, bevel=0.01))
+    join('Rack', rk)
+
+    # ---------------- the library: a bookshelf (on the walls), a wide one that topples, piles of books, a beam with a chandelier
+    shelfWood = mat('ShelfWood', '#5b3a22', 0.6)
+    bookCols = [mat(f'Book{k}', c, 0.7) for k, c in enumerate(('#7a1f1f', '#1f3f7a', '#2f6a2f', '#8a6a1f', '#4a2a5a', '#b8a888', '#2a2a2a'))]
+    def shelf(name, w, h, d):
+        parts = [box(name + 'Back', (w, 0.03, h), (0, d / 2 - 0.015, h / 2), shelfWood, bevel=0.0)]
+        for sx in (-1, 1):
+            parts.append(box(name + 'Side', (0.05, d, h), (sx * (w / 2 - 0.025), 0, h / 2), shelfWood, bevel=0.008))
+        n = int(h / 0.42)
+        for k in range(n + 1):
+            z = 0.04 + k * (h - 0.08) / n
+            parts.append(box(name + 'Board', (w, d, 0.04), (0, 0, z), shelfWood, bevel=0.005))
+            if k < n:
+                x = -w / 2 + 0.07
+                while x < w / 2 - 0.12:
+                    bw = random.uniform(0.03, 0.07); bh = random.uniform(0.24, 0.34)
+                    parts.append(box(name + 'Book', (bw, d * 0.8, bh), (x + bw / 2, -0.02, z + 0.02 + bh / 2), random.choice(bookCols), bevel=0.0))
+                    x += bw + 0.004
+        return join(name, parts)
+    shelf('Bookshelf', 1.2, 2.3, 0.36)
+    shelf('BigShelf', 4.3, 2.2, 0.42)
+    bp = []
+    for (x, n) in ((-1.5, 9), (-0.5, 11), (0.5, 10), (1.5, 9)):
+        z = 0
+        for k in range(n):
+            bw, bd, bh = random.uniform(0.32, 0.45), random.uniform(0.24, 0.32), random.uniform(0.05, 0.1)
+            bp.append(box('PileBook', (bw, bd, bh), (x + random.uniform(-0.08, 0.08), random.uniform(-0.05, 0.05), z + bh / 2), random.choice(bookCols), bevel=0.004, rot=(0, 0, random.uniform(-0.3, 0.3))))
+            z += bh
+    join('BookPiles', bp)
+    ch = [box('BeamWood', (4.6, 0.24, 0.24), (0, 0, 1.3), shelfWood, bevel=0.02),
+          cyl('ChandRod', 0.015, 0.25, (0, 0, 1.06), brass, verts=8),
+          torus('ChandRing', 0.36, 0.025, (0, 0, 0.92), brass, maj=32, mi=8),
+          sphere('ChandHub', 0.07, (0, 0, 0.92), brass, segs=14, rings=8)]
+    for k in range(8):
+        a = k / 8 * math.tau
+        ch.append(cyl('Candle', 0.018, 0.12, (math.cos(a) * 0.36, math.sin(a) * 0.36, 1.0), cloth, verts=8))
+        ch.append(sphere('Flame', 0.016, (math.cos(a) * 0.36, math.sin(a) * 0.36, 1.08), mat('Flame', '#ffb84a', 0.3, emit='#ffaa33', strength=6), segs=8, rings=4))
+    for x in (-1.6, 1.6):
+        ch.append(sphere('BeamLamp', 0.09, (x, 0, 1.1), mat('Flame2', '#fff1c8', 0.3, emit='#ffe2a0', strength=4), segs=12, rings=6))
+    join('ChandBeam', ch)
+
+    # ---------------- the pool rooms: a ladder and a life ring (on the walls)
+    pl = []
+    for sx in (-0.22, 0.22):
+        pl.append(tube('LadRail', [(sx, -0.25, -0.6), (sx, 0, -0.2), (sx, 0.02, 0.6), (sx, -0.18, 0.95), (sx, -0.3, 0.8)], [(0.022, 0.022)] * 5, chrome))
+    for z in (-0.4, -0.1, 0.2):
+        pl.append(box('LadStep', (0.44, 0.12, 0.03), (0, 0.0, z), chrome, bevel=0.01))
+    join('PoolLadder', pl)
+    rr = mat('RingRed', '#e8302a', 0.5); rw = mat('RingWhite', '#f4f4f4', 0.5)
+    ring = torus('LifeRing', 0.25, 0.07, (0, 0, 1.6), rr, rot=(math.pi / 2, 0, 0), maj=32, mi=12)
+    ring.data.materials.append(rw)
+    for f in ring.data.polygons:
+        a = math.atan2(f.center.z - 1.6, f.center.x)
+        f.material_index = int((a + math.pi) / (math.pi / 2)) % 2
+    join('LifeRing', [ring])
+
     # every prop turns round (and is placed by) the floor point under it: move each origin to (0, 0, 0)
     bpy.context.view_layer.update()
     for o in bpy.context.scene.objects:

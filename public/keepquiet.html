@@ -85,6 +85,34 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 @keyframes bob { to { transform: translateY(-6px) rotate(6deg); } }
 @media (max-height: 760px) { #reset .rq { top: 200px; font-size: 60px; } #reset .rimg { top: 270px; } #reset .rimg img { width: 120px; height: 120px; } #reset .rsecs { top: 400px; font-size: 56px; } }
 
+/* the prize wheel (a gift spins it): gold rim, lights, a pointer; no stand */
+#wheel { inset: 0; display: grid; place-items: center; z-index: 15; }
+#wheel .wback { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(40,10,0,.25) 0, rgba(0,0,0,.72) 70%); animation: wfade .35s ease-out; }
+#wheel .wrays { position: absolute; width: 1100px; height: 1100px; left: 50%; top: 50%; margin: -550px 0 0 -550px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255,226,140,.2) 0deg 7deg, rgba(255,226,140,0) 7deg 18deg); -webkit-mask: radial-gradient(circle, #000 18%, transparent 62%); mask: radial-gradient(circle, #000 18%, transparent 62%); animation: wspin 14s linear infinite, wfade .6s ease-out; }
+@keyframes wspin { to { transform: rotate(360deg); } }
+@keyframes wfade { from { opacity: 0; } }
+#wheel .wcol { position: relative; text-align: center; }
+#wheel .wtitle { --sw: 9px; --fill: #ffe066; font-size: 54px; line-height: 1; text-shadow: 0 5px 0 #000; margin-bottom: 4px; animation: wtpulse .5s ease-in-out infinite alternate; }
+@keyframes wtpulse { to { transform: scale(1.05); } }
+#wheel .wwrap { width: 480px; height: 480px; margin: 0 auto; animation: wheelin .55s cubic-bezier(.2,1.45,.4,1); }
+@keyframes wheelin { from { transform: scale(.15) rotate(-120deg); opacity: 0; } }
+#wheel svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 18px 30px rgba(0,0,0,.6)); }
+#wheel .wfrom { --sw: 6px; font-size: 28px; margin-top: 6px; --fill: #fff; }
+#wheel .wfrom b { color: #ffd84a; }
+#wheel .bulb { fill: #fff3c4; }
+#wheel.spinning .bulb.a { animation: bulb .2s steps(1) infinite; }
+#wheel.spinning .bulb.b { animation: bulb .2s steps(1) infinite .1s; }
+#wheel.won .bulb { animation: bulb .1s steps(1) infinite; }
+@keyframes bulb { 50% { fill: #ff8a2e; } }
+#wheel .wedge, #wheel .wlabel { transition: filter .25s, opacity .25s; }
+#wheel.won .lose { filter: brightness(.45) saturate(.6); }
+#wheel.won .win { filter: brightness(1.25) drop-shadow(0 0 6px #fff); }
+#wheel .wlabel { font: 700 10px 'Fredoka', 'Arial Black', sans-serif; fill: #fff; stroke: rgba(0,0,0,.65); stroke-width: 3px; paint-order: stroke; letter-spacing: .4px; }
+#wheel .sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+#wheel .sparks i { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: radial-gradient(circle, #fff, #ffd84a 50%, rgba(255,160,40,0) 70%); animation: spark .9s ease-out forwards; }
+@keyframes spark { to { transform: translate(var(--x), var(--y)) scale(.2); opacity: 0; } }
+
 /* the menu (Esc) */
 #menu { inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(40,30,5,.45), rgba(0,0,0,.82)); pointer-events: auto; z-index: 20; }
 #menu .box { width: min(540px, calc(100vw - 32px)); padding: 24px 28px 20px; border-radius: 22px; background: rgba(22,18,10,.94); border: 2px solid rgba(255,220,120,.18); box-shadow: 0 20px 60px rgba(0,0,0,.6); text-align: center; animation: menuin .3s cubic-bezier(.2,1.4,.4,1); }
@@ -137,6 +165,9 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 <div class="hud ol" id="paused" hidden>PAUSED<small>click the game to carry on</small></div>
 <div class="hud" id="redflash"></div>
 <div class="hud" id="reset" hidden><div class="rq ol">SAVE?</div><div class="rimg" id="resetSave"></div><div class="rsecs ol" id="resetSecs">00:60</div><div class="rby ol" id="resetBy"></div></div>
+<div class="hud" id="wheel" hidden><div class="wback"></div><div class="wrays"></div>
+  <div class="wcol"><div class="wtitle cr">SPIN THE WHEEL</div><div class="wwrap"><svg id="wheelSvg" viewBox="-135 -135 270 270"></svg></div><div class="wfrom ol" id="wFrom"></div></div>
+  <div class="sparks" id="sparks"></div></div>
 <div class="hud" id="fade"></div>
 <div class="hud" id="conn" hidden>Not connected to Unbound: open Unbound to get gifts</div>
 <div class="hud" id="menu"><div class="box">
@@ -200,7 +231,34 @@ const trimMat = new THREE.MeshStandardMaterial({ color: '#f0e1c0', roughness: .5
 const edgeMat = new THREE.MeshStandardMaterial({ color: '#d9a73a', roughness: .7 });
 const floorEdgeMat = new THREE.MeshStandardMaterial({ color: '#5a3a24', roughness: .9 });
 const hazardMat = new THREE.MeshStandardMaterial({ color: '#f2c21b', roughness: .5 });
+const partitionMat = new THREE.MeshStandardMaterial({ color: '#5d6f86', roughness: .95 });
+const crackMat = new THREE.MeshBasicMaterial({ color: '#141414' });
 const LIT = new THREE.Color(1.7, 1.6, 1.42), DEAD = new THREE.Color(.3, .28, .25);
+// ---------- the sections: each has its own look, its own decorations and its own obstacles ----------
+const stdMat = (map, nmap, o = {}) => new THREE.MeshStandardMaterial({ map: tex(map), normalMap: tex(nmap, false), normalScale: new THREE.Vector2(.45, .45), roughness: .8, ...o });
+const THEMES = {
+  hotel: { name: 'HOTEL', wall: wallMat, floor: carpetMat, ceil: ceilMat, wallRep: 2, floorRep: 1.4, ceilRep: 2.4,
+    trim: '#f0e1c0', edge: '#d9a73a', light: LIT, lamp: '#fff1dc', decor: ['RoomDoor', 6, 12, 0, 1],
+    jump: ['Desk', 'Boxes', 'Cart'], slide: ['Shutter', 'LampBar'], pool: ['jump', 'slide', 'pillar', 'poles', 'mover', 'pit', 'jump', 'slide'] },
+  office: { name: 'OFFICE', wall: stdMat('office_wall.jpg', 'office_wall_n.jpg'), floor: stdMat('office_floor.jpg', 'office_floor_n.jpg', { roughness: 1 }),
+    ceil: stdMat('office_ceil.jpg', 'office_ceil_n.jpg', { emissive: new THREE.Color('#5a5f66'), emissiveIntensity: 0.5 }), wallRep: 2, floorRep: 2, ceilRep: 2.4,
+    trim: '#c9ced3', edge: null, light: new THREE.Color(1.65, 1.68, 1.72), lamp: '#f2f6ff', decor: ['FilingCabinet', 5, 9, 0, 0.3],
+    jump: ['Desk'], slide: ['LampBar'], pool: ['chairs', 'jump', 'pillar', 'chairs', 'slide', 'pit', 'poles', 'chairs', 'pillar'] },
+  pool: { name: 'POOL ROOMS', wall: stdMat('pool_tile.jpg', 'pool_tile_n.jpg', { roughness: .25 }), floor: stdMat('pool_tile.jpg', 'pool_tile_n.jpg', { roughness: .2 }),
+    ceil: stdMat('pool_tile.jpg', 'pool_tile_n.jpg', { roughness: .3, emissive: new THREE.Color('#6f8890'), emissiveIntensity: 0.55 }), wallRep: 1.2, floorRep: 1.2, ceilRep: 1.2,
+    trim: '#e6f3f5', edge: '#2a9ec4', light: new THREE.Color(1.5, 1.75, 1.85), lamp: '#e8fbff', decor: ['LifeRing', 9, 15, 0, 1], water: true,
+    jump: [], slide: ['LampBar'], pool: ['pit', 'poles', 'pit', 'slide', 'pillar', 'mover', 'fall', 'pit'] },
+  warehouse: { name: 'WAREHOUSE', wall: stdMat('ware_wall.jpg', 'ware_wall_n.jpg', { roughness: .95 }), floor: stdMat('ware_floor.jpg', 'ware_floor_n.jpg', { roughness: .6 }),
+    ceil: stdMat('ware_ceil.jpg', 'ware_ceil_n.jpg', { metalness: .5, roughness: .5, emissive: new THREE.Color('#2a2c30'), emissiveIntensity: 0.6 }), wallRep: 3, floorRep: 3, ceilRep: 3,
+    trim: '#3a3c40', edge: '#f2c21b', light: new THREE.Color(1.75, 1.55, 1.25), lamp: '#ffe2b8', decor: ['Rack', 7, 11, 0, 0.32],
+    jump: ['Crates'], slide: ['Shutter'], pool: ['fall', 'jump', 'slide', 'mover', 'poles', 'fall', 'pit', 'jump'] },
+  library: { name: 'LIBRARY', wall: stdMat('lib_wall.jpg', 'lib_wall_n.jpg', { roughness: .6 }), floor: stdMat('lib_floor.jpg', 'lib_floor_n.jpg', { roughness: 1 }), ceil: ceilMat,
+    wallRep: 2, floorRep: 1.6, ceilRep: 2.4, trim: '#3b2414', edge: '#c9a24a', light: new THREE.Color(1.75, 1.5, 1.15), lamp: '#ffd9a0', decor: ['Bookshelf', 1.3, 2.2, 0, 0.36],
+    jump: ['BookPiles'], slide: ['ChandBeam'], pool: ['topple', 'jump', 'slide', 'topple', 'pillar', 'pit', 'jump'] },
+};
+const THEME_ORDER = ['hotel', 'office', 'pool', 'warehouse', 'library'];
+for (const t of Object.values(THEMES)) { t.trimMat = new THREE.MeshStandardMaterial({ color: t.trim, roughness: .55 }); t.edgeMat = t.edge ? new THREE.MeshStandardMaterial({ color: t.edge, roughness: .6 }) : null; }
+const waterMat = new THREE.MeshStandardMaterial({ color: '#1aa3cc', roughness: .06, metalness: .2, emissive: new THREE.Color('#06506a'), emissiveIntensity: .6, transparent: true, opacity: .9, normalMap: tex('pool_tile_n.jpg', false, [6, 6]), normalScale: new THREE.Vector2(.25, .25) });
 const voidMat = new THREE.MeshBasicMaterial({ color: '#050402' });
 const pillarMat = wallMat;
 const doorGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.5, 2.3), toneMapped: false });
@@ -248,49 +306,74 @@ function spec(n) {
   const minus = n <= 0, k = minus ? ((-n) % 10) : n;
   const r = rng(minus ? 90001 + k * 31 : n * 7919 + 13);
   const t = minus ? 0 : (n - 1) / 99;
-  // long corridors packed with things in the way; harder levels are longer, tighter, with more gaps
-  const len = minus ? 120 + (k % 4) * 12 : Math.round(170 + t * 190);
-  const gap = minus ? 8.5 : 9.5 - t * 4.0;                  // metres between obstacles
-  const pool = minus ? (k % 3 === 2 ? ['jump', 'slide', 'pillar', 'poles', 'pit', 'mover'] : ['jump', 'slide', 'pillar', 'poles'])
-    : n < 3 ? ['jump', 'slide', 'pillar', 'poles', 'jump', 'slide']
-    : n < 10 ? ['jump', 'slide', 'pillar', 'poles', 'pit', 'mover', 'jump', 'slide']
-    : ['jump', 'slide', 'pillar', 'poles', 'pit', 'mover', 'pit', 'jump', 'slide', 'poles', 'mover'];
-  const obs = [];
-  let z = -12, last = '';
-  while (z > -(len - 12)) {
-    let kind = pool[Math.floor(r() * pool.length)];
-    if (kind === last) kind = pool[Math.floor(r() * pool.length)];
-    last = kind;
-    const next = () => { z -= Math.max(5.5, gap * (0.75 + r() * 0.5)); };
-    if (kind === 'pit') {
-      const L = minus ? 6.2 : 6.4 + t * 2.8 + r() * 1.0;
-      obs.push({ kind, z0: z, z1: z - L }); z -= L; next();
-    } else if (kind === 'pillar') {
-      const side = r() < .5 ? -1 : 1;
-      obs.push({ kind, z0: z, z1: z - 1.1, side });
-      if (t > .2 && r() < .5) { z -= 3.4; obs.push({ kind, z0: z, z1: z - 1.1, side: -side }); }       // a zig-zag
-      next();
-    } else if (kind === 'poles') {
-      // two or three rows of poles, offset so you weave between them
-      const rows = minus ? 2 : 2 + (r() < t ? 1 : 0), poles = [];
-      for (let q = 0; q < rows; q++) { const off = q % 2 ? 0.58 : 0; for (let x = -W / 2 + 0.6 + off; x < W / 2 - 0.4; x += 1.16) poles.push({ x, z: z - q * 1.7 }); }
-      obs.push({ kind, z0: z + 0.3, z1: z - (rows - 1) * 1.7 - 0.3, poles }); z -= (rows - 1) * 1.7; next();
-    } else if (kind === 'mover') {
-      // a wall panel that slides from side to side: go through when the gap is on your side
-      obs.push({ kind, z0: z, z1: z - 0.4, ph: r() * 6.28, sp: 1.1 + t * 0.9 + r() * 0.4 }); next();
-    } else if (kind === 'slide') {
-      obs.push({ kind, z0: z, z1: z - (r() < .5 ? 0.3 : 0.4), model: r() < .55 ? 'Shutter' : 'LampBar' }); next();
-    } else {
-      const m = ['Desk', 'Boxes', 'Cart'][Math.floor(r() * 3)];
-      obs.push({ kind, z0: z, z1: z - (m === 'Cart' ? 0.75 : 0.8), model: m }); next();
+  // which sections, in which order: level 1 has two, harder levels more; level 100 has all of them in a row
+  let themes;
+  if (!minus && n >= MAX_LEVEL) themes = THEME_ORDER.slice();
+  else {
+    const count = minus ? 1 + (k % 2) : Math.min(5, 2 + Math.floor(t * 3.3));
+    const pool = THEME_ORDER.slice(); for (let q = pool.length - 1; q > 0; q--) { const w = Math.floor(r() * (q + 1)); [pool[q], pool[w]] = [pool[w], pool[q]]; }
+    themes = pool.slice(0, count);
+    if (n === 1) themes = ['hotel', 'office'];
+  }
+  const secLen = minus ? 62 + (k % 3) * 8 : 92 + t * 34;
+  const gap = minus ? 8.5 : 9.0 - t * 3.6;
+  const obs = [], sections = [];
+  let z = -2;
+  const next = () => { z -= Math.max(5.5, gap * (0.75 + r() * 0.5)); };
+  for (const th of themes) {
+    const T = THEMES[th], z0 = z, end = z - secLen;
+    z -= sections.length ? 9 : 10;              // a clear stretch at the start of each section
+    let last = '';
+    while (z > end + 10) {
+      let kind = T.pool[Math.floor(r() * T.pool.length)];
+      if (kind === last) kind = T.pool[Math.floor(r() * T.pool.length)];
+      if (minus && (kind === 'pit' && r() < .5)) kind = 'poles';
+      if (kind === 'jump' && !T.jump.length) kind = 'poles';
+      last = kind;
+      if (kind === 'pit') { const L = minus ? 6.2 : 6.4 + t * 2.8 + r() * 1.0; obs.push({ kind, z0: z, z1: z - L, water: !!T.water }); z -= L; next(); }
+      else if (kind === 'fall') {
+        // floor tiles that crack and drop away once you're close: keep running!
+        const tiles = 3 + Math.floor(r() * (2 + t * 2)), lt = 2.0;
+        obs.push({ kind, z0: z, z1: z - tiles * lt, tiles, lt, water: !!T.water }); z -= tiles * lt; next();
+      } else if (kind === 'pillar') {
+        const side = r() < .5 ? -1 : 1, style = th;
+        obs.push({ kind, z0: z, z1: z - (th === 'office' ? 0.12 : 1.1), side, style });
+        if (t > .2 && r() < .5) { z -= 3.4; obs.push({ kind, z0: z, z1: z - (th === 'office' ? 0.12 : 1.1), side: -side, style }); }
+        next();
+      } else if (kind === 'poles') {
+        const rows = minus ? 2 : 2 + (r() < t ? 1 : 0), poles = [];
+        for (let q = 0; q < rows; q++) { const off = q % 2 ? 0.58 : 0; for (let x = -W / 2 + 0.6 + off; x < W / 2 - 0.4; x += 1.16) poles.push({ x, z: z - q * 1.7 }); }
+        obs.push({ kind, z0: z + 0.3, z1: z - (rows - 1) * 1.7 - 0.3, poles }); z -= (rows - 1) * 1.7; next();
+      } else if (kind === 'mover') { obs.push({ kind, z0: z, z1: z - 0.4, ph: r() * 6.28, sp: 1.1 + t * 0.9 + r() * 0.4 }); next(); }
+      else if (kind === 'chairs') {
+        // office chairs that roll down the corridor at you when you get close: jump them or dodge
+        const n2 = 2 + Math.floor(r() * (1.5 + t * 2)), chairs = [];
+        const lanes = [-1.5, -0.5, 0.5, 1.5]; for (let q = lanes.length - 1; q > 0; q--) { const w = Math.floor(r() * (q + 1)); [lanes[q], lanes[w]] = [lanes[w], lanes[q]]; }
+        for (let q = 0; q < n2; q++) chairs.push({ x0: lanes[q % 4] + (r() - .5) * 0.3, z0: z - 6 - q * 2.2, v: 3.2 + r() * 1.6 + t * 1.2 });
+        obs.push({ kind, z0: z, z1: z - 6 - n2 * 2.2, chairs }); z -= 4; next();
+      } else if (kind === 'topple') {
+        // a big bookshelf across the corridor topples towards you as you come: then jump it
+        obs.push({ kind, z0: z, z1: z - 0.45, zb: z - 0.45 }); next();
+      } else if (kind === 'slide') { obs.push({ kind, z0: z, z1: z - (r() < .5 ? 0.3 : 0.4), model: T.slide[Math.floor(r() * T.slide.length)] }); next(); }
+      else { const m = T.jump[Math.floor(r() * T.jump.length)]; obs.push({ kind: 'jump', z0: z, z1: z - 0.8, model: m }); next(); }
+    }
+    z = end;
+    sections.push({ theme: th, z0, z1: end });
+  }
+  const len = -z;
+  // decorations on the walls (not by the gaps)
+  const decor = [];
+  for (const sec of sections) {
+    const T = THEMES[sec.theme], [model, a, b] = T.decor;
+    for (let dz = sec.z0 - 4; dz > sec.z1 + 3; dz -= a + r() * (b - a)) {
+      if (obs.some(o => (o.kind === 'pit' || o.kind === 'fall') && dz < o.z0 + 1.5 && dz > o.z1 - 1.5)) continue;
+      decor.push({ z: dz, side: r() < .5 ? -1 : 1, model, theme: sec.theme });
     }
   }
-  // hotel room doors along both walls (for looks)
-  const doors = [];
-  for (let dz = -5; dz > -(len - 6); dz -= 6 + r() * 6) doors.push({ z: dz, side: r() < .5 ? -1 : 1 });
   const lightSeed = Math.floor(r() * 1e6);
-  return { n, minus, len, obs, doors, lightSeed, chaser: minus ? 4.8 : 5.0 + t * 1.5, start: minus ? 18 : 16 };
+  return { n, minus, len, obs, sections, decor, lightSeed, chaser: minus ? 4.8 : 5.0 + t * 1.5, start: minus ? 18 : 16 };
 }
+const themeAt = z => { const S = L.sections; for (const sec of S) if (z <= sec.z0 + 0.001 && z > sec.z1) return THEMES[sec.theme]; return z > S[0].z0 ? THEMES[S[0].theme] : THEMES[S[S.length - 1].theme]; };
 
 let level = 1, best = 1, deepest = 1, L = null, world = null, lightsMesh = null, glowMesh = null, lightInfo = [];
 const BACK = 46;                 // how far the corridor goes behind the start (the spider comes up it)
@@ -354,91 +437,142 @@ function buildLevel(n) {
   L = spec(n);
   makeCurve(L.lightSeed + 7, L.len + 10);
   world = new THREE.Group(); scene.add(world);
-  // the exit door frame stands in the corridor; past it the corridor runs on into the light
-  const zf = -L.len, z0 = BACK, z1 = zf - 6, len = z0 - z1, mid = (z0 + z1) / 2;
-  // floor: red carpet with gold edges, with holes where the gaps are (and a long drop under them)
-  const pits = L.obs.filter(o => o.kind === 'pit').sort((a, b) => b.z0 - a.z0);
-  let from = z0;
-  for (const p of [...pits, { z0: z1, z1: z1 }]) {
-    const a = from, b = p.z0;
-    if (a - b > 0.01) {
-      world.add(plane(W, a - b, carpetMat, [W / 1.4, (a - b) / 1.4], -Math.PI / 2, 0, 0, 0, (a + b) / 2));
-      for (const sx of [-1, 1]) world.add(plane(0.14, a - b, edgeMat, null, -Math.PI / 2, 0, sx * (W / 2 - 0.32), 0.004, (a + b) / 2));
+  const zf = -L.len, z0w = BACK, z1w = zf - 6;
+  const S = L.sections;
+  // each section's stretch of corridor (the first one runs back behind the start, the last one past the exit)
+  S.forEach((sec, q) => {
+    const T = THEMES[sec.theme];
+    const a = q === 0 ? z0w : sec.z0, b = q === S.length - 1 ? z1w : sec.z1, len = a - b, mid = (a + b) / 2;
+    // floor, with holes for the gaps and the falling floors
+    const holes = L.obs.filter(o => (o.kind === 'pit' || o.kind === 'fall') && o.z0 <= a && o.z1 >= b).sort((x, y) => y.z0 - x.z0);
+    let from = a;
+    for (const p of [...holes, { z0: b, z1: b, end: true }]) {
+      const fa = from, fb = p.z0;
+      if (fa - fb > 0.01) {
+        world.add(plane(W, fa - fb, T.floor, [W / T.floorRep, (fa - fb) / T.floorRep], -Math.PI / 2, 0, 0, 0, (fa + fb) / 2));
+        if (T.edgeMat) for (const sx of [-1, 1]) world.add(plane(0.14, fa - fb, T.edgeMat, null, -Math.PI / 2, 0, sx * (W / 2 - 0.32), 0.004, (fa + fb) / 2));
+      }
+      if (!p.end) buildHole(p, T);
+      from = p.z1;
     }
-    if (p.z1 !== p.z0) {
-      // a gap: a closed black shaft (its own walls all round, so you never see into the next one)
-      const pl = p.z0 - p.z1, zc = (p.z0 + p.z1) / 2;
-      world.add(plane(W, pl, voidMat, null, -Math.PI / 2, 0, 0, -9, zc));
-      for (const sx of [-1, 1]) world.add(plane(pl, 9, voidMat, null, 0, -sx * Math.PI / 2, sx * W / 2 * 0.999, -4.5, zc));
-      world.add(plane(W, 9, voidMat, null, 0, 0, 0, -4.5, p.z0 - 0.01));
-      world.add(plane(W, 9, voidMat, null, 0, Math.PI, 0, -4.5, p.z1 + 0.01));
-      for (const ez of [p.z0, p.z1]) world.add(box(W, 0.06, 0.1, floorEdgeMat, 0, -0.03, ez));
+    for (const sx of [-1, 1]) {
+      world.add(plane(len, HT, T.wall, [len / T.wallRep, HT / 4.2], 0, -sx * Math.PI / 2, sx * W / 2, HT / 2, mid));
+      world.add(box(0.04, 0.16, len, T.trimMat, sx * (W / 2 - 0.02), 0.08, mid));
+      world.add(box(0.035, 0.06, len, T.trimMat, sx * (W / 2 - 0.017), HT - 0.12, mid));
     }
-    from = p.z1;
-  }
-  // walls (warm orange paint, cream skirting and a cream rail) and the high cream ceiling
-  for (const s of [-1, 1]) {
-    world.add(plane(len, HT, wallMat, [len / 2, 1], 0, -s * Math.PI / 2, s * W / 2, HT / 2, mid));
-    world.add(box(0.04, 0.16, len, trimMat, s * (W / 2 - 0.02), 0.08, mid));
-    world.add(box(0.035, 0.06, len, trimMat, s * (W / 2 - 0.017), HT - 0.12, mid));
-  }
-  world.add(plane(W, len, ceilMat, [W / 2.4, len / 2.4], Math.PI / 2, 0, 0, HT, mid));
-  world.add(plane(W, HT, wallMat, [W / 2, 1], 0, Math.PI, 0, HT / 2, z0));
+    world.add(plane(W, len, T.ceil, [W / T.ceilRep, len / T.ceilRep], Math.PI / 2, 0, 0, HT, mid));
+    // where one section turns into the next: a big frame in the new section's trim
+    if (q > 0) {
+      for (const sx of [-1, 1]) world.add(box(0.35, HT, 0.5, T.trimMat, sx * (W / 2 - 0.17), HT / 2, a));
+      world.add(box(W, 0.45, 0.5, T.trimMat, 0, HT - 0.22, a));
+    }
+  });
+  const T0 = THEMES[S[0].theme], TL = THEMES[S[S.length - 1].theme];
+  world.add(plane(W, HT, T0.wall, [W / T0.wallRep, 1], 0, Math.PI, 0, HT / 2, z0w));
   // the exit: the door frame (run through it and the level's done), the light beyond it
   addModel('DoorFrame', 0, 0, zf);
   const DW = 1.7, DH = 2.8;
-  world.add(box((W - DW) / 2 - 0.1, HT, 0.25, wallMat, -(W + DW) / 4 - 0.05, HT / 2, zf - 0.02));
-  world.add(box((W - DW) / 2 - 0.1, HT, 0.25, wallMat, (W + DW) / 4 + 0.05, HT / 2, zf - 0.02));
-  world.add(box(DW + 0.2, HT - DH, 0.25, wallMat, 0, DH + (HT - DH) / 2, zf - 0.02));
-  world.add(plane(W, HT, doorGlow, null, 0, 0, 0, HT / 2, z1 + 0.05));
+  world.add(box((W - DW) / 2 - 0.1, HT, 0.25, TL.wall, -(W + DW) / 4 - 0.05, HT / 2, zf - 0.02));
+  world.add(box((W - DW) / 2 - 0.1, HT, 0.25, TL.wall, (W + DW) / 4 + 0.05, HT / 2, zf - 0.02));
+  world.add(box(DW + 0.2, HT - DH, 0.25, TL.wall, 0, DH + (HT - DH) / 2, zf - 0.02));
+  world.add(plane(W, HT, doorGlow, null, 0, 0, 0, HT / 2, z1w + 0.05));
   world.add(plane(W, 5.8, doorGlowSoft, null, -Math.PI / 2, 0, 0, 0.006, zf - 3));
   L.exitZ = zf + 0.2;
-  // ceiling lights every 4 m
+  // ceiling lights every 4 m, coloured by their section
   const r = rng(L.lightSeed), spots = [];
-  for (let z = z0 - 2; z > zf + 1; z -= 4) spots.push(z);
-  lightInfo = spots.map(z => { const q = r(); return { z, dead: q < .04, flicker: q > .04 && q < .1, ph: r() * 10 }; });
+  for (let z = z0w - 2; z > zf + 1; z -= 4) spots.push(z);
+  lightInfo = spots.map(z => { const q = r(); return { z, dead: q < .04, flicker: q > .04 && q < .1, ph: r() * 10, theme: themeAt(z) }; });
   if (M.LightFrame && M.LightGlow) {
     lightsMesh = new THREE.InstancedMesh(M.LightFrame.geometry, M.LightFrame.material, spots.length);
     glowMesh = new THREE.InstancedMesh(M.LightGlow.geometry, new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), spots.length);
-    const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1);
+    const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1);
     spots.forEach((z, k) => {
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), headingAt(z));
-      mm.compose(toWorld(0, HT - 0.02, z), q, sc);
+      qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), headingAt(z));
+      mm.compose(toWorld(0, HT - 0.02, z), qq, sc);
       lightsMesh.setMatrixAt(k, mm); glowMesh.setMatrixAt(k, mm);
-      glowMesh.setColorAt(k, lightInfo[k].dead ? DEAD : LIT);
+      glowMesh.setColorAt(k, lightInfo[k].dead ? DEAD : lightInfo[k].theme.light);
     });
     lightsMesh.userData.shared = glowMesh.userData.shared = true;
     world.add(lightsMesh, glowMesh);
   }
-  // hotel room doors on the walls
-  for (const d of L.doors) addModel('RoomDoor', d.side * (W / 2 - 0.03), 0, d.z, d.side > 0 ? -Math.PI / 2 : Math.PI / 2);
+  // decorations on the walls
+  for (const d of L.decor) {
+    const [, , , , depth] = THEMES[d.theme].decor;
+    const m = addModel(d.model, d.side * (W / 2 - 0.03 - (d.model === 'RoomDoor' ? 0 : 0.0)), 0, d.z, d.side > 0 ? -Math.PI / 2 : Math.PI / 2);
+    if (m && depth !== 1) m.scale.z = depth;
+  }
   // obstacles
   for (const o of L.obs) {
-    const zc = (o.z0 + o.z1) / 2;
+    const zc = (o.z0 + o.z1) / 2, T = themeAt(zc);
     if (o.kind === 'jump') {
       if (o.model === 'Desk') { addModel('Desk', -1.0, 0, zc, Math.PI); addModel('Desk', 0.6, 0, zc, Math.PI); addModel('Boxes', 1.9, 0, zc, -0.3, [0.4, 1, 1]); addModel('Boxes', -2.0, 0, zc, 0.3, [0.3, 1, 1]); }
       else if (o.model === 'Cart') { addModel('Cart', -1.5, 0, zc, 0.05); addModel('Cart', 0.0, 0, zc, -0.04); addModel('Cart', 1.5, 0, zc, 0.06); }
+      else if (o.model === 'Crates') { for (const [x, rot] of [[-1.7, 0.1], [-0.6, -0.05], [0.55, 0.08], [1.7, -0.1]]) addModel('Crate', x, 0, zc, rot, [1.05, 0.84, 0.8]); }
+      else if (o.model === 'BookPiles') { addModel('BookPiles', 0, 0, zc, 0, [1.12, 1, 1]); }
       else { addModel('Boxes', -1.4, 0, zc, 0, [1.05, 1, 1]); addModel('Boxes', 0.0, 0, zc - 0.1, 0.15, [0.85, 1, 1]); addModel('Boxes', 1.4, 0, zc, Math.PI, [1.05, 1, 1]); }
       o.h = 0.84;
     } else if (o.kind === 'slide') {
       addModel(o.model, 0, 0, zc, 0, o.model === 'LampBar' ? [1.25, 1, 1] : 1);
       o.yb = 1.12;
     } else if (o.kind === 'pillar') {
-      const pw = W * 0.58, x = o.side * (W / 2 - pw / 2);
-      world.add(box(pw, HT, 1.1, wallMat, x, HT / 2, zc));
-      world.add(box(pw + .02, 0.16, 1.12, trimMat, x, 0.08, zc));
+      const office = o.style === 'office', pw = W * 0.58, x = o.side * (W / 2 - pw / 2), depth = office ? 0.12 : 1.1;
+      if (office) {
+        // a cubicle partition: grey-blue fabric in an aluminium frame, full height
+        world.add(box(pw, HT, depth, partitionMat, x, HT / 2, zc));
+        world.add(box(pw + 0.04, 0.06, depth + 0.03, T.trimMat, x, 1.5, zc));
+      } else {
+        world.add(box(pw, HT, depth, T.wall, x, HT / 2, zc));
+        world.add(box(pw + .02, 0.16, depth + .02, T.trimMat, x, 0.08, zc));
+      }
       o.x0 = x - pw / 2; o.x1 = x + pw / 2;
     } else if (o.kind === 'poles') {
       for (const pl of o.poles) addModel('Pole', pl.x, 0, pl.z);
     } else if (o.kind === 'mover') {
-      // (a plain group, not bent: it's short; it moves across the corridor)
       const g = new THREE.Group(), bx = (w, h, d, m, y) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.y = y; g.add(b); };
-      bx(2.3, HT - 0.1, 0.4, wallMat, (HT - 0.1) / 2); bx(2.32, 0.16, 0.42, trimMat, 0.08); bx(2.36, 0.08, 0.46, hazardMat, HT - 0.14);
+      bx(2.3, HT - 0.1, 0.4, T.wall, (HT - 0.1) / 2); bx(2.32, 0.16, 0.42, T.trimMat, 0.08); bx(2.36, 0.08, 0.46, hazardMat, HT - 0.14);
       placeAt(g, 0, 0, zc); world.add(g); o.mesh = g; o.w = 2.3;
+    } else if (o.kind === 'chairs') {
+      for (const c of o.chairs) { c.z = c.z0; c.x = c.x0; c.on = false; c.down = 0; c.mesh = addModel('OfficeChair', c.x, 0, c.z, Math.PI); }
+    } else if (o.kind === 'topple') {
+      // the shelf turns on its front bottom edge (towards you)
+      const piv = new THREE.Group(); piv.rotation.order = 'YXZ';
+      const sh = M.BigShelf ? M.BigShelf.clone() : new THREE.Mesh(new THREE.BoxGeometry(4.3, 2.2, 0.42), T.wall);
+      if (!M.BigShelf) sh.position.y = 1.1;
+      sh.position.z = -0.21; piv.add(sh);
+      placeAt(piv, 0, 0, o.z0); piv.rotation.order = 'YXZ'; world.add(piv);
+      o.piv = piv; o.ang = 0; o.av = 0; o.state = 'up';
+    } else if (o.kind === 'fall') {
+      // the floor tiles (over a closed shaft, built with the floor's holes)
+      o.tileMeshes = [];
+      for (let q = 0; q < o.tiles; q++) {
+        const za = o.z0 - q * o.lt, zb = za - o.lt;
+        const g = new THREE.Group();
+        const top = new THREE.Mesh(new THREE.BoxGeometry(W - 0.02, 0.12, o.lt - 0.04), T.floor);
+        top.position.y = -0.06; g.add(top);
+        const crack = new THREE.Mesh(new THREE.BoxGeometry(W * 0.7, 0.002, 0.03), crackMat); crack.position.set(0.2, 0.002, (q % 2 ? 0.3 : -0.4)); crack.rotation.y = 0.4; g.add(crack);
+        placeAt(g, 0, 0, (za + zb) / 2); world.add(g);
+        o.tileMeshes.push({ g, za, zb, base: g.position.clone(), drop: 0, vy: 0, gone: false });
+      }
+      o.trig = 0;
     }
   }
   scene.fog.density = L.minus ? 0.024 : 0.018;
 }
+// a gap's closed shaft (black, or tiled with water in the pool rooms)
+function buildHole(p, T) {
+  const pl = p.z0 - p.z1, zc = (p.z0 + p.z1) / 2, wet = p.water;
+  const shaft = wet ? T.wall : voidMat, deep = wet ? 1.6 : 9;
+  world.add(plane(W, pl, wet ? T.wall : voidMat, wet ? [W / T.wallRep, pl / T.wallRep] : null, -Math.PI / 2, 0, 0, -deep, zc));
+  for (const sx of [-1, 1]) world.add(plane(pl, deep, shaft, wet ? [pl / T.wallRep, deep / T.wallRep] : null, 0, -sx * Math.PI / 2, sx * W / 2 * 0.999, -deep / 2, zc));
+  world.add(plane(W, deep, shaft, wet ? [W / T.wallRep, deep / T.wallRep] : null, 0, 0, 0, -deep / 2, p.z0 - 0.01));
+  world.add(plane(W, deep, shaft, wet ? [W / T.wallRep, deep / T.wallRep] : null, 0, Math.PI, 0, -deep / 2, p.z1 + 0.01));
+  if (wet) {
+    world.add(plane(W, pl, waterMat, null, -Math.PI / 2, 0, 0, -0.45, zc));
+    if (M.PoolLadder) addModel('PoolLadder', W / 2 - 0.6, 0, p.z0 - 0.25, Math.PI);
+  }
+  for (const ez of [p.z0, p.z1]) world.add(box(W, 0.06, 0.1, wet ? T.trimMat : floorEdgeMat, 0, -0.03, ez));
+}
+
 // where a sliding wall is right now (its centre x)
 const moverX = (o, now) => Math.sin(now / 1000 * o.sp + o.ph) * (W / 2 - o.w / 2 - 0.05);
 
@@ -522,25 +656,24 @@ function setupMirror(props) {
     glass.material = new THREE.MeshBasicMaterial({ map: mirrorRT.texture, color: '#dfe6ea' });
   }
   m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.renderOrder = 7; } });
-  mirror = new THREE.Group(); mirror.add(m); m.scale.setScalar(1.5); mirror.visible = false;
-  camera.add(mirror);
+  // held in the left fist: the handle goes through the fist (along the arm's thumb side), the glass faces you
+  mirror = new THREE.Group(); mirror.add(m); m.scale.setScalar(1.22); mirror.visible = false;
+  mirror.position.set(0.0, -0.01, -0.335); mirror.rotation.set(0, 0, -Math.PI / 2);
+  (ARM.L?.g || camera).add(mirror);
 }
 function poseMirror(dt) {
   mirrorK += ((mirrorUp && state !== 'caught' ? 1 : 0) - mirrorK) * Math.min(1, dt * 10);
   if (!mirror) return;
-  mirror.visible = mirrorK > 0.02;
-  const k = mirrorK, e = 1 - Math.pow(1 - k, 3);
-  mirror.position.set(-0.1, -0.72 + e * 0.52, -0.5);
-  mirror.rotation.set(-0.06 + (1 - e) * 0.5, 0.2, 0.06);
+  mirror.visible = mirrorK > 0.15;
 }
 function renderMirror() {
   if (!mirror || mirrorK < 0.05) return;
   mirrorCam.position.copy(camera.position);
   mirrorCam.rotation.set(-P.pitch * 0.3, camera.rotation.y + Math.PI, 0, 'YXZ');
-  const was = [arms.visible, mirror.visible]; arms.visible = false; mirror.visible = false;
+  const was = [arms.visible, mirror.visible]; arms.visible = false;
   for (const c of creepers) c.g.userData.v = c.g.visible, c.g.visible = false;
   renderer.setRenderTarget(mirrorRT); renderer.render(scene, mirrorCam); renderer.setRenderTarget(null);
-  [arms.visible, mirror.visible] = was;
+  arms.visible = was[0];
   for (const c of creepers) c.g.visible = c.g.userData.v;
 }
 
@@ -590,12 +723,18 @@ function poseArm(a, t, now) {
   const ph = P.step * Math.PI + (s > 0 ? 0 : Math.PI);
   let px = s * 0.29, py = -0.3, pz = -0.12, rx = 0.5, ry = s * 0.3, rz = -s * Math.PI * 0.36;
   let open = false;
-  if (run) { const k = Math.sin(ph); pz += k * 0.09; py += Math.max(0, k) * 0.06 - 0.02; rx += k * 0.22; ry -= s * k * 0.08; }
-  if (!P.ground && !P.wall) { py += 0.05; rx += 0.2; }
+  // running: big arm pumps, each fist driving forward and up in turn, swinging across a little
+  if (run) { const k = Math.sin(ph), c = Math.cos(ph); pz -= k * 0.17; py += k * 0.075 + Math.abs(c) * 0.02 - 0.04; px -= s * Math.max(0, k) * 0.06; rx += k * 0.38; ry += s * Math.max(0, k) * 0.12; rz += s * k * 0.16; }
+  if (!P.ground && !P.wall) { py += 0.08; rx += 0.35; pz -= 0.05; }
   if (P.slide) { open = true; py = -0.36; pz = -0.12; px = s * 0.26; rx = 0.3; rz = -s * 0.15; ry = s * 0.22; }
-  if (s < 0 && mirrorK > 0.3) { open = false; px = -0.13; py = -0.55 + mirrorK * 0.1; pz = -0.24; rx = 1.1; ry = -0.04; rz = Math.PI * 0.42; }
-  if (P.wall && s === P.wallSide) { open = true; px = s * 0.42; py = -0.22; pz = -0.1; rx = 0.55; ry = -s * 0.35; rz = -s * Math.PI * 0.5; }
-  const k = Math.min(1, t * 12);
+  // holding the mirror up: the left fist round its handle, thumb up, glass towards you
+  if (s < 0 && mirrorK > 0.05) { const m = mirrorK; open = false; px = -0.2; py = -0.5 + m * 0.17; pz = -0.06; rx = 0.42; ry = -0.32; rz = Math.PI / 2; }
+  // wall running: the hand on the wall's side lies flat on it (never through it)
+  if (P.wall && s === P.wallSide) {
+    const toWall = W / 2 - Math.abs(P.x);
+    open = true; px = s * clamp(toWall - 0.07, 0.12, 0.45); py = -0.13; pz = -0.2; rx = 0.18; ry = 0; rz = s * Math.PI / 2;
+  }
+  const k = Math.min(1, t * 14);
   a.g.position.x += (px - a.g.position.x) * k; a.g.position.y += (py - a.g.position.y) * k; a.g.position.z += (pz - a.g.position.z) * k;
   a.g.rotation.x += (rx - a.g.rotation.x) * k; a.g.rotation.y += (ry - a.g.rotation.y) * k; a.g.rotation.z += (rz - a.g.rotation.z) * k;
   if (a.fist) a.fist.visible = !open; if (a.open) a.open.visible = open;
@@ -657,6 +796,12 @@ const SND = {
     for (const f of [620, 660, 910, 1340]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .45, t + 1.3); const lfo = ac.createOscillator(); lfo.frequency.value = 38; const lg = ac.createGain(); lg.gain.value = f * .08; lfo.connect(lg).connect(o.frequency); o.connect(ws); o.start(t); lfo.start(t); o.stop(t + 1.45); lfo.stop(t + 1.45); }
     burst(1.3, 2500, .4, .5, 'bandpass', 600, master);
   },
+  roll: () => { burst(.9, 300, .6, .18, 'lowpass'); for (let k = 0; k < 6; k++) tone(900 + Math.random() * 300, .03, 'square', .02, null, k * .11); },
+  crash: () => { burst(.5, 400, .5, .55, 'lowpass'); burst(.3, 2500, 1, .25); tone(90, .3, 'sawtooth', .15, 40); },
+  crack: () => { for (let k = 0; k < 5; k++) burst(.05, 2500 + k * 300, 3, .3, 'bandpass', null); tone(60, .5, 'sine', .25, 40); },
+  drop: () => { burst(.6, 250, .6, .35, 'lowpass', 80); },
+  creak: () => { tone(140, .9, 'sawtooth', .07, 90); burst(.9, 700, 3, .08, 'bandpass', 300); },
+  splash: () => { burst(.8, 1200, .5, .45, 'bandpass', 300); burst(.4, 300, .5, .3, 'lowpass'); },
   heart: () => { tone(58, .14, 'sine', .4, 40); tone(52, .16, 'sine', .3, 36, .18); },
   gift: big => { tone(big ? 880 : 660, .08, 'square', .05); },
   mega: () => { for (let k = 0; k < 4; k++) tone(k % 2 ? 740 : 980, .14, 'square', .07, null, k * .15); },
@@ -704,16 +849,72 @@ function slide() {
 
 // ---------- moving, jumping, sliding, wall running, and bumping into things ----------
 function solid(o, x, y, z, top) {
-  if (z > o.z0 + RAD || z < o.z1 - RAD) return false;
-  if (o.kind === 'jump') return y < o.h - 0.02;
+  if (o.kind === 'topple') { if (z > o.z0 + 2.4 + RAD || z < o.z0 - 0.5 - RAD) return false; }
+  else if (z > o.z0 + RAD || z < o.z1 - RAD) return false;
+  if (o.kind === 'jump') return y < o.h - 0.3;          // (within 30 cm of its top you step up onto it)
   if (o.kind === 'slide') return top > o.yb;
   if (o.kind === 'pillar') return x + RAD > o.x0 && x - RAD < o.x1;
   if (o.kind === 'poles') return o.poles.some(p => Math.abs(x - p.x) < RAD + 0.08 && Math.abs(z - p.z) < RAD + 0.08);
   if (o.kind === 'mover') { const mx = moverX(o, gt); return x + RAD > mx - o.w / 2 && x - RAD < mx + o.w / 2; }
+  if (o.kind === 'topple') {
+    // standing: a wall across the corridor; down: a low pile you jump, lying towards you
+    if (o.ang < 1.1) return z <= o.z0 + RAD && z >= o.z0 - 0.42 - RAD;
+    return z >= o.z0 - RAD && z <= o.z0 + 2.2 * Math.sin(o.ang) + RAD && y < 0.46;
+  }
   return false;
 }
 const SIDEWAYS = new Set(['pillar', 'poles', 'mover']);    // things you can bump into from the side too
-function overPit(z) { return L.obs.some(o => o.kind === 'pit' && z < o.z0 - 0.15 && z > o.z1 + 0.15); }
+function overPit(z) {
+  return L.obs.some(o => (o.kind === 'pit' && z < o.z0 - 0.15 && z > o.z1 + 0.15)
+    || (o.kind === 'fall' && o.tileMeshes?.some(t => t.gone && z < t.za - 0.1 && z > t.zb + 0.1)));
+}
+// the floor under you: 0, or the top of something you can stand on (desks, boxes, a fallen shelf...)
+function floorAt(z) {
+  let h = 0;
+  for (const o of L.obs) if (o.kind === 'jump' && z <= o.z0 + RAD * 0.6 && z >= o.z1 - RAD * 0.6) h = Math.max(h, o.h);
+  return h;
+}
+const pitWater = z => L.obs.some(o => (o.kind === 'pit' || o.kind === 'fall') && o.water && z <= o.z0 && z >= o.z1);
+// the moving obstacles: rolling chairs, falling floors, toppling shelves
+function updateMoving(dt) {
+  for (const o of L.obs) {
+    if (o.kind === 'chairs') {
+      for (const c of o.chairs) {
+        if (!c.mesh) continue;
+        if (!c.on && P.z - c.z < 26 && P.z > c.z) { c.on = true; SND.roll(); }
+        if (c.on && !c.down) { c.z += c.v * dt; c.mesh.children[0] && (c.mesh.rotation.z = 0); }
+        if (c.down) { c.down = Math.min(1, c.down + dt * 3); }
+        placeAt(c.mesh, c.x, 0, c.z, Math.PI + (c.on ? Math.sin(gt / 120 + c.x0) * 0.15 : 0));
+        if (c.down) { c.mesh.rotateZ(c.down * 1.4 * (c.x0 > 0 ? 1 : -1)); c.mesh.position.y = -c.down * 0.1; }
+        c.mesh.visible = c.z < P.z + 8;
+        // hits you: knocks you back
+        if (!c.down && Math.abs(P.x - c.x) < 0.33 + RAD && Math.abs(P.z - c.z) < 0.33 + RAD && P.y < 0.9) {
+          c.down = 0.01; P.z = Math.max(P.z, c.z + 0.33 + RAD + 0.05); P.vz = 3; bumpAt = performance.now(); SND.crash();
+        }
+      }
+    } else if (o.kind === 'fall') {
+      if (!o.trig && P.z < o.z0 + 2.5) { o.trig = gt; SND.crack(); }
+      if (!o.trig) continue;
+      o.tileMeshes.forEach((tm, q) => {
+        const at = o.trig + 750 + q * 300, el = gt - at;
+        if (el > -320 && el < 0) { tm.g.position.copy(tm.base); tm.g.position.x += (Math.random() - .5) * 0.04; tm.g.position.y += (Math.random() - .5) * 0.03; }
+        if (el >= 0 && !tm.gone) { tm.gone = true; SND.drop(); }
+        if (tm.gone) { tm.vy -= 18 * dt; tm.drop += tm.vy * dt; tm.g.position.copy(tm.base); tm.g.position.y += tm.drop; tm.g.visible = tm.drop > -9; }
+      });
+    } else if (o.kind === 'topple') {
+      if (o.state === 'up' && P.z < o.z0 + 14) { o.state = 'falling'; SND.creak(); }
+      if (o.state === 'falling') {
+        o.av += (2.2 + Math.sin(o.ang) * 9) * dt; o.ang += o.av * dt;
+        if (o.ang >= Math.PI / 2) {
+          o.ang = Math.PI / 2; o.state = 'down'; SND.crash(); bumpAt = performance.now() - 120;
+          // lying on the floor towards you: now just something low to jump
+          o.kind = 'jump'; o.z1 = o.z0; o.z0 = o.z0 + 2.2; o.h = 0.46;
+        }
+        o.piv.rotation.x = o.ang;
+      }
+    }
+  }
+}
 let wasGround = true;
 function move(dt, now) {
   const f = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
@@ -766,16 +967,18 @@ function move(dt, now) {
     if (Math.abs(P.x - mx) < o.w / 2 + RAD) P.z = P.z > (o.z0 + o.z1) / 2 ? o.z0 + RAD + 0.01 : o.z1 - RAD - 0.01;
   }
   // landing on the floor (unless there's a gap)
-  const pit = overPit(P.z);
-  if (ny <= 0 && !pit && P.y >= -0.05) { ny = 0; if (!P.ground) { P.ground = true; P.wall = 0; if (P.vy < -4) SND.land(); } P.vy = 0; }
-  else if (ny > 0 || pit) { if (P.ground) P.coyote = 0.1; P.ground = false; }
+  const pit = overPit(P.z), fh = pit ? -99 : floorAt(P.z);
+  // something ended up where you are (a shelf fell on you, say): you end up on top of it
+  if (!pit && fh > 0 && ny < fh - 0.3 && ny > -0.5) { ny = fh; P.vy = 0; }
+  if (!pit && ny <= fh && P.y >= fh - 0.32) { ny = fh; if (!P.ground) { P.ground = true; P.wall = 0; if (P.vy < -4) SND.land(); } P.vy = 0; }
+  else if (ny > fh || pit) { if (P.ground) P.coyote = 0.1; P.ground = false; }
   P.coyote = Math.max(0, P.coyote - dt);
   // the ceiling: your head stops at it
   const head = HT - 0.06 - (P.slide ? 1.0 : 1.78);
   if (ny > head) { ny = head; if (P.vy > 0) P.vy = 0; }
   P.y = ny;
   // fell into a gap: back before it
-  if (P.y < -0.9 && !P.fall) { P.fall = true; caught(now, 'fell'); }
+  if (P.y < (pitWater(P.z) ? -0.35 : -0.9) && !P.fall) { P.fall = true; if (pitWater(P.z)) SND.splash(); caught(now, 'fell'); }
   // steps
   if (P.ground && !P.still && !P.slide) { const prev = P.step; P.step += Math.hypot(P.vx, P.vz) * dt * 0.42; if (Math.floor(prev) !== Math.floor(P.step)) SND.step(); }
   wasGround = P.ground;
@@ -913,9 +1116,115 @@ function onEvent(m) {
   } else if (m.kind === 'level1') {
     flash('BACK TO LEVEL 1', m.why || '', '#ff3b30');
     state = 'exit'; fadeTo('black', () => startLevel(1, 'reset'));
-  } else if (m.kind === 'options') setOptions(m);
+  } else if (m.kind === 'wheel') spinWheel(Array.isArray(m.options) ? m.options : String(m.options || '').split(','), from);
+  else if (m.kind === 'options') setOptions(m);
 }
 window.__kqL = () => L; window.__kqGt = () => gt; window.__kqReset = r => onReset(r); window.__kq = { caught: () => caught(performance.now()), P, SPIDER, onEvent, get level() { return level; }, get noise() { return noise; }, startLevel, keys, get state() { return state; }, set state(v) { state = v; }, camera, scene };
+
+// ---------- the prize wheel: a gift spins it (the options are set on the gift in Unbound) ----------
+// The game waits while it spins. Some options do things by themselves: "level up 2", "level down",
+// "mega noise 10", "silence", "back to the start"; anything else just shows what it landed on.
+const WCOLS = [['#ffe9a8', '#ffbf1a', '#a86f00'], ['#ffc2c2', '#ff4a4a', '#9a1414'], ['#c2e6ff', '#2f8dff', '#123f8a'], ['#c8ffd4', '#2fbf63', '#13703a'],
+  ['#ffd0f0', '#e04ab4', '#7a1660'], ['#ffe0c2', '#ff8a2e', '#9a4200'], ['#e0d2ff', '#8b5cff', '#3e1f8a'], ['#d2fbff', '#2ed1e0', '#0c6a74']];
+let wheelAngle = 0, ptrAng = 0, ptrVel = 0, wheelBusy = false, wheelOpts = null;
+const wheelQueue = [];
+function buildWheel(opts) {
+  const R0 = 100, seg = 360 / opts.length;
+  const pt = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r], f2 = n => n.toFixed(2);
+  let defs = '', wedges = '', labels = '', seps = '';
+  opts.forEach((o, k) => {
+    const a0 = k * seg, a1 = a0 + seg, [x0, y0] = pt(a0, R0), [x1, y1] = pt(a1, R0), mid = a0 + seg / 2, [mx, my] = pt(mid, R0 * .55), c = WCOLS[k % WCOLS.length];
+    defs += `<radialGradient id="wg${k}" cx="${f2(mx)}" cy="${f2(my)}" r="${R0 * 1.05}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`;
+    const d = `M0 0 L${f2(x0)} ${f2(y0)} A${R0} ${R0} 0 ${seg > 180 ? 1 : 0} 1 ${f2(x1)} ${f2(y1)} Z`;
+    wedges += `<path class="wedge" data-k="${k}" d="${d}" fill="url(#wg${k})"/><path class="wedge" data-k="${k}" d="${d}" fill="url(#bevel)" opacity=".5"/>`;
+    // the option's words, along the wedge from the rim inwards (smaller if it's long)
+    const txt = esc(String(o).toUpperCase()), fs = Math.max(6, Math.min(11, 150 / Math.max(6, txt.length)));
+    labels += `<text class="wlabel" data-k="${k}" transform="rotate(${mid - 90}) translate(58 0)" text-anchor="middle" dominant-baseline="middle" style="font-size:${fs.toFixed(1)}px">${txt}</text>`;
+    const [sx, sy] = pt(a0, R0);
+    seps += `<line x1="0" y1="0" x2="${f2(sx)}" y2="${f2(sy)}" stroke="url(#gold)" stroke-width="3" stroke-linecap="round"/><circle cx="${f2(sx * .96)}" cy="${f2(sy * .96)}" r="3.6" fill="url(#pegG)" stroke="#7a5200" stroke-width=".8"/>`;
+  });
+  let bulbs = '';
+  for (let k = 0; k < 28; k++) { const [x, y] = pt(k * (360 / 28) + 6, 114); bulbs += `<circle class="bulb ${k % 2 ? 'a' : 'b'}" cx="${f2(x)}" cy="${f2(y)}" r="4.2" filter="url(#glow)"/>`; }
+  $('wheelSvg').innerHTML = `<defs>${defs}
+      <radialGradient id="bevel" cx="-.35" cy="-.45" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".3" stop-color="#ffcf3a"/><stop offset=".55" stop-color="#b37700"/><stop offset=".8" stop-color="#ffd84a"/><stop offset="1" stop-color="#8a5a00"/></linearGradient>
+      <linearGradient id="rimG" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".25" stop-color="#ffc21a"/><stop offset=".5" stop-color="#a86f00"/><stop offset=".75" stop-color="#ffcf3a"/><stop offset="1" stop-color="#7a4f00"/></linearGradient>
+      <radialGradient id="hubG" cx="-.35" cy="-.4" r="1.2"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffd84a"/><stop offset=".8" stop-color="#b37700"/><stop offset="1" stop-color="#6a4400"/></radialGradient>
+      <radialGradient id="gemG" cx="-.3" cy="-.4" r="1.1"><stop offset="0" stop-color="#ffd1d1"/><stop offset=".5" stop-color="#ff3b30"/><stop offset="1" stop-color="#7a0a0a"/></radialGradient>
+      <radialGradient id="pegG" cx="-.4" cy="-.4" r="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9a400"/></radialGradient>
+      <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="mblur" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur id="mblurAmt" stdDeviation="0"/></filter>
+    </defs>
+    <circle r="124" fill="url(#rimG)"/><circle r="119" fill="#1a0e06"/><circle r="108" fill="none" stroke="url(#gold)" stroke-width="4"/>
+    ${bulbs}
+    <g id="wheelRot" filter="url(#mblur)">${wedges}${seps}${labels}</g>
+    <circle r="100" fill="url(#sheen)" pointer-events="none"/>
+    <circle r="22" fill="url(#hubG)" stroke="#6a4400" stroke-width="2"/><circle r="14" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"/>
+    <path d="M0 -9 L7 -2 5 7 -5 7 -7 -2Z" fill="url(#gemG)" stroke="#fff" stroke-width=".8"/>
+    <g id="pointerG" transform="translate(0 -122)"><path d="M0 26 L-16 -8 Q-16 -22 0 -22 Q16 -22 16 -8 Z" fill="url(#gold)" stroke="#6a4400" stroke-width="2"/><circle cy="-8" r="6.5" fill="url(#gemG)" stroke="#fff" stroke-width="1.2"/><circle cx="-2" cy="-10" r="2" fill="#fff" opacity=".8"/></g>`;
+}
+// the tick each time it passes an option: a bright wooden "tock" with a little bell on top, higher as it slows
+function wheelTick(slow) {
+  if (muted || !audio()) return;
+  const t = ac.currentTime, pitch = 1 + slow * 0.35;
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(1250 * pitch, t); o.frequency.exponentialRampToValueAtTime(820 * pitch, t + .05);
+  g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.0001, t + .08); o.connect(g).connect(master); o.start(t); o.stop(t + .09);
+  const b = ac.createOscillator(), bg = ac.createGain(); b.type = 'sine'; b.frequency.value = 2640 * pitch; bg.gain.setValueAtTime(.05, t); bg.gain.exponentialRampToValueAtTime(.0001, t + .18); b.connect(bg).connect(master); b.start(t); b.stop(t + .2);
+  burst(.025, 4200, 3, .22, 'bandpass', null, master);
+  ptrVel -= 900;                       // the pointer gets knocked by the peg
+}
+function wheelSparks(n) {
+  const box = $('sparks');
+  for (let k = 0; k < n; k++) { const i = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 260;
+    i.style.cssText = `--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;left:0;top:-232px;animation-delay:${Math.random() * .15}s`; box.append(i); setTimeout(() => i.remove(), 1200); }
+}
+function spinWheel(opts, from) {
+  if (wheelBusy) { wheelQueue.push([opts, from]); return; }
+  opts = opts.filter(Boolean).slice(0, 16); if (opts.length < 2) opts = ['Nothing', ...opts, 'Nothing'].slice(0, Math.max(2, opts.length + 1));
+  wheelBusy = true; wheelOpts = opts; buildWheel(opts);
+  const box = $('wheel'), rot = $('wheelRot'), ptr = $('pointerG'), blur = $('mblurAmt');
+  box.hidden = false; box.className = 'hud spinning';
+  $('wFrom').innerHTML = `${esc(String(from).toUpperCase())} IS SPINNING…`;
+  const k = Math.floor(Math.random() * opts.length), seg = 360 / opts.length;
+  const target = -(k * seg + seg / 2) + (Math.random() - .5) * seg * .6, start = wheelAngle % 360;
+  const dest = start - (((start - target) % 360 + 360) % 360) - 360 * (5 + Math.floor(Math.random() * 2));
+  const T = 5400, over = Math.min(6, seg * .2), t0 = performance.now();
+  let lastSeg = Math.floor(start / seg), prev = start, prevT = t0;
+  ptrAng = 0; ptrVel = 0; SND.jump();
+  const step = now => {
+    const t = Math.min(1, (now - t0) / T), dt = Math.max(.001, (now - prevT) / 1000);
+    let ang;
+    if (t < .9) { const u = t / .9; ang = start + (dest - over - start) * (1 - Math.pow(1 - u, 4)); }
+    else { const u = (t - .9) / .1; ang = dest - over + over * (.5 - Math.cos(u * Math.PI) / 2); }
+    const speed = Math.abs(ang - prev) / dt; prev = ang; prevT = now;
+    wheelAngle = ang;
+    rot.setAttribute('transform', `rotate(${ang.toFixed(2)})`);
+    blur.setAttribute('stdDeviation', Math.min(2.4, speed / 700).toFixed(2));
+    const sg = Math.floor(ang / seg); if (sg !== lastSeg) { lastSeg = sg; wheelTick(t); }
+    ptrVel += (-ptrAng * 260 - ptrVel * 16) * dt; ptrAng = Math.max(-34, Math.min(4, ptrAng + ptrVel * dt));
+    ptr.setAttribute('transform', `translate(0 -122) rotate(${ptrAng.toFixed(2)})`);
+    if (t < 1) { requestAnimationFrame(step); return; }
+    blur.setAttribute('stdDeviation', '0'); ptr.setAttribute('transform', 'translate(0 -122)');
+    box.className = 'hud won';
+    box.querySelectorAll('[data-k]').forEach(w => w.classList.add(+w.dataset.k === k ? 'win' : 'lose'));
+    $('wFrom').innerHTML = `<b>${esc(String(opts[k]).toUpperCase())}!</b>`;
+    wheelSparks(34); SND.door();
+    setTimeout(() => { box.hidden = true; wheelBusy = false; wheelResult(opts[k], from); const n = wheelQueue.shift(); if (n) setTimeout(() => spinWheel(...n), 400); }, 2200);
+  };
+  requestAnimationFrame(step);
+}
+// what the option it landed on does (if it's one the game knows)
+function wheelResult(opt, from) {
+  const o = String(opt).toLowerCase(), num = +(o.match(/\d+/) || [0])[0];
+  if (/level up/.test(o)) onEvent({ kind: 'level', amount: num || 1, from });
+  else if (/level down/.test(o)) onEvent({ kind: 'level', amount: -(num || 1), from });
+  else if (/mega/.test(o)) onEvent({ kind: 'noise', amount: 0, seconds: num || 15, from, gift: 'Wheel' });
+  else if (/silen|quiet/.test(o)) { noise = 0; megaUntil = gt; holdUntil = gt; flash('SILENCE!', 'the noise is gone', '#5cf08a'); }
+  else if (/back to (the )?start|restart/.test(o)) { state = 'exit'; fadeTo('black', () => startLevel(level, 'wheel')); }
+  else if (/noise/.test(o)) onEvent({ kind: 'noise', amount: num || 30, from, gift: 'Wheel' });
+  else flash(String(opt).toUpperCase(), `${esc(from)} spun the wheel`, '#ffd84a');
+}
 
 let msgT = null;
 function flash(big, small, color) {
@@ -1000,14 +1309,15 @@ document.addEventListener('pointerlockchange', () => {
 // waits; gifts still come in. The game's own clock (gt) only runs while it's not paused.
 let last = performance.now(), fovKick = 0;
 let resetUp = false;
-const isPaused = () => menuOpen() || resetUp || (!document.hasFocus() && !window.__kqTest);
+const isPaused = () => menuOpen() || resetUp || wheelBusy || (!document.hasFocus() && !window.__kqTest);
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const paused = isPaused();
-  $('paused').hidden = !paused || menuOpen() || resetUp;
+  $('paused').hidden = !paused || menuOpen() || resetUp || wheelBusy;
   if (!paused) gt += dt * 1000;
   if (L && !paused) {
     for (const o of L.obs) if (o.kind === 'mover' && o.mesh) toWorld(moverX(o, gt), 0, (o.z0 + o.z1) / 2, o.mesh.position);
+    updateMoving(dt);
     if (state === 'play') { move(dt, now); if (P.z < L.exitZ) reachedExit(); }
     updateNoise(dt, gt);
     chase(dt, now);
@@ -1016,8 +1326,8 @@ function frame(now) {
   // lights: the nearest few are real lights; some panels flicker
   if (L && glowMesh) {
     const near = lightInfo.map((l, k) => [Math.abs(l.z - P.z + 4), k]).sort((a, b) => a[0] - b[0]).slice(0, lamps.length);
-    near.forEach(([, k], i) => { const l = lightInfo[k]; toWorld(0, HT - 0.25, l.z, lamps[i].position); lamps[i].intensity = l.dead ? 0 : l.flicker ? (Math.sin(now / 37 + l.ph * 9) > .2 ? 6 : 1) : 6; });
-    for (let k = 0; k < lightInfo.length; k++) { const l = lightInfo[k]; if (!l.flicker) continue; const on = Math.sin(now / 37 + l.ph * 9) > .2; glowMesh.setColorAt(k, on ? LIT : DEAD); }
+    near.forEach(([, k], i) => { const l = lightInfo[k]; toWorld(0, HT - 0.25, l.z, lamps[i].position); lamps[i].color.set(l.theme?.lamp || '#fff1dc'); lamps[i].intensity = l.dead ? 0 : l.flicker ? (Math.sin(now / 37 + l.ph * 9) > .2 ? 6 : 1) : 6; });
+    for (let k = 0; k < lightInfo.length; k++) { const l = lightInfo[k]; if (!l.flicker) continue; const on = Math.sin(now / 37 + l.ph * 9) > .2; glowMesh.setColorAt(k, on ? (l.theme?.light || LIT) : DEAD); }
     glowMesh.instanceColor && (glowMesh.instanceColor.needsUpdate = true);
   }
   // the camera: your eyes, lower when sliding, tilted on a wall, a bob as you run
@@ -1051,7 +1361,7 @@ function frame(now) {
 
 Promise.all([load(), glb('spider'), glb('arms'), glb('props')]).then(([, spider, armScn, props]) => {
   if (props) {
-    for (const n of ['Desk', 'Boxes', 'Cart', 'Shutter', 'LampBar', 'Pole', 'RoomDoor', 'DoorFrame']) { const o = props.getObjectByName(n); if (o) { o.removeFromParent(); o.position.set(0, 0, 0); M[n] = o; } }
+    for (const n of ['Desk', 'Boxes', 'Cart', 'Shutter', 'LampBar', 'Pole', 'RoomDoor', 'DoorFrame', 'OfficeChair', 'FilingCabinet', 'Crate', 'Rack', 'Bookshelf', 'BigShelf', 'BookPiles', 'ChandBeam', 'PoolLadder', 'LifeRing']) { const o = props.getObjectByName(n); if (o) { o.removeFromParent(); o.position.set(0, 0, 0); M[n] = o; } }
     const light = props.getObjectByName('Light');
     if (light) light.traverse(o => { if (o.isMesh) { if (/LightPanel/.test(o.material.name)) M.LightGlow = o; else M.LightFrame = o; } });
   }
