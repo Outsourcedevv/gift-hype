@@ -1079,7 +1079,7 @@ ubIntro.start();
       <button class="type" data-ntype="keys" role="radio"><b>Key presses</b><span>Presses keys in whatever game is open. Works with lots of PC games.</span></button>
       <button class="type" data-ntype="none" role="radio"><b>Sounds only</b><span>Just sounds and stream popups for gifts.</span></button>
       <button class="type" data-ntype="bubblewrap" role="radio"><b>Bubble Wrap</b><span>Unbound's own game: pop 1,000,000 bubbles while gifts help and troll you.</span></button>
-      <button class="type" data-ntype="keepquiet" role="radio"><b>Keep Quiet</b><span>Unbound's own horror runner: a spider chases you, and gifts make noise that makes it faster.</span></button>
+      <button class="type" data-ntype="keepquiet" role="radio"><b>Keep Quiet</b><span>Unbound's own horror runner: a spider chases you, and gifts make noise that makes her faster.</span></button>
     </div>
     <p class="hint">You can give it a cover picture after it's made.</p>
     <div class="toolbar"><button class="primary" id="nCreate" style="margin-left:auto">Create game</button></div>
@@ -2080,7 +2080,7 @@ function renderConnector() {
   } else if (game.connector === 'keepquiet') {
     const k = status.kq || {};
     box.innerHTML = `<div class="conn-box">
-        <p class="wide" style="margin:0"><b>Run from the spider.</b> A first-person horror runner in endless yellow rooms: run, jump, <b>slide</b> (Ctrl or C) and <b>wall run</b> (jump next to a wall) past desks, fallen ceilings, pillars and gaps, and reach the glowing doorway to go up a level. A spider chases you: the more <b>noise</b> there is, the faster it runs. Gifts make noise (little sounds stack up the bar; a <b>mega</b> sound keeps it full for as long as it plays, so it can catch you again and again), and so can your mic if you turn it on. Caught? Down a level. Levels go up to <b>100</b>; below level 1 the minus levels go on for ever. Gifts can also move you up or down levels, or start a countdown back to level 1 (with a save gift).</p>
+        <p class="wide" style="margin:0"><b>Run from the spider.</b> A first-person horror runner down long orange corridors: run, jump, <b>slide</b> (Ctrl or C) and <b>wall run</b> (jump next to a wall) past desks, boxes, trolleys, roller shutters, hanging lights, rows of poles, sliding walls, pillars and gaps, and run through the door frame at the end to go up a level. A spider chases you: the more <b>noise</b> there is, the faster it runs. Gifts make noise (little sounds stack up the bar; a <b>mega</b> sound keeps it full for as long as it plays, so it can catch you again and again), and so can your mic if you turn it on. Caught? Down a level. Levels go up to <b>100</b>; below level 1 the minus levels go on for ever. Gifts can also move you up or down levels, or start a countdown back to level 1 (with a save gift).</p>
         <p class="wide" style="margin:0"><span class="pill" id="kqState">${k.open ? `Open: level ${k.level}` : 'Not open'}</span></p>
         <div class="wide row"><label class="check" style="flex-direction:row" title="Your microphone adds noise when you're loud (the game's window asks Edge for it)"><input type="checkbox" id="kqMic"> My mic makes noise too</label>
           <label class="check" style="flex-direction:row;gap:6px">Mic sensitivity <select id="kqSens"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select></label>

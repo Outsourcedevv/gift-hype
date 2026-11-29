@@ -1,4 +1,4 @@
-# Makes Keep Quiet's tileable textures (wallpaper, carpet, ceiling tiles, and their bump/normal maps)
+# Makes Keep Quiet's tileable textures (painted walls, red carpet, plaster ceiling, and their normal maps)
 # into public/kq/tex. Run: python3 tools/keepquiet/make_textures.py
 # Everything is drawn here from noise, so there are no outside images (nothing to license).
 import os, sys
@@ -41,47 +41,41 @@ def normal_from_height(h, strength):
 N = 1024
 yy, xx = np.mgrid[0:N, 0:N] / N
 
-# ---- wallpaper: old, yellowed, a faint vertical stripe and a small diamond motif, grime and stains.
-# One tile is 1.6 m wide and the full 3 m of wall, so the bottom of the tile is the bottom of the wall.
-base = np.array([0.80, 0.72, 0.42])
-stripe = 0.5 + 0.5 * np.cos(xx * np.pi * 2 * 8)                       # 8 stripes per tile
-stripe = np.where(stripe > 0.82, 1.0, 0.0) * 0.06
-dx = (xx * 8) % 1 - .5; dy = (yy * 16) % 1 - .5
-diamond = (np.abs(dx) + np.abs(dy) * 1.0 < 0.13).astype(float) * 0.05     # little diamonds between the stripes
-grain = noise(N, 300, 1) * 0.08 + noise(N, 40, 2) * 0.1
-blotch = noise(N, 6, 3)
-stain = np.clip((blotch - 0.64) * 3, 0, 1) * 0.14                         # big damp patches
-bottom = np.clip((yy - 0.78) / 0.22, 0, 1) ** 1.5                         # dirt creeping up from the floor
-drips = np.clip((noise(N, 60, 4) - 0.55) * 4, 0, 1) * np.clip((yy - 0.5) / .5, 0, 1) * 0.12
-top = np.clip((0.07 - yy) / 0.07, 0, 1) * 0.15                            # darker by the ceiling
-shade = 1 - grain * 0.6 - stain - bottom * 0.28 - drips - top + stripe - diamond
+# ---- walls: warm orange paint over plaster, a soft roller texture, a little grime low down.
+# One tile is 2 m wide and the full height of the wall (the bottom of the tile is the floor).
+base = np.array([0.93, 0.47, 0.20])
+roll = noise(N, 120, 1) * 0.05 + noise(N, 30, 2) * 0.05                      # paint roller texture
+streak = (noise(N, 200, 3) - 0.5) * 0.03                                    # faint vertical streaks
+streak = np.repeat(streak.mean(axis=0, keepdims=True), N, axis=0) * 3
+low = np.clip((yy - 0.86) / 0.14, 0, 1) ** 2 * 0.12                         # scuffs above the skirting
+top = np.clip((0.05 - yy) / 0.05, 0, 1) * 0.08
+shade = 1 - roll - low - top + streak
 wall = base[None, None, :] * shade[..., None]
-wall[..., 2] *= 1 - stain * 0.6                                           # stains are brown, not grey
-save('wallpaper.jpg', wall)
-save('wallpaper_n.jpg', normal_from_height(grain * 0.6 + stain * 0.5 + stripe * 2, 6))
+save('wall.jpg', wall)
+save('wall_n.jpg', normal_from_height(roll * 1.5, 3))
 
-# ---- carpet: worn, damp, mottled yellow-brown fibres
+# ---- carpet: deep red hotel carpet, a small woven diamond pattern, soft wear down the middle
 C = 512
+cy, cx = np.mgrid[0:C, 0:C] / C
 fib = np.random.default_rng(5).random((C, C))
-fib = np.asarray(Image.fromarray((fib * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6))) / 255.0
-mott = noise(C, 10, 6)
-damp = np.clip((noise(C, 4, 7) - 0.55) * 3, 0, 1)
-carp_base = np.array([0.62, 0.53, 0.30])
-v = 0.8 + (fib - 0.5) * 0.35 + (mott - 0.5) * 0.14 - damp * 0.14
+fib = np.asarray(Image.fromarray((fib * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))) / 255.0
+dx = (cx * 16) % 1 - .5; dy = (cy * 16) % 1 - .5
+weave = (np.abs(np.abs(dx) + np.abs(dy) - 0.32) < 0.05).astype(float)
+weave = np.asarray(Image.fromarray((weave * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8))) / 255.0
+mott = noise(C, 8, 6)
+carp_base = np.array([0.66, 0.11, 0.09])
+v = 0.86 + (fib - 0.5) * 0.22 + (mott - 0.5) * 0.10 - weave * 0.12
 carpet = carp_base[None, None, :] * v[..., None]
 save('carpet.jpg', carpet)
-save('carpet_n.jpg', normal_from_height(fib * 0.7 + mott * 0.3, 3))
+save('carpet_n.jpg', normal_from_height(fib * 0.6 + weave * 0.5, 3))
 
-# ---- ceiling: 2 x 2 acoustic tiles per texture (each 1.2 m), speckled, with the metal grid between
+# ---- ceiling: smooth cream plaster with faint board joints (every 1.2 m)
 T = 512
 ty, tx = np.mgrid[0:T, 0:T] / T
-spk = (np.random.default_rng(8).random((T, T)) > 0.93).astype(float)
-spk = np.asarray(Image.fromarray((spk * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))) / 255.0
 gx = np.minimum((tx * 2) % 1, 1 - (tx * 2) % 1); gy = np.minimum((ty * 2) % 1, 1 - (ty * 2) % 1)
-grid = ((gx < 0.012) | (gy < 0.012)).astype(float)
-water = np.clip((noise(T, 5, 9) - 0.66) * 4, 0, 1) * 0.16
-tile = 0.86 - spk * 0.22 - water + (noise(T, 60, 10) - .5) * 0.06
-ceil = np.dstack([tile * 0.95, tile * 0.92, tile * 0.80])
-ceil = ceil * (1 - grid[..., None]) + np.array([0.62, 0.60, 0.54])[None, None, :] * grid[..., None]
+joint = ((gx < 0.004) | (gy < 0.004)).astype(float)
+joint = np.asarray(Image.fromarray((joint * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0))) / 255.0
+pl = 0.9 + (noise(T, 40, 10) - .5) * 0.04 - joint * 0.06
+ceil = np.dstack([pl * 0.97, pl * 0.9, pl * 0.76])
 save('ceiling.jpg', ceil)
-save('ceiling_n.jpg', normal_from_height(spk * 0.6 - grid * 2, 4))
+save('ceiling_n.jpg', normal_from_height(noise(T, 80, 11) * 0.4 - joint, 2))
