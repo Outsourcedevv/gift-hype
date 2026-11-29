@@ -302,6 +302,20 @@ def build_props():
     join('DoorFrame', [box('FrameL', (0.18, 0.26, 2.95), (-0.94, 0, 1.475), trim, bevel=0.02),
                        box('FrameR', (0.18, 0.26, 2.95), (0.94, 0, 1.475), trim, bevel=0.02),
                        box('FrameT', (2.06, 0.26, 0.2), (0, 0, 2.9), trim, bevel=0.02)])
+    # a hand mirror (to look behind you): an oval wooden frame with a brass rim, a turned handle, and the
+    # glass (its own object, "MirrorGlass": the game shows the view behind you on it). It faces -Y, the
+    # handle's middle is at the origin. 26 cm tall overall.
+    frameW = mat('MirrorWood', '#5a3420', 0.45)
+    rim = torus('MRim', 0.072, 0.011, (0, 0, 0.16), brass, rot=(math.pi / 2, 0, 0), maj=48, mi=10); rim.scale = (1.0, 1.0, 1.25)
+    back = cyl('MBack', 0.08, 0.016, (0, 0.012, 0.16), frameW, rot=(math.pi / 2, 0, 0), verts=40); back.scale = (1.0, 1.25, 1.0)
+    neck = sphere('MNeck', 0.016, (0, 0.006, 0.055), brass, segs=14, rings=8)
+    handle = tube('MHandle', [(0, 0.006, 0.05), (0, 0.006, -0.02), (0, 0.006, -0.08), (0, 0.006, -0.1)], [(0.011, 0.011), (0.014, 0.014), (0.012, 0.012), (0.016, 0.016)], frameW)
+    m = join('HandMirror', [rim, back, neck, handle])
+    bpy.ops.mesh.primitive_circle_add(vertices=48, radius=0.07, fill_type='NGON', location=(0, -0.002, 0.16), rotation=(math.pi / 2, 0, 0))
+    g = bpy.context.active_object; g.name = 'MirrorGlass'; g.scale = (1.0, 1.25, 1.0)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    g.data.materials.append(mat('MirrorGlass', '#c8d0d8', 0.05, 0.6))
+    join('HandMirror', [m, g])          # (one object; the glass is its own material, "MirrorGlass")
     # every prop turns round (and is placed by) the floor point under it: move each origin to (0, 0, 0)
     bpy.context.view_layer.update()
     for o in bpy.context.scene.objects:
