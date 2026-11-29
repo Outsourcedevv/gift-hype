@@ -260,12 +260,12 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch { document.getElementById('nogl').hidden = false; throw new Error('no WebGL'); }
 renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-const SKY = new THREE.Color('#f1e4cf');          // the horizon, warm (the fog fades to it)
+const SKY = new THREE.Color('#b8e2ff');          // the horizon, a clear bright blue (the fog fades to it)
 scene.background = SKY;
-const FOG_NEAR = 160, FOG_FAR = 2400;
+const FOG_NEAR = 280, FOG_FAR = 3000;
 scene.fog = new THREE.Fog(SKY, FOG_NEAR, FOG_FAR);
 const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 3000);
 scene.add(camera);
@@ -273,8 +273,8 @@ function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.asp
 addEventListener('resize', resize); resize();
 
 // light, and a soft studio "sky" for the bubbles' shine
-scene.add(new THREE.HemisphereLight('#d9ecff', '#7a8a5a', 1.1));
-const sun = new THREE.DirectionalLight('#ffdcae', 2.5);   // golden hour: warm and low sun.position.set(60, 120, 40); scene.add(sun); scene.add(sun.target);
+scene.add(new THREE.HemisphereLight('#d4ecff', '#5fa040', 1.15));
+const sun = new THREE.DirectionalLight('#fff0d6', 2.7);   // a bright sunny afternoon sun.position.set(60, 120, 40); scene.add(sun); scene.add(sun.target);
 // shadows round you (the sun's shadow box follows you)
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 200 });
@@ -283,7 +283,7 @@ const SUN_DIR = new THREE.Vector3(0.55, 0.42, 0.4).normalize();
 const clouds = [];
 {
   const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color('#3d7bd4') }, mid: { value: new THREE.Color('#a4cbef') }, bottom: { value: SKY }, sunDir: { value: SUN_DIR } },
+    uniforms: { top: { value: new THREE.Color('#1468e0') }, mid: { value: new THREE.Color('#5cb8ff') }, bottom: { value: SKY }, sunDir: { value: SUN_DIR } },
     vertexShader: `varying vec3 vD; void main() { vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
     fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 bottom; uniform vec3 sunDir; varying vec3 vD;
       void main() { float h = max(vD.y, 0.0); vec3 c = mix(bottom, mid, smoothstep(0.0, 0.18, h)); c = mix(c, top, smoothstep(0.18, 0.8, h));
@@ -297,7 +297,7 @@ const clouds = [];
   for (let k = 0; k < 14; k++) { const x = 40 + Math.random() * 176, y = 50 + Math.random() * 40, rr = 22 + Math.random() * 26; const gr = g.createRadialGradient(x, y, 2, x, y, rr); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }
   const cloudTex = new THREE.CanvasTexture(cc); cloudTex.colorSpace = THREE.SRGBColorSpace;
   for (let k = 0; k < 18; k++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: .85, fog: false, depthWrite: false }));
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: .97, fog: false, depthWrite: false }));
     const a = Math.random() * Math.PI * 2, d = 700 + Math.random() * 900;
     sp.position.set(250 + Math.cos(a) * d, 180 + Math.random() * 160, 250 + Math.sin(a) * d); sp.scale.set(420 + Math.random() * 300, 180 + Math.random() * 90, 1);
     scene.add(sp); clouds.push(sp);
@@ -309,8 +309,8 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 // the field round the sheet
 const grassTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
-  g.fillStyle = '#5f9e46'; g.fillRect(0, 0, 256, 256);
-  for (let k = 0; k < 4000; k++) { g.fillStyle = `hsl(${95 + Math.random() * 20},${40 + Math.random() * 20}%,${30 + Math.random() * 18}%)`; g.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 3); }
+  g.fillStyle = '#44a02c'; g.fillRect(0, 0, 256, 256);
+  for (let k = 0; k < 4000; k++) { g.fillStyle = `hsl(${98 + Math.random() * 25},${50 + Math.random() * 18}%,${28 + Math.random() * 15}%)`; g.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 3); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(600, 600); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 })();
 // four strips round the sheet (none under it, so far away the two never flicker through each other)
@@ -323,14 +323,17 @@ for (const [x0, z0, x1, z1] of [[-1300, -1300, 1800, 0], [-1300, SIZE, 1800, 180
 }
 scene.add(grass);
 
+// The bubbles' colour: a clear, bright blue; popped ones are a dull dark grey-blue
+const BUBBLE_HEX = '#46b6ff', BUBBLE_COL = new THREE.Color(BUBBLE_HEX), FLAT_COL = BUBBLE_COL.clone().lerp(new THREE.Color('#5d6670'), .75);
 // The far sheet: one big plane, drawn as bubbles (or flat ones, where they're popped) from a small map of
 // what's popped. Close to you the real 3D bubbles are on top, so the plane is plain plastic there.
 function tileTex(poppedLook) {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-  g.fillStyle = '#c9dbe9'; g.fillRect(0, 0, 64, 64);
+  // (white and greys: the patch's colour is put on in the shader)
+  g.fillStyle = '#e4ecf2'; g.fillRect(0, 0, 64, 64);
   if (!poppedLook) {
-    const gr = g.createRadialGradient(24, 22, 3, 32, 32, 26); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, '#a9dcff'); gr.addColorStop(1, '#4fa6ec');
-    g.fillStyle = 'rgba(30,60,100,.25)'; g.beginPath(); g.arc(34, 35, 26, 0, 7); g.fill();
+    const gr = g.createRadialGradient(24, 22, 3, 32, 32, 26); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, '#f2f6fa'); gr.addColorStop(1, '#a8b6c4');
+    g.fillStyle = 'rgba(30,50,80,.22)'; g.beginPath(); g.arc(34, 35, 26, 0, 7); g.fill();
     g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 26, 0, 7); g.fill();
   } else {
     g.fillStyle = '#7d8994'; g.beginPath(); for (let k = 0; k <= 15; k++) { const a = k / 15 * Math.PI * 2, r = 18 + (k % 3 ? 0 : 6) + Math.sin(k * 3.7) * 3; g[k ? 'lineTo' : 'moveTo'](32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill();
@@ -343,17 +346,16 @@ const progData = new Uint8Array(PM * PM * 4), progCount = new Uint8Array(PM * PM
 const progTex = new THREE.DataTexture(progData, PM, PM, THREE.RGBAFormat); progTex.magFilter = THREE.LinearFilter; progTex.needsUpdate = true;
 const R = 30;                                           // 3D bubbles this many rows round you
 const farMat = new THREE.ShaderMaterial({
-  uniforms: { tFull: { value: tileTex(false) }, tFlat: { value: tileTex(true) }, tProg: { value: progTex }, fogColor: { value: SKY }, fogNear: { value: FOG_NEAR }, fogFar: { value: FOG_FAR }, near: { value: new THREE.Vector2() }, nearR: { value: (R - 1) * SP } },
+  uniforms: { tint: { value: BUBBLE_COL }, tintF: { value: FLAT_COL }, tFull: { value: tileTex(false) }, tFlat: { value: tileTex(true) }, tProg: { value: progTex }, fogColor: { value: SKY }, fogNear: { value: FOG_NEAR }, fogFar: { value: FOG_FAR }, near: { value: new THREE.Vector2() }, nearR: { value: (R - 1) * SP } },
   vertexShader: `varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `uniform sampler2D tFull; uniform sampler2D tFlat; uniform sampler2D tProg; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; uniform vec2 near; uniform float nearR;
+  fragmentShader: `uniform vec3 tint; uniform vec3 tintF; uniform sampler2D tFull; uniform sampler2D tFlat; uniform sampler2D tProg; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; uniform vec2 near; uniform float nearR;
     varying vec2 vUv; varying vec3 vW;
     void main() {
       vec2 t = vec2(vUv.x, 1.0 - vUv.y) * ${N}.0;
       float p = texture2D(tProg, vec2(vUv.x, 1.0 - vUv.y)).r;
-      vec3 c = mix(texture2D(tFull, t).rgb, texture2D(tFlat, t).rgb, p);
+      vec3 c = mix(texture2D(tFull, t).rgb * mix(tint, vec3(1.0), .12), texture2D(tFlat, t).rgb * mix(tintF, vec3(1.0), .25), p);
       float sq = max(abs(vW.x - near.x), abs(vW.z - near.y));
-      c = mix(vec3(0.80, 0.86, 0.91), c, smoothstep(nearR - 0.6, nearR + 0.2, sq));
-      c *= 0.92;
+      c = mix(mix(tint, vec3(1.0), .42), c, smoothstep(nearR - 0.6, nearR + 0.2, sq));   // plain plastic under the 3D bubbles
       float f = smoothstep(fogNear, fogFar, length(vW - cameraPosition));
       gl_FragColor = vec4(mix(c, fogColor, f), 1.0);
       #include <tonemapping_fragment>
@@ -371,15 +373,15 @@ let progDirty = true;
 const WN = R * 2 + 1, SLOTS = WN * WN;
 const bubbleGeo = new THREE.SphereGeometry(0.205, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2); bubbleGeo.scale(1, 0.62, 1);
 // bubbles: shiny, with the rainbow sheen real plastic film has
-const bubbleMat = new THREE.MeshPhysicalMaterial({ color: '#6fbfff', roughness: 0.035, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.25, transparent: true, opacity: 0.93,
-  iridescence: 0.85, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 520], sheen: 0.4, sheenColor: new THREE.Color('#e6f6ff') });
+const bubbleMat = new THREE.MeshPhysicalMaterial({ color: BUBBLE_COL, roughness: 0.035, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.8, transparent: true, opacity: 0.95,
+  iridescence: 0.45, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 520], sheen: 0.12, sheenColor: new THREE.Color('#e6f6ff') });
 const flatGeo = (() => {
   const g = new THREE.CircleGeometry(0.19, 10); const p = g.attributes.position;
   for (let k = 1; k < p.count; k++) { const s = 0.8 + ((k * 7919) % 13) / 30; p.setX(k, p.getX(k) * s); p.setY(k, p.getY(k) * s); p.setZ(k, ((k * 31) % 5) * 0.004); }
   g.rotateX(-Math.PI / 2); g.computeVertexNormals(); return g;
 })();
 // popped: flat, torn, dull grey (seen from either side, so they always show)
-const flatMat = new THREE.MeshStandardMaterial({ color: '#76828d', roughness: 0.95, envMapIntensity: 0.3, side: THREE.DoubleSide });
+const flatMat = new THREE.MeshStandardMaterial({ color: FLAT_COL, roughness: 0.95, envMapIntensity: 0.3, side: THREE.DoubleSide });
 const bubbles = new THREE.InstancedMesh(bubbleGeo, bubbleMat, SLOTS), flats = new THREE.InstancedMesh(flatGeo, flatMat, SLOTS);
 // golden bubbles: about 1 in 1,000 (a different 1,000 on every sheet). Pop one yourself and it pops
 // GOLD_BONUS more round it, credited to whoever gave you the tool
@@ -464,10 +466,10 @@ composer.addPass(new ShaderPass({
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
     void main() { vec4 c = texture2D(tDiffuse, vUv);
-      float l = dot(c.rgb, vec3(.299, .587, .114)); c.rgb = mix(vec3(l), c.rgb, 1.18);          // a touch more colour
-      c.rgb = (c.rgb - .5) * 1.06 + .5;                                                        // and contrast
-      c.rgb *= vec3(1.03, 1.0, .97);                                                            // warm
-      float v = smoothstep(1.05, .35, length(vUv - .5) * 1.25); c.rgb *= mix(.72, 1.0, v);      // vignette
+      float l = dot(c.rgb, vec3(.299, .587, .114)); c.rgb = mix(vec3(l), c.rgb, 1.32);          // vivid colour
+      c.rgb = (c.rgb - .5) * 1.08 + .5;                                                        // and contrast
+      c.rgb *= vec3(1.015, 1.0, .99);                                                           // a little warm
+      float v = smoothstep(1.05, .35, length(vUv - .5) * 1.25); c.rgb *= mix(.82, 1.0, v);      // vignette
       gl_FragColor = c; }`,
 }));
 composer.addPass(new OutputPass());
@@ -609,7 +611,8 @@ function burst(x, z, n = 4, gold = false) {
 
 // ---------- minimap: 200 x 200, each pixel 5 x 5 bubbles ----------
 const mini = document.getElementById('miniCv'), mg = mini.getContext('2d'), mimg = mg.createImageData(200, 200), mcount = new Uint8Array(200 * 200);
-function miniPx(m) { const f = mcount[m] / 25, o = m * 4; mimg.data[o] = 120 - f * 90; mimg.data[o + 1] = 220 - f * 175; mimg.data[o + 2] = 255 - f * 190; mimg.data[o + 3] = 255; }
+const MINI_RGB = [1, 3, 5].map(k => parseInt(BUBBLE_HEX.slice(k, k + 2), 16));
+function miniPx(m) { const f = mcount[m] / 25, o = m * 4, c = MINI_RGB; mimg.data[o] = c[0] + (28 - c[0]) * f; mimg.data[o + 1] = c[1] + (34 - c[1]) * f; mimg.data[o + 2] = c[2] + (52 - c[2]) * f; mimg.data[o + 3] = 255; }
 function rebuildMaps() {
   mcount.fill(0); progCount.fill(0);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (isPopped(i, j)) { mcount[((j / 5) | 0) * 200 + ((i / 5) | 0)]++; progCount[(j >> 1) * PM + (i >> 1)]++; }
@@ -1458,8 +1461,11 @@ async function loadModels() {
     map.traverse(o => { if (o.isMesh) { o.receiveShadow = false; o.castShadow = false; o.matrixAutoUpdate = false; o.updateMatrix(); } });
     enhance(map); scene.add(map); map.updateMatrixWorld(true);
   }
-  if (balloon) for (let k = 0; k < 5; k++) {
-    const b = balloon.clone(), a = Math.random() * Math.PI * 2, d = 320 + Math.random() * 420;
+  const BAL = [['#ff3b7f', '#ffd84a', '#3fbcff', '#ffffff'], ['#7c4dff', '#4ff08a', '#ffffff', '#ff8f3d'], ['#ff5c5c', '#ffffff', '#2f6bff', '#ffd23a'], ['#2ee8d0', '#ff5fa8', '#ffffff', '#a07bff'], ['#ffd23a', '#ff8f3d', '#ff3b5c', '#ffffff']];
+  if (balloon) for (let k = 0; k < 10; k++) {
+    const b = balloon.clone(), a = Math.random() * Math.PI * 2, d = 260 + Math.random() * 480, cols = BAL[k % BAL.length];
+    const recol = m => { const n = /^Env(\d)/.exec(m.name || ''); if (!n) return m; const c = m.clone(); c.color.set(cols[+n[1]]); return c; };
+    b.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(recol) : recol(o.material); });
     b.position.set(SIZE / 2 + Math.cos(a) * d, 90 + Math.random() * 120, SIZE / 2 + Math.sin(a) * d); b.scale.setScalar(.9 + Math.random() * .6);
     b.userData = { bob: Math.random() * 10, vx: (Math.random() - .5) * 1.4, vz: (Math.random() - .5) * 1.4 };
     scene.add(b); balloons.push(b);
@@ -1470,7 +1476,7 @@ async function loadModels() {
   const flowerGeo = new THREE.IcosahedronGeometry(.11, 0), flowers = new THREE.InstancedMesh(flowerGeo, new THREE.MeshStandardMaterial({ roughness: .6 }), 4500);
   const fcols = ['#ff4f8b', '#ffd84a', '#ffffff', '#9b7bff', '#ff8a3d', '#5ee6ff'].map(c => new THREE.Color(c));
   spots(4500).forEach(([x, z], k) => { flowers.setMatrixAt(k, M4.compose(V.set(x, .28 + Math.random() * .12, z), Q.identity(), SC.setScalar(.7 + Math.random() * .6))); flowers.setColorAt(k, fcols[k % fcols.length]); });
-  const tuftGeo = new THREE.ConeGeometry(.12, .6, 4, 1), tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({ color: '#4f9a3c', roughness: .9 }), 9000);
+  const tuftGeo = new THREE.ConeGeometry(.12, .6, 4, 1), tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({ color: '#3fae32', roughness: .9 }), 9000);
   spots(9000).forEach(([x, z], k) => tufts.setMatrixAt(k, M4.compose(V.set(x, .25, z), Q.setFromAxisAngle(UP, Math.random() * 6), SC.set(1, .6 + Math.random() * .9, 1))));
   scene.add(flowers, tufts);
 }

@@ -533,7 +533,7 @@ def build_map():
     reset()
     m = M()
     H = 250  # half the sheet
-    white, wood, grey, gravel = mat('FenceWhite', '#f2f2ee', 0.6), mat('FenceWood', '#d9c7a3', 0.7), mat('Rim', '#d6dde3', 0.6), mat('Gravel', '#9a958c', 1.0)
+    white, wood, grey, gravel = mat('FenceWhite', '#ffffff', 0.5), mat('FenceWood', '#d9c7a3', 0.7), mat('Rim', '#2fa8ff', 0.45), mat('Gravel', '#f0cf8e', 1.0)
     # a raised rim round the sheet, a gravel path, then a white fence
     rim = []
     for (x, y, sx, sy) in ((0, H + 0.3, 2 * H + 1.2, 0.6), (0, -H - 0.3, 2 * H + 1.2, 0.6), (H + 0.3, 0, 0.6, 2 * H), (-H - 0.3, 0, 0.6, 2 * H)):
@@ -556,19 +556,19 @@ def build_map():
     join('Fence', fence)
 
     # the Bubble Wrap Co. factory, at the far end
-    brick, roofm, win, door = mat('Brick', '#b8543c', 0.85), mat('FactoryRoof', '#56606b', 0.6, 0.3), mat('Window', '#ffe6a8', 0.2, emit='#ffd98a', strength=2.5), mat('Door', '#3c444d', 0.6, 0.4)
+    brick, roofm, win, door = mat('Brick', '#e8563c', 0.8), mat('FactoryRoof', '#20c7b5', 0.45, 0.1), mat('Window', '#ffe6a8', 0.2, emit='#ffd98a', strength=2.5), mat('Door', '#3c444d', 0.6, 0.4)
     fy = F + 70
     fac = []
     fac.append(box('Hall', (150, 46, 20), (0, fy + 23, 10), brick, bevel=0.3))
     for k in range(10):                                   # sawtooth roof
         x0 = -75 + k * 15 + 7.5
         bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=8.6, depth=46, location=(x0, fy + 23, 20 + 4.3), rotation=(math.pi / 2, 0, 0))
-        o = bpy.context.active_object; finish(o, roofm, smooth=False); fac.append(o)
+        o = bpy.context.active_object; finish(o, roofm if k % 2 else mat('FactoryRoof2', '#ffc928', 0.45), smooth=False); fac.append(o)
     for row in range(2):
         for k in range(18):
             fac.append(box('Win', (5, 0.3, 3), (-68 + k * 8, fy - 0.1, 5 + row * 7), win, bevel=0.05))
     for k in range(4):
-        fac.append(box('Dock', (9, 0.4, 7), (-45 + k * 30, fy - 0.15, 3.5), door, bevel=0.1))
+        fac.append(box('Dock', (9, 0.4, 7), (-45 + k * 30, fy - 0.15, 3.5), [mat('DockBlue', '#2f7dff', 0.5, 0.3), mat('DockPink', '#ff4f9a', 0.5, 0.3), mat('DockYellow', '#ffc928', 0.5, 0.3), mat('DockGreen', '#33d17a', 0.5, 0.3)][k], bevel=0.1))
         for z in range(7):
             fac.append(box('DockLine', (9, 0.45, 0.06), (-45 + k * 30, fy - 0.2, 0.6 + z * 0.95), m['darksteel'], bevel=0.0))
     for x in (-55, 55):                                    # chimneys with stripes
@@ -642,10 +642,13 @@ def build_map():
     by = -F - 40
     for x in (-14, 14):
         bb.append(box('BBLeg', (0.6, 0.6, 12), (x, by, 6), m['darksteel'], bevel=0.05))
-    bb.append(box('BBBoard', (36, 1, 12), (0, by, 16), mat('BBPink', '#ff4f8b', 0.4), bevel=0.3))
-    bb.append(box('BBFrame', (37, 0.8, 12.8), (0, by + 0.2, 16), mat('BBDark', '#1b2a6b', 0.5), bevel=0.2))
-    bb.append(text('BBText', 'POP 1,000,000', (0, by - 0.65, 17), 5.5, mat('BBWhite', '#ffffff', 0.3, emit='#ffffff', strength=1.2), depth=0.2, rot=(math.pi / 2, 0, math.pi)))
-    bb.append(text('BBSub', 'BUBBLES', (0, by - 0.65, 12.3), 2.6, mat('BBYellow', '#ffd84a', 0.3), depth=0.15, rot=(math.pi / 2, 0, math.pi)))
+    # (the sheet is towards +Y: the board faces it, the frame is behind)
+    bb.append(box('BBFrame', (37.2, 0.8, 13), (0, by - 0.35, 16), mat('BBDark', '#1b2a6b', 0.5), bevel=0.2))
+    bb.append(box('BBBoard', (36, 0.6, 12), (0, by + 0.1, 16), mat('BBPink', '#ff3d8b', 0.4), bevel=0.25))
+    for k, c in enumerate(('#ffd84a', '#5ee6ff', '#7dff9a')):                 # stripes along the bottom
+        bb.append(box('BBStripe', (36, 0.62, 0.7), (0, by + 0.12, 10.6 + k * 0.75), mat(f'BBStripe{k}', c, 0.4), bevel=0.0))
+    bb.append(text('BBText', 'POP 1,000,000', (0, by + 0.42, 17.6), 5.4, mat('BBWhite', '#ffffff', 0.3, emit='#ffffff', strength=1.4), depth=0.2, rot=(math.pi / 2, 0, math.pi)))
+    bb.append(text('BBSub', 'BUBBLES!', (0, by + 0.42, 13.2), 2.8, mat('BBYellow', '#ffd84a', 0.3, emit='#ffc400', strength=0.6), depth=0.15, rot=(math.pi / 2, 0, math.pi)))
     join('Billboard', bb)
 
     # ---- the land round it: flat by the fence, then rolling hills, then snowy mountains far away
@@ -686,7 +689,7 @@ def build_map():
     def grass_col(co):
         t = max(0.0, min(1.0, co.z / 40))
         v = 0.5 + 0.5 * math.sin(co.x * 0.05) * math.cos(co.y * 0.04)
-        g = (0.20 + 0.10 * v - 0.04 * t, 0.42 + 0.10 * v + 0.05 * t, 0.12 + 0.04 * v, 1)
+        g = (0.12 + 0.09 * v - 0.03 * t, 0.43 + 0.12 * v + 0.05 * t, 0.06 + 0.04 * v, 1)
         return g
     white = mat('Land', '#ffffff', 1.0)                 # (coloured by the land's own colours)
     ring_mesh('Hills', 395, 1350, 26, 160, hill_h, grass_col, white)
@@ -697,15 +700,15 @@ def build_map():
         return 40 + peaks * edge
     def mount_col(co):
         if co.z > 235: return (0.92, 0.94, 0.98, 1)       # snow only on the tops
-        if co.z > 205: return (0.55, 0.58, 0.64, 1)
-        if co.z > 90: return (0.24, 0.30, 0.36, 1)        # dark rock
-        return (0.20, 0.32, 0.22, 1)                      # green foothills
+        if co.z > 205: return (0.62, 0.64, 0.80, 1)
+        if co.z > 90: return (0.30, 0.32, 0.55, 1)        # blue-purple rock, far away
+        return (0.12, 0.42, 0.18, 1)                      # green foothills
     ring_mesh('Mountains', 1400, 2150, 10, 180, mount_h, mount_col, mat('Rock', '#ffffff', 0.95))
 
     # ---- trees on the hills: round ones, pines, birches and bushes, in a few greens
     trunkm, birchm = mat('Trunk', '#6b4a2e', 0.9), mat('Birch', '#ecebe4', 0.8)
-    leaves = [mat('Leaf1', '#3f8f3a', 0.75), mat('Leaf2', '#59ad48', 0.75), mat('Leaf3', '#2f7a36', 0.75), mat('Leaf4', '#7bbf4f', 0.75)]
-    trunks, birches, crowns = [], [], {0: [], 1: [], 2: [], 3: []}
+    leaves = [mat('Leaf1', '#3cc43a', 0.7), mat('Leaf2', '#6fdd45', 0.7), mat('Leaf3', '#20a050', 0.7), mat('Leaf4', '#a6e84a', 0.7), mat('Leaf5', '#ff8cc6', 0.65), mat('Leaf6', '#ffa63a', 0.7)]
+    trunks, birches, crowns = [], [], {0: [], 1: [], 2: [], 3: [], 4: [], 5: []}
     placed = 0
     while placed < 380:
         a2 = random.uniform(0, math.tau); r = random.uniform(F + 30, 950)
@@ -720,7 +723,7 @@ def build_map():
             continue
         z0 = hill_h(x, y) if r > 395 else 0
         s = random.uniform(0.8, 1.7)
-        kind = random.random(); c = random.randint(0, 3)
+        kind = random.random(); c = random.choice((0, 0, 1, 1, 2, 3, 4, 5))
         if kind < 0.4:      # round tree: a cluster of soft blobs
             trunks.append(cyl('Trunk', 0.28 * s, 3.2 * s, (x, y, z0 + 1.6 * s), trunkm, verts=8, r2=0.18 * s))
             for j in range(4):
@@ -728,7 +731,8 @@ def build_map():
         elif kind < 0.72:   # pine
             trunks.append(cyl('Trunk', 0.22 * s, 2 * s, (x, y, z0 + 1 * s), trunkm, verts=7))
             for j in range(4):
-                crowns[2 if c < 2 else c].append(cyl('Pine', (2.1 - j * 0.45) * s, 2.2 * s, (x, y, z0 + (2.4 + j * 1.25) * s), leaves[2 if c < 2 else c], verts=10, r2=0.1 * s))
+                cp = 2 if c in (0, 1, 4, 5) else c
+                crowns[cp].append(cyl('Pine', (2.1 - j * 0.45) * s, 2.2 * s, (x, y, z0 + (2.4 + j * 1.25) * s), leaves[cp], verts=10, r2=0.1 * s))
         elif kind < 0.86:   # birch: white trunk, light leaves
             birches.append(cyl('BirchTrunk', 0.16 * s, 4.6 * s, (x, y, z0 + 2.3 * s), birchm, verts=8))
             for j in range(3):
@@ -750,7 +754,7 @@ def build_map():
     bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1, fill_type='NGON', location=(px, py, 0.04))
     pond = bpy.context.active_object; pond.name = 'Pond'; pond.scale = (30, 20, 1)
     bpy.ops.object.transform_apply(scale=True)
-    finish(pond, mat('Water', '#3d8fd1', 0.04, 0.3), smooth=False)
+    finish(pond, mat('Water', '#1fb6ff', 0.04, 0.2), smooth=False)
     rocks, reeds = [], []
     for k in range(26):
         a2 = k / 26 * math.tau + random.uniform(-.1, .1)
@@ -760,6 +764,55 @@ def build_map():
         h = random.uniform(1, 2)
         reeds.append(cyl('Reed', 0.04, h, (px + math.cos(a2) * 29 * rr, py + math.sin(a2) * 19 * rr, h / 2), mat('Reed', '#6f8f3a', 0.8), verts=5))
     join('Rocks', rocks); join('Reeds', reeds)
+
+    # ---- a giant rubber duck floating on the pond
+    yel, beak, eye, eyew = mat('Duck', '#ffd21f', 0.35), mat('DuckBeak', '#ff7a1a', 0.4), mat('DuckEye', '#101010', 0.2), mat('DuckEyeW', '#ffffff', 0.3)
+    duck = [sphere('DuckBody', 3.2, (0, 0, 2.0), yel, segs=32, rings=16, scale=(1.35, 1, 0.75)),
+            sphere('DuckTail', 1.2, (-3.6, 0, 3.1), yel, segs=20, rings=10, scale=(1.2, 0.8, 0.7)),
+            sphere('DuckHead', 1.9, (2.3, 0, 5.0), yel, segs=28, rings=14),
+            sphere('DuckBeak', 0.9, (4.1, 0, 4.7), beak, segs=20, rings=10, scale=(1.3, 1.0, 0.42))]
+    for sy in (-1, 1):
+        duck.append(sphere('DuckEyeW', 0.42, (3.55, 0.85 * sy, 5.55), eyew, segs=16, rings=8))
+        duck.append(sphere('DuckEye', 0.24, (3.88, 0.92 * sy, 5.62), eye, segs=12, rings=6))
+        duck.append(sphere('DuckWing', 1.3, (-0.3, 2.75 * sy, 2.7), yel, segs=20, rings=10, scale=(1.5, 0.45, 0.8)))
+    d = join('Duck', duck); d.location = (px + 4, py + 2, 0); d.rotation_euler = (0, 0, 2.3)
+
+    # ---- giant presents round the field (TikTok gifts, but huge): a box, a lid, ribbons and a bow
+    gcols = (('#ff4f9a', '#ffd84a'), ('#2f8dff', '#ffffff'), ('#ffc928', '#ff3b5c'), ('#9b5cff', '#5cf08a'), ('#33d17a', '#ff4f9a'), ('#ff7a1a', '#2f8dff'))
+    def gift(x, y, sz, k, a, z0=0.0):
+        body, rib = mat(f'GiftBox{k}', gcols[k][0], 0.45), mat(f'GiftRibbon{k}', gcols[k][1], 0.3)
+        h = sz * 0.85
+        g = [box('GiftBox', (sz, sz, h), (0, 0, h / 2), body, bevel=sz * 0.03),
+             box('GiftLid', (sz * 1.07, sz * 1.07, sz * 0.2), (0, 0, h + sz * 0.06), body, bevel=sz * 0.03),
+             box('GiftRib', (sz * 0.17, sz * 1.08, h + sz * 0.17), (0, 0, (h + sz * 0.17) / 2), rib, bevel=0.0),
+             box('GiftRib', (sz * 1.08, sz * 0.17, h + sz * 0.17), (0, 0, (h + sz * 0.17) / 2), rib, bevel=0.0)]
+        top = h + sz * 0.17
+        for sgn in (-1, 1):                                    # the bow: two loops and tails
+            g.append(torus('GiftBow', sz * 0.17, sz * 0.055, (sgn * sz * 0.16, 0, top + sz * 0.13), rib, rot=(math.pi / 2, sgn * 0.5, 0), maj=24, mi=8))
+            g.append(box('GiftTail', (sz * 0.09, sz * 0.3, sz * 0.03), (sgn * sz * 0.1, sz * 0.18 * sgn, top + 0.02), rib, bevel=0.0, rot=(0, 0, sgn * 0.6)))
+        g.append(sphere('GiftKnot', sz * 0.07, (0, 0, top + sz * 0.07), rib, segs=12, rings=8))
+        o = join('Gift', g); o.location = (x, y, z0); o.rotation_euler = (0, 0, a)
+        return o
+    presents = []
+    for (x, y, sz, a) in ((F + 30, -120, 9, 0.3), (F + 38, -100, 5, 0.9), (F + 26, 150, 7, -0.4), (-F - 30, 170, 8, 0.2), (-F - 28, 150, 4.5, 1.1),
+                          (-F - 34, -170, 7.5, -0.6), (150, -F - 30, 8, 0.5), (170, -F - 26, 4.8, 0.1), (-160, -F - 32, 9, -0.2), (-138, -F - 28, 5.5, 0.8),
+                          (F + 40, F + 40, 10, 0.7), (-F - 40, -F - 40, 10, -0.7), (F + 40, -F - 40, 8.5, 0.2), (130, F + 30, 6, 0.4)):
+        presents.append(gift(x, y, sz, len(presents) % len(gcols), a))
+    presents.append(gift(F + 30 + 0.3, -120.2, 5.2, 4, 0.9, z0=9 * 0.85 + 9 * 0.17))     # one stacked on the big one
+
+    # ---- party tents with striped roofs, a little fair by the field
+    tw = mat('TentWhite', '#ffffff', 0.6)
+    for (x, y, r, k) in ((-F - 70, 60, 7, 0), (-F - 62, 85, 5, 1), (-F - 82, 82, 5.5, 2)):
+        c1 = mat(f'Tent{k}', ('#ff3b5c', '#2f8dff', '#ffc928')[k], 0.5)
+        cyl('TentWall', r, 4, (x, y, 2), tw, verts=24)
+        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=r * 1.12, depth=r * 0.75, location=(x, y, 4 + r * 0.375))
+        roof = bpy.context.active_object; roof.name = 'TentRoof'
+        roof.data.materials.append(c1); roof.data.materials.append(tw)
+        for f in roof.data.polygons:
+            c = f.center; f.material_index = int(((math.atan2(c.y, c.x) + math.pi) / math.tau * 24)) % 2
+        cyl('TentPole', 0.08, 2, (x, y, 4 + r * 0.75 + 1), mat('Mast', '#c9ced4', 0.4, 0.7), verts=6)
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(x + 0.55, y, 4 + r * 0.75 + 1.6)); fl = bpy.context.active_object
+        fl.name = 'TentFlag'; fl.scale = (1.0, 0.6, 1); fl.rotation_euler = (math.pi / 2, 0, 0); fl.data.materials.append(c1)
 
     # ---- bunting all round the fence: little flags on a string that dips between the posts
     flagcols = [mat(f'Flag{k}', c, 0.6) for k, c in enumerate(('#ff4f8b', '#ffd84a', '#5ee6ff', '#5cf08a', '#9b7bff', '#ff8a3d'))]
