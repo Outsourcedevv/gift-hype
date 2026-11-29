@@ -59,7 +59,7 @@ BUBBLE WRAP (its own game, next to Minecraft)
   Sound, View bobbing, Quality and Minimap (shown or hidden), and the controls. (Clicking away to another
   window doesn't open it, so it won't pop up on stream while you're in TikTok LIVE Studio.)
   You start in a corner of the bubble wrap, looking out across it (every time it opens, and after a reset).
-  The counter at the top shows the BUBBLES LEFT (from 1,000,000 down to 0), and how much is done. Pop every bubble and a SURVIVE countdown starts (15 seconds): get through
+  The counter at the top shows the BUBBLES LEFT (from 1,000,000 down to 0), and how much is done. Pop every bubble and HOLD ZERO starts (a 15-second countdown under the counter): get through
   it with nobody adding bubble wrap and they're all cleared: fresh bubbles roll out for round 2, 3...
   If anyone adds bubble wrap during it, the countdown stops: pop it all again and it starts again from the
   top. Set the seconds on Bubble Wrap's page in Unbound ("Survive ... seconds at 0 left"; 0 = a new
@@ -86,11 +86,14 @@ BUBBLE WRAP (its own game, next to Minecraft)
   BOOTS (pop where you step), a ROLLING PIN (3 wide), a LAWN ROLLER (5 wide) and the STEAMROLLER (11 wide:
   you sit in the cab and turn it with the mouse). A and D always move you sideways, they never turn you. Gifts give you one for some seconds, then you're back to
   the needle (the same tool again adds time).
+  When someone adds bubble wrap, "+100" and their name pop up big in red at the side; when someone pops
+  some for you, "-100" in green. A reset shows SAVE? over the save gift's picture, the time left in pink
+  and RESET BY (who sent it) at the bottom.
   The gift actions: Add bubble wrap (that many popped bubbles come back round you: more left to pop; if
   that would go over 1,000,000 left, the rest isn't lost: the counter goes over 1,000,000, turns pink, and
   every bubble you pop grows back a moment later, still taking 1 off, until you're under 1,000,000 again),
   Pop bubbles for you (a wave goes out from you), Give a tool (which one, how many seconds), Random tool
-  (a prize wheel spins, ticks past its pegs, slows right down and lands on one, then a big reveal; you keep it until another tool is sent; set each
+  (you get one right away, never the tool you already have: it pops into your hands with a burst; you keep it until another tool is sent; set each
   tool's chance, e.g. 10 / 30 / 30 / 20 / 10, 0 = never; or give it seconds to run out), Jail (a cage drops round you for the seconds you set; more jail adds more time), the Reset
   countdown (a timer on the game screen and the stream overlay, with the save gift's picture: at 0 every
   bubble comes back: 1,000,000 left again) and Save from the reset (stops it; with no countdown
@@ -102,7 +105,7 @@ BUBBLE WRAP (its own game, next to Minecraft)
   of them like other gifts.
   Gifts never cancel each other, they stack: send two "pops 100,000" and both waves run at once, each on
   its own bubbles (200,000 popped); a streak counts every gift. A new tool doesn't throw away the one you
-  had: when the new one runs out you get the old one back with the time it had left. Wheel spins, jail
+  had: when the new one runs out you get the old one back with the time it had left. Jail
   time and the gift popups queue up the same way.
   The bubbles are saved as you go (in Unbound's data folder), so next stream you carry on. "Reset bubbles"
   (in the game's Esc menu, or on its page) starts again from 1,000,000. Deleted it by mistake? "+ Add a game" > Bubble Wrap makes it again.

@@ -32,7 +32,8 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #counter.bump .num { animation: bump .25s; }
 @media (max-width: 1100px) { #counter .lbl { font-size: 32px; --sw: 7px; } #counter .num { font-size: 68px; --sw: 12px; } #counter .of { font-size: 16px; } }
 #counter.over .num { --fill: #ffc2dc; }
-#counter.zero .num { --fill: #b9ffcf; }
+#counter.zero .num { --fill: #fff0a0; }
+#counter.holding .of { display: none; }
 @keyframes bump { 40% { transform: scale(1.06); } }
 
 #tool { top: 14px; left: 14px; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; min-width: 250px; }
@@ -118,68 +119,44 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #toast img { width: 64px; height: 64px; object-fit: contain; display: block; margin: 0 auto 6px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
 @keyframes toastin { from { transform: scale(.3); opacity: 0; } }
 
-#wheel { inset: 0; display: grid; place-items: center; }
-#wheel .wback { position: absolute; inset: 0; background: radial-gradient(circle at 50% 48%, rgba(30,10,60,.15) 0, rgba(10,4,25,.72) 70%); animation: fadein .35s ease-out; }
-#wheel .wrays { position: absolute; width: 1100px; height: 1100px; left: 50%; top: 48%; margin: -550px 0 0 -550px; border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, rgba(255,226,140,.22) 0deg 7deg, rgba(255,226,140,0) 7deg 18deg); -webkit-mask: radial-gradient(circle, #000 18%, transparent 62%); mask: radial-gradient(circle, #000 18%, transparent 62%); animation: rays 14s linear infinite, fadein .6s ease-out; }
 @keyframes fadein { from { opacity: 0; } }
-#wheel .wcol { position: relative; text-align: center; }
-#wheel .wtitle { font: 900 40px var(--big); letter-spacing: 8px; color: #fff; background: linear-gradient(180deg, #fff 30%, #ffd84a 70%, #ff9f2e); -webkit-background-clip: text; color: transparent;
-  filter: drop-shadow(0 4px 0 rgba(0,0,0,.45)) drop-shadow(0 0 18px rgba(255,200,60,.65)); animation: wtpulse .5s ease-in-out infinite alternate; margin-bottom: -6px; }
-@keyframes wtpulse { to { transform: scale(1.05); } }
-#wheel .wwrap { width: 470px; height: 522px; margin: 0 auto; animation: wheelin .55s cubic-bezier(.2,1.45,.4,1); }
-@keyframes wheelin { from { transform: scale(.15) rotate(-120deg); opacity: 0; } }
-#wheel svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 18px 30px rgba(0,0,0,.55)); }
-#wheel .wfrom { font: 800 20px var(--font); margin-top: -16px; text-shadow: 0 2px 8px rgba(0,0,0,.9); }
-#wheel .bulb { fill: #fff3c4; }
-#wheel.spinning .bulb.a { animation: bulb .2s steps(1) infinite; }
-#wheel.spinning .bulb.b { animation: bulb .2s steps(1) infinite .1s; }
-#wheel.won .bulb { animation: bulb .1s steps(1) infinite; }
-@keyframes bulb { 50% { fill: #ff8a2e; } }
-#wheel .wedge, #wheel .wlabel, #wheel .wicon { transition: filter .25s, opacity .25s; }
-#wheel.won .lose { filter: brightness(.45) saturate(.6); }
-#wheel.won .win { filter: brightness(1.25) drop-shadow(0 0 6px #fff); }
-#wheel .sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-#wheel .sparks i { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: radial-gradient(circle, #fff, #ffd84a 50%, rgba(255,160,40,0) 70%); animation: spark .9s ease-out forwards; }
 @keyframes spark { to { transform: translate(var(--x), var(--y)) scale(.2); opacity: 0; } }
-#reveal { inset: 0; display: grid; place-items: center; }
-#reveal .rays { position: absolute; width: 900px; height: 900px; left: 50%; top: 50%; margin: -450px 0 0 -450px; border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, rgba(255,216,74,.38) 0deg 9deg, rgba(255,216,74,0) 9deg 22.5deg); -webkit-mask: radial-gradient(circle, #000 0, #000 30%, transparent 68%); mask: radial-gradient(circle, #000 0, #000 30%, transparent 68%); animation: rays 6s linear infinite, raysin .5s ease-out; }
 @keyframes rays { to { transform: rotate(360deg); } }
-@keyframes raysin { from { opacity: 0; transform: scale(.3); } }
-#reveal .card { position: relative; text-align: center; animation: revin .6s cubic-bezier(.2,1.6,.35,1); }
-@keyframes revin { from { transform: scale(.1) rotate(-12deg); opacity: 0; } }
-#reveal .ic img { width: 230px; height: 230px; object-fit: contain; display: block; margin: 0 auto; filter: drop-shadow(0 10px 0 rgba(0,0,0,.25)) drop-shadow(0 0 30px rgba(255,230,120,.8)); animation: icbob 1.2s ease-in-out infinite alternate; }
-@keyframes icbob { to { transform: translateY(-10px) rotate(4deg); } }
-#reveal .nm { font: 900 64px/1 var(--big); background: linear-gradient(180deg, #fff 25%, #ffd84a 65%, #ff9f2e); -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 5px 0 rgba(0,0,0,.35)); letter-spacing: 1px; }
-#reveal .sub { font: 800 21px var(--font); margin-top: 8px; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
-#reveal.out { opacity: 0; transition: opacity .4s; }
 
 #jail { top: 64%; left: 50%; transform: translateX(-50%); padding: 10px 20px; text-align: center; border-color: rgba(255,90,90,.5); }
 #jail b { font: 900 30px var(--big); color: var(--red); letter-spacing: 1px; }
 #jail span { display: block; font-weight: 800; color: #ffd0d0; }
 
-#reset { top: 196px; left: 50%; transform: translateX(-50%); padding: 12px 22px 14px; text-align: center; min-width: 380px; border: 2px solid rgba(255,90,90,.75); background: rgba(40,6,12,.78); }
-#reset .lbl { font: 900 16px var(--big); letter-spacing: 2px; color: #ffb0b0; }
-#reset .secs { font: 900 64px/1 var(--big); color: #ff5a5a; text-shadow: 0 4px 0 rgba(0,0,0,.5); font-variant-numeric: tabular-nums; }
-#reset .save { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; font-size: 17px; margin-top: 4px; }
-#reset .save img { width: 44px; height: 44px; object-fit: contain; animation: bob 1.2s ease-in-out infinite alternate; }
-#reset .rbar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); margin-top: 8px; overflow: hidden; }
-#reset .rbar i { display: block; height: 100%; background: linear-gradient(90deg, #ff5a5a, #ffb84a); transition: width 1s linear; }
-#reset.urgent { animation: urgent .5s ease-in-out infinite alternate; }
-@keyframes urgent { to { box-shadow: 0 0 0 6px rgba(255,60,60,.35), 0 0 50px rgba(255,40,40,.6); } }
+/* big outlined cartoon words (like the counter): the reset, "+100 name" and HOLD ZERO */
+.ol { font-family: 'Fredoka', var(--big); font-weight: 700; paint-order: stroke fill; -webkit-text-stroke: var(--sw, 8px) #17120e; color: var(--fill, #fff); letter-spacing: 1px; white-space: nowrap; }
+/* the reset: SAVE? over the save gift's picture, the time left in pink, and who reset it at the bottom */
+#reset { inset: 0; }
+#reset .rq { position: absolute; left: 0; right: 0; top: 214px; text-align: center; --sw: 14px; font-size: 92px; line-height: 1; text-shadow: 0 8px 0 #17120e; animation: rqin .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes rqin { from { transform: scale(.3); opacity: 0; } }
+#reset .rimg { position: absolute; left: 0; right: 0; top: 318px; display: flex; justify-content: center; }
+#reset .rimg img { width: 190px; height: 190px; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(0,0,0,.45)); animation: bob 1.1s ease-in-out infinite alternate; }
+#reset .rimg .nm { --sw: 7px; font-size: 34px; margin-top: 60px; --fill: #ffd84a; }
+#reset .rsecs { position: absolute; left: 0; right: 0; top: 512px; text-align: center; --sw: 13px; --fill: #ff9fb2; font-size: 84px; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 7px 0 #17120e; }
+#reset .rby { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; --sw: 9px; font-size: 44px; line-height: 1; text-shadow: 0 5px 0 #17120e; }
+#reset.urgent .rsecs { animation: rpulse .5s ease-in-out infinite alternate; --fill: #ff6b86; }
+@keyframes rpulse { to { transform: scale(1.1); } }
 @keyframes bob { to { transform: translateY(-6px) rotate(6deg); } }
-#survive { top: 196px; left: 50%; transform: translateX(-50%); padding: 12px 26px 14px; text-align: center; min-width: 420px; border: 2px solid rgba(92,240,138,.8); background: rgba(6,36,22,.82); }
-#reset:not([hidden]) ~ #survive { top: 376px; }
-#survive .lbl { font: 900 18px var(--big); letter-spacing: 3px; color: #b6ffd0; }
-#survive .secs { font: 900 72px/1 var(--big); color: var(--green); text-shadow: 0 4px 0 rgba(0,0,0,.5), 0 0 26px rgba(92,240,138,.55); font-variant-numeric: tabular-nums; }
-#survive .secs.tick { animation: stick .35s ease-out; }
-@keyframes stick { 0% { transform: scale(1.22); } }
-#survive .why { font-weight: 800; font-size: 16px; margin-top: 4px; color: #e6fff0; }
-#survive .rbar { height: 9px; border-radius: 99px; background: rgba(255,255,255,.12); margin-top: 8px; overflow: hidden; }
-#survive .rbar i { display: block; height: 100%; background: linear-gradient(90deg, #5cf08a, #d6ff5a); }
-#survive.urgent { animation: surg .5s ease-in-out infinite alternate; }
-@keyframes surg { to { box-shadow: 0 0 0 6px rgba(92,240,138,.35), 0 0 50px rgba(92,240,138,.6); } }
+@media (max-height: 760px) { #reset .rq { top: 196px; font-size: 70px; --sw: 11px; } #reset .rimg { top: 276px; } #reset .rimg img { width: 140px; height: 140px; } #reset .rsecs { top: 420px; font-size: 66px; --sw: 10px; } #reset .rby { font-size: 34px; --sw: 7px; } }
+/* "+100 / name" when someone adds bubble wrap (red) or pops some for you (green) */
+#deltas { inset: 0; overflow: hidden; }
+.dl { position: absolute; text-align: center; animation: dlin .4s cubic-bezier(.2,1.7,.4,1), dlout .7s 2.3s ease-in forwards; }
+.dl .dn { --sw: 12px; font-size: 76px; line-height: 1; text-shadow: 0 7px 0 #17120e; }
+.dl .dw { --sw: 8px; font-size: 34px; line-height: 1; margin-top: 2px; text-shadow: 0 4px 0 #17120e; }
+.dl.bad .dn { --fill: #ff4a4a; } .dl.good .dn { --fill: #5cf08a; }
+@keyframes dlin { from { transform: scale(.2) rotate(-8deg); opacity: 0; } }
+@keyframes dlout { to { transform: translateY(-60px) scale(.9); opacity: 0; } }
+/* HOLD ZERO: a bar under the counter while you hold 0 */
+#hold { display: flex; width: max-content; justify-content: space-between; align-items: center; gap: 40px; min-width: 330px; margin: 10px auto 0; padding: 6px 20px 7px; border-radius: 12px; background: linear-gradient(180deg, #23336e, #16224f); border: 3px solid #f2c94c; box-shadow: 0 5px 0 #17120e, 0 0 0 2px #17120e; }
+#hold span, #hold b { --sw: 6px; --fill: #ffe7a0; font-size: 30px; line-height: 1; }
+#hold.tick b { animation: stick .35s ease-out; }
+@keyframes stick { 0% { transform: scale(1.3); } }
+#hold.urgent { animation: holdu .5s ease-in-out infinite alternate; }
+@keyframes holdu { to { border-color: #ff6b6b; box-shadow: 0 5px 0 #17120e, 0 0 0 2px #17120e, 0 0 30px rgba(255,107,107,.7); } }
 #vignette { inset: 0; box-shadow: inset 0 0 0 rgba(255,0,0,0); transition: box-shadow .4s; }
 #vignette.on { box-shadow: inset 0 0 160px rgba(255,30,30,.55); }
 #shield { top: 196px; right: 14px; padding: 6px 12px; font-weight: 800; color: #9ee8ff; }
@@ -208,7 +185,7 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <canvas id="game"></canvas>
 
 <div class="hud" id="cross"></div>
-<div class="hud" id="counter"><div class="lbl">BUBBLES LEFT</div><div class="num" id="num">1,000,000</div><div class="of" id="of"></div><div class="bar"><i id="bar"></i></div></div>
+<div class="hud" id="counter"><div class="lbl">BUBBLES LEFT</div><div class="num" id="num">1,000,000</div><div class="of" id="of"></div><div id="hold" hidden><span class="ol">HOLD ZERO</span><b class="ol" id="holdSecs">15S</b></div><div class="bar"><i id="bar"></i></div></div>
 <div class="hud panel" id="tool"><div class="ic" id="toolIc"></div><div style="flex:1;min-width:0"><b id="toolName">Hand</b><span id="toolInfo">pops 1 at a time</span><div class="tbar" id="toolBar" hidden><i id="toolLeft"></i></div></div></div>
 <div class="hud" id="feed"></div>
 <div class="hud panel" id="top" hidden><div class="th">🏆 TOP POPPERS <span>this stream</span></div><ol id="topList"></ol></div>
@@ -217,23 +194,13 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <div class="hud panel" id="conn" hidden>Not connected to Unbound: open Unbound to get gifts</div>
 <div class="hud" id="toast"></div>
 <div class="hud" id="gpop"></div>
-<div class="hud" id="wheel" hidden>
-  <div class="wback"></div><div class="wrays"></div>
-  <div class="wcol">
-    <div class="wtitle">RANDOM TOOL</div>
-    <div class="wwrap"><svg id="wheelSvg" viewBox="-135 -142 270 300"></svg></div>
-    <div class="wfrom" id="wFrom"></div>
-  </div>
-  <div class="sparks" id="sparks"></div>
-</div>
-<div class="hud" id="reveal" hidden><div class="rays"></div><div class="card"><div class="ic" id="revIc"></div><div class="nm" id="revNm"></div><div class="sub" id="revSub"></div></div></div>
 <div class="hud panel" id="jail" hidden><b>JAILED</b><span id="jailLeft"></span></div>
 <div class="hud" id="vignette"></div>
 <canvas id="confetti"></canvas>
 <div class="hud" id="combo" hidden><div class="x" id="comboX">x0</div><div class="l">COMBO</div></div>
 <div class="hud" id="mile"></div>
-<div class="hud panel" id="reset" hidden><div class="lbl">RESET IN</div><div class="secs" id="resetSecs">60</div><div class="save" id="resetSave"></div><div class="rbar"><i id="resetBar"></i></div></div>
-<div class="hud panel" id="survive" hidden><div class="lbl">0 LEFT! SURVIVE</div><div class="secs" id="surviveSecs">15</div><div class="why">If anyone adds bubble wrap, the countdown stops</div><div class="rbar"><i id="surviveBar"></i></div></div>
+<div class="hud" id="reset" hidden><div class="rq ol">SAVE?</div><div class="rimg" id="resetSave"></div><div class="rsecs ol" id="resetSecs">00:60</div><div class="rby ol" id="resetBy"></div></div>
+<div class="hud" id="deltas"></div>
 
 <div class="hud" id="menu"><div class="box">
   <h1>BUBBLE WRAP</h1>
@@ -286,14 +253,6 @@ const ORDER = ['hand', 'boots', 'pin', 'roller', 'steam'];
 // each tool's picture, rendered from its 3D model in Blender (tools/blender/render_tool_icons.py)
 const TOOL_IMG = id => `/img/tool-${id === 'hand' ? 'needle' : id}.png`;
 const toolImg = (id, cls = '') => `<img class="${cls}" src="${TOOL_IMG(id)}" alt="">`;
-const ICONS = {
-  hand: `<svg viewBox="0 0 64 64"><defs><linearGradient id="nd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b9c4cf"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><path d="M55 9 L13 51 L9 55 L15 53 L57 11 Z" fill="url(#nd)" stroke="#5a6672" stroke-width="2" stroke-linejoin="round"/><ellipse cx="51" cy="13" rx="5" ry="2.2" transform="rotate(-45 51 13)" fill="#5a6672"/><path d="M51 13 C40 4 26 12 30 22 C33 30 22 34 16 30" fill="none" stroke="#e8283c" stroke-width="3" stroke-linecap="round"/></svg>`,
-  boots: `<svg viewBox="0 0 64 64"><path d="M10 14h18v22l12 6c6 3 12 4 14 10v4H10z" fill="#ff4f8b" stroke="#4a1530" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 50h44v6H10z" fill="#fff" stroke="#4a1530" stroke-width="2.5"/><path d="M28 30h6M28 36h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
-  pin: `<svg viewBox="0 0 64 64"><rect x="4" y="28" width="10" height="8" rx="3" fill="#a0612e" stroke="#4d2a10" stroke-width="2"/><rect x="50" y="28" width="10" height="8" rx="3" fill="#a0612e" stroke="#4d2a10" stroke-width="2"/><rect x="13" y="22" width="38" height="20" rx="9" fill="#e5b178" stroke="#4d2a10" stroke-width="2.5"/><path d="M20 27h24" stroke="#fff6" stroke-width="3" stroke-linecap="round"/></svg>`,
-  roller: `<svg viewBox="0 0 64 64"><path d="M32 8v20" stroke="#555" stroke-width="4" stroke-linecap="round"/><path d="M24 8h16" stroke="#333" stroke-width="5" stroke-linecap="round"/><rect x="6" y="28" width="52" height="24" rx="10" fill="#3cc46a" stroke="#14532a" stroke-width="2.5"/><path d="M12 34h40" stroke="#fff6" stroke-width="3" stroke-linecap="round"/></svg>`,
-  steam: `<svg viewBox="0 0 64 64"><rect x="18" y="14" width="30" height="26" rx="4" fill="#ffc21a" stroke="#5a4200" stroke-width="2.5"/><rect x="24" y="18" width="16" height="10" rx="2" fill="#9be7ff" stroke="#5a4200" stroke-width="2"/><rect x="40" y="6" width="5" height="10" fill="#555"/><rect x="4" y="40" width="40" height="18" rx="8" fill="#9aa3ad" stroke="#333" stroke-width="2.5"/><circle cx="52" cy="48" r="9" fill="#222" stroke="#000" stroke-width="2"/></svg>`,
-};
-
 // ---------- 3D ----------
 const canvas = document.getElementById('game');
 let renderer;
@@ -966,15 +925,14 @@ function startSurvive() {
   if (survive || sheetBusy) return;
   if (!SURVIVE) return sheetDone();
   survive = { until: performance.now() + SURVIVE * 1000, shown: -1 };
-  document.getElementById('survive').hidden = false;
+  holdShow(true);
   chime(2); confetti(120); fovKick = 8; whoosh(true);
-  toast('0 LEFT!', `survive ${SURVIVE} seconds with no one adding bubble wrap`, '#5cf08a');
-  feed(`🏁 Every bubble popped! Survive ${SURVIVE}s with no bubble wrap added`);
+  feed(`🏁 Every bubble popped! Hold zero for ${SURVIVE}s: no bubble wrap added`);
 }
 function stopSurvive(who) {
   if (!survive) return;
   survive = null;
-  const el = document.getElementById('survive'); el.hidden = true; el.classList.remove('urgent');
+  holdShow(false);
   clank(); tone([392, 311, 233], .16, 'sawtooth', .12);
   toast('COUNTDOWN STOPPED!', `${who ? `<span class="who">${esc(who)}</span> added bubble wrap: ` : ''}pop it all again`, '#ff5a5a');
   feed(`⛔ ${who ? `<span class="who">${esc(who)}</span>` : 'Someone'} stopped the countdown`);
@@ -982,16 +940,16 @@ function stopSurvive(who) {
 function surviveTick(now) {
   if (!survive) return;
   const left = Math.max(0, survive.until - now), secs = Math.ceil(left / 1000);
-  document.getElementById('surviveBar').style.width = (left / (SURVIVE * 1000) * 100) + '%';
   if (secs !== survive.shown) {
     survive.shown = secs;
-    const el = document.getElementById('surviveSecs'); el.textContent = secs; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick');
-    document.getElementById('survive').classList.toggle('urgent', secs <= 5);
+    const el = document.getElementById('hold'); document.getElementById('holdSecs').textContent = secs + 'S'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick');
+    el.classList.toggle('urgent', secs <= 5);
     if (secs > 0) tone([secs <= 3 ? 1175 : secs <= 5 ? 988 : 784], .07, 'square', .08);
   }
-  if (left <= 0) { survive = null; const el = document.getElementById('survive'); el.hidden = true; el.classList.remove('urgent'); sheetDone(); }
+  if (left <= 0) { survive = null; holdShow(false); sheetDone(); }
 }
-function clearSurvive() { survive = null; const el = document.getElementById('survive'); el.hidden = true; el.classList.remove('urgent'); }
+function holdShow(on) { const el = document.getElementById('hold'); el.hidden = !on; el.classList.remove('urgent'); document.getElementById('counter').classList.toggle('holding', on); if (on) document.getElementById('holdSecs').textContent = SURVIVE + 'S'; }
+function clearSurvive() { survive = null; holdShow(false); }
 let sheetBusy = false;
 function sheetDone() {
   if (sheetBusy) return; sheetBusy = true;
@@ -1023,7 +981,9 @@ function giveTool(id, seconds, keep = false, resumed = false, from = null) {
   else if (keep) { P.tool = id; P.toolUntil = 0; P.toolTotal = 0; P.keep = true; }          // until another tool is sent
   else if (P.tool === id && P.toolUntil > now) { P.toolUntil += seconds * 1000; P.toolTotal += seconds * 1000; P.keep = false; }
   else { P.tool = id; P.toolUntil = now + seconds * 1000; P.toolTotal = seconds * 1000; P.keep = false; }
+  const changed = models[P.tool] && P.shownTool !== P.tool;
   for (const [k, m] of Object.entries(models)) m.visible = k === P.tool;
+  if (changed) { P.spawnAt = now; P.shownTool = P.tool; const [fx, fz] = fwd(); for (let q = 0; q < 26; q++) burst(P.x + fx * (TOOLS[P.tool].reach || .8), P.z + fz * (TOOLS[P.tool].reach || .8), 1, true); puff(P.x + fx, P.z + fz); }
   P.wantYaw = P.yaw;
   if (id !== 'hand') { fovKick = 7; whoosh(true); }
   renderTool();
@@ -1053,6 +1013,20 @@ function toast(big, sub, color = '#fff', image = null) {
   const el = document.getElementById('toast');
   el.innerHTML = `<div class="t">${image ? `<img src="${image}" alt="">` : ''}<div class="big" style="color:${color}">${big}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.innerHTML = '', 2600);
+}
+// someone added bubble wrap (+100, red) or popped some for you (-100, green): the number and their name pop
+// up big at the side of the screen and float away; several at once spread out
+let deltaSide = 0;
+function delta(txt, who, good) {
+  const box = document.getElementById('deltas'), el = document.createElement('div');
+  el.className = 'dl ' + (good ? 'good' : 'bad');
+  el.innerHTML = `<div class="dn ol">${esc(txt)}</div><div class="dw ol">${esc(String(who || '').toUpperCase())}</div>`;
+  const left = (deltaSide++ % 2) === 0;
+  el.style.left = (left ? 6 + Math.random() * 14 : 66 + Math.random() * 14) + '%';
+  el.style.top = (30 + Math.random() * 30) + '%';
+  box.append(el);
+  while (box.children.length > 8) box.firstChild.remove();
+  setTimeout(() => el.remove(), 3100);
 }
 // a gift's popup: a big card (the gift's picture on spinning rays, who sent it, what it did); they queue up
 const gpQueue = [];
@@ -1087,138 +1061,37 @@ function feed(html, image) {
 }
 const fmt = n => Math.round(n).toLocaleString('en-US');
 
-// ---------- the random tool: a prize wheel spins, ticks past its pegs, slows right down and lands; then the tool you won ----------
-const WHEEL_COL = { hand: ['#f4f8fc', '#9aa8b8', '#4c5866'], boots: ['#ffb3cd', '#ec3d78', '#9c1645'], pin: ['#ffe6c2', '#d0904c', '#7d4c1e'], roller: ['#b8f5c8', '#2fbf63', '#13703a'], steam: ['#fff1a6', '#ffbf1a', '#b07800'] };
-const inner = svg => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-let wheelBuilt = false, wheelAngle = 0, ptrAng = 0, ptrVel = 0;
-function buildWheel() {
-  if (wheelBuilt) return; wheelBuilt = true;
-  const R0 = 100, seg = 360 / ORDER.length;
-  const pt = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r];
-  const f2 = n => n.toFixed(2);
-  let defs = '', wedges = '', icons = '', labels = '', seps = '';
-  ORDER.forEach((id, k) => {
-    const a0 = k * seg, a1 = a0 + seg, [x0, y0] = pt(a0, R0), [x1, y1] = pt(a1, R0), mid = a0 + seg / 2, [ix, iy] = pt(mid, 57), [mx, my] = pt(mid, R0 * .55);
-    const c = WHEEL_COL[id];
-    defs += `<radialGradient id="wg${k}" cx="${f2(mx)}" cy="${f2(my)}" r="${R0 * 1.05}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`;
-    const d = `M0 0 L${f2(x0)} ${f2(y0)} A${R0} ${R0} 0 0 1 ${f2(x1)} ${f2(y1)} Z`;
-    wedges += `<path class="wedge" data-k="${k}" d="${d}" fill="url(#wg${k})"/><path class="wedge" data-k="${k}" d="${d}" fill="url(#bevel)" opacity=".55"/>`;
-    icons += `<g class="wicon" data-k="${k}" transform="translate(${f2(ix)} ${f2(iy)}) rotate(${mid})"><circle r="25" fill="url(#badge)" stroke="url(#gold)" stroke-width="2" filter="url(#ishadow)"/><image href="${TOOL_IMG(id)}" x="-23" y="-23" width="46" height="46" filter="url(#ishadow)"/></g>`;
-    labels += `<text class="wlabel" data-k="${k}" transform="rotate(${mid}) translate(0 -84)" text-anchor="middle" dominant-baseline="middle">${TOOLS[id].name.toUpperCase()}</text>`;
-    const [sx, sy] = pt(a0, R0);
-    seps += `<line x1="0" y1="0" x2="${f2(sx)}" y2="${f2(sy)}" stroke="url(#gold)" stroke-width="3.2" stroke-linecap="round"/><circle cx="${f2(sx * .9)}" cy="${f2(sy * .9)}" r="2.6" fill="#fff8d6" stroke="#9a6a00" stroke-width=".8"/>`;
-  });
-  let pegs = '', bulbs = '';
-  for (let k = 0; k < 20; k++) { const [x, y] = pt(k * 18, R0 + 2); pegs += `<circle cx="${f2(x)}" cy="${f2(y)}" r="3.4" fill="url(#pegG)" stroke="#7a5200" stroke-width=".8"/>`; }
-  for (let k = 0; k < 28; k++) { const [x, y] = pt(k * (360 / 28) + 6, 114); bulbs += `<circle class="bulb ${k % 2 ? 'a' : 'b'}" cx="${f2(x)}" cy="${f2(y)}" r="4.2" filter="url(#glow)"/>`; }
-  document.getElementById('wheelSvg').innerHTML = `<defs>${defs}
-      <radialGradient id="bevel" cx="-.35" cy="-.45" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
-      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".3" stop-color="#ffcf3a"/><stop offset=".55" stop-color="#b37700"/><stop offset=".8" stop-color="#ffd84a"/><stop offset="1" stop-color="#8a5a00"/></linearGradient>
-      <linearGradient id="rimG" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".25" stop-color="#ffc21a"/><stop offset=".5" stop-color="#a86f00"/><stop offset=".75" stop-color="#ffcf3a"/><stop offset="1" stop-color="#7a4f00"/></linearGradient>
-      <radialGradient id="hubG" cx="-.35" cy="-.4" r="1.2"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffd84a"/><stop offset=".8" stop-color="#b37700"/><stop offset="1" stop-color="#6a4400"/></radialGradient>
-      <radialGradient id="gemG" cx="-.3" cy="-.4" r="1.1"><stop offset="0" stop-color="#ffd1e3"/><stop offset=".5" stop-color="#ff4f8b"/><stop offset="1" stop-color="#8c0f3e"/></radialGradient>
-      <radialGradient id="badge" cx="-.3" cy="-.35" r="1.1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f1ecff"/><stop offset="1" stop-color="#c9bff0"/></radialGradient>
-      <radialGradient id="pegG" cx="-.4" cy="-.4" r="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9a400"/></radialGradient>
-      <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <linearGradient id="standG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a2a9a"/><stop offset=".5" stop-color="#8b5cff"/><stop offset="1" stop-color="#4a1f86"/></linearGradient>
-      <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      <filter id="ishadow" x="-.5" y="-.5" width="2" height="2"><feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#000" flood-opacity=".45"/></filter>
-      <filter id="mblur" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur id="mblurAmt" stdDeviation="0"/></filter>
-    </defs>
-    <path d="M-46 112 L46 112 L66 152 L-66 152 Z" fill="url(#standG)" stroke="url(#gold)" stroke-width="3"/><rect x="-80" y="148" width="160" height="10" rx="5" fill="url(#gold)"/>
-    <circle r="124" fill="url(#rimG)"/><circle r="119" fill="#1d1238"/><circle r="108" fill="none" stroke="url(#gold)" stroke-width="4"/>
-    ${bulbs}
-    <g id="wheelRot" filter="url(#mblur)">${wedges}${seps}${icons}${labels}${pegs}</g>
-    <circle r="100" fill="url(#sheen)" pointer-events="none"/>
-    <circle r="26" fill="url(#hubG)" stroke="#6a4400" stroke-width="2"/><circle r="17" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"/>
-    <path d="M0 -11 L9 -3 6 9 -6 9 -9 -3Z" fill="url(#gemG)" stroke="#fff" stroke-width=".8"/><path d="M0 -11 L3 -3 -3 -3Z" fill="#fff" opacity=".7"/>
-    <g id="pointerG" transform="translate(0 -122)"><path d="M0 26 L-16 -8 Q-16 -22 0 -22 Q16 -22 16 -8 Z" fill="url(#gold)" stroke="#6a4400" stroke-width="2"/><circle cy="-8" r="6.5" fill="url(#gemG)" stroke="#fff" stroke-width="1.2"/><circle cx="-2" cy="-10" r="2" fill="#fff" opacity=".8"/></g>`;
-  const st = document.createElement('style');
-  st.textContent = '#wheel .wlabel { font: 900 9.5px "Segoe UI Black", "Arial Black", sans-serif; fill: #fff; stroke: rgba(0,0,0,.55); stroke-width: 2.6px; paint-order: stroke; letter-spacing: .6px; }';
-  document.head.append(st);
+// ---------- the random tool: picked right away (with the chances set on the gift), never the tool you
+// already have, and it's yours at once ----------
+function pickTool(chances, have) {
+  const others = ORDER.filter(t => t !== have);
+  const w = others.map(t => Math.max(0, +(chances || {})[t] || 0)), total = w.reduce((a, b) => a + b, 0);
+  if (!total) return others[Math.floor(Math.random() * others.length)];    // (only your own tool had a chance)
+  let roll = Math.random() * total;
+  for (let k = 0; k < others.length; k++) if ((roll -= w[k]) < 0) return others[k];
+  return others[others.length - 1];
 }
-function tick() {
-  if (!muted && audio()) { const t = ac.currentTime, src = ac.createBufferSource(); src.buffer = noise; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3400; bp.Q.value = 4; const g = ac.createGain(); g.gain.setValueAtTime(.4, t); g.gain.exponentialRampToValueAtTime(.0001, t + .03);
-    const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = 1900; const og = ac.createGain(); og.gain.setValueAtTime(.06, t); og.gain.exponentialRampToValueAtTime(.0001, t + .04);
-    src.connect(bp).connect(g).connect(master); o.connect(og).connect(master); src.start(t); src.stop(t + .04); o.start(t); o.stop(t + .05); }
-  ptrVel -= 900;   // the pointer gets knocked by the peg
-}
-function sparks(n) {
-  const box = document.getElementById('sparks');
-  for (let k = 0; k < n; k++) { const i = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 260;
-    i.style.cssText = `--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;left:0;top:${-232}px;animation-delay:${Math.random() * .15}s`; box.append(i); setTimeout(() => i.remove(), 1200); }
-}
-let spinning = null;
-const spinQueue = [];
-function spinTool(result, seconds, chances, from, image, keep) {
-  buildWheel();
-  const box = document.getElementById('wheel'), rot = document.getElementById('wheelRot'), ptr = document.getElementById('pointerG'), blur = document.getElementById('mblurAmt');
-  box.hidden = false; box.className = 'hud spinning';
-  box.querySelectorAll('.win,.lose').forEach(w => w.classList.remove('win', 'lose'));
-  document.getElementById('wFrom').innerHTML = `<span class="who">${esc(from)}</span> is spinning…`;
-  whoosh(true);
-  const k = ORDER.indexOf(result), seg = 360 / ORDER.length;
-  // lands with the winning wedge under the pointer (a little off-centre, so it feels like it could have gone either way)
-  const target = -(k * seg + seg / 2) + (Math.random() - .5) * seg * .6;
-  const start = wheelAngle % 360;
-  const dest = start - (((start - target) % 360 + 360) % 360) - 360 * (6 + Math.floor(Math.random() * 2));
-  const T = 5200, over = 6, t0 = performance.now();
-  let lastPeg = Math.floor(start / 18), prev = start, prevT = t0;
-  ptrAng = 0; ptrVel = 0;
-  const step = now => {
-    const t = Math.min(1, (now - t0) / T), dt = Math.max(.001, (now - prevT) / 1000);
-    // fast, then a long slow finish; just past the wedge, then it settles back
-    let ang;
-    if (t < .9) { const u = t / .9; ang = start + (dest - over - start) * (1 - Math.pow(1 - u, 4)); }
-    else { const u = (t - .9) / .1; ang = dest - over + over * (.5 - Math.cos(u * Math.PI) / 2); }
-    const speed = Math.abs(ang - prev) / dt; prev = ang; prevT = now;
-    wheelAngle = ang;
-    rot.setAttribute('transform', `rotate(${ang.toFixed(2)})`);
-    blur.setAttribute('stdDeviation', Math.min(2.6, speed / 650).toFixed(2));        // motion blur while it whips round
-    const peg = Math.floor(ang / 18); if (peg !== lastPeg) { lastPeg = peg; tick(); }
-    // the pointer: knocked by each peg, springs back
-    ptrVel += (-ptrAng * 260 - ptrVel * 16) * dt; ptrAng = Math.max(-34, Math.min(4, ptrAng + ptrVel * dt));
-    ptr.setAttribute('transform', `translate(0 -122) rotate(${ptrAng.toFixed(2)})`);
-    if (t < 1) { spinning = requestAnimationFrame(step); return; }
-    // landed: the winner lights up, the rest dim, sparks fly
-    blur.setAttribute('stdDeviation', '0'); ptr.setAttribute('transform', 'translate(0 -122)');
-    box.className = 'hud won';
-    box.querySelectorAll('[data-k]').forEach(w => w.classList.add(+w.dataset.k === k ? 'win' : 'lose'));
-    document.getElementById('wFrom').innerHTML = `<b style="color:#ffd84a">${TOOLS[result].name.toUpperCase()}!</b>`;
-    sparks(34); chime(2);
-    setTimeout(() => showReveal(result, seconds, from, image, keep), 900);
-  };
-  spinning = requestAnimationFrame(step);
-}
-function showReveal(result, seconds, from, image, keep) {
-  document.getElementById('wheel').hidden = true;
-  const rv = document.getElementById('reveal');
-  document.getElementById('revIc').innerHTML = toolImg(result);
-  document.getElementById('revNm').textContent = TOOLS[result].name.toUpperCase() + '!';
-  document.getElementById('revSub').innerHTML = `<span class="who">${esc(from)}</span> spun the wheel · ${keep ? 'yours until another tool' : seconds + ' seconds'}`;
-  rv.hidden = false; rv.classList.remove('out');
-  giveTool(result, seconds, keep, false, from);
-  fovKick = 9; confetti(result === 'steam' ? 220 : result === 'hand' ? 20 : 90);
-  chime(result === 'steam' ? 3 : 1);
-  feed(`<span class="who">${esc(from)}</span> spun the wheel: <b>${TOOLS[result].name}</b>`, image);
-  setTimeout(() => { rv.classList.add('out'); setTimeout(() => { rv.hidden = true; spinning = null; nextSpin(); }, 420); }, 2100);
-}
-function nextSpin() { if (!spinning && spinQueue.length) spinTool(...spinQueue.shift()); }
 
 // ---------- gifts from Unbound ----------
 function onGift(m) {
   const from = m.from || 'Someone', img = giftImg(m.image), who = `<span class="who">${esc(from)}</span>`;
   if (m.kind === 'add') {
     const n = addWrap(Math.max(1, Math.floor(+m.amount) || 1), from); whoosh(true);
-    giftPop({ img, emoji: '🫧', who: esc(from), title: `+${fmt(n)} WRAP`, line: 'more bubble wrap to pop', color: '#5ee6ff' });
+    delta(`+${fmt(n)}`, from, false);
     feed(`${who} added ${fmt(n)} bubble wrap`, img);
   } else if (m.kind === 'remove') {
     const n = popWave(Math.max(1, +m.amount || 1), from); whoosh(false);
-    giftPop({ img, emoji: '💥', who: esc(from), title: `POP ${fmt(n)}!`, line: 'popped for you', color: '#5cf08a' });
+    delta(`-${fmt(n)}`, from, true);
     feed(`${who} popped ${fmt(n)} for you`, img);
   } else if (m.kind === 'tool' && TOOLS[m.tool]) {
     const secs = Math.max(1, +m.seconds || 30);
-    if (m.spin) { spinQueue.push([m.tool, secs, m.chances, from, img, !!m.keep]); nextSpin(); return; }
+    if (m.spin) {
+      const t = pickTool(m.chances, P.tool), keep = !!m.keep;
+      giveTool(t, secs, keep, false, from); tone([523, 659, 784, 1047], .08, 'square', .1); confetti(t === 'steam' ? 140 : 60);
+      giftPop({ img: TOOL_IMG(t), who: esc(from), title: TOOLS[t].name.toUpperCase() + '!', line: `random tool · ${keep ? 'yours until another tool' : secs + ' seconds'}`, color: '#ffd84a' });
+      feed(`${who} sent a random tool: <b>${TOOLS[t].name}</b>`, img);
+      return;
+    }
     giveTool(m.tool, secs, false, false, from); tone([523, 659, 784], .1, 'square', .1);
     giftPop({ img, who: esc(from), title: TOOLS[m.tool].name.toUpperCase() + '!', line: `${secs} seconds`, color: '#ffd84a' });
     feed(`${who} gave you the <b>${TOOLS[m.tool].name}</b> (${secs}s)`, img);
@@ -1236,7 +1109,7 @@ function onGift(m) {
     if (!m.why) toast('RESET!', '1,000,000 bubbles to go', '#5ee6ff');
   }
 }
-window.onGift = onGift;   // (for testing)
+window.onGift = onGift; window.onReset = (...a) => onReset(...a);   // (for testing)
 window.__bw = { P, keys, TOOLS, isGold, fans, get extra() { return extra; }, get left() { return leftNow(); }, get popped() { return popped; }, get total() { return total(); }, setPopped: n => { for (let k = 0; k < n; k++) { const c = k; setBit(c % N, (c / N) | 0, 1); } popped = n; rebuildMaps(); updateWindow(true); }, far, grass, scene, renderer, camera, bubbles, popAt, models, cam: null, quality, milestone, combo };
 
 // ---------- saving (into Unbound) ----------
@@ -1279,14 +1152,16 @@ function onReset(r) {
   const box = document.getElementById('reset'), who = r.by ? `<span class="who">${esc(r.by)}</span>` : 'Someone';
   if (r.active) {
     box.hidden = false;
-    document.getElementById('resetSecs').textContent = r.secondsLeft;
-    document.getElementById('resetBar').style.width = (r.secondsLeft / (r.total || 60) * 100) + '%';
-    const sg = r.saveGift;
-    document.getElementById('resetSave').innerHTML = sg ? `${sg.image ? `<img src="${giftImg(sg.image)}" alt="">` : ''}<span>Send <b style="color:#ffd84a">${esc(sg.name)}</b> to SAVE the bubbles!</span>` : '<span>Every bubble comes back at 0!</span>';
+    const sec = Math.max(0, r.secondsLeft | 0);
+    document.getElementById('resetSecs').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    document.getElementById('resetBy').textContent = `RESET BY ${String(r.by || 'someone').toUpperCase()}`;
+    const sg = r.saveGift, key = sg ? sg.name + '|' + (sg.image || '') : '';
+    const rs = document.getElementById('resetSave');
+    if (rs.dataset.k !== key) { rs.dataset.k = key; rs.innerHTML = sg ? (sg.image ? `<img src="${giftImg(sg.image)}" alt="${esc(sg.name)}">` : `<div class="nm ol">SEND ${esc(sg.name.toUpperCase())}</div>`) : ''; }
     const urgent = r.secondsLeft <= 10;
     box.classList.toggle('urgent', urgent); document.getElementById('vignette').classList.toggle('on', urgent);
     if (urgent && r.secondsLeft !== resetShownSecs) tone([r.secondsLeft <= 3 ? 1100 : 880], .06, 'square', .08);
-    if (resetShownSecs < 0) { giftPop({ emoji: '⏰', who, title: 'RESET!', line: `${r.total}s to save the bubbles`, color: '#ff5a5a' }); clank(); }
+    if (resetShownSecs < 0) { clank(); feed(`⏰ ${who} started a reset: ${r.total}s to save the bubbles`); }
     resetShownSecs = r.secondsLeft;
     return;
   }
@@ -1414,6 +1289,8 @@ function frame(now) {
   for (const w of models[P.tool]?.userData.wheels || []) w.rotation.x -= speed * dt / .76;
   if (P.tool === 'boots') models.boots.children.forEach(b => { const ph = Math.sin(P.step * Math.PI) * b.userData.side; b.position.z = P.moving ? ph * .18 : 0; b.position.y = P.moving ? Math.max(0, ph) * .06 : 0; });
   P.poke = Math.max(0, P.poke - dt * 5);
+  // a new tool pops in: grows from nothing with a little overshoot
+  if (P.spawnAt) { const k = Math.min(1, (now - P.spawnAt) / 450), c = 2.2, e = 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); models[P.tool]?.scale.setScalar(Math.max(.01, e)); if (k >= 1) { models[P.tool]?.scale.setScalar(1); P.spawnAt = 0; } }
   models.hand.position.set(.16 - P.poke * .07, -.17 + P.poke * .03, -.34 - P.poke * .24);
   cage.visible = jailed();
 
