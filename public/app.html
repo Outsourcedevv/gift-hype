@@ -1090,6 +1090,7 @@ ubIntro.start();
       <button class="type" data-ntype="keys" role="radio"><b>Key presses</b><span>Presses keys in whatever game is open. Works with lots of PC games.</span></button>
       <button class="type" data-ntype="none" role="radio"><b>Sounds only</b><span>Just sounds and stream popups for gifts.</span></button>
       <button class="type" data-ntype="bubblewrap" role="radio"><b>Bubble Wrap</b><span>Unbound's own game: pop 1,000,000 bubbles while gifts help and troll you.</span></button>
+      <button class="type" data-ntype="ocean" role="radio"><b>Drink the Ocean</b><span>Unbound's own game: drink a whole lagoon dry with a straw while gifts pour water back in.</span></button>
       <button class="type" data-ntype="keepquiet" role="radio"><b>Keep Quiet</b><span>Unbound's own horror runner: a spider chases you, and gifts make noise that makes her faster.</span></button>
     </div>
     <p class="hint">You can give it a cover picture after it's made.</p>
@@ -1868,6 +1869,11 @@ function renderStatus() {
     dot = status.gameClients ? 'on' : 'wait';
     text = status.gameClients ? `Game connected${status.gameClients > 1 ? ` (${status.gameClients})` : ''}` : 'Waiting for your game';
   } else if (c === 'keys') { dot = 'on'; text = 'Key presses ready'; }
+  else if (c === 'ocean') {
+    const o = status.ocean;
+    dot = o?.open ? 'on' : '';
+    text = o?.open ? `Drink the Ocean is open: level ${o.level}, ${(o.litres || 0).toLocaleString('en-US')} litres left` : 'Drink the Ocean: press Play Drink the Ocean';
+  }
   else if (c === 'keepquiet') {
     const k = status.kq;
     dot = k?.open ? 'on' : '';
@@ -1879,6 +1885,11 @@ function renderStatus() {
     text = b?.open ? `Bubble Wrap is open: ${(b.left ?? 1000000).toLocaleString('en-US')} left${b.top ? ` · top popper: ${b.top}` : ''}` : 'Bubble Wrap: press Play Bubble Wrap';
   }
   $('gmDot').className = 'dot ' + dot;
+  if (c === 'ocean') {
+    const o = status.ocean || {};
+    if ($('ocState')) $('ocState').textContent = o.open ? `Open: level ${o.level}/5 · ${(o.litres || 0).toLocaleString('en-US')} litres left · ${(o.coins || 0).toLocaleString('en-US')} coins` : 'Not open';
+    if ($('playOc')) $('playOc').textContent = o.open ? 'Drink the Ocean is open' : 'Play Drink the Ocean';
+  }
   if (c === 'keepquiet') {
     const k = status.kq || {};
     if ($('kqState')) $('kqState').textContent = k.open ? `Open: level ${k.level} (best ${k.best}${k.deepest < 1 ? `, deepest ${k.deepest}` : ''})` : 'Not open';
@@ -1899,7 +1910,7 @@ function renderStatus() {
 }
 
 // ----- Games screen (covers) and the game page -----
-const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet' };
+const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean' };
 let view = 'home';
 const coverHtml = g => g.cover
   ? `<img src="/cover/${encodeURIComponent(g.id)}?v=${g.cover}" alt="" onerror="this.outerHTML='<div class=blank>'+this.dataset.name+'</div>'" data-name="${esc(esc(g.name))}">`
@@ -2071,7 +2082,7 @@ connectGiftHype();`;
 function renderConnector() {
   renderPlay();
   // Bubble Wrap is its own game: nothing to pick
-  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet';
+  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean';
   document.querySelectorAll('[data-conn]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.conn === game.connector)));
   const box = $('connBox');
   const m = game.minecraft;
@@ -2089,6 +2100,15 @@ function renderConnector() {
       <p class="hint">Unity, Godot, Python and most engines have a WebSocket client too: connect to the same address and read the same JSON.</p>
     </details>`;
     $('wsCopy').onclick = () => { navigator.clipboard.writeText(WS_SNIPPET(port)); toast('Code copied'); };
+  } else if (game.connector === 'ocean') {
+    const o = status.ocean || {};
+    box.innerHTML = `<div class="conn-box">
+        <p class="wide" style="margin:0"><b>Drink the whole ocean.</b> First person on a tropical island: hold the mouse to drink the lagoon with your straw (it swirls into a whirlpool) and watch WATER LEFT go down. The water is real: the sea drops and uncovers the seabed, gifts pour more in and it floods up over the sand, and pools left in the hollows have to be drunk too. Everything you drink fills your bladder: empty it at the porta-potty (hold E). Pick up treasure on the seabed and sell it at the Tiki Trader for coins, then buy bigger straws and upgrades. Five islands, each bigger than the last.</p>
+        <p class="wide" style="margin:0"><span class="pill" id="ocState">${o.open ? `Open: level ${o.level}/5` : 'Not open'}</span></p>
+        <div class="wide row"><button class="small ghost danger" id="ocReset" title="Back to level 1 with only the party straw, no upgrades and no coins" style="margin-left:auto">Back to level 1</button></div>
+      </div>
+      <p class="hint"><b>How to stream it:</b> press <b>Play Drink the Ocean</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Drink the Ocean · Unbound"). Your level, coins, straws and upgrades are saved. A reset nobody saves sends you back to level 1 with only the party straw.</p>`;
+    $('ocReset').onclick = async () => { if (!confirm('Back to level 1 (only the party straw, no upgrades, no coins)?')) return; try { await api('/api/ocean/level1', {}); toast('Back to level 1'); } catch (e) { toast(e.message, true); } };
   } else if (game.connector === 'keepquiet') {
     const k = status.kq || {};
     box.innerHTML = `<div class="conn-box">
@@ -2143,6 +2163,11 @@ let playing_ = false;
 function renderPlay() {
   const box = $('playBox');
   if (!box) return;
+  if (game?.connector === 'ocean') {
+    box.innerHTML = `<button class="hot play-btn" id="playOc" title="Opens Drink the Ocean in a window of its own">${status.ocean?.open ? 'Drink the Ocean is open' : 'Play Drink the Ocean'}</button>`;
+    $('playOc').onclick = async () => { try { await api('/api/ocean/open', {}); toast('Drink the Ocean is opening in its own window'); } catch (e) { toast(e.message, true); } };
+    return;
+  }
   if (game?.connector === 'keepquiet') {
     box.innerHTML = `<button class="hot play-btn" id="playKq" title="Opens Keep Quiet in a window of its own">${status.kq?.open ? 'Keep Quiet is open' : 'Play Keep Quiet'}</button>`;
     $('playKq').onclick = async () => { try { await api('/api/kq/open', {}); toast('Keep Quiet is opening in its own window'); } catch (e) { toast(e.message, true); } };
@@ -2347,6 +2372,13 @@ const ACTION_TYPES = {
   command: { label: 'Custom command', conn: 'minecraft', fields: { command: { text: 'e.g. give {player} diamond 5', def: '' } } },
   message: { label: 'Send to my game', conn: 'websocket', fields: { name: { text: 'action name, e.g. spawnEnemy', def: '' }, amount: { label: 'amount', def: 1, min: 1 } } },
   keys: { label: 'Press keys', conn: 'keys', fields: { keys: { text: 'e.g. {SPACE} or w', def: '' }, times: { label: 'times', def: 1, min: 1 } } },
+  oceanAdd: { label: 'Add water', conn: 'ocean', desc: 'Pours that many litres into the ocean (it floods up over the sand if it goes past the shoreline)', fields: { amount: { label: 'litres', def: 100000, min: 1, max: 1000000000, step: 1000 } } },
+  oceanRemove: { label: 'Remove water', conn: 'ocean', desc: 'Takes that many litres out of the ocean for you', fields: { amount: { label: 'litres', def: 250000, min: 1, max: 1000000000, step: 1000 } } },
+  oceanCoins: { label: 'Give coins', conn: 'ocean', desc: 'Coins to spend at the Tiki Trader', fields: { amount: { label: 'coins', def: 1000, min: 1, max: 10000000 } } },
+  oceanKnock: { label: 'Knockback', conn: 'ocean', desc: 'Throws you back up the beach, away from the water (more of them queue up: "+1 MORE")', fields: { times: { label: 'times', def: 1, min: 1, max: 50 } } },
+  oceanJail: { label: 'Jail', conn: 'ocean', desc: 'A cage drops round you: you can\'t walk or drink until it opens. More jail adds more time', fields: { seconds: { label: 'seconds', def: 10, min: 1, max: 3600 } } },
+  oceanReset: { label: 'Reset countdown', conn: 'ocean', desc: 'An octopus rises round you and a countdown starts (in the game and on the stream overlay). You can\'t drink while it\'s on. At 0 you go back to level 1 with only the party straw, no upgrades and no coins, unless someone sends the save gift. A shield blocks it', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
+  oceanSave: { label: 'Save from the reset', conn: 'ocean', desc: 'Stops the reset countdown. With no countdown running, you get a shield that blocks the next one' },
   kqNoise: { label: 'Make noise', conn: 'keepquiet', desc: 'Fills the noise bar: the louder it is, the faster the spider runs. Little sounds stack up (the bar calms down by itself). Mega seconds: the bar stays full for that long (more megas add on) and the gift\'s sound keeps playing all that time', fields: { amount: { label: 'noise (0-100)', def: 10, min: 0, max: 100 }, seconds: { label: 'mega seconds (0 = not mega)', def: 0, min: 0, max: 600 } } },
   kqLevelUp: { label: 'Level up', conn: 'keepquiet', desc: 'Sends you up that many levels (to 100 at most)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 99 } } },
   kqLevelDown: { label: 'Level down', conn: 'keepquiet', desc: 'Sends you down that many levels (into the minus levels if it goes past 1)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 99 } } },
