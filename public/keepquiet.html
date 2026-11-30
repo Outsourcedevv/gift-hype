@@ -1263,16 +1263,35 @@ function onEvent(m) {
   } else if (m.kind === 'level1') {
     flash('BACK TO LEVEL 1', m.why || '', '#ff3b30');
     state = 'exit'; fadeTo('black', () => startLevel(1, 'reset'));
-  } else if (m.kind === 'wheel') spinWheel(Array.isArray(m.options) ? m.options : String(m.options || '').split(','), from);
+  } else if (m.kind === 'wheel') spinWheel(Array.isArray(m.slices) ? m.slices : Array.isArray(m.options) ? m.options : String(m.options || '').split(','), from, m.gift);
   else if (m.kind === 'options') setOptions(m);
 }
 window.__kqL = () => L; window.__kqGt = () => gt; window.__kqHead = headingAt; window.__kqReset = r => onReset(r); window.__kq = { caught: () => caught(performance.now()), P, SPIDER, onEvent, get level() { return level; }, get noise() { return noise; }, startLevel, keys, get state() { return state; }, set state(v) { state = v; }, camera, scene };
 
 // ---------- the prize wheel: a gift spins it (the options are set on the gift in Unbound) ----------
-// The game waits while it spins. Some options do things by themselves: "level up 2", "level down",
-// "mega noise 10", "silence", "back to the start"; anything else just shows what it landed on.
+// The game waits while it spins. Its slices are set on the gift in Unbound (level up / down, reset
+// countdown, instant reset, mega sound, back to the start, silence, noise, or just words).
 const WCOLS = [['#ffe9a8', '#ffbf1a', '#a86f00'], ['#ffc2c2', '#ff4a4a', '#9a1414'], ['#c2e6ff', '#2f8dff', '#123f8a'], ['#c8ffd4', '#2fbf63', '#13703a'],
   ['#ffd0f0', '#e04ab4', '#7a1660'], ['#ffe0c2', '#ff8a2e', '#9a4200'], ['#e0d2ff', '#8b5cff', '#3e1f8a'], ['#d2fbff', '#2ed1e0', '#0c6a74']];
+// each kind of slice has its own colour (so viewers can tell at a glance): green up, red down, purple reset...
+const KIND_COL = { levelUp: 3, levelDown: 1, reset: 6, instant: 8, mega: 5, restart: 2, silence: 7, noise: 4, text: 0 };
+WCOLS.push(['#ff8f8f', '#8a0f0f', '#2a0303']);
+// a slice: { kind, amount } (from Unbound), or old-style words ("Level up 2")
+const sliceOf = o => (o && typeof o === 'object') ? o : { kind: 'words', text: String(o || '').trim() };
+function sliceLabel(o) {
+  const n = Math.round(+o.amount || 0);
+  switch (o.kind) {
+    case 'levelUp': return n > 1 ? `Level up ${n}` : 'Level up';
+    case 'levelDown': return n > 1 ? `Level down ${n}` : 'Level down';
+    case 'reset': return `Reset ${n || 60}s`;
+    case 'instant': return 'Instant reset';
+    case 'mega': return `Mega ${n || 15}s`;
+    case 'restart': return 'Back to start';
+    case 'silence': return 'Silence';
+    case 'noise': return `Noise ${n || 30}`;
+    default: return o.text || 'Nothing';
+  }
+}
 let wheelAngle = 0, ptrAng = 0, ptrVel = 0, wheelBusy = false, wheelOpts = null;
 const wheelQueue = [];
 function buildWheel(opts) {
@@ -1280,12 +1299,12 @@ function buildWheel(opts) {
   const pt = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r], f2 = n => n.toFixed(2);
   let defs = '', wedges = '', labels = '', seps = '';
   opts.forEach((o, k) => {
-    const a0 = k * seg, a1 = a0 + seg, [x0, y0] = pt(a0, R0), [x1, y1] = pt(a1, R0), mid = a0 + seg / 2, [mx, my] = pt(mid, R0 * .55), c = WCOLS[k % WCOLS.length];
+    const a0 = k * seg, a1 = a0 + seg, [x0, y0] = pt(a0, R0), [x1, y1] = pt(a1, R0), mid = a0 + seg / 2, [mx, my] = pt(mid, R0 * .55), c = WCOLS[KIND_COL[o.kind] ?? (k % 8)];
     defs += `<radialGradient id="wg${k}" cx="${f2(mx)}" cy="${f2(my)}" r="${R0 * 1.05}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`;
     const d = `M0 0 L${f2(x0)} ${f2(y0)} A${R0} ${R0} 0 ${seg > 180 ? 1 : 0} 1 ${f2(x1)} ${f2(y1)} Z`;
     wedges += `<path class="wedge" data-k="${k}" d="${d}" fill="url(#wg${k})"/><path class="wedge" data-k="${k}" d="${d}" fill="url(#bevel)" opacity=".5"/>`;
     // the option's words, along the wedge from the rim inwards (smaller if it's long)
-    const txt = esc(String(o).toUpperCase()), fs = Math.max(6, Math.min(11, 150 / Math.max(6, txt.length)));
+    const txt = esc(sliceLabel(o).toUpperCase()), fs = Math.max(6, Math.min(11, 150 / Math.max(6, txt.length)));
     labels += `<text class="wlabel" data-k="${k}" transform="rotate(${mid - 90}) translate(58 0)" text-anchor="middle" dominant-baseline="middle" style="font-size:${fs.toFixed(1)}px">${txt}</text>`;
     const [sx, sy] = pt(a0, R0);
     seps += `<line x1="0" y1="0" x2="${f2(sx)}" y2="${f2(sy)}" stroke="url(#gold)" stroke-width="3" stroke-linecap="round"/><circle cx="${f2(sx * .96)}" cy="${f2(sy * .96)}" r="3.6" fill="url(#pegG)" stroke="#7a5200" stroke-width=".8"/>`;
@@ -1326,9 +1345,10 @@ function wheelSparks(n) {
   for (let k = 0; k < n; k++) { const i = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 260;
     i.style.cssText = `--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;left:0;top:-232px;animation-delay:${Math.random() * .15}s`; box.append(i); setTimeout(() => i.remove(), 1200); }
 }
-function spinWheel(opts, from) {
-  if (wheelBusy) { wheelQueue.push([opts, from]); return; }
-  opts = opts.filter(Boolean).slice(0, 16); if (opts.length < 2) opts = ['Nothing', ...opts, 'Nothing'].slice(0, Math.max(2, opts.length + 1));
+function spinWheel(opts, from, gift) {
+  if (wheelBusy) { wheelQueue.push([opts, from, gift]); return; }
+  opts = opts.map(sliceOf).filter(o => o.kind !== 'words' || o.text).slice(0, 16);
+  while (opts.length < 2) opts.push({ kind: 'text', text: 'Nothing' });
   wheelBusy = true; wheelOpts = opts; buildWheel(opts);
   const box = $('wheel'), rot = $('wheelRot'), ptr = $('pointerG'), blur = $('mblurAmt');
   box.hidden = false; box.className = 'hud spinning';
@@ -1355,22 +1375,40 @@ function spinWheel(opts, from) {
     blur.setAttribute('stdDeviation', '0'); ptr.setAttribute('transform', 'translate(0 -122)');
     box.className = 'hud won';
     box.querySelectorAll('[data-k]').forEach(w => w.classList.add(+w.dataset.k === k ? 'win' : 'lose'));
-    $('wFrom').innerHTML = `<b>${esc(String(opts[k]).toUpperCase())}!</b>`;
+    $('wFrom').innerHTML = `<b>${esc(sliceLabel(opts[k]).toUpperCase())}!</b>`;
     wheelSparks(34); SND.door();
-    setTimeout(() => { box.hidden = true; wheelBusy = false; wheelResult(opts[k], from); const n = wheelQueue.shift(); if (n) setTimeout(() => spinWheel(...n), 400); }, 2200);
+    setTimeout(() => { box.hidden = true; wheelBusy = false; wheelResult(opts[k], from, gift); const n = wheelQueue.shift(); if (n) setTimeout(() => spinWheel(...n), 400); }, 2200);
   };
   requestAnimationFrame(step);
 }
-// what the option it landed on does (if it's one the game knows)
-function wheelResult(opt, from) {
-  const o = String(opt).toLowerCase(), num = +(o.match(/\d+/) || [0])[0];
-  if (/level up/.test(o)) onEvent({ kind: 'level', amount: num || 1, from });
-  else if (/level down/.test(o)) onEvent({ kind: 'level', amount: -(num || 1), from });
-  else if (/mega/.test(o)) onEvent({ kind: 'noise', amount: 0, seconds: num || 15, from, gift: 'Wheel' });
-  else if (/silen|quiet/.test(o)) { noise = 0; megaUntil = gt; holdUntil = gt; flash('SILENCE!', 'the noise is gone', '#5cf08a'); }
-  else if (/back to (the )?start|restart/.test(o)) { state = 'exit'; fadeTo('black', () => startLevel(level, 'wheel')); }
-  else if (/noise/.test(o)) onEvent({ kind: 'noise', amount: num || 30, from, gift: 'Wheel' });
-  else flash(String(opt).toUpperCase(), `${esc(from)} spun the wheel`, '#ffd84a');
+// what the slice it landed on does. Unbound does the reset countdown, the instant reset (back to level 1)
+// and the mega sound's looping sound; the game does the rest (and the mega noise)
+function wheelResult(o, from, gift) {
+  const n = Math.round(+o.amount || 0), server = (kind, amount) => post('/api/kq/wheel', { kind, amount, from, gift }).then(r => r.json()).catch(() => null);
+  switch (o.kind) {
+    case 'levelUp': onEvent({ kind: 'level', amount: Math.max(1, n), from }); break;
+    case 'levelDown': onEvent({ kind: 'level', amount: -Math.max(1, n), from }); break;
+    case 'mega': onEvent({ kind: 'noise', amount: 0, seconds: n || 15, from, gift: 'Wheel' }); server('mega', n || 15); break;
+    case 'reset': flash(`RESET ${n || 60}s`, `${esc(from)} spun the wheel`, '#c04bff'); server('reset', n || 60); break;
+    case 'instant': flash('INSTANT RESET!', `${esc(from)} spun the wheel`, '#ff3b30');
+      server('instant').then(r => { if (!r?.ok) { state = 'exit'; fadeTo('black', () => startLevel(1, 'reset')); } }); break;
+    case 'silence': noise = 0; megaUntil = gt; holdUntil = gt; flash('SILENCE!', 'the noise is gone', '#5cf08a'); break;
+    case 'restart': state = 'exit'; fadeTo('black', () => startLevel(level, 'wheel')); break;
+    case 'noise': onEvent({ kind: 'noise', amount: n || 30, from, gift: 'Wheel' }); break;
+    case 'words': {      // old-style words: the ones it knows still do their thing
+      const t = o.text.toLowerCase(), m = +(t.match(/\d+/) || [0])[0];
+      if (/level up/.test(t)) return wheelResult({ kind: 'levelUp', amount: m || 1 }, from, gift);
+      if (/level down/.test(t)) return wheelResult({ kind: 'levelDown', amount: m || 1 }, from, gift);
+      if (/instant/.test(t)) return wheelResult({ kind: 'instant' }, from, gift);
+      if (/reset/.test(t)) return wheelResult({ kind: 'reset', amount: m || 60 }, from, gift);
+      if (/mega/.test(t)) return wheelResult({ kind: 'mega', amount: m || 15 }, from, gift);
+      if (/silen|quiet/.test(t)) return wheelResult({ kind: 'silence' }, from, gift);
+      if (/back to (the )?start|restart/.test(t)) return wheelResult({ kind: 'restart' }, from, gift);
+      if (/noise/.test(t)) return wheelResult({ kind: 'noise', amount: m || 30 }, from, gift);
+      flash(o.text.toUpperCase(), `${esc(from)} spun the wheel`, '#ffd84a'); break;
+    }
+    default: flash(sliceLabel(o).toUpperCase(), `${esc(from)} spun the wheel`, '#ffd84a');
+  }
 }
 
 // Level gifts queue up: every one counts, even ones that arrive while the screen is faded (five +1s in a

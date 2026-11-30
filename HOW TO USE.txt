@@ -100,9 +100,16 @@ KEEP QUIET (Unbound's own horror runner)
   ("NAME · ROSE x6"). Your microphone can make noise too: tick "My mic makes noise too" on its page in
   Unbound (or Microphone in the game's menu), and pick the mic sensitivity (Low, Medium, High).
   SPIN THE WHEEL (a gift action): a prize wheel spins in the game (the game waits while it spins), ticking
-  every time it passes an option, and lands on one at random. Set its options on the gift, with commas.
-  The game knows "level up 2", "level down", "mega noise 10", "silence", "back to the start" and
-  "noise 30"; any other option is just shown big when it lands.
+  every time it passes an option, and lands on one at random. Rosa spins it to start with. Its options
+  are a list on the gift (Games & gifts, Keep Quiet): pick what each slice does and its number:
+    Level up / Level down (how many levels), Reset countdown (seconds; back to level 1 when it runs out,
+    the save gift stops it), Instant reset (straight back to level 1), Mega sound (seconds: the noise
+    is maxed and the gift's sound loops that long), Back to start (of the level they're on), Silence
+    (noise to 0), Noise (how much), or Just words (shown big, does nothing).
+  "+ Add an option" adds a slice, the copy button adds another one of the same (two the same = twice as
+  likely), the arrow moves it up, x removes it, "Default wheel" puts the starting eight back. Each kind
+  has its own colour on the wheel (green up, red down, purple reset, dark red instant reset, orange mega).
+  Up to 16 slices.
   Level up / level down gifts queue up: send five level-ups in a row and you go up five levels (in one
   fade), even if some arrive while the screen is still white.
   Gift actions: Make noise (how much, 0-100; mega seconds, 0 = not mega), Spin the wheel, Level up, Level down, Back to
@@ -110,7 +117,7 @@ KEEP QUIET (Unbound's own horror runner)
   picture, the time left, RESET BY) and Save from the countdown.
   Starting gifts: Follow = a little noise, Rose and Finger Heart = tiny sounds, Doughnut = a loud sound,
   Hand Hearts = level up, Corgi = level down, Money Gun = MEGA sound (20s), Galaxy = back to level 1 in
-  60s, Glowing Jellyfish = saves you, Whale Diving = MEGA sound (45s), Interstellar = level up 5.
+  60s, Glowing Jellyfish = saves you, Whale Diving = MEGA sound (45s), Interstellar = level up 5, Rosa = spin the wheel.
   The models (the spider, your arms, desks, boxes, trolleys, roller shutters, hanging lights, poles, room doors, the door frame) are
   made in Blender (tools/blender/build_keepquiet.py) and the wall, carpet and ceiling textures by
   tools/keepquiet/make_textures.py. Its game sounds (footsteps, jumps, slides, the hum of the lights, the
