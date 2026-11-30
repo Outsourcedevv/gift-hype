@@ -353,8 +353,12 @@ function spec(n) {
       } else if (kind === 'collapse') {
         // two lanes of floor tiles: one side drops away ahead of you, then the other... switch lanes
         const segs = 4 + Math.floor(r() * (2 + t * 3)), lt = 2.2, pattern = []; let side = r() < .5 ? -1 : 1;
-        // each side keeps dropping for 2-3 tiles (4.4-6.6 m) before it swaps, so there's time to change lanes
-        for (let q = 0, run = 2 + Math.floor(r() * 2); q < segs; q++) { pattern.push(side); if (--run <= 0) { side = -side; run = 2 + Math.floor(r() * 2); } }
+        // each side keeps dropping for 2-3 tiles (4.4-6.6 m); between, a tile where both lanes stay (0), the
+        // place to change lanes (without it you'd have to cross the middle exactly on a tile's edge)
+        for (let q = 0, run = 2 + Math.floor(r() * 2); q < segs; q++) {
+          if (run <= 0) { pattern.push(0); side = -side; run = 2 + Math.floor(r() * 2); continue; }
+          pattern.push(side); run--;
+        }
         add({ kind: 'collapse', z0: z, z1: z - segs * lt, segs, lt, pattern, water: !!T.water }); z -= segs * lt; next();
       } else if (kind === 'cratefall') {
         // crates drop from the ceiling into a lane in front of you (a shadow shows where)
