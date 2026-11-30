@@ -377,6 +377,17 @@ svg.i { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
 .act .fields { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
 .act .fields input[type=text] { flex: 1; min-width: 140px; }
 .act .fields input[type=number] { width: 80px; }
+.wheelEd { flex-basis: 100%; display: grid; gap: 6px; margin: 2px 0 4px; }
+.wsl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wsl select { width: 170px; }
+.wsl .wamt { display: flex; align-items: center; gap: 6px; width: 230px; min-width: 0; }
+.wsl .wamt input[type=number] { width: 80px; }
+.wsl .wamt input[type=text] { flex: 1; min-width: 0; }
+.wsl .wamt > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wsl .wdot { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: inset 0 -2px 0 rgba(0,0,0,.25), 0 0 0 2px rgba(255,255,255,.08); }
+.wsl .wbtn { min-width: 30px; padding-left: 6px; padding-right: 6px; }
+.wheelEd .muted { color: var(--muted); font-size: 12.5px; }
+.wbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 .act .fields span { font-size: 12px; color: var(--muted); }
 .act .fields .desc { flex-basis: 100%; }
 .act .fields select { max-width: 220px; }
@@ -2338,7 +2349,7 @@ const ACTION_TYPES = {
   kqLevelUp: { label: 'Level up', conn: 'keepquiet', desc: 'Sends you up that many levels (to 100 at most)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 99 } } },
   kqLevelDown: { label: 'Level down', conn: 'keepquiet', desc: 'Sends you down that many levels (into the minus levels if it goes past 1)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 99 } } },
   kqReset: { label: 'Back to level 1 countdown', conn: 'keepquiet', desc: 'A countdown starts in the game and on the stream overlay. At 0 you go back to level 1, unless someone sends the save gift. A shield blocks it', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
-  kqWheel: { label: 'Spin the wheel', conn: 'keepquiet', desc: 'A prize wheel spins in the game (it waits while it spins) and lands on one of these at random. The game knows "level up 2", "level down", "mega noise 10", "silence", "back to the start" and "noise 30"; anything else is just shown', fields: { options: { text: 'options, with commas', def: 'Level up, Level down, Mega noise 10, Silence, Back to the start, Level up 2' } } },
+  kqWheel: { label: 'Spin the wheel', conn: 'keepquiet', desc: 'A prize wheel spins in the game (the game waits while it spins) and lands on one of these at random: each option is one slice, so an option you add twice is twice as likely', fields: { slices: { wheel: true, def: [{ kind: 'levelUp', amount: 1 }, { kind: 'levelDown', amount: 1 }, { kind: 'mega', amount: 15 }, { kind: 'levelUp', amount: 2 }, { kind: 'reset', amount: 60 }, { kind: 'levelDown', amount: 2 }, { kind: 'instant' }, { kind: 'levelUp', amount: 3 }] } } },
   kqSave: { label: 'Save from the countdown', conn: 'keepquiet', desc: 'Stops the countdown. With no countdown running, you get a shield that blocks the next one' },
   bubbleAdd: { label: 'Add bubble wrap', conn: 'bubblewrap', desc: 'Fresh bubble wrap lands round you: that many popped bubbles come back (more left to pop). It can go over 1,000,000 left: then every bubble you pop grows back (still 1 off the count) until it\'s under 1,000,000 again', fields: { amount: { label: 'bubbles', def: 1000, min: 1, max: 1000000 } } },
   bubbleRemove: { label: 'Pop bubbles for you', conn: 'bubblewrap', desc: 'A wave goes out from you and pops that many bubbles (fewer left). More of these stack: each wave runs at the same time on its own bubbles', fields: { amount: { label: 'bubbles', def: 1000, min: 1, max: 1000000 } } },
@@ -2349,7 +2360,32 @@ const ACTION_TYPES = {
   bubbleJail: { label: 'Jail', conn: 'bubblewrap', desc: 'A cage drops round you: you can\'t move or pop until it opens. More jail adds more time', fields: { seconds: { label: 'seconds', def: 10, min: 1, max: 3600 } } },
   wait: { label: 'Wait', conn: '*', fields: { seconds: { label: 'seconds', def: 1, min: 0, step: 0.5 } } },
 };
-const newAction = type => ({ type, ...Object.fromEntries(Object.entries(ACTION_TYPES[type].fields || {}).map(([k, f]) => [k, f.def])) });
+const newAction = type => ({ type, ...Object.fromEntries(Object.entries(ACTION_TYPES[type].fields || {}).map(([k, f]) => [k, f.def && typeof f.def === 'object' ? JSON.parse(JSON.stringify(f.def)) : f.def])) });
+// Keep Quiet's wheel: what each slice can be (what it does, what its number means, the colour it has on the wheel)
+const WHEEL_KINDS = {
+  levelUp: { label: 'Level up', unit: 'levels', def: 1, min: 1, max: 99, col: '#2fbf63' },
+  levelDown: { label: 'Level down', unit: 'levels', def: 1, min: 1, max: 99, col: '#ff4a4a' },
+  reset: { label: 'Reset countdown', tip: 'A countdown, then back to level 1 (the save gift stops it)', unit: 'seconds', def: 60, min: 5, max: 600, col: '#8b5cff' },
+  instant: { label: 'Instant reset', tip: 'Straight back to level 1', col: '#8a0f0f' },
+  mega: { label: 'Mega sound', tip: 'Noise maxed and the gift sound looping for that long', unit: 'seconds', def: 15, min: 1, max: 600, col: '#ff8a2e' },
+  restart: { label: 'Back to start', tip: 'Back to the start of the level they are on', col: '#2f8dff' },
+  silence: { label: 'Silence', tip: 'The noise drops to 0', col: '#2ed1e0' },
+  noise: { label: 'Noise', unit: 'noise (1-100)', def: 30, min: 1, max: 100, col: '#e04ab4' },
+  text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#ffbf1a' },
+};
+function wheelEditor(key, list) {
+  const rows = list.map((sl, i) => {
+    const k = WHEEL_KINDS[sl.kind] || WHEEL_KINDS.text;
+    const extra = `<span class="wamt">${k.unit ? `<input type="number" data-wsamt value="${esc(sl.amount ?? k.def)}" min="${k.min}" max="${k.max}" aria-label="${esc(k.unit)}"><span class="muted">${esc(k.unit)}</span>`
+      : sl.kind === 'text' ? `<input type="text" data-wstext value="${esc(sl.text || '')}" placeholder="words on the slice" maxlength="40" spellcheck="false">` : `<span class="muted">${esc(k.tip || '')}</span>`}</span>`;
+    return `<div class="wsl" data-s="${i}"><span class="wdot" style="background:${k.col}"></span>
+      <select data-wskind aria-label="Option ${i + 1}">${Object.entries(WHEEL_KINDS).map(([v, d]) => `<option value="${v}" ${v === sl.kind ? 'selected' : ''} title="${esc(d.tip || '')}">${esc(d.label)}</option>`).join('')}</select>${extra}
+      <button class="small ghost wbtn" data-wsup title="Move up" aria-label="Move up" ${i ? '' : 'disabled'}>&uarr;</button><button class="small ghost wbtn" data-wsdup title="Add another one of these" aria-label="Duplicate">&#x2398;</button><button class="small ghost danger wbtn" data-wsdel title="Remove" aria-label="Remove" ${list.length > 2 ? '' : 'disabled'}>${IC.x}</button></div>`;
+  }).join('');
+  return `<div class="wheelEd" data-wheel="${esc(key)}">${rows}
+    <div class="wbar"><button class="small" data-wsadd ${list.length >= 16 ? 'disabled' : ''}>+ Add an option</button><button class="small ghost" data-wsdef>Default wheel</button>
+    <span class="muted">${list.length} slices: each one is a 1 in ${list.length} chance</span></div></div>`;
+}
 
 let mobs = [];
 api('/api/minecraft/mobs').then(m => { mobs = m; if (game) renderRules(); }).catch(() => {});
@@ -2358,6 +2394,7 @@ function actionFields(a) {
   const t = ACTION_TYPES[a.type];
   const parts = Object.entries(t.fields || {}).map(([k, f]) => {
     const v = a[k] ?? f.def;
+    if (f.wheel) { if (!Array.isArray(a[k])) a[k] = JSON.parse(JSON.stringify(f.def)); return wheelEditor(k, a[k]); }
     if (f.mob) return `<select data-a="${k}" aria-label="Mob">${(mobs.length ? mobs : [{ id: v, name: v }]).map(m => `<option value="${esc(m.id)}" ${m.id === v ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>`;
     if (f.choices) return `<span>${esc(f.label)}</span><select data-a="${k}" aria-label="${esc(f.label)}">${f.choices.map(([cv, cl]) => `<option value="${esc(cv)}" ${cv === v ? 'selected' : ''}>${esc(cl)}</option>`).join('')}</select>`;
     if (f.text) return `<input type="text" data-a="${k}" value="${esc(v)}" placeholder="${esc(f.text)}" spellcheck="false">`;
@@ -2799,6 +2836,21 @@ function renderRules() {
       const a = r.actions[+row.dataset.j];
       row.querySelectorAll('[data-a]').forEach(inp => inp.oninput = inp.onchange = () => { a[inp.dataset.a] = inp.type === 'number' ? +inp.value : inp.value; queueSave(); });
       row.querySelector('[data-delact]').onclick = () => { r.actions.splice(+row.dataset.j, 1); renderRules(); queueSave(); };
+      // the wheel's slices: change, add, copy, move up, remove
+      row.querySelectorAll('[data-wheel]').forEach(ed => {
+        const key = ed.dataset.wheel, list = a[key], redo = () => { renderRules(); queueSave(); };
+        ed.querySelectorAll('.wsl').forEach(w => {
+          const i = +w.dataset.s, sl = list[i];
+          w.querySelector('[data-wskind]').onchange = e => { const k = WHEEL_KINDS[e.target.value]; list[i] = { kind: e.target.value, ...(k.unit ? { amount: k.def } : {}), ...(e.target.value === 'text' ? { text: '' } : {}) }; redo(); };
+          const amt = w.querySelector('[data-wsamt]'); if (amt) amt.oninput = () => { sl.amount = +amt.value; queueSave(); };
+          const txt = w.querySelector('[data-wstext]'); if (txt) txt.oninput = () => { sl.text = txt.value; queueSave(); };
+          w.querySelector('[data-wsup]').onclick = () => { if (i) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; redo(); } };
+          w.querySelector('[data-wsdup]').onclick = () => { if (list.length < 16) { list.splice(i + 1, 0, { ...sl }); redo(); } };
+          w.querySelector('[data-wsdel]').onclick = () => { if (list.length > 2) { list.splice(i, 1); redo(); } };
+        });
+        ed.querySelector('[data-wsadd]').onclick = () => { if (list.length < 16) { list.push({ kind: 'levelUp', amount: 1 }); redo(); } };
+        ed.querySelector('[data-wsdef]').onclick = () => { a[key] = JSON.parse(JSON.stringify(ACTION_TYPES[a.type].fields[key].def)); redo(); };
+      });
     });
     const add = el.querySelector('[data-addact]');
     if (add) add.onchange = () => {

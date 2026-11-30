@@ -348,7 +348,44 @@ const KQ_RULES = [
     { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you', perCount: false, actions: [{ type: 'kqSave' }] },
     { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: 'MEGA sound (long)', actions: [{ type: 'kqNoise', amount: 0, seconds: 45 }] },
     { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Level up 5', actions: [{ type: 'kqLevelUp', amount: 5 }] },
+    { gift: 'Rosa', sound: 'builtin/boing.mp3', label: 'Spin the wheel', perCount: false, actions: [{ type: 'kqWheel', slices: null }] },
 ];
+// The prize wheel's options ("slices"), each { kind, amount }: what it does when the wheel lands on it.
+// The amount is levels (level up/down), seconds (reset countdown, mega sound) or noise (0-100).
+const KQ_SLICE_KINDS = {
+    levelUp: { amount: 1, min: 1, max: 99 }, levelDown: { amount: 1, min: 1, max: 99 },
+    reset: { amount: 60, min: 5, max: 600 }, instant: {}, mega: { amount: 15, min: 1, max: 600 },
+    restart: {}, silence: {}, noise: { amount: 30, min: 1, max: 100 }, text: {},
+};
+const KQ_WHEEL_DEFAULT = [
+    { kind: 'levelUp', amount: 1 }, { kind: 'levelDown', amount: 1 }, { kind: 'mega', amount: 15 }, { kind: 'levelUp', amount: 2 },
+    { kind: 'reset', amount: 60 }, { kind: 'levelDown', amount: 2 }, { kind: 'instant' }, { kind: 'levelUp', amount: 3 },
+];
+KQ_RULES.find(r => r.gift === 'Rosa').actions[0].slices = KQ_WHEEL_DEFAULT;
+function kqSlices(a) {
+    // the old way: words with commas ("Level up 2, Mega noise 10, ..."); read what it can, the rest is shown as words
+    if (!Array.isArray(a.slices)) {
+        if (a.slices === null || !a.options) return KQ_WHEEL_DEFAULT.map(x => ({ ...x }));
+        return String(a.options).split(',').map(x => x.trim()).filter(Boolean).slice(0, 16).map(t => {
+            const o = t.toLowerCase(), n = +(o.match(/\d+/) || [0])[0];
+            if (/level up/.test(o)) return { kind: 'levelUp', amount: n || 1 };
+            if (/level down/.test(o)) return { kind: 'levelDown', amount: n || 1 };
+            if (/instant/.test(o)) return { kind: 'instant' };
+            if (/reset|level 1/.test(o)) return { kind: 'reset', amount: n || 60 };
+            if (/mega/.test(o)) return { kind: 'mega', amount: n || 15 };
+            if (/silen|quiet/.test(o)) return { kind: 'silence' };
+            if (/back to (the )?start|restart/.test(o)) return { kind: 'restart' };
+            if (/noise/.test(o)) return { kind: 'noise', amount: n || 30 };
+            return { kind: 'text', text: t.slice(0, 40) };
+        });
+    }
+    return a.slices.filter(x => x && KQ_SLICE_KINDS[x.kind]).slice(0, 16).map(x => {
+        const k = KQ_SLICE_KINDS[x.kind], out = { kind: x.kind };
+        if (k.min != null) out.amount = Math.max(k.min, Math.min(k.max, Math.round(+x.amount || k.amount)));
+        if (x.kind === 'text') out.text = String(x.text || '').slice(0, 40) || 'Nothing';
+        return out;
+    });
+}
 const KQ_FILE = path.join(DATA, 'keepquiet.json');
 function kqCover() {
     try {
@@ -559,6 +596,20 @@ if (!settings.bubbleWords) {
 if (!settings.kqCover2) {
     try { const to = path.join(COVERS_DIR, 'keepquiet.jpg'); if (fs.existsSync(to)) fs.copyFileSync(path.join(ROOT, 'public', 'img', 'game-keepquiet.jpg'), to); } catch { }
     settings.kqCover2 = true; saveSettings();
+}
+// 2.54: the Keep Quiet wheel's options are a list you edit (not words with commas), and Rosa spins it
+if (!settings.kqWheel2) {
+    for (const g of Object.values(games)) if (g.connector === 'keepquiet') {
+        let changed = false;
+        for (const m of g.modes) {
+            for (const r of m.rules) for (const a of r.actions) if (a.type === 'kqWheel' && !Array.isArray(a.slices)) { a.slices = kqSlices(a); delete a.options; changed = true; }
+            if (!m.rules.some(r => r.actions.some(a => a.type === 'kqWheel')) && !m.rules.some(r => String(r.gift).toLowerCase() === 'rosa')) {
+                m.rules.push(...normalizeRules(JSON.parse(JSON.stringify([KQ_RULES.find(r => r.gift === 'Rosa')])))); changed = true;
+            }
+        }
+        if (changed) saveGame(g);
+    }
+    settings.kqWheel2 = true; saveSettings();
 }
 // Keep Quiet is added once too
 if (!settings.kqGame) {
@@ -1391,8 +1442,8 @@ function kqAction(a, ctx) {
         broadcast('kq', { ...base, kind: 'level', amount: a.type === 'kqLevelUp' ? k : -k });
     }
     else if (a.type === 'kqWheel') {
-        const options = String(a.options || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 16);
-        for (let k = 0; k < Math.min(n, 5); k++) broadcast('kq', { ...base, kind: 'wheel', options });
+        const slices = kqSlices(a);
+        for (let k = 0; k < Math.min(n, 5); k++) broadcast('kq', { ...base, kind: 'wheel', slices });
     }
     // (kqReset / kqSave: the reset countdown does those)
 }
@@ -1400,6 +1451,28 @@ function kqLevel1(why) {
     try { const st = readJson(KQ_FILE, {}); writeJson(KQ_FILE, { ...st, level: 1, at: Date.now() }); } catch { }
     broadcast('kq', { kind: 'level1', why: why || null });
     log(`Keep Quiet: back to level 1${why ? ` (${why})` : ''}.`);
+}
+// The wheel landed on something the server does: the reset countdown (it's the same one the reset gift
+// starts, with its looping sound), back to level 1 at once, or the mega sound (the wheel gift's sound
+// plays on, looping, for those seconds; the game does the noise itself)
+function kqWheelLanded(b) {
+    const game = Object.values(games).find(g => g.connector === 'keepquiet'); if (!game) return { ok: false };
+    const from = String(b.from || 'Someone').slice(0, 60), secs = Math.max(1, Math.min(600, Math.round(+b.amount || 0)));
+    if (b.kind === 'reset') {
+        const ev = dropperResetGift(game, { actions: [{ type: 'kqReset', seconds: secs }] }, from);
+        const rr = rulesOf(game).find(r => r.actions.some(x => x.type === 'kqReset')), f = rr && pickSound(rr.sound);
+        if (ev === 'started' && f) broadcast('play', { file: f, volume: rr.volume * settings.masterVolume, id: 'reset', loopFor: dropperReset.total });
+        log(`Keep Quiet wheel (${from}): back to level 1 in ${secs}s${ev && ev !== 'started' ? ` (${ev})` : ''}`);
+        return { ok: true, event: ev };
+    }
+    if (b.kind === 'instant') { kqLevel1(`${from}'s wheel: instant reset`); return { ok: true }; }
+    if (b.kind === 'mega') {
+        const now = Date.now(); kqMegaUntil = Math.max(now, kqMegaUntil) + secs * 1000;
+        const rr = findRule(game, String(b.gift || '')), f = rr && pickSound(rr.sound);
+        if (f) broadcast('play', { file: f, volume: rr.volume * settings.masterVolume, id: 'kqmega', loopFor: Math.min(900, (kqMegaUntil - now) / 1000) });
+        return { ok: true };
+    }
+    return { ok: false };
 }
 const kqOptions = () => ({ mic: !!settings.kqMic, sens: Number.isFinite(settings.kqSens) ? settings.kqSens : 1, bob: settings.kqBob !== false });
 let kqSeen = 0, kqMegaUntil = 0;
@@ -1443,7 +1516,7 @@ function findRule(game, giftName) {
 let dropperReset = null, dropperShields = 0, resetTicker = null;
 function resetPublic() {
     if (!dropperReset) return { active: false };
-    return { active: true, secondsLeft: Math.max(0, Math.ceil((dropperReset.endsAt - Date.now()) / 1000)), total: dropperReset.total, saveGift: dropperReset.save };
+    return { active: true, secondsLeft: Math.max(0, Math.ceil((dropperReset.endsAt - Date.now()) / 1000)), total: dropperReset.total, saveGift: dropperReset.save, by: dropperReset.by };
 }
 // the reset and the save: the Dropper's / Wipeout's, and Bubble Wrap's (there a reset brings the whole sheet back)
 const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave']);
@@ -1862,6 +1935,7 @@ const routes = {
     },
     'POST /api/kq/open': () => { openKqWindow(); return { ok: true }; },
     'POST /api/kq/level1': () => { kqLevel1(); return { ok: true }; },
+    'POST /api/kq/wheel': b => kqWheelLanded(b || {}),
     'GET /api/kq/options': () => kqOptions(),
     'POST /api/kq/options': b => {
         if (typeof b.mic === 'boolean') settings.kqMic = b.mic;
