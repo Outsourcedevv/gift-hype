@@ -35,7 +35,7 @@ GAMES
     the right Java for that Minecraft version, Minecraft's official server and the game's own files
     (a few hundred MB, a few minutes). After that it's quick. You can keep using Unbound while it
     gets ready; the button shows what it's doing. It works for Parkour Paradise and Block Delete
-    with "Singleplayer world", and for the Dropper and Wipeout, which use their own worlds.
+    with "Singleplayer world", and for the Dropper, Wipeout and Elytra Rings, which use their own worlds.
   SERVER: Minecraft -> "Server" runs commands on your server. Pick your server from the list:
     Unbound finds it on your PC and connects by itself, no password to type.
     If it says gift commands are off, press the pink button and restart that server once.
@@ -289,6 +289,38 @@ CHAT BLOCK DELETE (Minecraft -> Block Delete Survival)
   countdowns can run at once, and the blocks chat can never delete (bedrock is on that list). Type a
   block in the Try box to test it without TikTok; "Stop all countdowns" cancels them.
 
+ELYTRA RINGS (Minecraft -> Elytra Rings)
+  100 levels of flying an elytra through rings, in a world of its own that Unbound makes (the first
+  time it builds everything: about 10-15 minutes). Every level is a huge canyon with its own theme,
+  20 of them, round five times with new layouts and names: Jungle (giant trees, a leaf canopy, a
+  river), Cherry Blossom (pink trees, torii gates the rings go through, pagodas), Mushroom Forest
+  (giant red and brown mushrooms), Snowy Canyon (snowy spruces, ice spikes, a frozen river), Lava
+  Cavern (black rock, magma, lava pools and a lava river), the Great Library (bookshelf walls, a
+  checkered floor, a red carpet, shelf towers, lanterns on beams), Candy Land (cake walls, lollipops,
+  doughnuts, cakes with candles, candy canes, a chocolate river), Coral Reef, Haunted Graveyard (dead
+  trees, gravestones, crypts, ghosts), Terracotta Town, Castle Keep (castle walls, towers with flags,
+  tents), Desert Temple (pyramids, palms, an oasis river), Autumn Woods, Ice Palace, Downtown Day
+  (skyscrapers, sky bridges, a road with taxis), White Cliffs (houses on the cliffs), Alien Planet,
+  Crystal Cave, The End and Sky Islands. Each has its own sky, grass and water colours, and its own
+  drifting particles (petals, snow, ash, spores...).
+  HOW TO PLAY: you start on the emerald pad high up at one end. Walk off it and your elytra opens by
+    itself (with the Unbound HUD mod; without it, press jump in the air), then fly down the canyon
+    through the rings, in order: the next one glows. "RING 3 / 9" at the bottom counts them. Go through
+    the last one and you're on the next level ("LEVEL 12 DONE! next: Candy Land"); every 10 levels
+    you get a big "10 LEVELS DONE! 90 to go".
+  CRASHES: fly into anything (the cliffs, a tree, the ground), land, or miss a ring and you crash:
+    "CRASHED! fails here: 5" (or "MISSED A RING!"), back on the pad at the start of the level, the
+    rings all back. No checkpoints.
+  Levels get harder: 9 rings at first, up to 14; the rings get smaller and the path swings further
+    left and right, up and down, and the canyons bend more.
+  MINUS LEVELS: level-down gifts can take you below level 1 (1 down is -1; there's no level 0): ten
+    easy levels with six big rings in a gentle line, round and round for ever (-11 is -1 again). Level
+    up from -1 and you're on level 1.
+  The gifts are the Dropper's and Wipeout's: levels up and down, punches (on/off: arrows and swords
+    knock you off course in the air), jail (a cage on the start pad), the level slot machine, the reset
+    countdown (back to level 1) and the save.
+  RESET THE MAP works here too (about 10-15 minutes to build it all again).
+
 WIPEOUT (Minecraft -> Wipeout)
   100 levels in the sky, in a world of its own that Unbound makes (the first time it builds the
   levels: under a minute). The whole course is one straight line of blue and light blue concrete just
@@ -327,7 +359,7 @@ WIPEOUT (Minecraft -> Wipeout)
   The next level's obstacles are already moving before you get there, so nothing pops in.
   Every level has been checked tick by tick to make sure it can be done (at a little under a sprint).
   YOUR STREAM OVERLAY IN MINECRAFT: when you press Play Minecraft, Unbound also sets up the Unbound HUD
-    mod by itself (Minecraft 26.2: the Dropper, Wipeout, or your own 26.2 world; Fabric and Fabric API come
+    mod by itself (Minecraft 26.2: the Dropper, Wipeout, Elytra Rings, or your own 26.2 world; Fabric and Fabric API come
     with it, in a game folder of its own, .minecraft/unbound, with your settings copied in). In the game
     you see everything your stream overlay shows: gift popups, the gift list, the reset countdown, the
     level slot machine, Chunk Chat / Chat Teleport's timer and reveal, the block delete list, plus your

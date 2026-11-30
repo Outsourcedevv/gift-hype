@@ -11,3 +11,4 @@ sounds/builtin/*
 !sounds/builtin/.gitkeep
 
 *.log
+tools/elytra/out/

@@ -14,7 +14,11 @@ The overlay pieces come from Unbound on this PC: the mod listens to it like the 
 (`/api/overlay-state`, then the `/api/events` stream), on the port in `config/unbound-link.json`.
 
 It reads the info line the game sends at the bottom of the screen ("Level 5  Wipeouts 3  Punches ON")
-and draws it its own way instead. Without the mod you still see that line as it is.
+and draws it its own way instead. Without the mod you still see that line as it is. (Elytra Rings' minus
+levels show as just the number, e.g. "Level -3".)
+
+Elytra Rings: while an Unbound level game is on, dropping off the start pad with an elytra on opens it by
+itself (as if you pressed jump in the air).
 
 ## Building
 

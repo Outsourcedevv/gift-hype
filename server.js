@@ -32,6 +32,7 @@ import { makeLocalServer, setupLauncher, openLauncher, worldVersion, installHudM
 import { checkForUpdate, applyUpdate, localVersion } from './updater.js';
 import { PP3, findParkourMap, openMapPage, importFromDownloads, waitForParkourMap } from './parkourmap.js';
 import { DROPPER_WORLD, DROPPER_MC, DROPPER_PROPS, DROPPER_ACTIONS, SECRET as DROPPER_LEVELS, installDropperPack, wheelAmounts, installDropperBuildPack, removeDropperBuildPack, dropperCommands, dropperAlertText, buildDropper, dropperBuilt, markDropperBuilt, dropperProgress } from './dropper.js';
+import { ELYTRA_WORLD, ELYTRA_MC, ELYTRA_PROPS, ELYTRA_ACTIONS, BUILD_COUNT as ELYTRA_COUNT, installElytraPack, installElytraBuildPack, removeElytraBuildPack, elytraCommands, buildElytra, elytraBuilt, markElytraBuilt, elytraProgress } from './elytra.js';
 import { WIPEOUT_WORLD, WIPEOUT_MC, WIPEOUT_PROPS, WIPEOUT_ACTIONS, LEVELS as WIPEOUT_LEVELS, installWipeoutPack, installWipeoutBuildPack, removeWipeoutBuildPack, wipeoutCommands, buildWipeout, wipeoutBuilt, markWipeoutBuilt, wipeoutProgress } from './wipeout.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -284,6 +285,7 @@ const minecraftModes = (parkourRules = PARKOUR_RULES) => [
     { id: newId(), name: 'Parkour Paradise', rules: parkourRules },
     { id: newId(), name: 'Dropper', rules: DROPPER_RULES },
     { id: newId(), name: 'Wipeout', rules: DROPPER_RULES },
+    { id: newId(), name: 'Elytra Rings', rules: DROPPER_RULES },
     { id: newId(), name: 'Chunk Chat', rules: BLOCK_DELETE_RULES },
     { id: newId(), name: 'Chat Teleport', rules: BLOCK_DELETE_RULES },
 ];
@@ -297,8 +299,12 @@ const COURSES = {
     wipeout: { name: 'Wipeout', ns: 'wipeout', world: WIPEOUT_WORLD, mcv: WIPEOUT_MC, props: WIPEOUT_PROPS, actions: WIPEOUT_ACTIONS, levels: WIPEOUT_LEVELS,
         installPack: installWipeoutPack, installBuild: installWipeoutBuildPack, removeBuild: removeWipeoutBuildPack, build: buildWipeout, built: wipeoutBuilt,
         markBuilt: markWipeoutBuilt, progress: wipeoutProgress, commands: wipeoutCommands, buildNote: `${WIPEOUT_LEVELS} levels (a few minutes, only the first time)` },
+    // Elytra Rings (elytra.js): fly an elytra through the rings of 100 themed canyons (and the minus levels)
+    elytra: { name: 'Elytra Rings', ns: 'elytra', world: ELYTRA_WORLD, mcv: ELYTRA_MC, props: ELYTRA_PROPS, actions: ELYTRA_ACTIONS, levels: ELYTRA_COUNT, batch: 2,
+        installPack: installElytraPack, installBuild: installElytraBuildPack, removeBuild: removeElytraBuildPack, build: buildElytra, built: elytraBuilt,
+        markBuilt: markElytraBuilt, progress: elytraProgress, commands: elytraCommands, buildNote: '100 themed canyons and the minus levels (about 15 minutes, only the first time)' },
 };
-const courseOf = g => g?.connector !== 'minecraft' ? null : /wipe ?out/i.test(currentMode(g)?.name || '') ? COURSES.wipeout : /dropper/i.test(currentMode(g)?.name || '') ? COURSES.dropper : null;
+const courseOf = g => g?.connector !== 'minecraft' ? null : /elytra/i.test(currentMode(g)?.name || '') ? COURSES.elytra : /wipe ?out/i.test(currentMode(g)?.name || '') ? COURSES.wipeout : /dropper/i.test(currentMode(g)?.name || '') ? COURSES.dropper : null;
 const isDropper = g => !!courseOf(g);           // a level game (the Dropper or Wipeout)
 // the world gifts go to: a level game has its own, the other types use the world you picked
 // Parkour Paradise plays on Hielke's Parkour Paradise 3 map (parkourmap.js): Play gets it if it isn't there
@@ -487,6 +493,17 @@ if (!settings.levelSlots) {
         if (changed) saveGame(g);
     }
     settings.levelSlots = true; saveSettings();
+}
+// 2.55: the Elytra Rings type is added to Minecraft (with the Dropper's gifts), after Wipeout
+if (!settings.elytraRings) {
+    for (const g of Object.values(games)) {
+        if (g.connector !== 'minecraft' || !/minecraft/i.test(g.name) || g.modes.some(m => /elytra/i.test(m.name))) continue;
+        const at = g.modes.findIndex(m => /wipe ?out/i.test(m.name));
+        g.modes.splice(at >= 0 ? at + 1 : g.modes.length, 0, { id: newId(), name: 'Elytra Rings', rules: normalizeRules(DROPPER_RULES) });
+        Object.assign(g, normalizeGame(g));
+        saveGame(g);
+    }
+    settings.elytraRings = true; saveSettings();
 }
 if (!settings.wipeout) {
     // the Wipeout type is added to Minecraft (with the Dropper's gifts)
@@ -1186,8 +1203,9 @@ async function buildCourseWorld(course) {
         // the building functions are a pack of their own, only in the world while it builds,
         // 20 levels at a time so the game never has to load all of them at once
         packNeedsReload = false;
-        for (let from = start; from <= total; from += 20) {
-            const to = Math.min(total, from + 19);
+        const batch = course.batch || 20;
+        for (let from = start; from <= total; from += batch) {
+            const to = Math.min(total, from + batch - 1);
             const buildPack = course.installBuild(undefined, from, to);
             await mc('reload');
             await mc(`datapack enable "${buildPack}"`).catch(() => {});
@@ -2094,7 +2112,7 @@ const routes = {
     // the world). Only ever the Dropper's or Wipeout's own world, which Unbound made.
     'POST /api/minecraft/reset-map': async () => {
         const g = activeGame(), course = g && courseOf(g);
-        if (!course || !isSingle(g)) throw new Error('Pick the Dropper or Wipeout first');
+        if (!course || !isSingle(g)) throw new Error('Pick the Dropper, Wipeout or Elytra Rings first');
         if (courseBuilding) throw new Error(`${course.name[0].toUpperCase() + course.name.slice(1)} is being built right now: wait for it to finish, then reset`);
         log(`Resetting ${course.name}'s map: making the world again from the start...`);
         await disconnectMinecraft();

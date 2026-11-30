@@ -1,6 +1,8 @@
 package net.unbound.hud;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
@@ -20,6 +22,14 @@ public class UnboundHud implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		UnboundLink.start();                // the stream overlay's events, from Unbound on this PC
+		// Elytra Rings: drop off the start pad and your elytra opens by itself (as if you pressed jump in
+		// the air). Only while an Unbound level game is on and you're falling with a glider on.
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			var p = client.player;
+			if (p == null || !HudState.active() || client.gui.screen() != null) return;
+			if (p.getDeltaMovement().y < -0.45 && !p.onGround() && !p.isFallFlying() && !p.isInWater() && p.tryToStartFallFlying())
+				p.connection.send(new ServerboundPlayerCommandPacket(p, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+		});
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("unbound_hud", "pieces"), (g, delta) -> {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.gui.hud.isHidden()) return;
