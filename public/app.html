@@ -2220,7 +2220,7 @@ async function renderMinecraftBox() {
     $('mcRestart').onclick = async () => { try { await api('/api/minecraft/restart-world', {}); toast(`Reopening ${courseName()}…`); } catch (e) { toast(e.message, true); } };
     // if something in the map breaks: back to how it was at the start (levels built fresh, level 1, 0 ${isWipeoutMode() ? 'wipeouts' : 'fails'})
     $('mcResetMap').onclick = async () => {
-      if (!confirm(`Reset ${courseName()}'s map?\n\nThe world is made again and every level built fresh (${isElytraMode() ? 'about 15 minutes' : 'under a minute'}), and you start again on level 1 with 0 ${isWipeoutMode() ? 'wipeouts' : 'fails'}.\nIf you're in it in Minecraft, you'll be sent out: join again once it's built.`)) return;
+      if (!confirm(`Reset the map of ${courseName()}?\n\nThe world is made again and every level built fresh (${isElytraMode() ? 'about 15 minutes' : 'under a minute'}), and you start again on level 1 with 0 ${isWipeoutMode() ? 'wipeouts' : 'fails'}.\nIf you're in it in Minecraft, you'll be sent out: join again once it's built.`)) return;
       try { await api('/api/minecraft/reset-map', {}); toast(`Resetting ${courseName()}: building the levels again…`); } catch (e) { toast(e.message, true); }
     };
     renderStatus();

@@ -2114,7 +2114,7 @@ const routes = {
         const g = activeGame(), course = g && courseOf(g);
         if (!course || !isSingle(g)) throw new Error('Pick the Dropper, Wipeout or Elytra Rings first');
         if (courseBuilding) throw new Error(`${course.name[0].toUpperCase() + course.name.slice(1)} is being built right now: wait for it to finish, then reset`);
-        log(`Resetting ${course.name}'s map: making the world again from the start...`);
+        log(`Resetting the map of ${course.name}: making the world again from the start...`);
         await disconnectMinecraft();
         await localServer.stop();
         rconFor = null;
