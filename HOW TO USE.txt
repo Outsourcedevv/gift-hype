@@ -75,7 +75,7 @@ KEEP QUIET (Unbound's own horror runner)
       running jump lands on the next raft), lane ropes (jump), water gaps (wall run), and floor tiles
       that crack and drop into the water.
     WAREHOUSE - concrete: COLLAPSING FLOORS in two lanes (one side drops away ahead of you: get in the
-      other lane, and be ready to switch: each side drops for at least two tiles before it swaps), crates that drop from the ceiling into a lane (a shadow shows
+      other lane, and be ready to switch: each side drops for at least two tiles, then there's a solid tile in both lanes to change over on), crates that drop from the ceiling into a lane (a shadow shows
       where; then jump it or go round), crate walls (jump), shutters that roll down as you come (slide).
     LIBRARY - wooden walls, green carpet: big bookshelves that topple towards you (then jump them),
       piles of books (jump), a beam with a chandelier (slide), rolling library ladders sliding across.
