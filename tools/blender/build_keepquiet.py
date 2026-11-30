@@ -192,16 +192,23 @@ def hand_parts(side, pose, skinm):
             pts = [(x, 0.354, 0.006), (x, 0.371, -0.01), (x, 0.376 + 0.004 * ln, -0.035 * ln), (x, 0.354, -0.048), (x, 0.336, -0.038)]
             rr = [(r, r * 0.95), (r, r * 0.95), (r * 0.96, r * 0.92), (r * 0.92, r * 0.86), (r * 0.82, r * 0.78)]
         else:
-            L1, L2, L3 = 0.045 * ln, 0.028 * ln, 0.023 * ln
-            dx = X(fx * 0.35)
-            pts = [(x, 0.354, 0.004), (x + dx * 0.4, 0.354 + L1, 0.004), (x + dx * 0.7, 0.354 + L1 + L2, -0.002), (x + dx, 0.354 + L1 + L2 + L3, -0.01)]
-            rr = [(r * 0.95, r * 0.88), (r * 0.9, r * 0.84), (r * 0.82, r * 0.76), (r * 0.7, r * 0.64)]
+            # relaxed, not a cartoon star: each joint bends down a little more, the fingers fan out slightly
+            L1, L2, L3 = 0.043 * ln, 0.027 * ln, 0.021 * ln
+            dx = X(fx * 0.28)
+            pts = [(x, 0.352, 0.004), (x + dx * 0.25, 0.352 + L1 * 0.5, 0.003), (x + dx * 0.45, 0.352 + L1, -0.002),
+                   (x + dx * 0.7, 0.352 + L1 + L2 * 0.95, -0.012), (x + dx * 0.9, 0.352 + L1 + L2 + L3 * 0.85, -0.027)]
+            rr = [(r * 0.98, r * 0.86), (r * 0.94, r * 0.82), (r * 0.88, r * 0.78), (r * 0.8, r * 0.7), (r * 0.66, r * 0.58)]
         parts.append(tube('Finger', pts, rr, skinm, subdiv=2))
     if pose == 'fist':
         tp = [(X(-0.035), 0.284, -0.014), (X(-0.05), 0.31, -0.024), (X(-0.043), 0.343, -0.043), (X(-0.021), 0.37, -0.052), (X(-0.006), 0.379, -0.049)]
     else:
-        tp = [(X(-0.035), 0.284, -0.01), (X(-0.056), 0.31, -0.013), (X(-0.072), 0.336, -0.012), (X(-0.083), 0.358, -0.009), (X(-0.09), 0.374, -0.006)]
+        # the thumb sits lower than the palm and points forward-out, as a real relaxed hand's does
+        tp = [(X(-0.032), 0.286, -0.012), (X(-0.05), 0.306, -0.02), (X(-0.061), 0.329, -0.027), (X(-0.066), 0.349, -0.03), (X(-0.066), 0.364, -0.031)]
     parts.append(tube('Thumb', tp, [(0.017, 0.015), (0.016, 0.014), (0.0145, 0.013), (0.013, 0.0115), (0.0105, 0.0095)], skinm, subdiv=2))
+    if pose != 'fist':
+        for (fx, r, ln) in fingers:
+            parts.append(sphere('Knuckle', r * 1.05, (X(fx), 0.352, 0.008), skinm, segs=14, rings=8, scale=(1.0, 1.1, 0.75)))
+        parts.append(sphere('PalmHeel', 0.03, (X(0.012), 0.29, -0.014), skinm, segs=16, rings=10, scale=(1.3, 1.0, 0.6)))
     o = join(f"Arm{'R' if side > 0 else 'L'}_{'Fist' if pose == 'fist' else 'Open'}", parts)
     # melt it into one smooth skin (the open hand finer, so its fingers stay apart)
     smooth_fuse(o, 0.0026 if pose == 'fist' else 0.002, smooth=0.6, reps=6, ratio=0.16 if pose == 'fist' else 0.12)
