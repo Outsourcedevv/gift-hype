@@ -54,7 +54,8 @@ KEEP QUIET (Unbound's own horror runner)
   Quiet: it opens in a window of its own (add it to TikTok LIVE Studio or OBS with Window capture,
   "Keep Quiet · Unbound"). Press PLAY in its menu.
   Controls: W A S D run, mouse look, Space jump (even from a standstill it carries you over things),
-  Ctrl or C slide, and jump next to a wall to WALL RUN along it. Hold E (or Q, or the right mouse button)
+  Ctrl or C slide (low down, one hand on the floor and the other thrown up), and jump next to a wall to
+  WALL RUN along it (your hand goes flat on the wall; your arms never show through walls). Hold E (or Q, or the right mouse button)
   to raise a hand MIRROR (held in your left fist) and see what's behind you.
   "Autopilot (curves)" in the menu: ON (running forward follows the corridor round its curves by
   itself) or OFF (the curves don't turn you: steer round them with the mouse). Esc opens the menu and PAUSES the game:
@@ -74,7 +75,7 @@ KEEP QUIET (Unbound's own horror runner)
       running jump lands on the next raft), lane ropes (jump), water gaps (wall run), and floor tiles
       that crack and drop into the water.
     WAREHOUSE - concrete: COLLAPSING FLOORS in two lanes (one side drops away ahead of you: get in the
-      other lane, and be ready to switch), crates that drop from the ceiling into a lane (a shadow shows
+      other lane, and be ready to switch: each side drops for at least two tiles before it swaps), crates that drop from the ceiling into a lane (a shadow shows
       where; then jump it or go round), crate walls (jump), shutters that roll down as you come (slide).
     LIBRARY - wooden walls, green carpet: big bookshelves that topple towards you (then jump them),
       piles of books (jump), a beam with a chandelier (slide), rolling library ladders sliding across.

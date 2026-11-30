@@ -224,7 +224,7 @@ const lamps = Array.from({ length: 6 }, () => { const l = new THREE.PointLight('
 // textures (made by tools/keepquiet/make_textures.py)
 const tl = new THREE.TextureLoader();
 const tex = (f, srgb = true, rep = [1, 1]) => { const t = tl.load('/kq/tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-const W = 4.6, HT = 4.2, EYE = 1.62, SLIDE_EYE = 0.86;
+const W = 4.6, HT = 4.2, EYE = 1.62, SLIDE_EYE = 0.66;
 const wallMat = new THREE.MeshStandardMaterial({ map: tex('wall.jpg'), normalMap: tex('wall_n.jpg', false), normalScale: new THREE.Vector2(.4, .4), roughness: .78 });
 const carpetMat = new THREE.MeshStandardMaterial({ map: tex('carpet.jpg'), normalMap: tex('carpet_n.jpg', false), normalScale: new THREE.Vector2(.8, .8), roughness: 1 });
 const ceilMat = new THREE.MeshStandardMaterial({ map: tex('ceiling.jpg'), normalMap: tex('ceiling_n.jpg', false), normalScale: new THREE.Vector2(.5, .5), roughness: .95, emissive: new THREE.Color('#6b5640'), emissiveIntensity: 0.55 });
@@ -353,7 +353,8 @@ function spec(n) {
       } else if (kind === 'collapse') {
         // two lanes of floor tiles: one side drops away ahead of you, then the other... switch lanes
         const segs = 4 + Math.floor(r() * (2 + t * 3)), lt = 2.2, pattern = []; let side = r() < .5 ? -1 : 1;
-        for (let q = 0; q < segs; q++) { pattern.push(side); if (r() < .55) side = -side; }
+        // each side keeps dropping for 2-3 tiles (4.4-6.6 m) before it swaps, so there's time to change lanes
+        for (let q = 0, run = 2 + Math.floor(r() * 2); q < segs; q++) { pattern.push(side); if (--run <= 0) { side = -side; run = 2 + Math.floor(r() * 2); } }
         add({ kind: 'collapse', z0: z, z1: z - segs * lt, segs, lt, pattern, water: !!T.water }); z -= segs * lt; next();
       } else if (kind === 'cratefall') {
         // crates drop from the ceiling into a lane in front of you (a shadow shows where)
@@ -787,6 +788,25 @@ function setupArms(scn) {
     arms.add(g); ARM[s] = { g, fist, open, side: s === 'R' ? 1 : -1 };
   }
 }
+// the arms (and the mirror in your hand) are drawn in front of everything, like any first-person game's
+// hands: their depth is squeezed into the nearest sliver of the depth range, so a wall or an obstacle
+// right next to you can never cut through them
+function inFront(root) {
+  const done = new Map();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map(m => {
+      if (!m) return m;
+      if (done.has(m)) return done.get(m);
+      const c = m.clone();
+      c.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include project_vertex', '#include project_vertex\n\tgl_Position.z = mix(-gl_Position.w, gl_Position.z, 0.04);'); };
+      c.customProgramCacheKey = () => 'kq-in-front';
+      done.set(m, c); return c;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+}
 function poseArm(a, t, now) {
   if (!a) return;
   const s = a.side, run = P.ground && !P.slide && P.still === false;
@@ -795,14 +815,27 @@ function poseArm(a, t, now) {
   let open = false;
   // running: big arm pumps, each fist driving forward and up in turn, swinging across a little
   if (run) { const k = Math.sin(ph), c = Math.cos(ph); pz -= k * 0.17; py += k * 0.075 + Math.abs(c) * 0.02 - 0.04; px -= s * Math.max(0, k) * 0.06; rx += k * 0.38; ry += s * Math.max(0, k) * 0.12; rz += s * k * 0.16; }
-  if (!P.ground && !P.wall) { py += 0.08; rx += 0.35; pz -= 0.05; }
-  if (P.slide) { open = true; py = -0.36; pz = -0.12; px = s * 0.26; rx = 0.3; rz = -s * 0.15; ry = s * 0.22; }
+  if (!P.ground && !P.wall) { py += 0.03; rx += 0.14; pz -= 0.04; }      // in the air: arms lift a little (not off the screen)
+  // sliding: the left hand planted down by the floor (palm down, fingers spread, dragging a little),
+  // the right arm thrown up in the air for balance
+  if (P.slide) {
+    const drag = Math.sin(now / 45) * 0.006;
+    if (s < 0) { open = true; px = -0.3; py = -0.34 + drag; pz = -0.2; rx = -0.14; ry = 0.3; rz = 0.2; }      // fingertips down on the floor ahead of you
+    else { open = false; px = 0.3; py = -0.12; pz = -0.12; rx = 0.85; ry = -0.08; rz = -0.12; }
+  }
   // holding the mirror up: the left fist round its handle, thumb up, glass towards you
   if (s < 0 && mirrorK > 0.05) { const m = mirrorK; open = false; px = -0.2; py = -0.5 + m * 0.17; pz = -0.06; rx = 0.42; ry = -0.32; rz = Math.PI / 2; }
   // wall running: the hand on the wall's side lies flat on it (never through it)
   if (P.wall && s === P.wallSide) {
-    const toWall = W / 2 - Math.abs(P.x);
-    open = true; px = s * clamp(toWall - 0.07, 0.12, 0.45); py = -0.13; pz = -0.2; rx = 0.18; ry = 0; rz = s * Math.PI / 2;
+    // the arm reaches out from your body to the wall, the palm flat on it. The hand is L in front of the
+    // arm's root, turned out by a; across the corridor it ends up at hx*cos(yaw) + hz*sin(yaw), so
+    // looking toward the wall moves it toward it: solve for the root's px that puts the palm on the wall.
+    const toWall = W / 2 - Math.abs(P.x), yaw = P.yaw, L = 0.5, out = 0.45;
+    const want = s * (toWall - 0.035 + clamp(0.09 - 0.12 * Math.abs(yaw), 0, 0.09)), c = Math.max(0.35, Math.cos(yaw));      // (the palm sits at a slant: straight ahead its edge is further back)
+    open = true; pz = -0.1; py = -0.32; rx = 0.25; ry = -s * out; rz = s * (Math.PI / 2 - 0.55);      // rolled so you see the back of your hand on the wall
+    const hz = pz - L * Math.cos(out);
+    px = (want - hz * Math.sin(yaw)) / c - s * L * Math.sin(out);
+    px = s > 0 ? clamp(px, -0.15, 0.55) : clamp(px, -0.55, 0.15);
   }
   const k = Math.min(1, t * 14);
   a.g.position.x += (px - a.g.position.x) * k; a.g.position.y += (py - a.g.position.y) * k; a.g.position.z += (pz - a.g.position.z) * k;
@@ -1229,7 +1262,7 @@ function onEvent(m) {
   } else if (m.kind === 'wheel') spinWheel(Array.isArray(m.options) ? m.options : String(m.options || '').split(','), from);
   else if (m.kind === 'options') setOptions(m);
 }
-window.__kqL = () => L; window.__kqGt = () => gt; window.__kqReset = r => onReset(r); window.__kq = { caught: () => caught(performance.now()), P, SPIDER, onEvent, get level() { return level; }, get noise() { return noise; }, startLevel, keys, get state() { return state; }, set state(v) { state = v; }, camera, scene };
+window.__kqL = () => L; window.__kqGt = () => gt; window.__kqHead = headingAt; window.__kqReset = r => onReset(r); window.__kq = { caught: () => caught(performance.now()), P, SPIDER, onEvent, get level() { return level; }, get noise() { return noise; }, startLevel, keys, get state() { return state; }, set state(v) { state = v; }, camera, scene };
 
 // ---------- the prize wheel: a gift spins it (the options are set on the gift in Unbound) ----------
 // The game waits while it spins. Some options do things by themselves: "level up 2", "level down",
@@ -1501,7 +1534,7 @@ Promise.all([load(), glb('spider'), glb('arms'), glb('props')]).then(([, spider,
     if (light) light.traverse(o => { if (o.isMesh) { if (/LightPanel/.test(o.material.name)) M.LightGlow = o; else M.LightFrame = o; } });
   }
   if (spider) setupCreep(spider);
-  setupSpider(spider); setupArms(armScn); setupMirror(props);
+  setupSpider(spider); setupArms(armScn); setupMirror(props); inFront(arms);
   startLevel(level, 'load');
   listen();
   requestAnimationFrame(frame);
