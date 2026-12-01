@@ -1501,22 +1501,32 @@ function kqAction(a, ctx) {
     // (kqReset / kqSave: the reset countdown does those)
 }
 // A Drink the Ocean gift action, sent to the game's window
+// every gift for the game gets a number and is kept for 15 minutes, so a game that was closed,
+// reloading or lost its connection catches up on what it missed (and never does one twice)
+let oceanSeq = Date.now();
+const oceanLog = [];
+function oceanSend(ev) {
+    const e = { ...ev, seq: ++oceanSeq, at: Date.now() };
+    oceanLog.push(e);
+    while (oceanLog.length > 3000 || (oceanLog.length && Date.now() - oceanLog[0].at > 15 * 60e3)) oceanLog.shift();
+    broadcast('ocean', e);
+}
 function oceanAction(a, ctx) {
     const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
     const base = { from: ctx.from, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
-    if (!status.ocean?.open) log('Drink the Ocean is not open: press Play Drink the Ocean in Unbound to get gifts in the game.');
+    if (!status.ocean?.open) log('Drink the Ocean is not open: the gift waits (up to 15 minutes) and happens when you open it (Play Drink the Ocean in Unbound).');
     const amt = (v, max) => Math.max(0, Math.min(max, Math.round(+v || 0)));
-    if (a.type === 'oceanAdd') broadcast('ocean', { ...base, kind: 'add', amount: amt(a.amount, 1e9) * n });
-    else if (a.type === 'oceanRemove') broadcast('ocean', { ...base, kind: 'remove', amount: amt(a.amount, 1e9) * n });
-    else if (a.type === 'oceanCoins') broadcast('ocean', { ...base, kind: 'coins', amount: amt(a.amount, 1e7) * n });
-    else if (a.type === 'oceanKnock') broadcast('ocean', { ...base, kind: 'knock', times: Math.max(1, Math.min(50, amt(a.times, 50) * n)) });
-    else if (a.type === 'oceanJail') broadcast('ocean', { ...base, kind: 'jail', seconds: Math.max(1, Math.min(3600, amt(a.seconds, 3600) * n)) });
+    if (a.type === 'oceanAdd') oceanSend({ ...base, kind: 'add', amount: amt(a.amount, 1e9) * n });
+    else if (a.type === 'oceanRemove') oceanSend({ ...base, kind: 'remove', amount: amt(a.amount, 1e9) * n });
+    else if (a.type === 'oceanCoins') oceanSend({ ...base, kind: 'coins', amount: amt(a.amount, 1e7) * n });
+    else if (a.type === 'oceanKnock') oceanSend({ ...base, kind: 'knock', times: Math.max(1, Math.min(50, amt(a.times, 50) * n)) });
+    else if (a.type === 'oceanJail') oceanSend({ ...base, kind: 'jail', seconds: Math.max(1, Math.min(3600, amt(a.seconds, 3600) * n)) });
     // (oceanReset / oceanSave: the reset countdown does those)
 }
 // back to level 1 with only the party straw, no upgrades and no coins (a reset nobody saved, or the button)
 function oceanLevel1(why) {
     try { writeJson(OCEAN_FILE, { level: 1, litres: null, coins: 0, owned: ['party'], straw: 'party', upg: {}, bladder: 0 }); } catch { }
-    broadcast('ocean', { kind: 'level1', why: why || null });
+    oceanSend({ kind: 'level1', why: why || null });
     log(`Drink the Ocean: back to level 1${why ? ` (${why})` : ''}.`);
 }
 const oceanOptions = () => ({ bob: settings.oceanBob !== false, hud: settings.oceanHud || {} });
@@ -2043,6 +2053,7 @@ const routes = {
         if (!status.ocean?.open || status.ocean.level !== next.level || Math.abs((status.ocean.litres || 0) - next.litres) > 1000 || status.ocean.coins !== next.coins) setStatus({ ocean: next });
         return { ok: true };
     },
+    'POST /api/ocean/missed': b => { const after = +b.after || 0; return { seq: oceanSeq, events: after > 0 ? oceanLog.filter(e => e.seq > after) : [] }; },
     'POST /api/ocean/open': () => { openOceanWindow(); return { ok: true }; },
     'POST /api/ocean/level1': () => { oceanLevel1(); return { ok: true }; },
     'GET /api/ocean/options': () => oceanOptions(),
