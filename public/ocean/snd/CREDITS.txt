@@ -1,0 +1,22 @@
+Drink the Ocean's sounds. All CC0 (public domain): free to use, no credit needed, credited here anyway.
+Cut, mixed down and loudness-matched for the game.
+
+From OpenGameArt.org (CC0):
+  wave1-4        "Beach Ocean Waves" (jasinski, alkaibeach)
+  birds, wind    "Park ambiences"
+  music          "Tropical Fantasy"
+  uke            "Ukulele Forest (Beginning, Loop and End)"
+  gull1-7        "Solo Seagull Sound Effects"
+  suck1-2, splash01-06, bubble01-03, pee2   "40 CC0 water / splash / slime SFX" (rubberduck)
+  slurp1-9       "8 wet squish, slurp impacts"
+  splashs1-6     "6 Short water splashes"
+  pee            "30 CC0 SFX loops" (rubberduck)
+  flush, flush2, chest, slam, metal, gong   "100 CC0 SFX" (rubberduck)
+  coin1-7        "12 Coin Sound Effects"
+  coins02-04, lock, chain01-03, roar, roar2, slime   "80 CC0 RPG SFX" (rubberduck)
+  swish1-4       "Swishes Sound Pack"
+  step1-2        "Water Splash and sand footsteps"
+  click, hover, switch   "51 UI sound effects (buttons, switches and clicks)"
+  coinsplash     "Coin Splash"
+From Kenney (kenney.nl, CC0):
+  steel01-12     "Short jingles" (steel drum)

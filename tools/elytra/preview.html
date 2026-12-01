@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Elytra Rings preview</title>
+<style>html,body{margin:0;height:100%;background:#78a7ff;overflow:hidden}canvas{display:block}#t{position:fixed;left:8px;top:6px;font:700 14px system-ui;color:#fff;text-shadow:0 1px 2px #000}</style>
+<script type="importmap">{"imports":{"three":"/public/vendor/three.module.min.js"}}</script>
+</head><body><div id="t"></div>
+<script type="module">
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search), dir = q.get('dir'), camName = q.get('cam') || 'start';
+const info = await (await fetch(dir + '/level.json')).json();
+const bin = new DataView(await (await fetch(dir + '/level.bin')).arrayBuffer());
+const texList = await (await fetch(dir + '/textures.json')).json();
+const tIndex = new Map(texList.map((n, i) => [n, i]));
+const atlas = await new THREE.TextureLoader().loadAsync(dir + '/atlas.png');
+atlas.magFilter = THREE.NearestFilter; atlas.minFilter = THREE.NearestMipmapLinearFilter; atlas.colorSpace = THREE.SRGBColorSpace;
+const AW = 32, AH = Math.ceil(texList.length / 32);
+const night = info.time > 12500 && info.time < 23000;
+const sky = new THREE.Color(night ? '#1a1c2e' : '#86b2ff');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight); renderer.setClearColor(sky);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(sky, 60, night ? 260 : 420);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 1200);
+
+// the faces: each a quad with its block's texture, shaded by which way it faces (as Minecraft does)
+const N = info.faces, CLEAR = /glass|ice$/;
+const make = (filter) => {
+    let count = 0; for (let i = 0; i < N; i++) if (filter(info.palette[bin.getUint16(i * 10 + 6, true)])) count++;
+    const pos = new Float32Array(count * 12), uv = new Float32Array(count * 8), col = new Float32Array(count * 12), ind = new Uint32Array(count * 6);
+    const SH = [0.62, 0.62, 1.0, 0.5, 0.8, 0.8];
+    let f = 0;
+    for (let i = 0; i < N; i++) {
+        const b = info.palette[bin.getUint16(i * 10 + 6, true)]; if (!filter(b)) continue;
+        const x = bin.getInt16(i * 10, true), y = bin.getInt16(i * 10 + 2, true), z = bin.getInt16(i * 10 + 4, true), d = bin.getUint8(i * 10 + 8);
+        const t = info.tex[b], tn = d === 2 ? t.top : d === 3 ? t.bottom : t.side, ti = tIndex.get(tn) ?? 0;
+        const u0 = (ti % AW) / AW, v0 = 1 - (Math.floor(ti / AW) + 1) / AH, du = 1 / AW, dv = 1 / AH;
+        let q;
+        switch (d) {
+            case 0: q = [[x + 1, y, z + 1], [x + 1, y, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1]]; break;
+            case 1: q = [[x, y, z], [x, y, z + 1], [x, y + 1, z + 1], [x, y + 1, z]]; break;
+            case 2: q = [[x, y + 1, z + 1], [x + 1, y + 1, z + 1], [x + 1, y + 1, z], [x, y + 1, z]]; break;
+            case 3: q = [[x, y, z], [x + 1, y, z], [x + 1, y, z + 1], [x, y, z + 1]]; break;
+            case 4: q = [[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]]; break;
+            default: q = [[x + 1, y, z], [x, y, z], [x, y + 1, z], [x + 1, y + 1, z]];
+        }
+        for (let k = 0; k < 4; k++) { pos.set(q[k], f * 12 + k * 3); const s = SH[d]; col.set([s, s, s], f * 12 + k * 3); }
+        uv.set([u0, v0, u0 + du, v0, u0 + du, v0 + dv, u0, v0 + dv], f * 8);
+        ind.set([f * 4, f * 4 + 1, f * 4 + 2, f * 4, f * 4 + 2, f * 4 + 3], f * 6);
+        f++;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(new THREE.BufferAttribute(ind, 1));
+    return g;
+};
+// (minecraft's world is x east, z south: flip x so the view isn't mirrored)
+const world = new THREE.Group(); world.scale.x = -1; scene.add(world);
+world.add(new THREE.Mesh(make(b => !CLEAR.test(b) && !/leaves/.test(b)), new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true, side: THREE.DoubleSide })));
+world.add(new THREE.Mesh(make(b => /leaves/.test(b)), new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide })));
+world.add(new THREE.Mesh(make(b => CLEAR.test(b)), new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide })));
+
+// the rings: segments round each ring's middle (the same maths the data pack uses)
+const COL = { red_concrete: '#a02722', honeycomb_block: '#e5a33a', lime_concrete: '#5ea918', sea_lantern: '#d2e6dc', blue_concrete: '#2c2e8f', magenta_concrete: '#a9309f', cyan_concrete: '#157788', yellow_concrete: '#f0af15', glowstone: '#f8d58a', purple_concrete: '#64209c', orange_concrete: '#e06100' };
+info.rings.forEach((g, k) => {
+    const n = new THREE.Vector3(g.nx, g.ny, g.nz), up = new THREE.Vector3(0, 1, 0), u = new THREE.Vector3().crossVectors(up, n).normalize(), v = new THREE.Vector3().crossVectors(n, u);
+    const S = 28, Rm = g.r + 0.5, segLen = 2 * Math.PI * Rm / S * 1.08;
+    for (let i = 0; i < S; i++) {
+        const a = (i + 0.5) / S * Math.PI * 2, e = u.clone().multiplyScalar(Math.cos(a)).add(v.clone().multiplyScalar(Math.sin(a))), t = u.clone().multiplyScalar(-Math.sin(a)).add(v.clone().multiplyScalar(Math.cos(a)));
+        const m = new THREE.Mesh(new THREE.BoxGeometry(1, segLen, 1), new THREE.MeshBasicMaterial({ color: COL[g.ringBlock] || COL[info.ringBlocks[Math.floor(i / 4) % 2]] || '#fff' }));
+        const M = new THREE.Matrix4().makeBasis(e, t, n);
+        m.quaternion.setFromRotationMatrix(M);
+        m.position.set(g.x + e.x * Rm + 0.5, g.y + e.y * Rm, g.z + e.z * Rm + 0.5);
+        world.add(m);
+    }
+});
+const c = info.cams[camName] || info.cams.start;
+camera.position.set(-c.pos[0] - 0.5, c.pos[1], c.pos[2] + 0.5);
+camera.lookAt(-c.look[0] - 0.5, c.look[1], c.look[2] + 0.5);
+if (!q.has('clean')) document.getElementById('t').textContent = `Level ${info.n}: ${info.name} (${info.theme})`;
+renderer.render(scene, camera);
+window.ready = true;
+</script></body></html>

@@ -6,6 +6,7 @@
 //   websocket - JSON messages to your own game, which connects to ws://127.0.0.1:<wsPort>
 //   bubblewrap - Bubble Wrap, Unbound's own game (public/bubblewrap.html, in a window of its own)
 //   keepquiet  - Keep Quiet, Unbound's own runner: a spider chases you, louder = faster (public/keepquiet.html)
+//   ocean      - Drink the Ocean, Unbound's own game: drink a lagoon dry with a straw (public/ocean.html)
 //   keys      - key presses sent to whatever window is in front (works in many PC games)
 //   none      - sounds and overlay only
 //
@@ -32,6 +33,7 @@ import { makeLocalServer, setupLauncher, openLauncher, worldVersion, installHudM
 import { checkForUpdate, applyUpdate, localVersion } from './updater.js';
 import { PP3, findParkourMap, openMapPage, importFromDownloads, waitForParkourMap } from './parkourmap.js';
 import { DROPPER_WORLD, DROPPER_MC, DROPPER_PROPS, DROPPER_ACTIONS, SECRET as DROPPER_LEVELS, installDropperPack, wheelAmounts, installDropperBuildPack, removeDropperBuildPack, dropperCommands, dropperAlertText, buildDropper, dropperBuilt, markDropperBuilt, dropperProgress } from './dropper.js';
+import { ELYTRA_WORLD, ELYTRA_MC, ELYTRA_PROPS, ELYTRA_ACTIONS, BUILD_COUNT as ELYTRA_COUNT, installElytraPack, installElytraBuildPack, removeElytraBuildPack, elytraCommands, buildElytra, elytraBuilt, markElytraBuilt, elytraProgress } from './elytra.js';
 import { WIPEOUT_WORLD, WIPEOUT_MC, WIPEOUT_PROPS, WIPEOUT_ACTIONS, LEVELS as WIPEOUT_LEVELS, installWipeoutPack, installWipeoutBuildPack, removeWipeoutBuildPack, wipeoutCommands, buildWipeout, wipeoutBuilt, markWipeoutBuilt, wipeoutProgress } from './wipeout.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -148,7 +150,7 @@ function normalizeGame(g) {
         // Cover picture on the games screen: '' (none), 'file:<name>' (uploaded, in data/covers)
         // or a link to an official store picture (downloaded once, then kept in data/covers).
         cover: typeof g.cover === 'string' && (/^file:[\w.-]+$/.test(g.cover) || isCoverUrl(g.cover)) ? g.cover : '',
-        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet'].includes(g.connector) ? g.connector : 'none',
+        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean'].includes(g.connector) ? g.connector : 'none',
         // serverFolder: a server found on this PC; its RCON port and password are read from its
         // server.properties. Without one, host/port/password are used as typed.
         // single: a singleplayer world (world = its folder name in .minecraft/saves) instead of a server
@@ -284,6 +286,7 @@ const minecraftModes = (parkourRules = PARKOUR_RULES) => [
     { id: newId(), name: 'Parkour Paradise', rules: parkourRules },
     { id: newId(), name: 'Dropper', rules: DROPPER_RULES },
     { id: newId(), name: 'Wipeout', rules: DROPPER_RULES },
+    { id: newId(), name: 'Elytra Rings', rules: DROPPER_RULES },
     { id: newId(), name: 'Chunk Chat', rules: BLOCK_DELETE_RULES },
     { id: newId(), name: 'Chat Teleport', rules: BLOCK_DELETE_RULES },
 ];
@@ -297,8 +300,12 @@ const COURSES = {
     wipeout: { name: 'Wipeout', ns: 'wipeout', world: WIPEOUT_WORLD, mcv: WIPEOUT_MC, props: WIPEOUT_PROPS, actions: WIPEOUT_ACTIONS, levels: WIPEOUT_LEVELS,
         installPack: installWipeoutPack, installBuild: installWipeoutBuildPack, removeBuild: removeWipeoutBuildPack, build: buildWipeout, built: wipeoutBuilt,
         markBuilt: markWipeoutBuilt, progress: wipeoutProgress, commands: wipeoutCommands, buildNote: `${WIPEOUT_LEVELS} levels (a few minutes, only the first time)` },
+    // Elytra Rings (elytra.js): fly an elytra through the rings of 100 themed canyons (and the minus levels)
+    elytra: { name: 'Elytra Rings', ns: 'elytra', world: ELYTRA_WORLD, mcv: ELYTRA_MC, props: ELYTRA_PROPS, actions: ELYTRA_ACTIONS, levels: ELYTRA_COUNT, batch: 2,
+        installPack: installElytraPack, installBuild: installElytraBuildPack, removeBuild: removeElytraBuildPack, build: buildElytra, built: elytraBuilt,
+        markBuilt: markElytraBuilt, progress: elytraProgress, commands: elytraCommands, buildNote: '100 themed canyons and the minus levels (about 15 minutes, only the first time)' },
 };
-const courseOf = g => g?.connector !== 'minecraft' ? null : /wipe ?out/i.test(currentMode(g)?.name || '') ? COURSES.wipeout : /dropper/i.test(currentMode(g)?.name || '') ? COURSES.dropper : null;
+const courseOf = g => g?.connector !== 'minecraft' ? null : /elytra/i.test(currentMode(g)?.name || '') ? COURSES.elytra : /wipe ?out/i.test(currentMode(g)?.name || '') ? COURSES.wipeout : /dropper/i.test(currentMode(g)?.name || '') ? COURSES.dropper : null;
 const isDropper = g => !!courseOf(g);           // a level game (the Dropper or Wipeout)
 // the world gifts go to: a level game has its own, the other types use the world you picked
 // Parkour Paradise plays on Hielke's Parkour Paradise 3 map (parkourmap.js): Play gets it if it isn't there
@@ -386,6 +393,34 @@ function kqSlices(a) {
         return out;
     });
 }
+// ---------- Drink the Ocean: drink a lagoon dry with a straw (Unbound's own game, public/ocean.html) ----------
+// Five islands, each a lagoon of millions of litres. Gifts pour water in (or take it out), give coins,
+// knock you back up the beach, jail you, or start the reset (back to level 1, no straws or upgrades).
+const OCEAN_RULES = [
+    { gift: 'Follow', sound: 'builtin/bonk.mp3', label: '+10,000 water', actions: [{ type: 'oceanAdd', amount: 10000 }] },
+    { gift: 'Rose', sound: 'builtin/bonk.mp3', label: '+50,000 water', actions: [{ type: 'oceanAdd', amount: 50000 }] },
+    { gift: 'Finger Heart', sound: 'builtin/boing.mp3', label: '+100,000 water', actions: [{ type: 'oceanAdd', amount: 100000 }] },
+    { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: '+250,000 water', actions: [{ type: 'oceanAdd', amount: 250000 }] },
+    { gift: 'Rosa', sound: 'builtin/wrong-buzzer.mp3', label: 'Jail for 10s', actions: [{ type: 'oceanJail', seconds: 10 }] },
+    { gift: 'Hand Hearts', sound: 'builtin/whoosh.mp3', label: 'Knockback', actions: [{ type: 'oceanKnock', times: 1 }] },
+    { gift: 'Corgi', sound: 'builtin/level-up.mp3', label: 'Remove 250,000', actions: [{ type: 'oceanRemove', amount: 250000 }] },
+    { gift: 'Perfume', sound: 'builtin/cha-ching.mp3', label: '+1,000 coins', actions: [{ type: 'oceanCoins', amount: 1000 }] },
+    { gift: 'Money Gun', sound: 'builtin/fahh.mp3', label: '+1,000,000 water', actions: [{ type: 'oceanAdd', amount: 1000000 }] },
+    { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'Reset in 60s', perCount: false, actions: [{ type: 'oceanReset', seconds: 60 }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you', perCount: false, actions: [{ type: 'oceanSave' }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Remove 500,000', actions: [{ type: 'oceanRemove', amount: 500000 }] },
+    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: '+10,000,000 water', actions: [{ type: 'oceanAdd', amount: 10000000 }] },
+];
+const OCEAN_FILE = path.join(DATA, 'ocean.json');
+function oceanCover() {
+    try {
+        fs.mkdirSync(COVERS_DIR, { recursive: true });
+        const to = path.join(COVERS_DIR, 'ocean.jpg'), from = path.join(ROOT, 'public', 'img', 'game-ocean.jpg');
+        if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+        return fs.existsSync(to) ? 'file:ocean.jpg' : '';
+    } catch { return ''; }
+}
+const makeOceanGame = (name = 'Drink the Ocean') => normalizeGame({ id: newId(), name, connector: 'ocean', cover: oceanCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(OCEAN_RULES) }] });
 const KQ_FILE = path.join(DATA, 'keepquiet.json');
 function kqCover() {
     try {
@@ -487,6 +522,17 @@ if (!settings.levelSlots) {
         if (changed) saveGame(g);
     }
     settings.levelSlots = true; saveSettings();
+}
+// 2.55: the Elytra Rings type is added to Minecraft (with the Dropper's gifts), after Wipeout
+if (!settings.elytraRings) {
+    for (const g of Object.values(games)) {
+        if (g.connector !== 'minecraft' || !/minecraft/i.test(g.name) || g.modes.some(m => /elytra/i.test(m.name))) continue;
+        const at = g.modes.findIndex(m => /wipe ?out/i.test(m.name));
+        g.modes.splice(at >= 0 ? at + 1 : g.modes.length, 0, { id: newId(), name: 'Elytra Rings', rules: normalizeRules(DROPPER_RULES) });
+        Object.assign(g, normalizeGame(g));
+        saveGame(g);
+    }
+    settings.elytraRings = true; saveSettings();
 }
 if (!settings.wipeout) {
     // the Wipeout type is added to Minecraft (with the Dropper's gifts)
@@ -610,6 +656,11 @@ if (!settings.kqWheel2) {
         if (changed) saveGame(g);
     }
     settings.kqWheel2 = true; saveSettings();
+}
+// Drink the Ocean is added once (2.56)
+if (!settings.oceanGame) {
+    if (!Object.values(games).some(g => g.connector === 'ocean')) { const o = makeOceanGame(); games[o.id] = o; saveGame(o); }
+    settings.oceanGame = true; saveSettings();
 }
 // Keep Quiet is added once too
 if (!settings.kqGame) {
@@ -1186,8 +1237,9 @@ async function buildCourseWorld(course) {
         // the building functions are a pack of their own, only in the world while it builds,
         // 20 levels at a time so the game never has to load all of them at once
         packNeedsReload = false;
-        for (let from = start; from <= total; from += 20) {
-            const to = Math.min(total, from + 19);
+        const batch = course.batch || 20;
+        for (let from = start; from <= total; from += batch) {
+            const to = Math.min(total, from + batch - 1);
             const buildPack = course.installBuild(undefined, from, to);
             await mc('reload');
             await mc(`datapack enable "${buildPack}"`).catch(() => {});
@@ -1383,6 +1435,7 @@ async function runAction(game, a, ctx) {
     }
     if (game.connector === 'bubblewrap' && /^bubble/.test(a.type)) return bubbleAction(a, ctx);
     if (game.connector === 'keepquiet' && /^kq/.test(a.type)) return kqAction(a, ctx);
+    if (game.connector === 'ocean' && /^ocean/.test(a.type)) return oceanAction(a, ctx);
     if (a.type === 'command') {
         if (game.connector !== 'minecraft') return;
         for (let i = 0; i < times; i++) await mc(fill(a.command || '', ctx)).catch(e => log(`Command failed: ${e.message}`));
@@ -1446,6 +1499,54 @@ function kqAction(a, ctx) {
         for (let k = 0; k < Math.min(n, 5); k++) broadcast('kq', { ...base, kind: 'wheel', slices });
     }
     // (kqReset / kqSave: the reset countdown does those)
+}
+// A Drink the Ocean gift action, sent to the game's window
+// every gift for the game gets a number and is kept for 15 minutes, so a game that was closed,
+// reloading or lost its connection catches up on what it missed (and never does one twice)
+let oceanSeq = Date.now();
+const oceanLog = [];
+function oceanSend(ev) {
+    const e = { ...ev, seq: ++oceanSeq, at: Date.now() };
+    oceanLog.push(e);
+    while (oceanLog.length > 3000 || (oceanLog.length && Date.now() - oceanLog[0].at > 15 * 60e3)) oceanLog.shift();
+    broadcast('ocean', e);
+}
+function oceanAction(a, ctx) {
+    const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
+    const base = { from: ctx.from, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
+    if (!status.ocean?.open) log('Drink the Ocean is not open: the gift waits (up to 15 minutes) and happens when you open it (Play Drink the Ocean in Unbound).');
+    const amt = (v, max) => Math.max(0, Math.min(max, Math.round(+v || 0)));
+    if (a.type === 'oceanAdd') oceanSend({ ...base, kind: 'add', amount: amt(a.amount, 1e9) * n });
+    else if (a.type === 'oceanRemove') oceanSend({ ...base, kind: 'remove', amount: amt(a.amount, 1e9) * n });
+    else if (a.type === 'oceanCoins') oceanSend({ ...base, kind: 'coins', amount: amt(a.amount, 1e7) * n });
+    else if (a.type === 'oceanKnock') oceanSend({ ...base, kind: 'knock', times: Math.max(1, Math.min(50, amt(a.times, 50) * n)) });
+    else if (a.type === 'oceanJail') oceanSend({ ...base, kind: 'jail', seconds: Math.max(1, Math.min(3600, amt(a.seconds, 3600) * n)) });
+    // (oceanReset / oceanSave: the reset countdown does those)
+}
+// back to level 1 with only the party straw, no upgrades and no coins (a reset nobody saved, or the button)
+function oceanLevel1(why) {
+    try { writeJson(OCEAN_FILE, { level: 1, litres: null, coins: 0, owned: ['party'], straw: 'party', upg: {}, bladder: 0 }); } catch { }
+    oceanSend({ kind: 'level1', why: why || null });
+    log(`Drink the Ocean: back to level 1${why ? ` (${why})` : ''}.`);
+}
+const oceanOptions = () => ({ bob: settings.oceanBob !== false, hud: settings.oceanHud || {} });
+// where each part of the game's HUD sits (moved in the game): fractions of the screen and a size
+function cleanOceanHud(h) {
+    const out = {}, num = (v, lo, hi) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : 0;
+    for (const k of ['top', 'lvl', 'treasurePill', 'bar', 'carry', 'prompt', 'center', 'nextLvl', 'jail', 'reset', 'hint']) {
+        const v = h?.[k]; if (!v || typeof v !== 'object') continue;
+        const o = { x: num(v.x, -1, 1), y: num(v.y, -1, 1), s: num(v.s, .4, 2.5) || 1 }; if (v.off === true) o.off = true; out[k] = o;
+    }
+    return out;
+}
+let oceanSeen = 0;
+setInterval(() => { if (status.ocean?.open && Date.now() - oceanSeen > 9000) setStatus({ ocean: { ...status.ocean, open: false } }); }, 3000);
+function openOceanWindow() {
+    const url = `http://localhost:${settings.port}/ocean`;
+    if (NO_OPEN) return;
+    if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
+    spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760'],
+        { stdio: 'ignore', detached: true }).on('error', e => log(`Drink the Ocean's window couldn't open: ${e.message}`)).unref();
 }
 function kqLevel1(why) {
     try { const st = readJson(KQ_FILE, {}); writeJson(KQ_FILE, { ...st, level: 1, at: Date.now() }); } catch { }
@@ -1519,7 +1620,7 @@ function resetPublic() {
     return { active: true, secondsLeft: Math.max(0, Math.ceil((dropperReset.endsAt - Date.now()) / 1000)), total: dropperReset.total, saveGift: dropperReset.save, by: dropperReset.by };
 }
 // the reset and the save: the Dropper's / Wipeout's, and Bubble Wrap's (there a reset brings the whole sheet back)
-const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave']);
+const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave']);
 function saveGiftOf(game) {
     const r = rulesOf(game).find(x => x.actions.some(a => SAVE_TYPES.has(a.type)));
     return r ? { name: r.gift, image: findGift(r.gift)?.image || r.image || null } : null;
@@ -1530,16 +1631,17 @@ function dropperResetGift(game, rule, from) {
         if (dropperShields > 0) { dropperShields--; broadcast('reset', { active: false, event: 'blocked', by: from }); return 'blocked'; }
         if (dropperReset) return 'running';
         const secs = Math.max(5, Math.min(600, Math.round(+reset.seconds || 60)));
-        dropperReset = { endsAt: Date.now() + secs * 1000, total: secs, save: saveGiftOf(game), by: from, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet' };
+        dropperReset = { endsAt: Date.now() + secs * 1000, total: secs, save: saveGiftOf(game), by: from, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean' };
         clearInterval(resetTicker);
         resetTicker = setInterval(() => {
             if (!dropperReset) return clearInterval(resetTicker);
             if (Date.now() >= dropperReset.endsAt) {
-                const by = dropperReset.by, bubble = dropperReset.bubble, kq = dropperReset.kq; dropperReset = null; clearInterval(resetTicker);
+                const by = dropperReset.by, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean; dropperReset = null; clearInterval(resetTicker);
                 broadcast('stopSound', { id: 'reset' });
                 broadcast('reset', { active: false, event: 'done', by });
                 if (bubble) bubbleNewSheet(`${by}'s reset ran out`);
                 if (kq) kqLevel1(`${by}'s reset ran out`);
+                if (ocean) oceanLevel1(`${by}'s reset ran out`);
                 return;
             }
             broadcast('reset', resetPublic());
@@ -1578,7 +1680,7 @@ async function handleGift(giftName, count, from, image, coins) {
     log(`${from} ${entry.event === 'follow' ? 'followed you' : `sent ${count > 1 ? count + ' x ' : ''}${giftName}`}${rule ? ` -> ${entry.did}` : ' (nothing set up for it)'}`);
     if (!rule) return;
 
-    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' ? dropperResetGift(game, rule, from) : null;
+    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' ? dropperResetGift(game, rule, from) : null;
     // a reset's sound plays on (looping) for the whole countdown, until it's saved or runs out
     const soundFile = pickSound(rule.sound);
     // the part that plays: the gift's own cut (not for random sounds: each is a different file), and the
@@ -1934,6 +2036,28 @@ const routes = {
         return { ok: true };
     },
     'POST /api/kq/open': () => { openKqWindow(); return { ok: true }; },
+    'GET /api/ocean/state': () => readJson(OCEAN_FILE, { level: 1 }),
+    'POST /api/ocean/save': b => {
+        const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
+        const ids = ['party', 'sipper', 'gulper', 'hose', 'guzzler'];
+        const upg = {}; for (const k of ['sip', 'bladder', 'sprint', 'flush', 'stretch']) upg[k] = Math.round(n(b.upg?.[k], 0, 5, 0));
+        const owned = Array.isArray(b.owned) ? [...new Set(b.owned.filter(x => ids.includes(x)))] : ['party'];
+        if (!owned.includes('party')) owned.unshift('party');
+        writeJson(OCEAN_FILE, { level: Math.round(n(b.level, 1, 5, 1)), litres: b.litres === null ? null : n(b.litres, 0, 1e10, 0), coins: Math.round(n(b.coins, 0, 1e12, 0)),
+            owned, straw: owned.includes(b.straw) ? b.straw : 'party', upg, bladder: n(b.bladder, 0, 1e10, 0), at: Date.now() });
+        return { ok: true };
+    },
+    'POST /api/ocean/hello': b => {
+        oceanSeen = Date.now();
+        const next = { open: true, level: Math.max(1, Math.min(5, Math.round(+b.level || 1))), litres: Math.max(0, Math.round(+b.litres || 0)), coins: Math.max(0, Math.round(+b.coins || 0)) };
+        if (!status.ocean?.open || status.ocean.level !== next.level || Math.abs((status.ocean.litres || 0) - next.litres) > 1000 || status.ocean.coins !== next.coins) setStatus({ ocean: next });
+        return { ok: true };
+    },
+    'POST /api/ocean/missed': b => { const after = +b.after || 0; return { seq: oceanSeq, events: after > 0 ? oceanLog.filter(e => e.seq > after) : [] }; },
+    'POST /api/ocean/open': () => { openOceanWindow(); return { ok: true }; },
+    'POST /api/ocean/level1': () => { oceanLevel1(); return { ok: true }; },
+    'GET /api/ocean/options': () => oceanOptions(),
+    'POST /api/ocean/options': b => { if (typeof b.bob === 'boolean') settings.oceanBob = b.bob; if (b.hud && typeof b.hud === 'object') settings.oceanHud = cleanOceanHud(b.hud); saveSettings(); const o = oceanOptions(); broadcast('ocean', { kind: 'options', ...o }); return o; },
     'POST /api/kq/level1': () => { kqLevel1(); return { ok: true }; },
     'POST /api/kq/wheel': b => kqWheelLanded(b || {}),
     'GET /api/kq/options': () => kqOptions(),
@@ -1962,6 +2086,7 @@ const routes = {
     'POST /api/games/new': b => {
         if (b.connector === 'bubblewrap') { const bg = makeBubbleGame(String(b.name || 'Bubble Wrap').slice(0, 60)); games[bg.id] = bg; saveGame(bg); setActive(bg.id); return { ok: true, id: bg.id }; }
         if (b.connector === 'keepquiet') { const kg = makeKqGame(String(b.name || 'Keep Quiet').slice(0, 60)); games[kg.id] = kg; saveGame(kg); setActive(kg.id); return { ok: true, id: kg.id }; }
+        if (b.connector === 'ocean') { const og = makeOceanGame(String(b.name || 'Drink the Ocean').slice(0, 60)); games[og.id] = og; saveGame(og); setActive(og.id); return { ok: true, id: og.id }; }
         const g = normalizeGame({ id: newId(), name: b.name || 'New game', connector: b.connector || 'none', cover: /minecraft/i.test(b.name || '') && b.connector === 'minecraft' ? MINECRAFT_COVER : '', rules: [] });
         if (g.connector === 'minecraft') g.minecraft.serverFolder = findServers().find(f => f.rcon)?.folder || '';
         games[g.id] = g;
@@ -2094,9 +2219,9 @@ const routes = {
     // the world). Only ever the Dropper's or Wipeout's own world, which Unbound made.
     'POST /api/minecraft/reset-map': async () => {
         const g = activeGame(), course = g && courseOf(g);
-        if (!course || !isSingle(g)) throw new Error('Pick the Dropper or Wipeout first');
+        if (!course || !isSingle(g)) throw new Error('Pick the Dropper, Wipeout or Elytra Rings first');
         if (courseBuilding) throw new Error(`${course.name[0].toUpperCase() + course.name.slice(1)} is being built right now: wait for it to finish, then reset`);
-        log(`Resetting ${course.name}'s map: making the world again from the start...`);
+        log(`Resetting the map of ${course.name}: making the world again from the start...`);
         await disconnectMinecraft();
         await localServer.stop();
         rconFor = null;
@@ -2140,7 +2265,7 @@ function allowed(req) {
     return true;
 }
 
-const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html' };
+const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html' };
 
 // ---------- Covers ----------
 const coverVersion = g => g.cover ? crypto.createHash('md5').update(g.cover).digest('hex').slice(0, 8) : '';
@@ -2224,6 +2349,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && /^\/kq\/(models\/[\w-]+\.glb|tex\/[\w-]+\.jpg)$/.test(url.pathname)) {
         const f = path.join(ROOT, 'public', url.pathname);
         if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': url.pathname.endsWith('.glb') ? 'model/gltf-binary' : 'image/jpeg', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(f)); }
+    }
+    // Drink the Ocean's sounds (public/ocean/snd, CC0: see CREDITS.txt there)
+    if (req.method === 'GET' && /^\/ocean\/snd\/[\w-]+\.ogg$/.test(url.pathname)) {
+        const f = path.join(ROOT, 'public', url.pathname);
+        if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': 'audio/ogg', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(f)); }
     }
     if (req.method === 'GET' && /^\/models\/[\w-]+\.glb$/.test(url.pathname)) {
         const f = path.join(ROOT, 'public', url.pathname);

@@ -35,7 +35,7 @@ GAMES
     the right Java for that Minecraft version, Minecraft's official server and the game's own files
     (a few hundred MB, a few minutes). After that it's quick. You can keep using Unbound while it
     gets ready; the button shows what it's doing. It works for Parkour Paradise and Block Delete
-    with "Singleplayer world", and for the Dropper and Wipeout, which use their own worlds.
+    with "Singleplayer world", and for the Dropper, Wipeout and Elytra Rings, which use their own worlds.
   SERVER: Minecraft -> "Server" runs commands on your server. Pick your server from the list:
     Unbound finds it on your PC and connects by itself, no password to type.
     If it says gift commands are off, press the pink button and restart that server once.
@@ -46,6 +46,56 @@ MINECRAFT'S TYPES
   Click Minecraft on the Games screen and you pick a type: Dropper, Block Delete Survival, Chunk Chat,
   Chat Teleport or Parkour Paradise, each with its own cover and its own gifts. The one marked LIVE is
   where gifts go. On a type's page, "Change cover" changes that type's picture.
+
+DRINK THE OCEAN (Unbound's own game)
+  Press Play Drink the Ocean: it opens in a window of its own (capture it in TikTok LIVE Studio / OBS:
+  Window capture, "Drink the Ocean · Unbound"). Click to play.
+  Controls: W A S D walk, mouse look, HOLD the left mouse button to drink where you aim, E to use
+  (the porta-potty, the Tiki Trader), Esc pauses (Resume, Settings, Move HUD, Restart level, Quit game).
+  MOVE HUD (pause menu): everything on screen can be moved for your stream's layout. Drag any part
+  anywhere, scroll the mouse wheel on it to make it bigger or smaller, right-click to hide it,
+  double-click to put it back where it was, RESET ALL for the original layout, DONE (or Esc) to finish.
+  The parts that only show now and then (jail, reset, next level, messages) are shown while you move
+  them. Kept as a share of the screen, so it fits any resolution; saved in Unbound.
+  GIFTS NEVER GET LOST: a flood of gifts is done one after another (the same viewer's same gift adds
+  up on screen: "+150,000 · NAME x3"), knockbacks queue (quicker when lots wait), jail time adds on,
+  water sent while the level changes goes into the new level, and gifts sent while the game is closed,
+  reloading or reconnecting wait in Unbound (up to 15 minutes) and happen as soon as it's back. None is
+  ever done twice.
+  THE SHOP: every straw shown as it really looks, with its speed, width and reach; upgrades show the real
+  numbers now and after (litres per second, bladder size, walking speed, flush time, reach).
+  SOUND: real recorded sounds (waves, birds, wind, seagulls, splashes, slurps, coins, chains, the
+  porta-potty...) and relaxed tropical music; Settings has SOUND and MUSIC on/off. The sounds are all
+  free to use (CC0): the list is in public/ocean/snd/CREDITS.txt.
+  DRINKING: your straw reaches out to the water where you aim (if it's close enough: bigger straws
+  reach further) and a whirlpool forms there. WATER LEFT goes down by what you drink (cyan while it
+  goes down, red when water's added). The water is real: the sea goes down and uncovers the seabed;
+  gifts pour water in and it floods up over the sand, and when it goes back down, pools are left in the
+  hollows: those count too, so go and drink them up.
+  BLADDER: everything you drink fills it (about 30 seconds of non-stop drinking with any straw). Full,
+  you can't drink: walk into the blue porta-potty and HOLD E until it's empty.
+  TREASURE: chests on the seabed ("TREASURE 40 M" points to the nearest). Walk to one once the water
+  there is shallow enough to wade to and you pick it up; walk up to the TIKI TRADER hut and it's sold
+  (coins). Press E there for the shop:
+    STRAWS: Party Straw (5,000 L/s, what you start with), Super Sipper (12,600 L/s, 750 coins), Clear
+      Gulper (26,600 L/s, 5,400), Tide Hose Straw (56,000 L/s, 28,100), Ocean Guzzler 9000 (123,000 L/s,
+      117,000). Straws you own: USE to switch.
+    UPGRADES (5 steps each): Faster Sipping, Bigger Bladder (up to x3), Beach Sprint, Speed Flush,
+      Stretchy Straw.
+  LEVELS: five islands, each its own look and bigger than the last: Sunny Cove (2,000,000 litres), Coral
+    Bay (5,000,000), Volcano Lagoon (12,000,000), Shipwreck Shallows (25,000,000), Sunken Temple
+    (50,000,000). When the water's almost gone, NEXT LEVEL IN 10 counts down (gifts that add water stop
+    it). After level 5 you start on level 1 again, keeping your straws and upgrades.
+  GIFTS (set on each gift in Unbound): Add water, Remove water, Give coins, Knockback (thrown back up the
+    beach; more of them queue up, "+1 MORE"), Jail (a cage: no walking or drinking; more time adds on),
+    Reset countdown (an octopus rises round you, you can't drink, "SAVE?" with the save gift's picture
+    and "RESET BY ..."; at 0 it's back to level 1 with only the party straw, no upgrades and no coins)
+    and Save (stops it, "SAVED!", or a shield that blocks the next reset).
+  Starting gifts: Follow +10,000, Rose +50,000, Finger Heart +100,000, Doughnut +250,000, Rosa jail
+  10s, Hand Hearts knockback, Corgi remove 250,000, Perfume +1,000 coins, Money Gun +1,000,000, Galaxy
+  reset in 60s, Glowing Jellyfish saves you, Interstellar remove 500,000, Whale Diving +10,000,000.
+  Your level, water, coins, straws and upgrades are saved. "Back to level 1" on its page in Unbound starts
+  again from scratch.
 
 KEEP QUIET (Unbound's own horror runner)
   Run down long orange corridors that curve gently left and right (red carpet with gold edges, a high
@@ -289,6 +339,38 @@ CHAT BLOCK DELETE (Minecraft -> Block Delete Survival)
   countdowns can run at once, and the blocks chat can never delete (bedrock is on that list). Type a
   block in the Try box to test it without TikTok; "Stop all countdowns" cancels them.
 
+ELYTRA RINGS (Minecraft -> Elytra Rings)
+  100 levels of flying an elytra through rings, in a world of its own that Unbound makes (the first
+  time it builds everything: about 10-15 minutes). Every level is a huge canyon with its own theme,
+  20 of them, round five times with new layouts and names: Jungle (giant trees, a leaf canopy, a
+  river), Cherry Blossom (pink trees, torii gates the rings go through, pagodas), Mushroom Forest
+  (giant red and brown mushrooms), Snowy Canyon (snowy spruces, ice spikes, a frozen river), Lava
+  Cavern (black rock, magma, lava pools and a lava river), the Great Library (bookshelf walls, a
+  checkered floor, a red carpet, shelf towers, lanterns on beams), Candy Land (cake walls, lollipops,
+  doughnuts, cakes with candles, candy canes, a chocolate river), Coral Reef, Haunted Graveyard (dead
+  trees, gravestones, crypts, ghosts), Terracotta Town, Castle Keep (castle walls, towers with flags,
+  tents), Desert Temple (pyramids, palms, an oasis river), Autumn Woods, Ice Palace, Downtown Day
+  (skyscrapers, sky bridges, a road with taxis), White Cliffs (houses on the cliffs), Alien Planet,
+  Crystal Cave, The End and Sky Islands. Each has its own sky, grass and water colours, and its own
+  drifting particles (petals, snow, ash, spores...).
+  HOW TO PLAY: you start on the emerald pad high up at one end. Walk off it and your elytra opens by
+    itself (with the Unbound HUD mod; without it, press jump in the air), then fly down the canyon
+    through the rings, in order: the next one glows. "RING 3 / 9" at the bottom counts them. Go through
+    the last one and you're on the next level ("LEVEL 12 DONE! next: Candy Land"); every 10 levels
+    you get a big "10 LEVELS DONE! 90 to go".
+  CRASHES: fly into anything (the cliffs, a tree, the ground), land, or miss a ring and you crash:
+    "CRASHED! fails here: 5" (or "MISSED A RING!"), back on the pad at the start of the level, the
+    rings all back. No checkpoints.
+  Levels get harder: 9 rings at first, up to 14; the rings get smaller and the path swings further
+    left and right, up and down, and the canyons bend more.
+  MINUS LEVELS: level-down gifts can take you below level 1 (1 down is -1; there's no level 0): ten
+    easy levels with six big rings in a gentle line, round and round for ever (-11 is -1 again). Level
+    up from -1 and you're on level 1.
+  The gifts are the Dropper's and Wipeout's: levels up and down, punches (on/off: arrows and swords
+    knock you off course in the air), jail (a cage on the start pad), the level slot machine, the reset
+    countdown (back to level 1) and the save.
+  RESET THE MAP works here too (about 10-15 minutes to build it all again).
+
 WIPEOUT (Minecraft -> Wipeout)
   100 levels in the sky, in a world of its own that Unbound makes (the first time it builds the
   levels: under a minute). The whole course is one straight line of blue and light blue concrete just
@@ -327,7 +409,7 @@ WIPEOUT (Minecraft -> Wipeout)
   The next level's obstacles are already moving before you get there, so nothing pops in.
   Every level has been checked tick by tick to make sure it can be done (at a little under a sprint).
   YOUR STREAM OVERLAY IN MINECRAFT: when you press Play Minecraft, Unbound also sets up the Unbound HUD
-    mod by itself (Minecraft 26.2: the Dropper, Wipeout, or your own 26.2 world; Fabric and Fabric API come
+    mod by itself (Minecraft 26.2: the Dropper, Wipeout, Elytra Rings, or your own 26.2 world; Fabric and Fabric API come
     with it, in a game folder of its own, .minecraft/unbound, with your settings copied in). In the game
     you see everything your stream overlay shows: gift popups, the gift list, the reset countdown, the
     level slot machine, Chunk Chat / Chat Teleport's timer and reveal, the block delete list, plus your
