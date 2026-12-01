@@ -57,6 +57,11 @@ DRINK THE OCEAN (Unbound's own game)
   double-click to put it back where it was, RESET ALL for the original layout, DONE (or Esc) to finish.
   The parts that only show now and then (jail, reset, next level, messages) are shown while you move
   them. Kept as a share of the screen, so it fits any resolution; saved in Unbound.
+  REMOVE WATER PAYS YOU: each remove-water gift also gives you coins (set "coins to you" on the gift in
+  Unbound; Corgi +1,000, Interstellar +2,000 to start with).
+  THE KRAKEN (the reset): it grabs you and lifts you out over the lagoon facing the beach; huge tentacles
+  burst up round you and tower over you, two arms hold you up, one sweeps across now and then. Saved:
+  it lets you go. Not saved: back to level 1.
   GIFTS NEVER GET LOST: a flood of gifts is done one after another (the same viewer's same gift adds
   up on screen: "+150,000 · NAME x3"), knockbacks queue (quicker when lots wait), jail time adds on,
   water sent while the level changes goes into the new level, and gifts sent while the game is closed,

@@ -2373,7 +2373,7 @@ const ACTION_TYPES = {
   message: { label: 'Send to my game', conn: 'websocket', fields: { name: { text: 'action name, e.g. spawnEnemy', def: '' }, amount: { label: 'amount', def: 1, min: 1 } } },
   keys: { label: 'Press keys', conn: 'keys', fields: { keys: { text: 'e.g. {SPACE} or w', def: '' }, times: { label: 'times', def: 1, min: 1 } } },
   oceanAdd: { label: 'Add water', conn: 'ocean', desc: 'Pours that many litres into the ocean (it floods up over the sand if it goes past the shoreline)', fields: { amount: { label: 'litres', def: 100000, min: 1, max: 1000000000, step: 1000 } } },
-  oceanRemove: { label: 'Remove water', conn: 'ocean', desc: 'Takes that many litres out of the ocean for you', fields: { amount: { label: 'litres', def: 250000, min: 1, max: 1000000000, step: 1000 } } },
+  oceanRemove: { label: 'Remove water', conn: 'ocean', desc: 'Takes that many litres out of the ocean for you, and pays you coins', fields: { amount: { label: 'litres', def: 250000, min: 1, max: 1000000000, step: 1000 }, coins: { label: 'coins to you', def: 1000, min: 0, max: 10000000 } } },
   oceanCoins: { label: 'Give coins', conn: 'ocean', desc: 'Coins to spend at the Tiki Trader', fields: { amount: { label: 'coins', def: 1000, min: 1, max: 10000000 } } },
   oceanKnock: { label: 'Knockback', conn: 'ocean', desc: 'Throws you back up the beach, away from the water (more of them queue up: "+1 MORE")', fields: { times: { label: 'times', def: 1, min: 1, max: 50 } } },
   oceanJail: { label: 'Jail', conn: 'ocean', desc: 'A cage drops round you: you can\'t walk or drink until it opens. More jail adds more time', fields: { seconds: { label: 'seconds', def: 10, min: 1, max: 3600 } } },

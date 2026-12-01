@@ -22,7 +22,7 @@ canvas { display: block; }
 #wl.down { color: var(--cyan); } #wl.up { color: var(--red); }
 #gift { margin-top: .4vh; min-height: 6vh; }
 #gift .amt { font-size: 4.2vh; color: var(--red); line-height: 1; }
-#gift .amt.minus { color: #6dffb0; } #gift .amt.coins { color: #ffd23a; } #gift .amt.knock { color: var(--red); }
+#gift .amt.minus { color: #6dffb0; } #gift .amt.small { font-size: 2.8vh; } #gift .amt.coins { color: #ffd23a; } #gift .amt.knock { color: var(--red); }
 #gift .who { font-size: 2.3vh; text-transform: uppercase; }
 #gift.pop { animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -1656,15 +1656,15 @@ let shownLitres = 0, lastTrend = 0, trendT = 0;
 // gifts on screen under the counter: one after another, none skipped. When lots wait, the same
 // person's same kind of gift is added together ("+150,000 · NAME ×3")
 const giftQueue = []; let giftUntil = 0; window.__giftShown = 0;
-function showGift(kind, amount, who) {
+function showGift(kind, amount, who, coins = 0) {
   const lastQ = giftQueue[giftQueue.length - 1];
-  if (lastQ && giftQueue.length > 2 && lastQ.kind === kind && lastQ.who === who && kind !== 'knock') { lastQ.amount += amount; lastQ.n++; return; }
-  giftQueue.push({ kind, amount, who, n: 1 });
+  if (lastQ && giftQueue.length > 2 && lastQ.kind === kind && lastQ.who === who && kind !== 'knock') { lastQ.amount += amount; lastQ.coins += coins; lastQ.n++; return; }
+  giftQueue.push({ kind, amount, who, coins, n: 1 });
 }
 function giftHtml(g) {
   const who = `<div class="ol who">${esc(g.who)}${g.n > 1 ? ` ×${g.n}` : ''}</div>`;
   if (g.kind === 'add') return `<div class="ol amt">+${fmt(g.amount)}</div>${who}`;
-  if (g.kind === 'remove') return `<div class="ol amt minus">−${fmt(g.amount)}</div>${who}`;
+  if (g.kind === 'remove') return `<div class="ol amt minus">−${fmt(g.amount)}</div>${g.coins ? `<div class="ol amt coins small">+${fmt(g.coins)} COINS</div>` : ''}${who}`;
   if (g.kind === 'coins') return `<div class="ol amt coins">+${fmt(g.amount)} COINS</div>${who}`;
   return `<div class="ol amt knock">KNOCKBACK!${g.amount > 1 ? ` +${g.amount - 1} MORE` : ''}</div>${who}`;
 }
@@ -1675,14 +1675,16 @@ function tickGift(now) {
 }
 let msgUntil = 0;
 // coins burst out of the middle of the screen and fly into your coin counter
+let coinsFlying = 0;
 function coinRain(n) {
+  n = Math.min(n, Math.max(0, 70 - coinsFlying)); if (!n) return; coinsFlying += n;
   const to = $('coins').getBoundingClientRect(), tx = to.left + to.width / 2, ty = to.top + to.height / 2;
   for (let k = 0; k < n; k++) {
     const c = document.createElement('div'); c.className = 'flycoin'; document.body.appendChild(c);
     const sx = innerWidth / 2 + (Math.random() - .5) * 220, sy = innerHeight * .45 + (Math.random() - .5) * 120, mx = sx + (Math.random() - .5) * 260, my = sy - 80 - Math.random() * 120;
     const a = c.animate([{ transform: `translate(${sx}px,${sy}px) scale(.3)`, opacity: 0 }, { transform: `translate(${mx}px,${my}px) scale(1.1)`, opacity: 1, offset: .35 }, { transform: `translate(${tx - 14}px,${ty - 14}px) scale(.6)`, opacity: .9 }],
       { duration: 900 + Math.random() * 500, delay: k * 28, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'both' });
-    a.onfinish = () => { c.remove(); const el = $('coins'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); if (k % 4 === 0) play(pickOne('coin1', 'coin3', 'coin5', 'coin7'), { vol: .18, rate: 1.15 }); };
+    a.onfinish = () => { coinsFlying--; c.remove(); const el = $('coins'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); if (k % 4 === 0) play(pickOne('coin1', 'coin3', 'coin5', 'coin7'), { vol: .18, rate: 1.15 }); };
   }
 }
 // water poured in: white foam rushes round the edges and the shallows, splashes up the shore
@@ -1874,7 +1876,7 @@ const pottyRoom = new THREE.Group(); scene.add(pottyRoom);
 
 function respawn() { P.x = spawn.x; P.z = spawn.z; P.yaw = spawn.yaw; P.pitch = -.12; P.vx = P.vz = P.vy = 0; }
 function startLevel(n, how = 'start', startLitres = null) {
-  save.level = n; nextLevelAt = 0; $('nextLvl').hidden = true;
+  save.level = n; nextLevelAt = 0; $('nextLvl').hidden = true; KR.on = false; KR.k = 0;
   for (const c of chests) c.mesh.removeFromParent();
   carried = [];
   buildLevel(n, startLitres);
@@ -1934,9 +1936,10 @@ function frame(now) {
     const sh = camShake * camShake;
     camera.position.set(P.x + (Math.random() - .5) * sh * .4, P.y + 1.72 + bobY + (Math.random() - .5) * sh * .4, P.z + (Math.random() - .5) * sh * .4);
     camera.rotation.set(P.pitch - gulpKick * gulpKick * .006, P.yaw, camRoll + bobR, 'YXZ');
+    krakenCamera(t);
   }
-  strawGroup.visible = !inPotty; if (strawGrip) strawGrip.visible = !inPotty;
-  if (!inPotty) updateStraw(t, dt);
+  const strawOn = !inPotty && KR.k < .3; strawGroup.visible = strawOn; if (strawGrip) strawGrip.visible = strawOn;
+  if (strawOn) updateStraw(t, dt);
   tickParticles(dt);
   for (const w of swayers) { if (w.weed) w.o.rotation.set(Math.sin(t * 1.3 + w.ph) * w.amp, 0, Math.cos(t * 1.1 + w.ph) * w.amp); else w.o.rotation.set(Math.sin(t * .8 + w.ph) * w.amp, 0, Math.cos(t * .7 + w.ph) * w.amp); }
   for (const sc of fish) { sc.ph += dt * sc.sp; sc.m.forEach((f, k) => { const a = sc.ph + f.userData.o, x = sc.cx + Math.cos(a) * sc.r, z = sc.cz + Math.sin(a) * sc.r, ci = cellAt(x, z), surf = ci >= 0 ? DS[ci] : -9, gnd = Hfn(x, z);
@@ -1953,7 +1956,7 @@ function frame(now) {
   if (hut) hut.userData.arm.rotation.z = Math.sin(t * 5) * .5 - .2;
   for (const s of volcanoSmoke) { s.userData.t = (s.userData.t + dt * .04) % 1; const u = s.userData.t; s.position.set(-30 + Math.sin(u * 7) * 6 + u * 30, 96 + u * 80, -175 + u * 20); const sc = 20 + u * 60; s.scale.set(sc, sc, 1); s.material.opacity = .7 * (1 - u); }
   for (const c of clouds) c.position.x += dt * .6;
-  tickTentacles(t, dt);
+  tickKraken(t, dt);
   tickAmbience(t);
   tickPrints(now);
   for (const f of lifers) f(t, dt);
@@ -1968,7 +1971,7 @@ function step(dt, now) {
   if (state === 'play') {
     const sp = 6.2 * mult('sprint');
     let ix = 0, iz = 0;
-    if (!jailed) { if (keys.has('w')) iz -= 1; if (keys.has('s')) iz += 1; if (keys.has('a')) ix -= 1; if (keys.has('d')) ix += 1; }
+    if (!jailed && !resetOn) { if (keys.has('w')) iz -= 1; if (keys.has('s')) iz += 1; if (keys.has('a')) ix -= 1; if (keys.has('d')) ix += 1; }
     const len = Math.hypot(ix, iz) || 1, cs = Math.cos(P.yaw), sn = Math.sin(P.yaw);
     const wx = (ix * cs + iz * sn) / len * sp, wz = (-ix * sn + iz * cs) / len * sp;
     const here = groundOrWater(P.x, P.z), depth = here.water ? here.y - Hfn(P.x, P.z) : 0;
@@ -2063,7 +2066,7 @@ function step(dt, now) {
   }
   if (peeL) peeL.g.gain.setTargetAtTime(muted || state !== 'potty' || !pottyHold ? 0 : .5, ac.currentTime, .05);
   // ---- knockbacks, one at a time ----
-  if (knockQueue > 0 && now > knockNext && state === 'play') {
+  if (knockQueue > 0 && now > knockNext && state === 'play' && !resetOn) {
     knockQueue--; knockNext = now + (knockQueue > 12 ? 380 : knockQueue > 4 ? 600 : 900);
     // away from the water: up the beach
     let gx = Hfn(P.x + 1, P.z) - Hfn(P.x - 1, P.z), gz = Hfn(P.x, P.z + 1) - Hfn(P.x, P.z - 1), gl = Math.hypot(gx, gz) || 1;
@@ -2092,39 +2095,192 @@ let camShake = 0, camRoll = 0, jailDrop = 1, lastSale = '';
 // ======================================================================================
 // The reset: an octopus rises round you; send the save gift or it's back to level 1
 // ======================================================================================
-const tentacles = []; let tentK = 0;
-(() => {
-  // red-brown on top, pale underneath, rows of suckers (a texture), tapering to a curled tip
-  const tex = canvasTex(64, 512, (x, w, h) => {
-    const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#8e3a3a'); g.addColorStop(.45, '#b9534e'); g.addColorStop(.55, '#e8b0a0'); g.addColorStop(1, '#8e3a3a'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    for (let y = 8; y < h; y += 16) for (const cx of [26, 40]) { x.fillStyle = '#f3d0c0'; x.beginPath(); x.arc(cx, y + (cx === 40 ? 8 : 0), 5, 0, Math.PI * 2); x.fill(); x.fillStyle = '#c88070'; x.beginPath(); x.arc(cx, y + (cx === 40 ? 8 : 0), 2.4, 0, Math.PI * 2); x.fill(); }
-    for (let k = 0; k < 300; k++) { x.fillStyle = 'rgba(70,20,20,.25)'; x.fillRect(Math.random() * w, Math.random() * h, 3, 2); }
-  });
-  tex.repeat.set(1, 1);
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .45 });
-  for (let k = 0; k < 8; k++) { const m = new THREE.Mesh(new THREE.BufferGeometry(), mat); m.castShadow = true; m.userData = { a: k / 8 * Math.PI * 2 + Math.random() * .4, d: 6 + Math.random() * 7, h: 9 + Math.random() * 8, ph: Math.random() * 6, r: .5 + Math.random() * .35 }; scene.add(m); tentacles.push(m); }
-})();
-function tickTentacles(t, dt) {
-  const was = tentK;
-  tentK += ((resetOn ? 1 : 0) - tentK) * Math.min(1, dt * (resetOn ? 1.2 : 2.2));
-  for (const m of tentacles) {
-    m.visible = tentK > .02 && state !== 'potty';
-    if (!m.visible) continue;
-    const u = m.userData, bx = P.x + Math.cos(u.a + t * .04) * u.d, bz = P.z + Math.sin(u.a + t * .04) * u.d, by = Math.min(Hfn(bx, bz), groundOrWater(bx, bz).y) - 2.5;
-    const pts = [];
-    for (let k = 0; k <= 10; k++) { const f = k / 10, h = u.h * tentK * f, curl = f * f * f * 2.2;
-      pts.push(new THREE.Vector3(bx + Math.sin(t * 1.3 + u.ph + f * 3) * f * 2 - Math.cos(u.a) * (f * f * 3.4 - Math.sin(curl * 2) * .8), by + h + 2 - Math.max(0, f - .8) * curl * 2, bz + Math.cos(t * 1.1 + u.ph + f * 2.5) * f * 2 - Math.sin(u.a) * (f * f * 3.4 - Math.sin(curl * 2) * .8))); }
-    m.geometry.dispose();
-    const curve = new THREE.CatmullRomCurve3(pts);
-    m.geometry = tubeAlong(curve, u.r, 30, 12, f => Math.max(.04, 1 - f * .92));
-    if (Math.random() < dt * 6 * tentK) { const g = groundOrWater(bx, bz); if (g.water) splashAt(bx + (Math.random() - .5) * 2, bz + (Math.random() - .5) * 2, 6, .7); }
+// The kraken grabs you and lifts you out over the lagoon, facing back at the beach. Huge tentacles
+// burst up out of the water right round you and tower over you, writhing, red-brown and mottled
+// on top, pale underneath with rows of ring suckers (always turned towards you); two coil up
+// under you, holding you; now and then one sweeps right across in front. White water churns
+// where they come out. Saved: it lets go and they sink back. Not saved: back to level 1.
+const KR = { k: 0, on: false, x: 0, z: 0, y: 0, yaw: 0, yaw0: 0, pitch0: 0, built: false, nextSweep: 0, sweepT: -9, churn: 0 };
+// a height picture turned into bumps for the light (the suckers stand out, the cups sink in)
+function heightToNormal(hc, strength = 2) {
+  const w = hc.width, h = hc.height, src = hc.getContext('2d').getImageData(0, 0, w, h).data;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), out = x.createImageData(w, h);
+  const H = (i, j) => src[(((j + h) % h) * w + ((i + w) % w)) * 4] / 255;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const dx = (H(i + 1, j) - H(i - 1, j)) * strength, dy = (H(i, j + 1) - H(i, j - 1)) * strength, l = Math.hypot(dx, dy, 1), o = (j * w + i) * 4;
+    out.data[o] = (-dx / l * .5 + .5) * 255; out.data[o + 1] = (dy / l * .5 + .5) * 255; out.data[o + 2] = (1 / l * .5 + .5) * 255; out.data[o + 3] = 255;
   }
-  if (was < .5 && tentK >= .5 && resetOn) camShake = .8;
+  x.putImageData(out, 0, 0); return c;
+}
+let krakenMat = null;
+function krakenMaterial() {
+  if (krakenMat) return krakenMat;
+  const W = 256, Hh = 512;
+  const col = document.createElement('canvas'); col.width = W; col.height = Hh; const x = col.getContext('2d');
+  const hgt = document.createElement('canvas'); hgt.width = W; hgt.height = Hh; const y = hgt.getContext('2d');
+  // across the texture: the back (red-brown) at the edges, the pale underside in the middle
+  const g = x.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, '#7e3131'); g.addColorStop(.26, '#9c4642'); g.addColorStop(.36, '#c98478'); g.addColorStop(.42, '#e9bdb0'); g.addColorStop(.58, '#e9bdb0'); g.addColorStop(.64, '#c98478'); g.addColorStop(.74, '#9c4642'); g.addColorStop(1, '#7e3131');
+  x.fillStyle = g; x.fillRect(0, 0, W, Hh);
+  y.fillStyle = '#808080'; y.fillRect(0, 0, W, Hh);
+  // dark mottled stripes and blotches on the back
+  const rnd = rng(77);
+  for (let k = 0; k < 70; k++) {
+    const cx = rnd() < .5 ? rnd() * W * .3 : W - rnd() * W * .3, cy = rnd() * Hh, rw = 8 + rnd() * 22, rh = 20 + rnd() * 50;
+    for (const oy of [-Hh, 0, Hh]) for (const ox of [-W, 0, W]) { x.fillStyle = `rgba(70,20,22,${.25 + rnd() * .3})`; x.beginPath(); x.ellipse(cx + ox, cy + oy, rw, rh, .5 + rnd() * .6, 0, Math.PI * 2); x.fill(); }
+  }
+  for (let k = 0; k < 2500; k++) { const px = rnd() * W, py = rnd() * Hh, edge = Math.min(px, W - px) / W; if (edge > .32) continue; x.fillStyle = `rgba(${rnd() < .5 ? '60,15,18' : '190,110,100'},${.08 + rnd() * .12})`; x.fillRect(px, py, 2 + rnd() * 3, 1 + rnd() * 3); }
+  // two rows of ring suckers down the underside, staggered
+  for (let r = 0; r < 2; r++) for (let k = 0; k < 14; k++) {
+    const cx = W * (r ? .565 : .435), cy = (k + (r ? .5 : 0)) * Hh / 14 + Hh / 28, R = 11;
+    for (const oy of [-Hh, 0, Hh]) {
+      const yy = cy + oy;
+      x.fillStyle = '#f5d6cc'; x.beginPath(); x.arc(cx, yy, R, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#d29a90'; x.beginPath(); x.arc(cx, yy, R * .68, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#a8625c'; x.beginPath(); x.arc(cx, yy, R * .42, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = 'rgba(120,50,50,.5)'; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, yy, R, 0, Math.PI * 2); x.stroke();
+      const hg = y.createRadialGradient(cx, yy, 0, cx, yy, R + 2); hg.addColorStop(0, '#404040'); hg.addColorStop(.45, '#505050'); hg.addColorStop(.7, '#f0f0f0'); hg.addColorStop(.9, '#c8c8c8'); hg.addColorStop(1, '#808080');
+      y.fillStyle = hg; y.beginPath(); y.arc(cx, yy, R + 2, 0, Math.PI * 2); y.fill();
+    }
+  }
+  // fine wrinkles across
+  for (let k = 0; k < 120; k++) { const yy = rnd() * Hh; y.strokeStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},.08)`; y.lineWidth = 2; y.beginPath(); y.moveTo(0, yy); y.lineTo(W, yy + (rnd() - .5) * 20); y.stroke(); }
+  const map = new THREE.CanvasTexture(col); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 4;
+  const nrm = new THREE.CanvasTexture(heightToNormal(hgt, 3.2)); nrm.wrapS = nrm.wrapT = THREE.RepeatWrapping;
+  return krakenMat = new THREE.MeshPhysicalMaterial({ map, normalMap: nrm, normalScale: new THREE.Vector2(1.2, 1.2), roughness: .42, clearcoat: .55, clearcoatRoughness: .35, sheen: .4, sheenColor: new THREE.Color('#ffb0a0') });
+}
+// a tentacle's skin along its spine, the underside (with the suckers) turned towards `face`
+const SEG = 40, RAD = 20;
+function tentacleGeo(geo, spine, radius, face, twist = 0) {
+  const n = spine.length, pos = geo.attributes.position.array, nor = geo.attributes.normal.array, uv = geo.attributes.uv.array;
+  const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), tmp = new THREE.Vector3();
+  let v = 0;
+  for (let j = 0; j < n; j++) {
+    const p = spine[j], a = spine[Math.max(0, j - 1)], b = spine[Math.min(n - 1, j + 1)];
+    T.subVectors(b, a).normalize();
+    N.subVectors(face, p); N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-6) N.set(1, 0, 0); N.normalize();
+    B.crossVectors(T, N);
+    const r = radius(j / (n - 1));
+    if (j > 0) v += spine[j].distanceTo(spine[j - 1]) / (Math.PI * 2 * Math.max(.04, r)) * .9;
+    for (let k = 0; k <= RAD; k++) {
+      const u = k / RAD, th = (u - .5) * Math.PI * 2 + twist, i = (j * (RAD + 1) + k);
+      tmp.copy(N).multiplyScalar(Math.cos(th)).addScaledVector(B, Math.sin(th));
+      pos[i * 3] = p.x + tmp.x * r; pos[i * 3 + 1] = p.y + tmp.y * r; pos[i * 3 + 2] = p.z + tmp.z * r;
+      nor[i * 3] = tmp.x; nor[i * 3 + 1] = tmp.y; nor[i * 3 + 2] = tmp.z;
+      uv[i * 2] = u; uv[i * 2 + 1] = v;
+    }
+  }
+  geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = geo.attributes.uv.needsUpdate = true;
+  geo.computeBoundingSphere();
+}
+function tentacleMesh() {
+  const geo = new THREE.BufferGeometry(), count = SEG * (RAD + 1);
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+  const idx = [];
+  for (let j = 0; j < SEG - 1; j++) for (let k = 0; k < RAD; k++) { const a = j * (RAD + 1) + k, b = a + RAD + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, krakenMaterial()); m.castShadow = true; m.frustumCulled = false; m.visible = false; scene.add(m); return m;
+}
+// each tentacle: where it comes up (right/forward/height from where you're held), how tall, how
+// thick, how it leans and curls, and how it writhes
+const TENTS = [
+  { r: -2.7, f: 4.6, h: 12.5, R: 1.35, lean: [.1, -.12], curl: 6.5, wav: .6, sp: .9, ph: 0 },             // tall, in front to the left
+  { r: 3.4, f: 6.2, h: 11, R: 1.25, lean: [-.12, -.1], curl: 7, wav: .65, sp: 1.1, ph: 2 },             // tall, in front to the right
+  { r: -3.4, f: .2, h: 11, R: 1.4, lean: [.1, 0], curl: 6, wav: .6, sp: 1, ph: 7 },                      // right beside you (look round)
+  { r: 3.6, f: -.4, h: 10, R: 1.3, lean: [-.1, 0], curl: 6, wav: .6, sp: .95, ph: 8 },
+  // two arms wrapped round in front of and under you, holding you up (points: right, forward, up from your eyes)
+  { R: .8, hold: [[-3.2, 3, -5.4], [-2, 2.3, -2.9], [-.6, 1.55, -1.95], [.7, 1.3, -1.8], [1.35, .4, -1.55], [1, -.5, -1.1], [.4, -.4, -.7]], ph: 1, sp: 1.2 },
+  { R: .72, hold: [[3.4, 3.4, -5.6], [2.2, 2.6, -3.4], [.7, 1.9, -2.55], [-.6, 1.6, -2.4], [-1.4, .8, -2.1], [-1.3, -.2, -1.6], [-.8, -.5, -1.2]], ph: 4, sp: 1 },
+  { r: -7, f: -3, h: 13, R: 1.6, lean: [.2, .2], curl: 5, wav: .8, sp: .7, ph: 3 },                    // further round, high
+  { r: 7.2, f: -2, h: 12.5, R: 1.5, lean: [-.25, .15], curl: 5.5, wav: .8, sp: .8, ph: 5 },
+  { r: -5.5, f: 5.5, h: 11, R: 1.3, lean: [.6, -.3], curl: 5, wav: .55, sp: 1, ph: 6, sweep: true },     // sweeps across in front now and then
+];
+const tentMeshes = [];
+function krakenSpot() {
+  // out over the water from where you are, towards the middle of the lagoon
+  const [cx, cz] = L.lag[0]; let dx = cx - P.x, dz = cz - P.z; const d0 = Math.hypot(dx, dz) || 1; dx /= d0; dz /= d0;
+  let x = P.x, z = P.z, best = null;
+  for (let d = 4; d < 45; d += 1) { const px = P.x + dx * d, pz = P.z + dz * d, g = groundOrWater(px, pz); if (g.water && g.y - Hfn(px, pz) > 1.2) { best = [px, pz]; if (d > 15) break; } }
+  [x, z] = best || [cx, cz];
+  return { x, z, yaw: Math.atan2(-(P.x - x), -(P.z - z)) };
+}
+function krakenStart() {
+  if (!KR.built) { for (let k = 0; k < TENTS.length; k++) tentMeshes.push(tentacleMesh()); KR.built = true; }
+  const s = krakenSpot(); Object.assign(KR, s); KR.on = true; KR.yaw0 = P.yaw; KR.pitch0 = P.pitch; KR.lifted = false;
+  KR.nextSweep = performance.now() / 1000 + 5;
+}
+function krakenEnd() { KR.on = false; }
+const ease = u => u * u * (3 - 2 * u);
+function tickKraken(t, dt) {
+  const was = KR.k;
+  KR.k = clamp(KR.k + (KR.on ? dt / 1.6 : -dt / 1.1), 0, 1);
+  const show = KR.k > 0 && state !== 'potty';
+  for (const m of tentMeshes) m.visible = show;
+  if (!show) return;
+  // turn you to face the beach while you're lifted (then you can look round)
+  if (KR.on && !KR.lifted) { const e = ease(KR.k); let d = KR.yaw - KR.yaw0; d = ((d + Math.PI * 3) % (Math.PI * 2)) - Math.PI; P.yaw = KR.yaw0 + d * e; P.pitch = KR.pitch0 + (-.22 - KR.pitch0) * e; if (KR.k >= 1) KR.lifted = true; }
+  const surfY = (() => { const g = groundOrWater(KR.x, KR.z); return g.y; })();
+  KR.y += ((surfY + 3.1) - KR.y) * Math.min(1, dt * 2) || 0; if (!was) KR.y = surfY + 3.1;
+  // the frame you're held in: forward (towards the beach) and right
+  const fx = -Math.sin(KR.yaw), fz = -Math.cos(KR.yaw), rx = Math.cos(KR.yaw), rz = -Math.sin(KR.yaw);
+  const eye = camera.position, up = new THREE.Vector3(0, 1, 0);
+  // the sweep: one goes right across in front of you every few seconds
+  if (KR.on && t > KR.nextSweep) { KR.sweepT = t; KR.nextSweep = t + 6 + Math.random() * 5; play(pickOne('swish2', 'swish3'), { vol: .7, rate: .6 }); }
+  const sweepU = clamp((t - KR.sweepT) / 2.6, 0, 1), sweepAmt = Math.sin(sweepU * Math.PI);
+  TENTS.forEach((d, i) => {
+    const m = tentMeshes[i];
+    // each one bursts up in turn
+    const rise = ease(clamp(KR.k * 1.5 - i * .07, 0, 1));
+    const br = d.hold ? d.hold[1][0] : d.r, bf = d.hold ? d.hold[1][1] : d.f, bx = KR.x + rx * br + fx * bf, bz = KR.z + rz * br + fz * bf, g = groundOrWater(bx, bz), base = new THREE.Vector3(bx, Math.min(g.y, Hfn(bx, bz) + 50) - 1.6, bz);
+    let spine;
+    if (d.hold) {
+      // rising out of the water along its path as it comes up, writhing a little
+      const pts = d.hold.map(([a, b, c], q) => new THREE.Vector3(KR.x + rx * a + fx * b + Math.sin(t * d.sp + d.ph + q) * .12 * q / 6, eye.y + c - (1 - rise) * 4 + Math.cos(t * d.sp * 1.3 + d.ph + q) * .1 * q / 6, KR.z + rz * a + fz * b));
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      spine = []; for (let j = 0; j < SEG; j++) spine.push(curve.getPointAt(j / (SEG - 1)));
+    } else {
+    const H = d.h * rise, segL = H / (SEG - 1); spine = [base.clone()];
+    // grow the spine bit by bit: up, leaning, bending more and more towards you (the curl), writhing
+    const dir = new THREE.Vector3(d.lean[0] * rx + d.lean[1] * fx, 1, d.lean[0] * rz + d.lean[1] * fz).normalize();
+    const p = base.clone(), toEye = new THREE.Vector3(), axis = new THREE.Vector3(), side = new THREE.Vector3();
+    for (let j = 1; j < SEG; j++) {
+      const f = j / (SEG - 1);
+      toEye.subVectors(eye, p).normalize(); axis.crossVectors(dir, toEye); if (axis.lengthSq() < 1e-6) axis.set(rx, 0, rz); axis.normalize();
+      const curl = d.curl * Math.pow(Math.max(0, f - .45) / .55, 2) * (3 / SEG) * rise;
+      const wave = Math.sin(t * d.sp * 2.2 + d.ph - f * 5) * d.wav * (3 / SEG) * (.3 + f);
+      dir.applyAxisAngle(axis, curl + wave * .6);
+      side.crossVectors(dir, up); if (side.lengthSq() > 1e-6) { side.normalize(); dir.applyAxisAngle(side, Math.cos(t * d.sp * 1.7 + d.ph * 1.3 - f * 4) * d.wav * (3 / SEG) * (.2 + f)); }
+      if (d.sweep) { const sw = sweepAmt * 1.6 * (3 / SEG) * f; dir.applyAxisAngle(up, (KR.on ? 1 : 0) * sw * (sweepU < .5 ? 1 : -1)); }
+      dir.normalize(); p.addScaledVector(dir, segL); spine.push(p.clone());
+    }
+    // never through you: anything too close is pushed out of the way
+    for (let j = 1; j < SEG; j++) { const q = spine[j], dd = q.distanceTo(eye), minD = d.R * Math.pow(1 - j / (SEG - 1) * .96, .75) + .9; if (dd < minD) q.sub(eye).multiplyScalar(minD / Math.max(dd, 1e-3)).add(eye); }
+    }
+    tentacleGeo(m.geometry, spine, u => d.R * Math.max(.035, Math.pow(1 - u * (d.hold ? .8 : .96), .75)) * (.55 + .45 * rise), eye, d.hold ? Math.PI * .8 : 1.05);
+    // churning white water where it comes out
+    if (g.water && Math.random() < dt * (14 + 30 * (1 - rise))) {
+      const n = 2 + Math.floor(Math.random() * 3);
+      for (let q = 0; q < n; q++) { const a = Math.random() * Math.PI * 2, rr = d.R * (.8 + Math.random() * .8); emit(bx + Math.cos(a) * rr, g.y + .05, bz + Math.sin(a) * rr, Math.cos(a) * (.6 + Math.random()), 1.6 + Math.random() * 2.6, Math.sin(a) * (.6 + Math.random()), .7 + Math.random() * .5, .14 + Math.random() * .16, Math.random() < .3 ? '#d8f6ff' : '#ffffff', 8); }
+    }
+    if (was < .05 && KR.k >= .05 && KR.on && g.water) splashAt(bx, bz, 30, 1.1);
+  });
+  // the water thrashing: splashes now and then
+  if (KR.on && KR.k > .5 && t > KR.churn) { KR.churn = t + .7 + Math.random() * 1.2; SND.splash(.35 + Math.random() * .3); if (Math.random() < .3) play('slime', { vol: .35, rate: .8 + Math.random() * .3 }); }
+}
+// where the camera goes while you're held (called after the normal camera is placed)
+function krakenCamera(t) {
+  if (KR.k <= 0 || state === 'potty') return;
+  const e = ease(KR.k);
+  const target = new THREE.Vector3(KR.x + Math.sin(t * .9) * .18, KR.y + Math.sin(t * 1.3) * .22 + Math.sin(t * 2.7) * .05, KR.z + Math.cos(t * .8) * .14);
+  camera.position.lerp(target, e);
+  camera.rotation.z += (Math.sin(t * .7) * .05 + Math.sin(t * 1.9) * .015) * e;
 }
 function onReset(r) {
   const box2 = $('reset');
   if (r.active) {
-    if (!resetOn) { SND.rumble(); SND.bigSplash(); }
+    if (!resetOn) { SND.rumble(); SND.bigSplash(); krakenStart(); }
     resetOn = true; box2.hidden = false; box2.classList.remove('saved');
     const sec = Math.max(0, r.secondsLeft | 0);
     $('rsT').textContent = 'SAVE?'; $('rsN').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -2134,7 +2290,7 @@ function onReset(r) {
     if (sec <= 10) SND.tick();
     return;
   }
-  resetOn = false;
+  resetOn = false; krakenEnd();
   if (r.event === 'saved') {
     box2.hidden = false; box2.classList.add('saved'); $('rsT').textContent = 'SAVED!'; $('rsN').textContent = ''; $('rsBy').textContent = `SAVED BY ${String(r.by || 'someone').toUpperCase()}`;
     SND.saved(); clearTimeout(resetSaved); resetSaved = setTimeout(() => { box2.hidden = true; }, 3500);
@@ -2187,7 +2343,13 @@ function onEvent(m) {
   const from = m.from || 'Someone', who = `<div class="ol who">${esc(from)}</div>`;
   switch (m.kind) {
     case 'add': { const n = Math.max(0, +m.amount || 0); addVolume(n / F); showGift('add', n, from); n >= L.litres * .05 ? SND.bigSplash() : SND.splash(.7); foamPending = Math.max(foamPending, Math.min(1, .3 + n / (L.litres * .1))); break; }
-    case 'remove': { const n = Math.max(0, +m.amount || 0); removeVolume(n / F); showGift('remove', n, from); SND.pop(); break; }
+    case 'remove': {
+      // the water goes, and you're paid for it
+      const n = Math.max(0, +m.amount || 0), c = Math.max(0, Math.round(+m.coins || 0));
+      removeVolume(n / F); showGift('remove', n, from, c); SND.pop();
+      if (c) { save.coins += c; saveSoon(); SND.coinsGift(); coinRain(Math.min(14, 4 + Math.round(c / 500))); }
+      break;
+    }
     case 'coins': { const n = Math.max(0, Math.round(+m.amount || 0)); save.coins += n; saveSoon(); showGift('coins', n, from); SND.coinsGift(); break; }
     case 'knock': { const n = clamp(Math.round(+m.times || 1), 1, 50); knockQueue += n; showGift('knock', knockQueue, from); break; }
     case 'jail': {
