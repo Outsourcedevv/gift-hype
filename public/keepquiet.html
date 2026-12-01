@@ -49,6 +49,16 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #mega { --sw: 5px; --fill: #ff3b30; font-size: 22px; text-align: center; white-space: normal; width: 110px; line-height: 1.05; animation: megaPulse .35s ease-in-out infinite alternate; }
 @keyframes megaPulse { to { transform: scale(1.15) rotate(-3deg); } }
 #mic { --sw: 3px; font-size: 13px; --fill: #9dffbe; }
+/* moving the noise meter (menu: "Noise bar  MOVE"): drag it anywhere, it remembers where */
+#noise.moving { pointer-events: auto; cursor: grab; z-index: 22; outline: 3px dashed #ffd84a; outline-offset: 10px; border-radius: 14px; touch-action: none; }
+#noise.moving.grab { cursor: grabbing; }
+#moveBar { inset: 0; pointer-events: auto; z-index: 21; background: rgba(0,0,0,.35); }
+#moveBar .tip { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: min(460px, calc(100vw - 32px)); padding: 16px 18px; border-radius: 18px; background: rgba(22,18,10,.94); border: 2px solid rgba(255,220,120,.18); text-align: center; }
+#moveBar .tip p { margin: 0 0 12px; font-weight: 800; color: #ffe9a6; font-size: 17px; }
+#moveBar .row2 { display: flex; gap: 10px; }
+#moveBar button { flex: 1; padding: 10px; border: 0; border-radius: 12px; font: 700 19px 'Fredoka', sans-serif; color: #fff; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.4); }
+#moveBar .go { background: linear-gradient(180deg, #ffd84a, #e09a14); color: #2a1a00; }
+#moveBar .ghost { background: rgba(255,255,255,.12); }
 
 /* under the bar: the gifts making noise ("NAME · TINY x6") */
 #gifts { top: 214px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -160,6 +170,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
   <div class="ol" id="mega" hidden>MEGA!</div>
   <div class="ol" id="mic" hidden>🎤 MIC ON</div>
 </div>
+<div class="hud" id="moveBar" hidden><div class="tip"><p>Drag the noise bar wherever you want it</p><div class="row2"><button class="go" id="mvDone">DONE</button><button class="ghost" id="mvReset">PUT IT BACK</button></div></div></div>
 <div class="hud" id="gifts"></div>
 <div class="hud" id="msg"></div>
 <div class="hud ol" id="paused" hidden>PAUSED<small>click the game to carry on</small></div>
@@ -180,6 +191,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
     <button class="opt" id="oSound">Sound <b></b></button><button class="opt" id="oMic">Microphone <b></b></button>
     <button class="opt" id="oSens">Mic sensitivity <b></b></button><button class="opt" id="oBob">View bobbing <b></b></button>
     <button class="opt" id="oQuality">Quality <b></b></button><button class="opt" id="oLook">Mouse speed <b></b></button>
+    <button class="opt" id="oNoise" title="Drag the noise bar anywhere on the screen">Noise bar <b>MOVE</b></button>
     <button class="opt" id="oSteer" title="AUTO: running forward follows the corridor round its curves by itself. YOU: the curves don't turn you, you steer with the mouse">Autopilot (curves) <b></b></button>
   </div>
   <div class="keys"><kbd>W A S D</kbd> run &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Ctrl</kbd> / <kbd>C</kbd> slide<br>Jump next to a wall to <b>wall run</b> over gaps &nbsp; <b>Yellow edge</b> = jump it, <b>red edge</b> = slide under &nbsp; Hold <kbd>E</kbd> / <kbd>Right mouse</kbd> mirror (look behind) &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Esc</kbd> pause</div>
@@ -923,6 +935,7 @@ addEventListener('keydown', e => {
   audio();
   const k = e.key.toLowerCase();
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'control'].includes(k)) e.preventDefault();
+  if (moving) { if ((k === 'escape' || k === 'enter') && !e.repeat) stopMove(); return; }
   if (k === 'escape' && !e.repeat) { if (menuOpen()) resume(); else openMenu(); return; }
   if (k === 'm' && !e.repeat) { setMuted(!muted); return; }
   if (menuOpen()) return;
@@ -1473,7 +1486,8 @@ function listen() {
 }
 
 // ---------- the menu ----------
-const menuEl = $('menu'), menuOpen = () => !menuEl.hidden;
+let moving = false;   // dragging the noise bar about (see placeNoise)
+const menuEl = $('menu'), menuOpen = () => !menuEl.hidden || moving;
 function setMuted(v) { muted = v; if (master) master.gain.value = muted ? 0 : 0.9; menuOpts(); }
 function setOptions(o) {
   if (typeof o.bob === 'boolean') viewBob = o.bob;
@@ -1504,6 +1518,32 @@ try { autoSteer = localStorage.getItem('kqSteer') !== '0'; } catch { }
 $('oQuality').onclick = () => { quality.auto = false; setQuality(!quality.high); };
 $('oLook').onclick = () => { lookSpeed = lookSpeed < 1 ? 1 : lookSpeed > 1 ? 0.6 : 1.5; try { localStorage.setItem('kqLook', lookSpeed); } catch { } menuOpts(); };
 try { const v = +localStorage.getItem('kqLook'); if (v) lookSpeed = v; } catch { }
+
+// the noise bar goes wherever you drag it (kept as where its middle sits on the screen, so it stays put when the window changes size)
+const noiseEl = $('noise');
+function placeNoise(p) {
+  if (!p) { noiseEl.style.left = noiseEl.style.top = noiseEl.style.transform = ''; return; }
+  noiseEl.style.left = (p.x * 100).toFixed(2) + '%'; noiseEl.style.top = (p.y * 100).toFixed(2) + '%'; noiseEl.style.transform = 'translate(-50%, -50%)';
+}
+try { const p = JSON.parse(localStorage.getItem('kqNoisePos') || 'null'); if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) placeNoise({ x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) }); } catch { }
+function startMove() { moving = true; menuEl.hidden = true; $('moveBar').hidden = false; noiseEl.classList.add('moving'); }
+function stopMove() { moving = false; $('moveBar').hidden = true; noiseEl.classList.remove('moving', 'grab'); menuEl.hidden = false; menuOpts(); }
+$('oNoise').onclick = startMove;
+$('mvDone').onclick = stopMove;
+$('mvReset').onclick = () => { placeNoise(null); try { localStorage.removeItem('kqNoisePos'); } catch { } };
+noiseEl.addEventListener('pointerdown', e => {
+  if (!moving || e.button !== 0) return;
+  e.preventDefault(); noiseEl.setPointerCapture(e.pointerId); noiseEl.classList.add('grab');
+  const r = noiseEl.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const move = ev => {
+    const W = innerWidth, H = innerHeight, b = noiseEl.getBoundingClientRect(), hw = Math.min(b.width / 2, W / 2), hh = Math.min(b.height / 2, H / 2);
+    const p = { x: clamp(ev.clientX - dx, hw, W - hw) / W, y: clamp(ev.clientY - dy, hh, H - hh) / H };
+    placeNoise(p); try { localStorage.setItem('kqNoisePos', JSON.stringify(p)); } catch { }
+  };
+  const up = () => { noiseEl.classList.remove('grab'); noiseEl.removeEventListener('pointermove', move); noiseEl.removeEventListener('pointerup', up); noiseEl.removeEventListener('pointercancel', up); };
+  noiseEl.addEventListener('pointermove', move); noiseEl.addEventListener('pointerup', up); noiseEl.addEventListener('pointercancel', up);
+});
+
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === canvas) { menuEl.hidden = true; if (state === 'menu') state = 'play'; return; }
   setTimeout(() => { if (document.hasFocus() && document.pointerLockElement !== canvas) openMenu(); }, 120);
