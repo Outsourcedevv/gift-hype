@@ -51,7 +51,15 @@ DRINK THE OCEAN (Unbound's own game)
   Press Play Drink the Ocean: it opens in a window of its own (capture it in TikTok LIVE Studio / OBS:
   Window capture, "Drink the Ocean · Unbound"). Click to play.
   Controls: W A S D walk, mouse look, HOLD the left mouse button to drink where you aim, E to use
-  (the porta-potty, the Tiki Trader), Esc pauses (Resume, Settings, Restart level, Quit game).
+  (the porta-potty, the Tiki Trader), Esc pauses (Resume, Settings, Move HUD, Restart level, Quit game).
+  MOVE HUD (pause menu): everything on screen can be moved for your stream's layout. Drag any part
+  anywhere, scroll the mouse wheel on it to make it bigger or smaller, right-click to hide it,
+  double-click to put it back where it was, RESET ALL for the original layout, DONE (or Esc) to finish.
+  The parts that only show now and then (jail, reset, next level, messages) are shown while you move
+  them. Kept as a share of the screen, so it fits any resolution; saved in Unbound.
+  SOUND: real recorded sounds (waves, birds, wind, seagulls, splashes, slurps, coins, chains, the
+  porta-potty...) and relaxed tropical music; Settings has SOUND and MUSIC on/off. The sounds are all
+  free to use (CC0): the list is in public/ocean/snd/CREDITS.txt.
   DRINKING: your straw reaches out to the water where you aim (if it's close enough: bigger straws
   reach further) and a whirlpool forms there. WATER LEFT goes down by what you drink (cyan while it
   goes down, red when water's added). The water is real: the sea goes down and uncovers the seabed;

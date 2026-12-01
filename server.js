@@ -1519,7 +1519,16 @@ function oceanLevel1(why) {
     broadcast('ocean', { kind: 'level1', why: why || null });
     log(`Drink the Ocean: back to level 1${why ? ` (${why})` : ''}.`);
 }
-const oceanOptions = () => ({ bob: settings.oceanBob !== false });
+const oceanOptions = () => ({ bob: settings.oceanBob !== false, hud: settings.oceanHud || {} });
+// where each part of the game's HUD sits (moved in the game): fractions of the screen and a size
+function cleanOceanHud(h) {
+    const out = {}, num = (v, lo, hi) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : 0;
+    for (const k of ['top', 'lvl', 'treasurePill', 'bar', 'carry', 'prompt', 'center', 'nextLvl', 'jail', 'reset', 'hint']) {
+        const v = h?.[k]; if (!v || typeof v !== 'object') continue;
+        const o = { x: num(v.x, -1, 1), y: num(v.y, -1, 1), s: num(v.s, .4, 2.5) || 1 }; if (v.off === true) o.off = true; out[k] = o;
+    }
+    return out;
+}
 let oceanSeen = 0;
 setInterval(() => { if (status.ocean?.open && Date.now() - oceanSeen > 9000) setStatus({ ocean: { ...status.ocean, open: false } }); }, 3000);
 function openOceanWindow() {
@@ -2037,7 +2046,7 @@ const routes = {
     'POST /api/ocean/open': () => { openOceanWindow(); return { ok: true }; },
     'POST /api/ocean/level1': () => { oceanLevel1(); return { ok: true }; },
     'GET /api/ocean/options': () => oceanOptions(),
-    'POST /api/ocean/options': b => { if (typeof b.bob === 'boolean') settings.oceanBob = b.bob; saveSettings(); const o = oceanOptions(); broadcast('ocean', { kind: 'options', ...o }); return o; },
+    'POST /api/ocean/options': b => { if (typeof b.bob === 'boolean') settings.oceanBob = b.bob; if (b.hud && typeof b.hud === 'object') settings.oceanHud = cleanOceanHud(b.hud); saveSettings(); const o = oceanOptions(); broadcast('ocean', { kind: 'options', ...o }); return o; },
     'POST /api/kq/level1': () => { kqLevel1(); return { ok: true }; },
     'POST /api/kq/wheel': b => kqWheelLanded(b || {}),
     'GET /api/kq/options': () => kqOptions(),
@@ -2329,6 +2338,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && /^\/kq\/(models\/[\w-]+\.glb|tex\/[\w-]+\.jpg)$/.test(url.pathname)) {
         const f = path.join(ROOT, 'public', url.pathname);
         if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': url.pathname.endsWith('.glb') ? 'model/gltf-binary' : 'image/jpeg', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(f)); }
+    }
+    // Drink the Ocean's sounds (public/ocean/snd, CC0: see CREDITS.txt there)
+    if (req.method === 'GET' && /^\/ocean\/snd\/[\w-]+\.ogg$/.test(url.pathname)) {
+        const f = path.join(ROOT, 'public', url.pathname);
+        if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': 'audio/ogg', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(f)); }
     }
     if (req.method === 'GET' && /^\/models\/[\w-]+\.glb$/.test(url.pathname)) {
         const f = path.join(ROOT, 'public', url.pathname);
