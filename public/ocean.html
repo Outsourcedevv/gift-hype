@@ -477,8 +477,8 @@ function buildLevel(n, startLitres = null) {
   const wg = new THREE.PlaneGeometry(SIZE - CS, SIZE - CS, NC - 1, NC - 1); wg.rotateX(-Math.PI / 2);
   waterPos = wg.attributes.position;
   wg.setAttribute('aDepth', new THREE.BufferAttribute(new Float32Array(NC * NC), 1)); wg.setAttribute('aFoam', new THREE.BufferAttribute(new Float32Array(NC * NC), 1));
-  if (!waterTex) { waterHalf = new Uint16Array(NC * NC); waterTex = new THREE.DataTexture(waterHalf, NC, NC, THREE.RedFormat, THREE.HalfFloatType); waterTex.magFilter = waterTex.minFilter = THREE.LinearFilter; GU.waterTex.value = waterTex; }
-  DS = new Float32Array(NC * NC);
+  if (!waterTex) { waterHalf = new Uint16Array(NC * NC * 2); waterTex = new THREE.DataTexture(waterHalf, NC, NC, THREE.RGFormat, THREE.HalfFloatType); waterTex.magFilter = waterTex.minFilter = THREE.LinearFilter; GU.waterTex.value = waterTex; }
+  DS = new Float32Array(NC * NC); WET = new Float32Array(NC * NC);
   for (let i = 0; i < NC * NC; i++) { const s = surfaceAt(i); DS[i] = s ?? T[i] - .4; }
   waterMesh = new THREE.Mesh(wg, waterMat); waterMesh.frustumCulled = false;
   waterMesh.renderOrder = 2; world.add(waterMesh);
@@ -1273,7 +1273,9 @@ function buildProps() {
 // Particles: spray, splashes, sparkles, coins
 // ======================================================================================
 const PMAX = 1500;
-const parts = { pos: new Float32Array(PMAX * 3), vel: new Float32Array(PMAX * 3), life: new Float32Array(PMAX), max: new Float32Array(PMAX), size: new Float32Array(PMAX), col: new Float32Array(PMAX * 3), grav: new Float32Array(PMAX), n: 0 };
+const parts = { pos: new Float32Array(PMAX * 3), vel: new Float32Array(PMAX * 3), life: new Float32Array(PMAX), max: new Float32Array(PMAX), size: new Float32Array(PMAX), col: new Float32Array(PMAX * 3), grav: new Float32Array(PMAX), suck: new Uint8Array(PMAX), n: 0 };
+// where the straw drinks from (water there is pulled round, in and up into it)
+const suckAt = { x: 0, y: 0, z: 0, surf: 0, on: 0, spin: 1 };
 const pGeo = new THREE.BufferGeometry();
 pGeo.setAttribute('position', new THREE.BufferAttribute(parts.pos, 3)); pGeo.setAttribute('aSize', new THREE.BufferAttribute(parts.size, 1)); pGeo.setAttribute('aCol', new THREE.BufferAttribute(parts.col, 3));
 const pAlpha = new Float32Array(PMAX); pGeo.setAttribute('aAlpha', new THREE.BufferAttribute(pAlpha, 1));
@@ -1281,15 +1283,25 @@ const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
   vertexShader: 'attribute float aSize; attribute vec3 aCol; attribute float aAlpha; varying vec3 vC; varying float vA; void main(){ vC = aCol; vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = min(aSize * 300. / -mv.z, 26.); gl_Position = projectionMatrix * mv; }',
   fragmentShader: 'varying vec3 vC; varying float vA; void main(){ vec2 d = gl_PointCoord - .5; float r = length(d); if (r > .5) discard; gl_FragColor = vec4(vC, vA * smoothstep(.5, .25, r)); }' });
 const pPoints = new THREE.Points(pGeo, pMat); pPoints.frustumCulled = false; pPoints.renderOrder = 4; scene.add(pPoints);
-function emit(x, y, z, vx, vy, vz, life, size, c, grav = 9) {
+function emit(x, y, z, vx, vy, vz, life, size, c, grav = 9, sucked = 0) {
   let i = parts.n < PMAX ? parts.n++ : Math.floor(Math.random() * PMAX);
-  parts.pos.set([x, y, z], i * 3); parts.vel.set([vx, vy, vz], i * 3); parts.life[i] = parts.max[i] = life; parts.size[i] = size; parts.grav[i] = grav;
+  parts.pos.set([x, y, z], i * 3); parts.vel.set([vx, vy, vz], i * 3); parts.life[i] = parts.max[i] = life; parts.size[i] = size; parts.grav[i] = grav; parts.suck[i] = sucked;
   const cc = typeof c === 'string' ? new THREE.Color(c) : c; parts.col.set([cc.r, cc.g, cc.b], i * 3);
 }
 function tickParticles(dt) {
   for (let i = 0; i < parts.n; i++) {
     if (parts.life[i] <= 0) { pAlpha[i] = 0; continue; }
-    parts.life[i] -= dt; parts.vel[i * 3 + 1] -= parts.grav[i] * dt;
+    parts.life[i] -= dt;
+    if (parts.suck[i]) {
+      // drawn in: round and inwards along the surface, faster the closer it gets, then up into the straw
+      const px = parts.pos[i * 3], py = parts.pos[i * 3 + 1], pz = parts.pos[i * 3 + 2], dx = suckAt.x - px, dz = suckAt.z - pz, r = Math.hypot(dx, dz) || 1e-4;
+      if (r < .1 + parts.size[i] * .5 || !suckAt.on) { parts.life[i] = Math.min(parts.life[i], suckAt.on ? 0 : .3); parts.suck[i] = suckAt.on ? 1 : 0; if (suckAt.on) { pAlpha[i] = 0; continue; } }
+      const vin = .8 + 3.2 / (r + .35), vt = suckAt.spin * 2.4 / (r + .45), k = Math.min(1, dt * 7);
+      const ty = r < .45 ? suckAt.y + (suckAt.surf - suckAt.y) * (r / .45) : suckAt.surf + .02, vy = (ty - py) * 6;
+      parts.vel[i * 3] += ((dx / r) * vin + (-dz / r) * vt - parts.vel[i * 3]) * k;
+      parts.vel[i * 3 + 2] += ((dz / r) * vin + (dx / r) * vt - parts.vel[i * 3 + 2]) * k;
+      parts.vel[i * 3 + 1] += (vy - parts.vel[i * 3 + 1]) * k;
+    } else parts.vel[i * 3 + 1] -= parts.grav[i] * dt;
     parts.pos[i * 3] += parts.vel[i * 3] * dt; parts.pos[i * 3 + 1] += parts.vel[i * 3 + 1] * dt; parts.pos[i * 3 + 2] += parts.vel[i * 3 + 2] * dt;
     pAlpha[i] = clamp(parts.life[i] / parts.max[i], 0, 1) * .9;
   }
@@ -1366,8 +1378,11 @@ const waterMat = new THREE.ShaderMaterial({
       vec2 g = grad(vW.xz, time) * mix(.35, 1., calm);
       // the whirlpool: water pulled round and down into the straw
       vec2 dp = vW.xz - swirl.xy; float r = length(dp) / swirl.z; float ang = atan(dp.y, dp.x);
-      float sw = swirl.w * smoothstep(3.2, .2, r);
+      float deepK = smoothstep(.04, .7, vDepth);                 // (a puddle can't make much of a whirlpool)
+      float sw = swirl.w * smoothstep(3.2, .2, r) * deepK;
       g += normalize(dp + 1e-4) * sw * .35 * smoothstep(0., .6, r);
+      // rings of ripples running in towards the straw
+      g += normalize(dp + 1e-4) * cos(r * 11. + time * 9.) * sw * .12 * smoothstep(0., .4, r);
       vec3 N = normalize(vec3(-g.x, 1., -g.y));
       float cosV = max(dot(N, V), 0.);
       float fres = .02 + .98 * pow(1. - cosV, 5.);
@@ -1381,9 +1396,10 @@ const waterMat = new THREE.ShaderMaterial({
       // white foam: the shoreline (lapping in and out), the whirlpool's arms, the spray
       float fn = nz(vW.xz * 1.7 + vec2(time * .3, -time * .2)) * .6 + nz(vW.xz * 4.3 - time * .4) * .4;
       float lap = .5 + .5 * sin(time * 1.3 - vDepth * 26.);
-      float shore = smoothstep(.3, .0, vDepth) * smoothstep(.42, .72, fn + lap * .35);
-      float arms = smoothstep(.35, 1., sin(ang * 3. + log(r + .04) * 7. + time * 8.) * .5 + .5 + (fn - .5) * .6) * smoothstep(2.6, .25, r) * swirl.w;
-      float core = smoothstep(.45, 0., r) * swirl.w;
+      // (only a thin band right at the edge: shallow water further in stays clear)
+      float shore = smoothstep(.13, .0, vDepth) * smoothstep(.45, .75, fn + lap * .3);
+      float arms = smoothstep(.35, 1., sin(ang * 3. - log(r + .04) * 7. - time * 8.) * .5 + .5 + (fn - .5) * .6) * smoothstep(2.6, .25, r) * swirl.w * deepK;
+      float core = smoothstep(.45, 0., r) * swirl.w * deepK;
       float foam = clamp(shore * .9 + arms * .95 + vFoam, 0., 1.);
       col = mix(col, vec3(.98, 1., 1.), foam * .85);
       col = mix(col, cDeep * .55, core * .6);
@@ -1396,7 +1412,7 @@ const waterMat = new THREE.ShaderMaterial({
 });
 // the ground's look under and by the water: light dancing on the seabed (caustics), tinted with
 // depth; the sand darker where it's wet
-let waterTex = null, waterHalf = null;
+let waterTex = null, waterHalf = null, WET = null;      // (WET: how wet the sand still is where water was: dries over ~40 s)
 const GU = { time: WU.time, waterTex: { value: null }, cDeep: WU.cDeep, cMid: WU.cMid, sunCol: WU.sunCol };
 function makeTerrainMat() {
   const { map, nrm } = sandTextures();
@@ -1406,18 +1422,23 @@ function makeTerrainMat() {
     Object.assign(sh.uniforms, GU);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; uniform sampler2D waterTex; uniform float time; uniform vec3 cDeep, cMid, sunCol;
+      varying vec3 vWP; uniform sampler2D waterTex; uniform float time; uniform vec3 cDeep, cMid, sunCol; float wetK = 0.;
       float caustic(vec2 p, float t){ vec2 q = p * .55; float c = 0.;
         for (int i = 0; i < 3; i++) { q += vec2(sin(q.y * 1.7 + t * .7), cos(q.x * 1.3 - t * .6)) * .5; c += abs(sin(q.x * 2.3 + q.y * 1.4 + t * .9)); }
         c = 1. - c / 3.; return pow(max(c, 0.), 5.); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float surf = texture2D(waterTex, (vWP.xz + ${HALF.toFixed(1)}) / ${SIZE.toFixed(1)}).r;
+        vec2 wt = texture2D(waterTex, (vWP.xz + ${HALF.toFixed(1)}) / ${SIZE.toFixed(1)}).rg; float surf = wt.r;
         float dep = surf - vWP.y;
         float caust = 0.;
         if (dep > 0.) {
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(cMid, cDeep, clamp(dep / 5., 0., 1.)) * .9, clamp(dep / 4., 0., .7));
           caust = caustic(vWP.xz, time) * exp(-dep * .22) * smoothstep(0., .25, dep);
-        } else if (dep > -.6) diffuseColor.rgb *= mix(.72, 1., smoothstep(-.05, -.6, dep));`)
+        } else {
+          // sand the water's only just left is dark and shiny, and slowly dries
+          wetK = max(smoothstep(-.6, -.05, dep) * .85, clamp(wt.g, 0., 1.) * .9);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.56, .5, .43), wetK);
+        }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .32, wetK);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += sunCol * caust * .55;');
   };
   return m;
@@ -1436,7 +1457,8 @@ function updateWater(dt, snap = false) {
     if (swirl.s > 0 && depth > .05) { const x = cellX(i), z = cellZ(i), d2 = (x - swirl.x) ** 2 + (z - swirl.z) ** 2; y -= swirl.s * Math.min(depth * .8, 1.2) * Math.exp(-d2 / (2 * swirl.r * swirl.r)); }
     waterPos.setY(i, y); depthA[i] = depth;
     foamA[i] *= .9;
-    waterHalf[i] = THREE.DataUtils.toHalfFloat(DS[i]);
+    WET[i] = s !== null && depth > .01 ? 1 : snap ? 0 : Math.max(0, WET[i] - dt / 40);
+    waterHalf[i * 2] = THREE.DataUtils.toHalfFloat(DS[i]); waterHalf[i * 2 + 1] = THREE.DataUtils.toHalfFloat(WET[i]);
   }
   waterPos.needsUpdate = true; waterMesh.geometry.attributes.aDepth.needsUpdate = true; waterMesh.geometry.attributes.aFoam.needsUpdate = true;
   waterTex.needsUpdate = true;
@@ -1981,13 +2003,22 @@ function step(dt, now) {
     }
   }
   const s = curStraw();
-  swirl.s += ((drinking > 0 ? .35 + .9 * Math.sqrt(s.lps / 123000) * mult('sip') : 0) - swirl.s) * Math.min(1, dt * 3);
+  swirl.s += ((drinking > 0 ? .35 + .9 * Math.sqrt(s.lps / 123000) * mult('sip') : 0) - swirl.s) * Math.min(1, dt * (drinking > 0 ? 3 : 1.5));
   if (drinking > 0) {
     swirl.x = drinkTarget.x; swirl.z = drinkTarget.z; swirl.r = .9 + s.cm * .22;
-    const n = Math.round((2 + s.cm * .5) * dt * 60), wy = drinkTarget.y;
-    for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, rr = swirl.r * (.3 + Math.random() * .9), sp = 1.2 + s.cm * .12;
-      emit(swirl.x + Math.cos(a) * rr, wy + .05, swirl.z + Math.sin(a) * rr, -Math.sin(a) * sp * 1.5 - Math.cos(a) * sp * .6, .8 + Math.random() * (1.2 + s.cm * .1), Math.cos(a) * sp * 1.5 - Math.sin(a) * sp * .6, .5 + Math.random() * .4, .06 + s.cm * .006 + Math.random() * .05, Math.random() < .2 ? '#bff3ff' : '#ffffff', 6); }
-  }
+    // bits of foam and bubbles on the surface all round are drawn in, spiralling faster as they
+    // near the straw, and pulled down into it; right at the straw the water churns a little
+    const surf = groundOrWater(swirl.x, swirl.z), wy = surf.water ? surf.y : drinkTarget.y, depthHere = surf.water ? surf.y - Hfn(swirl.x, swirl.z) : 0;
+    suckAt.x = swirl.x; suckAt.z = swirl.z; suckAt.surf = wy; suckAt.y = strawTip.y; suckAt.on = 1;
+    const strength = Math.sqrt(s.lps / 123000) * mult('sip'), shallow = clamp(depthHere / .8, .25, 1);
+    const n = Math.round((1 + 2.4 * strength) * shallow * dt * 60 + Math.random() * .6);
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, rr = swirl.r * (.5 + Math.random() * 1.8), x = swirl.x + Math.cos(a) * rr, z = swirl.z + Math.sin(a) * rr, g = groundOrWater(x, z);
+      if (!g.water) continue;
+      emit(x, g.y + .02, z, 0, 0, 0, 4, .035 + Math.random() * (.03 + s.cm * .003), Math.random() < .35 ? '#d8f8ff' : '#ffffff', 0, 1);
+    }
+    if (Math.random() < dt * (6 + 14 * strength)) { const a = Math.random() * Math.PI * 2, rr = .1 + s.cm * .008; emit(swirl.x + Math.cos(a) * rr, wy + .02, swirl.z + Math.sin(a) * rr, Math.cos(a) * .4, .6 + Math.random() * (.5 + strength), Math.sin(a) * .4, .45, .03 + s.cm * .002, '#ffffff', 7); }
+  } else suckAt.on = 0;
   if (suck) {          // the suction: thin straws hiss high, the big hoses roar low
     const on = !muted && drinking > 0, k = Math.sqrt(s.lps / 123000), now2 = ac.currentTime;
     suck.g.gain.setTargetAtTime(on ? .16 + .22 * (1 - k) : 0, now2, on ? .06 : .12);
@@ -2488,7 +2519,7 @@ async function boot() {
   $('center').hidden = true; msgUntil = 0;
   listen();
   requestAnimationFrame(frame);
-  window.__oc = { setStraw: id => { save.straw = id; if (!save.owned.includes(id)) save.owned.push(id); makeGrip(); }, places: () => ({ potty: [pottyPos.x, pottyPos.z], hut: [hutPos.x, hutPos.z] }), aim, get drinking() { return drinking; }, get tooFar() { return tooFar; }, P, save, groundOrWater, H: (x, z) => Hfn(x, z), onEvent, onReset, litres, regions, get state() { return state; }, set state(v) { state = v; }, startLevel, keys, camera, scene, setMouse: v => mouseDown = v, nextLevel, openShop, snd: () => ({ ready: sndReady, n: Object.keys(buffers).length, ctx: ac && ac.state }), openHudEdit, closeHudEdit, get hudLayout() { return hudLayout; }, chain, get lifeSpots() { return lifeSpots; }, get evQueue() { return evQueue.length; }, strawPics, get knockQueue() { return knockQueue; }, get jailLeft() { return Math.max(0, jailUntil - performance.now()); } };
+  window.__oc = { setStraw: id => { save.straw = id; if (!save.owned.includes(id)) save.owned.push(id); makeGrip(); }, places: () => ({ potty: [pottyPos.x, pottyPos.z], hut: [hutPos.x, hutPos.z] }), aim, get drinking() { return drinking; }, get tooFar() { return tooFar; }, P, save, groundOrWater, H: (x, z) => Hfn(x, z), onEvent, onReset, litres, regions, get state() { return state; }, set state(v) { state = v; }, startLevel, keys, camera, scene, setMouse: v => mouseDown = v, nextLevel, openShop, snd: () => ({ ready: sndReady, n: Object.keys(buffers).length, ctx: ac && ac.state }), openHudEdit, closeHudEdit, get hudLayout() { return hudLayout; }, chain, get lifeSpots() { return lifeSpots; }, get evQueue() { return evQueue.length; }, strawPics, get WET() { return WET; }, get DS() { return DS; }, get knockQueue() { return knockQueue; }, get jailLeft() { return Math.max(0, jailUntil - performance.now()); } };
 }
 boot();
 </script>
