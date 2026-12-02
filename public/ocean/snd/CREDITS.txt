@@ -1,21 +1,32 @@
 Drink the Ocean's sounds. All CC0 (public domain): free to use, no credit needed, credited here anyway.
-Cut, mixed down and loudness-matched for the game.
+Cut, looped and loudness-matched for the game.
+
+From Freesound.org (CC0):
+  sip_loop                     "Drinking from Straw_1-2" (lucaslara, #154417)
+  sip_loop2                    "Straw Drinking" (rawhiteman7, #382727)
+  sip1-12                      "straw_drink_sip" (ondondvo, #699625)
+  gulp1                        "Drink Sip and Swallow" (OwlStorm, #320139)
+  gulp2                        "heavy_swallow" (Mikes-MultiMedia, #368711)
+  gulp3                        "Gulp - Hard Swallow" (magnuswaker, #531755)
+  sand1-10                     "Sand Step" (Lukeo135, #540728)
+  surf                         "Calm ocean waves" (SamsterBirdies, #578524)
+  lap                          "Calm Waves Crashing Against A Beach" (Motion_S, #218387)
+  spla, splb, splc             "Splash" (swordofkings128, #398032), "splash_1" (genel, #482953), "Splash.ogg" (egomassive, #536740)
+  bigspl1-3                    "Foley_Natural_Water_Jump_Mono" (Nox_Sound, #585744)
+  pee_loop                     "Peeing" (safadancer, #182019)
+  flush                        "Short Toilet Flush" (peach50, #527589)
+  growl1, growl2               "Deep Monster Growl" (uagadugu, #222523), "Monster - deep growl" (Aegersum, #344903)
 
 From OpenGameArt.org (CC0):
-  wave1-4        "Beach Ocean Waves" (jasinski, alkaibeach)
   birds, wind    "Park ambiences"
   music          "Tropical Fantasy"
-  uke            "Ukulele Forest (Beginning, Loop and End)"
   gull1-7        "Solo Seagull Sound Effects"
-  suck1-2, splash01-06, bubble01-03, pee2   "40 CC0 water / splash / slime SFX" (rubberduck)
-  slurp1-9       "8 wet squish, slurp impacts"
   splashs1-6     "6 Short water splashes"
-  pee            "30 CC0 SFX loops" (rubberduck)
-  flush, flush2, chest, slam, metal, gong   "100 CC0 SFX" (rubberduck)
+  bubble01-03    "40 CC0 water / splash / slime SFX" (rubberduck)
+  chest, slam, metal, gong   "100 CC0 SFX" (rubberduck)
   coin1-7        "12 Coin Sound Effects"
-  coins02-04, lock, chain01-03, roar, roar2, slime   "80 CC0 RPG SFX" (rubberduck)
+  coins02-04, lock, chain01-03, slime   "80 CC0 RPG SFX" (rubberduck)
   swish1-4       "Swishes Sound Pack"
-  step1-2        "Water Splash and sand footsteps"
   click, hover, switch   "51 UI sound effects (buttons, switches and clicks)"
   coinsplash     "Coin Splash"
 From Kenney (kenney.nl, CC0):
