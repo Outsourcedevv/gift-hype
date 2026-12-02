@@ -299,15 +299,15 @@ const BLADDER_SECONDS = 30, FLUSH_SECONDS = 6;
 // The five levels: each its own island
 // ======================================================================================
 const LEVELS = [
-  { name: 'Sunny Cove', litres: 2e6, seed: 11, D: 3.4, lag: [[0, 6, 40, 30]], sky: ['#2f7fe8', '#bfe4ff'], fog: '#cfeaff', sun: '#fff6e0', hemi: ['#d8f0ff', '#e8d6a8'],
+  { name: 'Sunny Cove', litres: 2e6, seed: 11, D: 3.4, lag: [[0, 6, 40, 30]], sky: ['#4c84ee', '#b4d2fc'], fog: '#c4dcfb', sun: '#fff6e0', hemi: ['#d8f0ff', '#e8d6a8'],
     sand: '#f4e2b0', wet: '#d8c08a', bed: '#e6d29c', grass: '#5f9e3e', water: ['#62e0d4', '#1cbcc2', '#0e8fa8'], dips: 9, treasure: [150, 300], chests: 8, palms: 34, rocks: 14, pier: true, boat: true, mountains: '#5f9a6a' },
-  { name: 'Coral Bay', litres: 5e6, seed: 23, D: 4.2, lag: [[-14, 4, 30, 32], [18, 0, 30, 28]], reef: true, sky: ['#1f6fe0', '#9fe2ff'], fog: '#bfe9ff', sun: '#ffffff', hemi: ['#cdeeff', '#f2c9b8'],
+  { name: 'Coral Bay', litres: 5e6, seed: 23, D: 4.2, lag: [[-14, 4, 30, 32], [18, 0, 30, 28]], reef: true, sky: ['#4c84ee', '#b4d2fc'], fog: '#c4dcfb', sun: '#ffffff', hemi: ['#cdeeff', '#f2c9b8'],
     sand: '#f7d9c4', wet: '#dfb79e', bed: '#efcfb8', grass: '#5a9c48', water: ['#5ee6e0', '#14c4d0', '#0b8cb2'], dips: 12, treasure: [220, 420], chests: 10, palms: 28, rocks: 24, coral: 60, mountains: '#4f8f7a' },
   { name: 'Volcano Lagoon', litres: 12e6, seed: 37, D: 5.2, lag: [[0, 0, 46, 34]], island: [0, -6, 9], sky: ['#3a2f7a', '#ff9a6a'], fog: '#e8a68a', sun: '#ffb07a', hemi: ['#ffc7a8', '#5a4a44'],
     sand: '#8f8076', wet: '#6c5f57', bed: '#7c7068', grass: '#5d8f3e', water: ['#5ccfc0', '#1aa6a6', '#0c7684'], dips: 12, treasure: [320, 600], chests: 11, palms: 18, rocks: 40, volcano: true, mountains: '#3e3433' },
-  { name: 'Shipwreck Shallows', litres: 25e6, seed: 41, D: 6.2, lag: [[0, 0, 56, 32], [-30, -10, 22, 26]], trench: true, sky: ['#3a6fb8', '#ffd49a'], fog: '#f2d8b0', sun: '#ffd08a', hemi: ['#ffe3bf', '#a08a6a'],
+  { name: 'Shipwreck Shallows', litres: 25e6, seed: 41, D: 6.2, lag: [[0, 0, 56, 32], [-30, -10, 22, 26]], trench: true, sky: ['#4c84ee', '#b4d2fc'], fog: '#c4dcfb', sun: '#ffd08a', hemi: ['#ffe3bf', '#a08a6a'],
     sand: '#e9cf9a', wet: '#c3a670', bed: '#d2b986', grass: '#6a9a40', water: ['#64dccc', '#1cb6bc', '#0d86a0'], dips: 14, treasure: [450, 900], chests: 12, palms: 22, rocks: 34, wreck: true, cliffs: true, mountains: '#6a7a72' },
-  { name: 'Sunken Temple', litres: 50e6, seed: 53, D: 10, lag: [[0, 0, 46, 36]], terraces: true, sky: ['#2c86e8', '#e8f6ff'], fog: '#e6f3ff', sun: '#fff2d0', hemi: ['#e6f6ff', '#f0dfae'],
+  { name: 'Sunken Temple', litres: 50e6, seed: 53, D: 10, lag: [[0, 0, 46, 36]], terraces: true, sky: ['#4c84ee', '#b4d2fc'], fog: '#c4dcfb', sun: '#fff2d0', hemi: ['#e6f6ff', '#f0dfae'],
     sand: '#f7e7b8', wet: '#dcc58c', bed: '#ead69e', grass: '#6fa446', water: ['#62e6ea', '#1ec4dc', '#0c56c4'], dips: 16, treasure: [700, 1400], chests: 14, palms: 16, rocks: 18, ruins: true, mountains: '#8aa58a' },
 ];
 
@@ -336,8 +336,9 @@ const skyMat = new THREE.ShaderMaterial({
   uniforms: { top: { value: new THREE.Color() }, bot: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(.5, .6, .4).normalize() }, sunCol: { value: new THREE.Color() } },
   vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `uniform vec3 top, bot, sunCol, sunDir; varying vec3 vP;
-    void main(){ float h = clamp(vP.y * 1.6 + .08, 0., 1.); vec3 c = mix(bot, top, pow(h, .7));
-      float s = max(dot(normalize(vP), sunDir), 0.); c += sunCol * (pow(s, 900.) * 3. + pow(s, 12.) * .25);
+    void main(){ float h = clamp(vP.y * 1.25 + .02, 0., 1.); vec3 c = mix(bot, top, smoothstep(0., .75, pow(h, .8)));
+      c = mix(c, vec3(.86, .92, 1.), smoothstep(.12, 0., vP.y) * .35);
+      float s = max(dot(normalize(vP), sunDir), 0.); c += sunCol * (pow(s, 900.) * 3. + pow(s, 14.) * .18);
       gl_FragColor = vec4(c, 1.);
       #include <colorspace_fragment>
     }`,
@@ -495,7 +496,7 @@ function buildLevel(n, startLitres = null) {
   for (let i = 0; i < NC * NC; i++) T[i] = Hfn(cellX(i), cellZ(i));
   // sky, light, fog
   skyMat.uniforms.top.value.set(L.sky[0]); skyMat.uniforms.bot.value.set(L.sky[1]); skyMat.uniforms.sunCol.value.set(L.sun);
-  scene.fog = new THREE.Fog(L.fog, 90, 420);
+  scene.fog = new THREE.Fog(L.fog, 140, 620);
   hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); sunLight.color.set(L.sun);
   const sd = n === 3 ? new THREE.Vector3(-.3, .25, -.9) : new THREE.Vector3(.45, .7, .35); sd.normalize();
   skyMat.uniforms.sunDir.value.copy(sd); sunLight.position.copy(sd).multiplyScalar(120);
@@ -897,14 +898,30 @@ function blobTex() {
   const gr = x.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.55, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = gr; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); return mats.blob = t;
 }
+function puffTex() {
+  if (mats.puff) return mats.puff;
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  // a round puff, lit from above: white at the top, cooler and greyer underneath, soft edge
+  const g = x.createRadialGradient(S * .45, S * .38, S * .05, S / 2, S / 2, S * .5);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.7, 'rgba(250,252,255,1)'); g.addColorStop(.88, 'rgba(236,242,252,.9)'); g.addColorStop(1, 'rgba(225,235,250,0)');
+  x.fillStyle = g; x.beginPath(); x.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); x.fill();
+  x.globalCompositeOperation = 'source-atop';
+  const sh = x.createLinearGradient(0, S * .3, 0, S); sh.addColorStop(0, 'rgba(140,160,198,0)'); sh.addColorStop(1, 'rgba(130,150,190,.75)'); x.fillStyle = sh; x.fillRect(0, 0, S, S);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return mats.puff = t;
+}
 function buildClouds(rr) {
   clouds = [];
-  for (let k = 0; k < 18; k++) {
-    const a = rr() * Math.PI * 2, d = 260 + rr() * 300, y = 60 + rr() * 90, grp = new THREE.Group();
-    for (let q = 0; q < 9; q++) {
-      const shade = q < 3 ? (L.volcano ? '#c98a8a' : '#dfe8f2') : (L.volcano ? '#ffd6c6' : '#ffffff');
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: blobTex(), transparent: true, opacity: .95, depthWrite: false, fog: false, color: shade }));
-      const sc = 26 + rr() * 34; s.scale.set(sc, sc * .62, 1); s.position.set((rr() - .5) * 70, q < 3 ? -6 : (rr() - .2) * 12, (rr() - .5) * 20); grp.add(s);
+  const n = L.volcano ? 20 : 90;
+  for (let k = 0; k < n; k++) {
+    const low = k % 5 < 3, a = rr() * Math.PI * 2, d = 240 + rr() * 220;
+    const elev = low ? .012 + rr() * .07 : .1 + Math.pow(rr(), 1.2) * .45, y = d * Math.tan(elev) + 8, grp = new THREE.Group();
+    const w = (low ? 34 + rr() * 40 : 48 + rr() * 50), puffs = 12 + Math.floor(rr() * 8);
+    for (let q = 0; q < puffs; q++) {
+      // a heap: big puffs along a flat base, smaller ones stacked up into a dome
+      const u = (rr() - .5), up = Math.max(0, 1 - Math.abs(u) * 2) * rr();
+      const sc = (16 + rr() * 18) * (1 - up * .35) * (w / 60);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), transparent: true, opacity: 1, depthWrite: false, fog: false, color: L.volcano ? '#ffd2c0' : '#ffffff' }));
+      sp.scale.set(sc, sc, 1); sp.position.set(u * w, up * w * .45 + sc * .35, (rr() - .5) * w * .3); grp.add(sp);
     }
     grp.position.set(Math.cos(a) * d, y, Math.sin(a) * d); world.add(grp); clouds.push(grp);
   }
@@ -1358,7 +1375,8 @@ function buildProps() {
   if (L.wreck) buildWreck();
   if (L.ruins) buildRuins(rr);
   if (L.cliffs) for (let k = 0; k < 16; k++) { const a = rr() * Math.PI * 2, [x, z] = placeOnShore(a, -1.4 - rr() * .5); rock(x, z, 4 + rr() * 6, '#8a7a68', rr); }
-  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + rr(), d = 210 + rr() * 140; mountain(Math.cos(a) * d, Math.sin(a) * d, 45 + rr() * 60, 55 + rr() * 45, L.mountains); }
+  // (open sky down to the horizon, like the original: only the volcano island has mountains round it)
+  if (L.volcano) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + rr(), d = 210 + rr() * 140; mountain(Math.cos(a) * d, Math.sin(a) * d, 45 + rr() * 60, 55 + rr() * 45, L.mountains); }
   buildLife(rr, a0, (x, z) => !nearImportant(x, z));
   seabedBits(rr);
   buildFish(rr);
