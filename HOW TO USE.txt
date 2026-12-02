@@ -57,12 +57,21 @@ DRINK THE OCEAN (Unbound's own game)
   double-click to put it back where it was, RESET ALL for the original layout, DONE (or Esc) to finish.
   The parts that only show now and then (jail, reset, next level, messages) are shown while you move
   them. Kept as a share of the screen, so it fits any resolution; saved in Unbound.
+  MONEY (pause, Settings): how much money you get, from 25% to 2000% (300% to start with) of the normal
+  amount for treasure, peeing and remove-water gifts ("Give coins" gifts give exactly what they're set
+  to). Saved in Unbound.
   REMOVE WATER PAYS YOU: each remove-water gift also gives you coins (set "coins to you" on the gift in
   Unbound; Corgi +1,000, Interstellar +2,000 to start with).
-  THE KRAKEN (the reset): SAVE? with the save gift, the countdown and who reset it, big in the middle of
-  the screen (move or resize it with Move HUD like the rest). It grabs you and lifts you out over the lagoon facing the beach; huge tentacles
-  burst up round you and tower over you, two arms hold you up, one sweeps across now and then. Saved:
-  it lets you go. Not saved: back to level 1.
+  THE KRAKEN (the reset): first THE KRAKEN IS COMING! with SUMMONED BY and the viewer's profile picture:
+  an arm rears up out of the water and the sky darkens (5 seconds; you can still move and drink). Then a
+  huge red octopus rises out of the lagoon right in front of you, yellow slit eyes on you, arms arching
+  over you, two holding you up, a storm overhead, and SAVE? counts down from 01:00 (the save gift, the
+  countdown and who summoned it, big in the middle of the screen; movable with Move HUD).
+  Saved: DIVINE CHAINS, SAVED BY (picture): the sky turns gold, rune circles open in the clouds and
+  golden chains shoot down, lock round its arms and haul them up, and it sinks into a whirlpool. Not saved: it drags you down under the water into the dark, then
+  OCEAN RESET, BY (picture), how many litres you'd drunk lost, and you're back on level 1 with the party
+  straw, no upgrades and no coins.
+  When every last drop is gone, FINISHING IN 10 counts down to the next level.
   GIFTS NEVER GET LOST: a flood of gifts is done one after another (the same viewer's same gift adds
   up on screen: "+150,000 · NAME x3"), knockbacks queue (quicker when lots wait), jail time adds on,
   water sent while the level changes goes into the new level, and gifts sent while the game is closed,
@@ -93,7 +102,7 @@ DRINK THE OCEAN (Unbound's own game)
       Stretchy Straw.
   LEVELS: five islands, each its own look and bigger than the last: Sunny Cove (2,000,000 litres), Coral
     Bay (5,000,000), Volcano Lagoon (12,000,000), Shipwreck Shallows (25,000,000), Sunken Temple
-    (50,000,000). When every last drop is gone (puddles too: WATER LEFT at 0), NEXT LEVEL IN 10 counts down
+    (50,000,000). When every last drop is gone (puddles too: WATER LEFT at 0), FINISHING IN 10 counts down
     (gifts that add water stop it). After level 5 you start on level 1 again, keeping your straws and upgrades.
   GIFTS (set on each gift in Unbound): Add water, Remove water, Give coins, Knockback (thrown back up the
     beach; more of them queue up, "+1 MORE"), Jail (a cage: no walking or drinking; more time adds on),

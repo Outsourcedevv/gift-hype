@@ -58,7 +58,22 @@ canvas { display: block; }
 @keyframes rsimg { 50% { transform: scale(1.06); } }
 #reset .img .nm { font-size: 4vh; }
 #reset .n { font-size: 10vh; color: var(--red); line-height: 1; }
-#reset .by { font-size: 3.6vh; text-transform: uppercase; margin-top: .4vh; }
+#reset .by { font-size: min(3.4vh, 4.6vw); text-transform: uppercase; }
+#reset .who { display: flex; align-items: center; justify-content: center; gap: 1.2vh; margin-top: .6vh; }
+#reset .av { width: 6.4vh; height: 6.4vh; border-radius: 50%; border: .5vh solid var(--red); background: #1b2b3a; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 .4vh 0 rgba(0,0,0,.35); flex: none; }
+#reset .av img { width: 100%; height: 100%; object-fit: cover; }
+#reset .av b { font-family: 'Lilita'; font-weight: 400; color: #fff; font-size: 3.4vh; }
+#reset .lost { font-size: min(4.8vh, 6.2vw); color: var(--red); margin-top: .8vh; white-space: nowrap; }
+#reset .t, #reset .lost, #reset .by { white-space: nowrap; }
+#reset.warn .t { font-size: min(6.6vh, 8.4vw); color: var(--red); }
+#reset.chains .t { font-size: min(9.5vh, 11.5vw); color: #ffd84a; text-shadow: 0 .5vh 0 #4a2a00, 3px 3px 0 #4a2a00, -3px 3px 0 #4a2a00, 3px -3px 0 #4a2a00, -3px -3px 0 #4a2a00, 0 0 3vh rgba(255,200,60,.8); animation: chainsIn .6s cubic-bezier(.2,1.6,.4,1); }
+#reset.chains .av, #reset.saved .av { border-color: #ffd23a; }
+#reset.chains .by { color: #fff3c4; }
+#reset.ocean .t { font-size: min(9.5vh, 11.5vw); color: var(--cyan); animation: chainsIn .6s cubic-bezier(.2,1.6,.4,1); }
+#reset.ocean .av { border-color: var(--cyan); }
+@keyframes chainsIn { from { transform: scale(1.8); opacity: 0; } }
+#under { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 1; background: radial-gradient(ellipse at 50% 35%, rgba(30,150,170,.06) 35%, rgba(4,40,60,.55) 85%, rgba(2,20,34,.85) 100%); }
+#goldGlow { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 1; background: radial-gradient(ellipse 100% 70% at 15% 0%, rgba(255,214,110,1), rgba(255,170,40,.6) 40%, rgba(255,160,30,0) 78%), radial-gradient(ellipse 70% 40% at 85% 5%, rgba(255,200,90,.45), rgba(255,200,90,0) 70%); mix-blend-mode: screen; }
 #reset.saved .by { color: var(--cyan); }
 #potty { inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 24vh; }
 #potty .t { font-size: 5.4vh; color: #ffd84a; white-space: nowrap; }
@@ -88,6 +103,10 @@ canvas { display: block; }
 #vols input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 1.4vh; border-radius: 1vh; background: linear-gradient(90deg, #ffd23a var(--p, 100%), #0b3d5c var(--p, 100%)); border: .25vh solid #0a2c42; outline: none; cursor: pointer; }
 #vols input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2.6vh; height: 2.6vh; border-radius: 50%; background: #fff; border: .35vh solid #0b4c72; box-shadow: 0 .3vh 0 rgba(0,0,0,.3); }
 #vols input[type=range]::-moz-range-thumb { width: 2.2vh; height: 2.2vh; border-radius: 50%; background: #fff; border: .35vh solid #0b4c72; }
+#settings .mrow { display: flex; align-items: center; gap: 1vh; width: 24vh; }
+#settings .mrow b { font-family: 'Lilita'; font-weight: 400; color: #ffd23a; width: 7vh; text-align: right; font-size: 2.2vh; }
+#settings input[type=range], #vols input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 1.4vh; border-radius: 1vh; background: linear-gradient(90deg, #ffd23a var(--p, 100%), #0b3d5c var(--p, 100%)); border: .25vh solid #0a2c42; outline: none; cursor: pointer; }
+#settings input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2.6vh; height: 2.6vh; border-radius: 50%; background: #fff; border: .35vh solid #0b4c72; box-shadow: 0 .3vh 0 rgba(0,0,0,.3); }
 #vols .vr.master { font-size: 2.4vh; padding-bottom: 1vh; margin-bottom: 1.4vh; border-bottom: .25vh solid rgba(255,255,255,.25); }
 #vols .vrow2 { display: flex; gap: 1vh; justify-content: center; margin: 1.2vh 0 1.8vh; }
 #vols .vrow2 button { font-family: 'Lilita'; font-size: 2vh; border-radius: 2vh; border: .3vh solid #0b4c72; background: #e9fbff; color: #0b4c72; padding: .5vh 2vh; cursor: pointer; }
@@ -195,9 +214,10 @@ body.hudedit .hud.picked { z-index: 15; outline: .4vh solid #ffd23a; }
 <div class="hud" id="hint">Click to play · Hold mouse to drink · E to use · Esc to pause</div>
 <div class="hud" id="prompt" hidden></div>
 <div class="hud" id="center" hidden><div class="ol" id="bigMsg"></div><div class="ol" id="subMsg"></div></div>
-<div class="hud" id="nextLvl" hidden><div class="ol t">NEXT LEVEL IN</div><div class="ol n" id="nextN">10</div></div>
+<div class="hud" id="nextLvl" hidden><div class="ol t">FINISHING IN</div><div class="ol n" id="nextN">10</div></div>
 <div class="hud" id="jail" hidden><div class="ol t">IN JAIL</div><div class="ol n" id="jailN">0:00</div><div class="by" id="jailBy"></div></div>
-<div class="hud" id="reset" hidden><div class="ol t" id="rsT">SAVE?</div><div class="img" id="rsImg"></div><div class="ol n" id="rsN">01:00</div><div class="ol by" id="rsBy"></div></div>
+<div class="hud" id="reset" hidden><div class="ol t" id="rsT">SAVE?</div><div class="img" id="rsImg"></div><div class="ol n" id="rsN">01:00</div><div class="who"><span class="av" id="rsAv"></span><span class="ol by" id="rsBy"></span></div><div class="ol lost" id="rsLost" hidden></div></div>
+<div id="under"></div><div id="goldGlow"></div>
 <div class="hud" id="potty" hidden><div class="ol t" id="pottyT">MAKING ROOM FOR MORE OCEAN</div><div class="ol s">HOLD E TO KEEP GOING</div><div class="track"><div class="fill" id="pottyFill"></div></div><div class="ol c" id="pottyC">+0 COINS</div></div>
 <div class="hud" id="fade"></div>
 <div id="hudBar" hidden><div class="row1"><b>MOVE HUD</b><span>Drag things anywhere · scroll on one to resize · right-click hides it · double-click puts it back · pick one below to bring it to the front</span><button class="flip" id="hudFlip" title="Move this bar to the other end of the screen">⇅</button><button class="rst" id="hudReset">RESET ALL</button><button class="done" id="hudDone">DONE</button></div><div id="hudChips"></div></div>
@@ -215,6 +235,7 @@ body.hudedit .hud.picked { z-index: 15; outline: .4vh solid #ffd23a; }
   </div>
   <div id="settings" hidden>
     <div class="row">SOUND &amp; MUSIC <button id="sVol">VOLUMES</button></div>
+    <div class="row">MONEY <span class="mrow"><input type="range" id="sMoney" min="25" max="2000" step="25"><b id="sMoneyV">300%</b></span></div>
     <div class="row">MOUSE SPEED <button id="sMouse">NORMAL</button></div>
     <div class="row">VIEW BOBBING <button id="sBob">ON</button></div>
     <div class="row">QUALITY <button id="sQual">HIGH</button></div>
@@ -278,16 +299,16 @@ const BLADDER_SECONDS = 30, FLUSH_SECONDS = 6;
 // The five levels: each its own island
 // ======================================================================================
 const LEVELS = [
-  { name: 'Sunny Cove', litres: 2e6, seed: 11, D: 3.4, lag: [[0, 6, 40, 30]], sky: ['#2f7fe8', '#bfe4ff'], fog: '#cfeaff', sun: '#fff6e0', hemi: ['#d8f0ff', '#e8d6a8'],
-    sand: '#f4e2b0', wet: '#d8c08a', bed: '#e6d29c', grass: '#5f9e3e', water: ['#46f0e2', '#13c6d9', '#0a78bd'], dips: 9, treasure: [150, 300], chests: 8, palms: 34, rocks: 14, pier: true, boat: true, mountains: '#5f9a6a' },
-  { name: 'Coral Bay', litres: 5e6, seed: 23, D: 4.2, lag: [[-14, 4, 30, 32], [18, 0, 30, 28]], reef: true, sky: ['#1f6fe0', '#9fe2ff'], fog: '#bfe9ff', sun: '#ffffff', hemi: ['#cdeeff', '#f2c9b8'],
-    sand: '#f7d9c4', wet: '#dfb79e', bed: '#efcfb8', grass: '#5a9c48', water: ['#55f7ea', '#11cde3', '#0870c0'], dips: 12, treasure: [220, 420], chests: 10, palms: 28, rocks: 24, coral: 60, mountains: '#4f8f7a' },
+  { name: 'Sunny Cove', litres: 2e6, seed: 11, D: 3.4, lag: [[0, 6, 40, 30]], sky: ['#4c84ee', '#b4d2fc'], fog: '#c4dcfb', sun: '#fff6e0', hemi: ['#d8f0ff', '#e8d6a8'],
+    sand: '#f4e2b0', wet: '#d8c08a', bed: '#e6d29c', grass: '#5f9e3e', water: ['#62e0d4', '#1cbcc2', '#0e8fa8'], dips: 9, treasure: [150, 300], chests: 8, palms: 34, rocks: 14, pier: true, boat: true, mountains: '#5f9a6a' },
+  { name: 'Coral Bay', litres: 5e6, seed: 23, D: 4.2, lag: [[-14, 4, 30, 32], [18, 0, 30, 28]], reef: true, sky: ['#4c84ee', '#b4d2fc'], fog: '#c4dcfb', sun: '#ffffff', hemi: ['#cdeeff', '#f2c9b8'],
+    sand: '#f7d9c4', wet: '#dfb79e', bed: '#efcfb8', grass: '#5a9c48', water: ['#5ee6e0', '#14c4d0', '#0b8cb2'], dips: 12, treasure: [220, 420], chests: 10, palms: 28, rocks: 24, coral: 60, mountains: '#4f8f7a' },
   { name: 'Volcano Lagoon', litres: 12e6, seed: 37, D: 5.2, lag: [[0, 0, 46, 34]], island: [0, -6, 9], sky: ['#3a2f7a', '#ff9a6a'], fog: '#e8a68a', sun: '#ffb07a', hemi: ['#ffc7a8', '#5a4a44'],
-    sand: '#8f8076', wet: '#6c5f57', bed: '#7c7068', grass: '#5d8f3e', water: ['#4fd8c8', '#139eb0', '#0a5a80'], dips: 12, treasure: [320, 600], chests: 11, palms: 18, rocks: 40, volcano: true, mountains: '#3e3433' },
-  { name: 'Shipwreck Shallows', litres: 25e6, seed: 41, D: 6.2, lag: [[0, 0, 56, 32], [-30, -10, 22, 26]], trench: true, sky: ['#3a6fb8', '#ffd49a'], fog: '#f2d8b0', sun: '#ffd08a', hemi: ['#ffe3bf', '#a08a6a'],
-    sand: '#e9cf9a', wet: '#c3a670', bed: '#d2b986', grass: '#6a9a40', water: ['#4fe6d6', '#12b3c4', '#08689a'], dips: 14, treasure: [450, 900], chests: 12, palms: 22, rocks: 34, wreck: true, cliffs: true, mountains: '#6a7a72' },
-  { name: 'Sunken Temple', litres: 50e6, seed: 53, D: 7.2, lag: [[0, 0, 60, 46]], terraces: true, sky: ['#2c86e8', '#e8f6ff'], fog: '#e6f3ff', sun: '#fff2d0', hemi: ['#e6f6ff', '#f0dfae'],
-    sand: '#f7e7b8', wet: '#dcc58c', bed: '#ead69e', grass: '#6fa446', water: ['#5cfaee', '#16d6e8', '#0a84c8'], dips: 16, treasure: [700, 1400], chests: 14, palms: 16, rocks: 18, ruins: true, mountains: '#8aa58a' },
+    sand: '#8f8076', wet: '#6c5f57', bed: '#7c7068', grass: '#5d8f3e', water: ['#5ccfc0', '#1aa6a6', '#0c7684'], dips: 12, treasure: [320, 600], chests: 11, palms: 18, rocks: 40, volcano: true, mountains: '#3e3433' },
+  { name: 'Shipwreck Shallows', litres: 25e6, seed: 41, D: 6.2, lag: [[0, 0, 56, 32], [-30, -10, 22, 26]], trench: true, sky: ['#4c84ee', '#b4d2fc'], fog: '#c4dcfb', sun: '#ffd08a', hemi: ['#ffe3bf', '#a08a6a'],
+    sand: '#e9cf9a', wet: '#c3a670', bed: '#d2b986', grass: '#6a9a40', water: ['#64dccc', '#1cb6bc', '#0d86a0'], dips: 14, treasure: [450, 900], chests: 12, palms: 22, rocks: 34, wreck: true, cliffs: true, mountains: '#6a7a72' },
+  { name: 'Sunken Temple', litres: 50e6, seed: 53, D: 10, lag: [[0, 0, 46, 36]], terraces: true, sky: ['#4c84ee', '#b4d2fc'], fog: '#c4dcfb', sun: '#fff2d0', hemi: ['#e6f6ff', '#f0dfae'],
+    sand: '#f7e7b8', wet: '#dcc58c', bed: '#ead69e', grass: '#6fa446', water: ['#62e6ea', '#1ec4dc', '#0c56c4'], dips: 16, treasure: [700, 1400], chests: 14, palms: 16, rocks: 18, ruins: true, mountains: '#8aa58a' },
 ];
 
 // ======================================================================================
@@ -315,8 +336,9 @@ const skyMat = new THREE.ShaderMaterial({
   uniforms: { top: { value: new THREE.Color() }, bot: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(.5, .6, .4).normalize() }, sunCol: { value: new THREE.Color() } },
   vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `uniform vec3 top, bot, sunCol, sunDir; varying vec3 vP;
-    void main(){ float h = clamp(vP.y * 1.6 + .08, 0., 1.); vec3 c = mix(bot, top, pow(h, .7));
-      float s = max(dot(normalize(vP), sunDir), 0.); c += sunCol * (pow(s, 900.) * 3. + pow(s, 12.) * .25);
+    void main(){ float h = clamp(vP.y * 1.25 + .02, 0., 1.); vec3 c = mix(bot, top, smoothstep(0., .75, pow(h, .8)));
+      c = mix(c, vec3(.86, .92, 1.), smoothstep(.12, 0., vP.y) * .35);
+      float s = max(dot(normalize(vP), sunDir), 0.); c += sunCol * (pow(s, 900.) * 3. + pow(s, 14.) * .18);
       gl_FragColor = vec4(c, 1.);
       #include <colorspace_fragment>
     }`,
@@ -474,7 +496,7 @@ function buildLevel(n, startLitres = null) {
   for (let i = 0; i < NC * NC; i++) T[i] = Hfn(cellX(i), cellZ(i));
   // sky, light, fog
   skyMat.uniforms.top.value.set(L.sky[0]); skyMat.uniforms.bot.value.set(L.sky[1]); skyMat.uniforms.sunCol.value.set(L.sun);
-  scene.fog = new THREE.Fog(L.fog, 90, 420);
+  scene.fog = new THREE.Fog(L.fog, 140, 620);
   hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); sunLight.color.set(L.sun);
   const sd = n === 3 ? new THREE.Vector3(-.3, .25, -.9) : new THREE.Vector3(.45, .7, .35); sd.normalize();
   skyMat.uniforms.sunDir.value.copy(sd); sunLight.position.copy(sd).multiplyScalar(120);
@@ -876,15 +898,55 @@ function blobTex() {
   const gr = x.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.55, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = gr; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); return mats.blob = t;
 }
+// Clouds, painted: each a cumulus heap (big rounded puffs on a flat base, smaller ones piled into a
+// dome), with cauliflower detail from layered noise, lit by the sun from above: bright white tops,
+// soft blue-grey shading underneath and in the folds, wispy edges. A handful are made once, then used
+// all round the sky at different sizes
+const cloudTexs = [];
+function makeCloudTex(seed) {
+  const W = 320, H = 200, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data, rnd = rng(seed);
+  const base = H * (.74 + rnd() * .08), puffs = [];
+  const n = 10 + Math.floor(rnd() * 7), span = .6 + rnd() * .25;
+  for (let k = 0; k < n; k++) {
+    const u = (k / (n - 1) - .5) * span + (rnd() - .5) * .08, hump = Math.cos(u / span * Math.PI) ** 1.5;
+    const r = H * (.14 + .2 * hump * (.6 + rnd() * .5));
+    puffs.push([W * (.5 + u), base - r * (.5 + hump * .6) - rnd() * H * .04, r]);
+  }
+  for (let k = 0; k < 6; k++) { const p = puffs[Math.floor(rnd() * puffs.length)]; puffs.push([p[0] + (rnd() - .5) * p[2], p[1] - p[2] * (.4 + rnd() * .4), p[2] * (.45 + rnd() * .3)]); }
+  const off = rnd() * 100;
+  const dens = (px, py) => {
+    let v = 0;
+    for (const [cx, cy, r] of puffs) { const q = 1 - Math.hypot(px - cx, py - cy) / r; if (q > v) v = q; }
+    // (the noise only shapes the edges near the puffs: no loose specks floating off)
+    const near = Math.max(0, Math.min(1, (v + .25) / .35));
+    v += ((fbm(px * .035 + off, py * .035, seed) - .5) * .45 + (vnoise(px * .09 + off, py * .09, seed + 3) - .5) * .1) * near;
+    return v * (1 - Math.max(0, Math.min(1, (py - base + 4) / 10)));                  // the flat bottom
+  };
+  const D = new Float32Array(W * H);
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) D[py * W + px] = dens(px, py);
+  const at = (px, py) => D[Math.max(0, Math.min(H - 1, py)) * W + Math.max(0, Math.min(W - 1, px))];
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const v = at(px, py), a = Math.max(0, Math.min(1, (v - .01) / .2)); const o = (py * W + px) * 4;
+    if (a <= 0) { d[o + 3] = 0; continue; }
+    // light from up and to the left: brighter where there's less cloud between it and the sun
+    const toward = at(px - 4, py - 9) * .5 + at(px - 8, py - 18) * .5, lit = Math.max(0, Math.min(1, .7 + (v - toward) * 1.1));
+    const under = Math.max(0, Math.min(1, (py - (base - H * .3)) / (H * .3)));      // darker low down
+    const k = Math.max(0, Math.min(1, lit * (1 - under * .35) + (1 - a) * .3));
+    d[o] = 158 + k * 97; d[o + 1] = 172 + k * 83; d[o + 2] = 205 + k * 50; d[o + 3] = a * 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 function buildClouds(rr) {
   clouds = [];
-  for (let k = 0; k < 18; k++) {
-    const a = rr() * Math.PI * 2, d = 260 + rr() * 300, y = 60 + rr() * 90, grp = new THREE.Group();
-    for (let q = 0; q < 9; q++) {
-      const shade = q < 3 ? (L.volcano ? '#c98a8a' : '#dfe8f2') : (L.volcano ? '#ffd6c6' : '#ffffff');
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: blobTex(), transparent: true, opacity: .95, depthWrite: false, fog: false, color: shade }));
-      const sc = 26 + rr() * 34; s.scale.set(sc, sc * .62, 1); s.position.set((rr() - .5) * 70, q < 3 ? -6 : (rr() - .2) * 12, (rr() - .5) * 20); grp.add(s);
-    }
+  if (!cloudTexs.length) for (let k = 0; k < 8; k++) cloudTexs.push(makeCloudTex(101 + k * 17));
+  const n = L.volcano ? 18 : 72;
+  for (let k = 0; k < n; k++) {
+    const low = k % 5 < 2, a = rr() * Math.PI * 2, d = 240 + rr() * 220;
+    const elev = low ? .012 + rr() * .07 : .1 + Math.pow(rr(), 1.2) * .45, y = d * Math.tan(elev) + 8, grp = new THREE.Group();
+    const w = low ? 80 + rr() * 80 : 110 + rr() * 100;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTexs[Math.floor(rr() * cloudTexs.length)], transparent: true, depthWrite: false, fog: false, color: L.volcano ? '#ffd2c0' : '#ffffff' }));
+    sp.scale.set(w * (rr() < .5 ? -1 : 1), w * .625 * (.8 + rr() * .3), 1); sp.center.set(.5, .2); grp.add(sp);
     grp.position.set(Math.cos(a) * d, y, Math.sin(a) * d); world.add(grp); clouds.push(grp);
   }
 }
@@ -1219,6 +1281,46 @@ function goldGate(x, z, face, rr) {
   const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: blobTex(), color: '#ffe9a0', transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false })); glint.scale.setScalar(3.5);
   glint.position.copy(sun.getWorldPosition(new THREE.Vector3())); world.add(glint); lifers.push(t => { glint.material.opacity = .25 + Math.max(0, Math.sin(t * 1.2)) ** 6 * .6; });
 }
+// a huge seated stone figure, cross-legged, hands on its knees, a tall headdress, weathered and mossy
+function seatedStatue(x, z, face, rr) {
+  const g = new THREE.Group(), st = M('statueStone', () => { const t = stoneTex(); t.repeat.set(2, 2); return new THREE.MeshStandardMaterial({ map: t, color: '#b9ae90', roughness: .95 }); });
+  const dark = M('statueDark', () => { const t = stoneTex(); return new THREE.MeshStandardMaterial({ map: t, color: '#7d7462', roughness: 1 }); });
+  const moss = std('#5d7f3a', { roughness: 1 });
+  // the plinth, in steps
+  box(9, 1.2, 7, dark, 0, .6, 0, g); box(8, 1, 6.2, st, 0, 1.7, 0, g);
+  // crossed legs: two big rounded logs, feet showing
+  for (const s of [-1, 1]) { const leg = cyl(.95, 1.1, 5.4, st, s * .9, 2.95, .9, g, 16); leg.rotation.z = Math.PI / 2; leg.rotation.y = s * .32; const foot = box(1.1, .7, 1.8, st, -s * 1.9, 3.1, 1.9, g); foot.rotation.y = s * .4; }
+  // the body: hips, a broad chest, shoulders
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 2.3, 4.4, 20), st); torso.position.set(0, 5.6, 0); torso.scale.z = .72; g.add(torso);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(2, 20, 14), st); chest.scale.set(1.15, .8, .7); chest.position.set(0, 7.3, .1); g.add(chest);
+  box(5.2, .9, 2, st, 0, 7.9, 0, g);
+  // arms down to the knees, hands resting there
+  for (const s of [-1, 1]) {
+    const up = cyl(.62, .55, 2.8, st, s * 2.7, 6.6, .25, g, 12); up.rotation.z = s * .12;
+    const fore = cyl(.55, .5, 2.6, st, s * 2.6, 4.4, 1.3, g, 12); fore.rotation.x = .9;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(.62, 12, 10), st); hand.scale.set(1, .7, 1.3); hand.position.set(s * 2.5, 3.75, 2.3); g.add(hand);
+  }
+  // the head: a heavy jaw, a broad nose, closed eyes, long ears, a tall layered headdress
+  const head = new THREE.Group(); head.position.set(0, 9.6, .15); g.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(1.25, 20, 16), st); skull.scale.set(1, 1.2, 1); head.add(skull);
+  box(1.6, .7, 1.4, st, 0, -1.05, .25, head);
+  const nose = new THREE.Mesh(new THREE.CylinderGeometry(.12, .34, .9, 4), st); nose.rotation.y = Math.PI / 4; nose.position.set(0, -.15, 1.15); head.add(nose);
+  for (const s of [-1, 1]) { box(.5, .1, .1, dark, s * .45, .2, 1.15, head); box(.32, 1.4, .5, st, s * 1.2, -.1, 0, head); }
+  box(.6, .1, .1, dark, 0, -.6, 1.12, head);
+  for (let k = 0; k < 4; k++) box(2.4 - k * .35, .5, 1.9 - k * .25, k % 2 ? dark : st, 0, 1.2 + k * .5, -.1, head);
+  const crest = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.2, 4), st); crest.position.set(0, 3.3, -.1); crest.rotation.y = Math.PI / 4; head.add(crest);
+  // moss and cracks, and stones fallen at its feet
+  for (let k = 0; k < 9; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.5 + rr() * .7, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), moss); m.scale.y = .3; m.position.set((rr() - .5) * 7, [2.2, 3.9, 8.35, 2.2][k % 4] + rr() * .1, (rr() - .5) * 4); g.add(m); }
+  for (let k = 0; k < 5; k++) { const b = box(.8 + rr(), .6 + rr() * .5, .8 + rr(), dark, (rr() - .5) * 12, .35, 4 + rr() * 3, g); b.rotation.set(rr() * .4, rr() * 3, rr() * .4); }
+  g.position.set(x, onGround(x, z) - .4, z); g.rotation.y = face; world.add(shadowy(g));
+}
+// flat stone platforms at the water's edge, in steps
+function stonePlatform(x, z, face, rr) {
+  const g = new THREE.Group(), st = M('stoneM', () => new THREE.MeshStandardMaterial({ map: stoneTex(), roughness: .95 }));
+  const n = 3 + Math.floor(rr() * 3);
+  for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const b = box(2.2, .55 + (j ? .55 : 0), 2.2, st, (i - n / 2) * 2.25 + (rr() - .5) * .1, j ? .55 : .27, j * 2.3 + (rr() - .5) * .1, g); b.rotation.y = (rr() - .5) * .05; }
+  g.position.set(x, onGround(x, z) - .05, z); g.rotation.y = face; world.add(shadowy(g));
+}
 function brazier(x, z) {
   const g = new THREE.Group(), st = M('stoneM', () => new THREE.MeshStandardMaterial({ map: stoneTex(), roughness: .95 }));
   cyl(.3, .4, 1.2, st, 0, .6, 0, g, 8); const bowl = new THREE.Mesh(new THREE.CylinderGeometry(.6, .3, .45, 14), std('#b8862a', { metalness: .7, roughness: .35 })); bowl.position.y = 1.4; g.add(bowl);
@@ -1265,6 +1367,8 @@ function buildLife(rr, a0, clear) {
     for (let k = 0; k < 5; k++) { const [x, z] = spot(back - 1.2 + k * .6, -.9 - rr() * .6); stoneHead(x, z, faceIn(x, z), rr); }
     { const [x, z] = spot(back + 1.8, -.5); goldGate(x, z, faceIn(x, z), rr); }
     for (let k = 0; k < 6; k++) { const [x, z] = spot(a0 + 1 + k * .75, -.4); brazier(x, z); }
+    { const [x, z] = spot(back - .2, -1.6); seatedStatue(x, z, faceIn(x, z), rr); }
+    for (const a of [a0 + .6, back + .9, back - 1.5, a0 - .9]) { const [x, z] = spot(a, -.08); stonePlatform(x, z, faceIn(x, z), rr); }
     butterflies(12, rr); flowers(40, rr, '#ffd0f0');
     flock(5, cx, cz, 50, 30, ['#2fbf4a', '#e8392a', '#2f6fe0'], 1.2);                  // parrots
   }
@@ -1295,7 +1399,8 @@ function buildProps() {
   if (L.wreck) buildWreck();
   if (L.ruins) buildRuins(rr);
   if (L.cliffs) for (let k = 0; k < 16; k++) { const a = rr() * Math.PI * 2, [x, z] = placeOnShore(a, -1.4 - rr() * .5); rock(x, z, 4 + rr() * 6, '#8a7a68', rr); }
-  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + rr(), d = 210 + rr() * 140; mountain(Math.cos(a) * d, Math.sin(a) * d, 45 + rr() * 60, 55 + rr() * 45, L.mountains); }
+  // (open sky down to the horizon, like the original: only the volcano island has mountains round it)
+  if (L.volcano) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + rr(), d = 210 + rr() * 140; mountain(Math.cos(a) * d, Math.sin(a) * d, 45 + rr() * 60, 55 + rr() * 45, L.mountains); }
   buildLife(rr, a0, (x, z) => !nearImportant(x, z));
   seabedBits(rr);
   buildFish(rr);
@@ -1380,7 +1485,7 @@ const WATER_COMMON = `
     return mix(mix(hsh(i), hsh(i + vec2(1., 0.)), u.x), mix(hsh(i + vec2(0., 1.)), hsh(i + vec2(1., 1.)), u.x), u.y); }
 `;
 const waterMat = new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, uniforms: WU,
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: WU,
   vertexShader: WATER_COMMON + `
     attribute float aDepth; attribute float aFoam;
     varying vec3 vW; varying float vDepth; varying float vFoam;
@@ -1407,6 +1512,20 @@ const waterMat = new THREE.ShaderMaterial({
     }
     void main(){
       if (vDepth <= .005) discard;
+      if (!gl_FrontFacing) {
+        // seen from under the water: the surface overhead, bright where you look up through it (the
+        // sun's window), darker turquoise at a slant, light rippling across it
+        vec3 Vd = normalize(vW - cameraPosition); vec2 gu = grad(vW.xz, time);
+        float win = smoothstep(.45, .92, Vd.y + (gu.x + gu.y) * .35);
+        vec3 c = mix(cDeep * .5, cShallow * 1.2 + vec3(.12), win);
+        c += sunCol * pow(max(dot(Vd, normalize(sunDir)), 0.), 40.) * 1.6;
+        float rl = nz(vW.xz * 1.4 + vec2(time * .5, -time * .3)) * .6 + nz(vW.xz * 3.1 - time * .4) * .4;
+        c += vec3(.35, .45, .45) * smoothstep(.62, .78, rl) * win;
+        float fu = length(cameraPosition - vW); c = mix(c, fogCol, smoothstep(fogNear, fogFar, fu) * .8);
+        gl_FragColor = vec4(c, .96);
+        #include <colorspace_fragment>
+        return;
+      }
       vec3 V = normalize(cameraPosition - vW);
       float calm = smoothstep(0., 1.2, vDepth);
       vec2 g = grad(vW.xz, time) * mix(.35, 1., calm);
@@ -1420,19 +1539,26 @@ const waterMat = new THREE.ShaderMaterial({
       vec3 N = normalize(vec3(-g.x, 1., -g.y));
       float cosV = max(dot(N, V), 0.);
       float fres = .02 + .98 * pow(1. - cosV, 5.);
-      float d = 1. - exp(-vDepth * .42);
-      vec3 base = mix(cShallow, cMid, smoothstep(0., .4, d)); base = mix(base, cDeep, smoothstep(.4, 1., d));
-      vec3 R = reflect(-V, N); vec3 sky = mix(skyBot, skyTop, clamp(R.y * 1.4, 0., 1.));
+      // bright lagoon turquoise: clear and light in the shallows, a deeper turquoise further out
+      // (never dark), glowing a little from inside, with only a little of the sky in it
+      float d = 1. - exp(-vDepth * .3);
+      vec3 base = mix(cShallow, cMid, smoothstep(0., .32, d)); base = mix(base, cDeep, smoothstep(.45, 1., d) * .8);
+      base *= 1.08;
+      vec3 R = reflect(-V, N); vec3 sky = mix(mix(skyBot, cShallow, .5), skyTop, clamp(R.y * 1.4, 0., 1.));
       float sd = max(dot(R, normalize(sunDir)), 0.);
-      float spec = pow(sd, 320.) * 5. + pow(sd, 40.) * .25;
-      vec3 col = mix(base, sky, fres * .45) + sunCol * spec;
-      float alpha = clamp(.1 + d * 1.1 + fres * .3, 0., .97);
+      float spec = pow(sd, 320.) * 5. + pow(sd, 40.) * .22;
+      vec3 col = mix(base, sky, fres * .22) + sunCol * spec;
+      float alpha = clamp(.2 + d * .82 + fres * .2, 0., .93);
       // white foam: the shoreline (lapping in and out), the whirlpool's arms, the spray
       float fn = nz(vW.xz * 1.7 + vec2(time * .3, -time * .2)) * .6 + nz(vW.xz * 4.3 - time * .4) * .4;
       float lap = .5 + .5 * sin(time * 1.3 - vDepth * 26.);
       // (only a thin band right at the edge: shallow water further in stays clear)
       float shore = smoothstep(.13, .0, vDepth) * smoothstep(.45, .75, fn + lap * .3);
-      float arms = smoothstep(.35, 1., sin(ang * 3. - log(r + .04) * 7. - time * 8.) * .5 + .5 + (fn - .5) * .6) * smoothstep(2.6, .25, r) * swirl.w * deepK;
+      // the whirlpool's foam: soft, broken white streaks dragged round and in (not a neat spiral)
+      float lr = log(r + .05), spin = ang - lr * 2.3 - time * 1.6;
+      float streak = nz(vec2(spin * 1.9, lr * 2.6) * 1.6) * .65 + nz(vec2(spin * 4.1, lr * 5.) * 1.3 + 7.) * .35;
+      float band = sin(ang * 3. - lr * 7. - time * 8.) * .5 + .5;
+      float arms = smoothstep(.42, .78, band * .3 + streak * .9 + (fn - .5) * .3) * smoothstep(2.7, .3, r) * min(1., swirl.w * 1.3) * deepK;
       float core = smoothstep(.45, 0., r) * swirl.w * deepK;
       float foam = clamp(shore * .9 + arms * .95 + vFoam, 0., 1.);
       col = mix(col, vec3(.98, 1., 1.), foam * .85);
@@ -1465,8 +1591,9 @@ function makeTerrainMat() {
         float dep = surf - vWP.y;
         float caust = 0.;
         if (dep > 0.) {
-          diffuseColor.rgb = mix(diffuseColor.rgb, mix(cMid, cDeep, clamp(dep / 5., 0., 1.)) * .9, clamp(dep / 4., 0., .7));
-          caust = caustic(vWP.xz, time) * exp(-dep * .22) * smoothstep(0., .25, dep);
+          // the sand shows through (ripples and all), tinted turquoise, more so the deeper it is
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(cMid, cDeep, clamp(dep / 7., 0., 1.)), clamp(dep / 7., 0., .5));
+          caust = caustic(vWP.xz, time) * exp(-dep * .2) * smoothstep(0., .25, dep) * 1.25;
         } else {
           // sand the water's only just left is dark and shiny, and slowly dries
           wetK = max(smoothstep(-.6, -.05, dep) * .85, clamp(wt.g, 0., 1.) * .9);
@@ -1508,7 +1635,7 @@ function groundOrWater(x, z) { const i = cellAt(x, z); if (i < 0) return { y: 20
 const P = { x: 0, z: 0, y: 0, yaw: 0, pitch: -.15, vx: 0, vz: 0, vy: 0, air: false, bob: 0 };
 const keys = new Set();
 let locked = false, mouseDown = false, lookSpeed = 1, viewBob = true, muted = false, quality = true;
-const save = { level: 1, litres: null, coins: 0, owned: ['party'], straw: 'party', upg: { sip: 0, bladder: 0, sprint: 0, flush: 0, stretch: 0 }, bladder: 0 };
+const save = { level: 1, litres: null, coins: 0, owned: ['party'], straw: 'party', upg: { sip: 0, bladder: 0, sprint: 0, flush: 0, stretch: 0 }, bladder: 0, drunk: 0 };
 const curStraw = () => STRAWS.find(s => s.id === save.straw) || STRAWS[0];
 const mult = id => UPGRADES.find(u => u.id === id).mult[save.upg[id] || 0];
 const drinkRate = () => curStraw().lps * mult('sip');
@@ -1759,7 +1886,7 @@ function hud(now) {
 // volume (Settings → Sound & Music): music, the sea and birds, drinking, splashes, footsteps, coins,
 // gifts and events, the porta-potty, menu clicks, and everything together
 // ======================================================================================
-let ac = null, master = null, noiseBuf = null, sndReady = false;
+let ac = null, master = null, lowpass = null, noiseBuf = null, sndReady = false;
 const buffers = {};
 const SND_CATS = [
   ['master', 'EVERYTHING', .9], ['music', 'MUSIC', .3], ['amb', 'SEA, BIRDS & WIND', .85], ['drink', 'DRINKING', 1], ['water', 'SPLASHES', .85],
@@ -1786,7 +1913,9 @@ function audio() {
   master = ac.createGain();
   // a gentle limiter, so lots at once never clips
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .25;
-  master.connect(comp).connect(ac.destination);
+  // (everything muffled under the water)
+  lowpass = ac.createBiquadFilter(); lowpass.type = 'lowpass'; lowpass.frequency.value = 20000; lowpass.Q.value = .5;
+  master.connect(lowpass).connect(comp).connect(ac.destination);
   for (const [k] of SND_CATS) if (k !== 'master') { BUS[k] = ac.createGain(); BUS[k].connect(master); }
   applyVolumes();
   noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
@@ -1912,6 +2041,10 @@ let knockQueue = 0, knockNext = 0;
 let nextLevelAt = 0;
 let pottyHold = 0, peeAcc = 0, peeGot = 0, peeTick = 0;
 const PEE_LITRES_PER_COIN = 500;
+// how much money you get (Settings: MONEY): a share of the normal amount for treasure, peeing and
+// remove-water gifts (the "Give coins" gift gives exactly what it's set to). Saved in Unbound
+let moneyPct = (() => { try { return clamp(+localStorage.ocMoney || 300, 25, 2000); } catch { return 300; } })();
+const earn = n => Math.round(n * moneyPct / 100);
 const pottyRoom = new THREE.Group(); scene.add(pottyRoom);
 (() => {
   // inside: blue walls, a dark floor, the bench with the seat and its dark hole, paper dispensers, a vent pipe
@@ -1936,10 +2069,12 @@ const pottyRoom = new THREE.Group(); scene.add(pottyRoom);
 
 function respawn() { P.x = spawn.x; P.z = spawn.z; P.yaw = spawn.yaw; P.pitch = -.12; P.vx = P.vz = P.vy = 0; }
 function startLevel(n, how = 'start', startLitres = null) {
-  save.level = n; nextLevelAt = 0; $('nextLvl').hidden = true; KR.on = false; KR.k = 0;
+  save.level = n; nextLevelAt = 0; $('nextLvl').hidden = true; KR.on = false; KR.k = 0; KR.wk = 0; KR.sink = 0; if (KR.mode !== 'drag') KR.mode = 'off';
+  UW.under = false; UW.fogSave = null; sky.visible = true; scene.background = null; if (lowpass && ac) lowpass.frequency.setTargetAtTime(20000, ac.currentTime, .1);
   for (const c of chests) c.mesh.removeFromParent();
   carried = [];
   buildLevel(n, startLitres);
+  moodBase(); moodWas = -1;
   respawn(); shownLitres = litres();
   if (how !== 'load') { save.litres = litres(); saveSoon(); }
   message(`LEVEL ${n}`, L.name.toUpperCase(), '#fff3c4', 2600);
@@ -1962,7 +2097,7 @@ function nextLevel() {
   fadeTo(() => startLevel(save.level + 1));
 }
 function backToLevel1(why) {
-  save.coins = 0; save.owned = ['party']; save.straw = 'party'; save.bladder = 0;
+  save.coins = 0; save.owned = ['party']; save.straw = 'party'; save.bladder = 0; save.drunk = 0;
   for (const k of Object.keys(save.upg)) save.upg[k] = 0;
   makeGrip();
   fadeTo(() => { startLevel(1); message('RESET!', why || 'BACK TO LEVEL 1', '#ff3b2f', 3500); });
@@ -2017,6 +2152,7 @@ function frame(now) {
   for (const s of volcanoSmoke) { s.userData.t = (s.userData.t + dt * .04) % 1; const u = s.userData.t; s.position.set(-30 + Math.sin(u * 7) * 6 + u * 30, 96 + u * 80, -175 + u * 20); const sc = 20 + u * 60; s.scale.set(sc, sc, 1); s.material.opacity = .7 * (1 - u); }
   for (const c of clouds) c.position.x += dt * .6;
   tickKraken(t, dt);
+  tickUnderwater(t, dt);
   tickAmbience(t);
   tickPrints(now);
   for (const f of lifers) f(t, dt);
@@ -2026,12 +2162,12 @@ function frame(now) {
   saveT += dt; if (saveT > 3) { saveT = 0; save.litres = litres(); saveSoon(); }
 }
 function step(dt, now) {
-  const jailed = now < jailUntil, frozen = resetOn;
+  const jailed = now < jailUntil, frozen = resetOn || KR.mode === 'hold' || KR.mode === 'drag' || KR.mode === 'chains';
   // ---- walking ----
   if (state === 'play') {
     const sp = 6.2 * mult('sprint');
     let ix = 0, iz = 0;
-    if (!jailed && !resetOn) { if (keys.has('w')) iz -= 1; if (keys.has('s')) iz += 1; if (keys.has('a')) ix -= 1; if (keys.has('d')) ix += 1; }
+    if (!jailed && !frozen) { if (keys.has('w')) iz -= 1; if (keys.has('s')) iz += 1; if (keys.has('a')) ix -= 1; if (keys.has('d')) ix += 1; }
     const len = Math.hypot(ix, iz) || 1, cs = Math.cos(P.yaw), sn = Math.sin(P.yaw);
     const wx = (ix * cs + iz * sn) / len * sp, wz = (-ix * sn + iz * cs) / len * sp;
     const here = groundOrWater(P.x, P.z), depth = here.water ? here.y - Hfn(P.x, P.z) : 0;
@@ -2060,7 +2196,7 @@ function step(dt, now) {
         const id = RID[a.i], r = id > 0 ? regions.get(id) : null;
         if (r) {
           const want = Math.min(drinkRate() * dt, cap - save.bladder, r.V * F);
-          r.V -= want / F; dirty.add(r); save.bladder += want; drinking = want / dt; drinkFrom = r; drinkFromT = performance.now();
+          r.V -= want / F; dirty.add(r); save.bladder += want; save.drunk = (save.drunk || 0) + want; drinking = want / dt; drinkFrom = r; drinkFromT = performance.now();
         }
       }
     }
@@ -2094,7 +2230,7 @@ function step(dt, now) {
   // ---- the trader: treasure sold as you walk up ----
   const atHut = hutPos && Math.hypot(hutPos.x - P.x, hutPos.z - P.z) < 5.2;
   if (atHut && carried.length) {
-    const n = carried.length, sum = carried.reduce((a2, b) => a2 + b, 0); carried = [];
+    const n = carried.length, sum = earn(carried.reduce((a2, b) => a2 + b, 0)); carried = [];
     save.coins += sum; SND.sell(); lastSale = `SOLD ${n} TREASURE FOR ${fmt(sum)}`; saveSoon(); coinRain(Math.min(30, 8 + n * 6));
     message(`+${fmt(sum)}`, `SOLD ${n} TREASURE`, '#ffd23a', 1800);
   }
@@ -2115,7 +2251,7 @@ function step(dt, now) {
       const before = save.bladder;
       save.bladder = Math.max(0, save.bladder - cap / FLUSH_SECONDS * mult('flush') * dt);
       // paid for it: a coin for every 500 litres
-      peeAcc += (before - save.bladder) / PEE_LITRES_PER_COIN; const got = Math.floor(peeAcc);
+      peeAcc += (before - save.bladder) / PEE_LITRES_PER_COIN * moneyPct / 100; const got = Math.floor(peeAcc);
       if (got > 0) { peeAcc -= got; peeGot += got; save.coins += got; const el = $('pottyC'); el.textContent = `+${fmt(peeGot)} COINS`; if (now > peeTick) { peeTick = now + 180; SND.coin(); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
       const f = save.bladder / cap;
       $('pottyT').textContent = f > .75 ? 'HYDRATION LEVEL: MAXIMUM' : f > .5 ? 'MAKING ROOM FOR MORE OCEAN' : f > .25 ? 'OCEAN WANTS BACK IN. TOO BAD.' : 'AHHH... THAT\'S BETTER.';
@@ -2124,7 +2260,7 @@ function step(dt, now) {
   }
   if (peeL) peeL.g.gain.setTargetAtTime(muted || state !== 'potty' || !pottyHold ? 0 : .5, ac.currentTime, .05);
   // ---- knockbacks, one at a time ----
-  if (knockQueue > 0 && now > knockNext && state === 'play' && !resetOn) {
+  if (knockQueue > 0 && now > knockNext && state === 'play' && !frozen) {
     knockQueue--; knockNext = now + (knockQueue > 12 ? 380 : knockQueue > 4 ? 600 : 900);
     // away from the water: up the beach
     let gx = Hfn(P.x + 1, P.z) - Hfn(P.x - 1, P.z), gz = Hfn(P.x, P.z + 1) - Hfn(P.x, P.z - 1), gl = Math.hypot(gx, gz) || 1;
@@ -2158,7 +2294,6 @@ let camShake = 0, camRoll = 0, jailDrop = 1, lastSale = '';
 // on top, pale underneath with rows of ring suckers (always turned towards you); two coil up
 // under you, holding you; now and then one sweeps right across in front. White water churns
 // where they come out. Saved: it lets go and they sink back. Not saved: back to level 1.
-const KR = { k: 0, on: false, x: 0, z: 0, y: 0, yaw: 0, yaw0: 0, pitch0: 0, built: false, nextSweep: 0, sweepT: -9, churn: 0 };
 // a height picture turned into bumps for the light (the suckers stand out, the cups sink in)
 function heightToNormal(hc, strength = 2) {
   const w = hc.width, h = hc.height, src = hc.getContext('2d').getImageData(0, 0, w, h).data;
@@ -2178,14 +2313,14 @@ function krakenMaterial() {
   const hgt = document.createElement('canvas'); hgt.width = W; hgt.height = Hh; const y = hgt.getContext('2d');
   // across the texture: the back (red-brown) at the edges, the pale underside in the middle
   const g = x.createLinearGradient(0, 0, W, 0);
-  g.addColorStop(0, '#7e3131'); g.addColorStop(.26, '#9c4642'); g.addColorStop(.36, '#c98478'); g.addColorStop(.42, '#e9bdb0'); g.addColorStop(.58, '#e9bdb0'); g.addColorStop(.64, '#c98478'); g.addColorStop(.74, '#9c4642'); g.addColorStop(1, '#7e3131');
+  g.addColorStop(0, '#b3241c'); g.addColorStop(.26, '#d23a2a'); g.addColorStop(.36, '#e8735a'); g.addColorStop(.42, '#f6b7a2'); g.addColorStop(.58, '#f6b7a2'); g.addColorStop(.64, '#e8735a'); g.addColorStop(.74, '#d23a2a'); g.addColorStop(1, '#b3241c');
   x.fillStyle = g; x.fillRect(0, 0, W, Hh);
   y.fillStyle = '#808080'; y.fillRect(0, 0, W, Hh);
   // dark mottled stripes and blotches on the back
   const rnd = rng(77);
   for (let k = 0; k < 70; k++) {
     const cx = rnd() < .5 ? rnd() * W * .3 : W - rnd() * W * .3, cy = rnd() * Hh, rw = 8 + rnd() * 22, rh = 20 + rnd() * 50;
-    for (const oy of [-Hh, 0, Hh]) for (const ox of [-W, 0, W]) { x.fillStyle = `rgba(70,20,22,${.25 + rnd() * .3})`; x.beginPath(); x.ellipse(cx + ox, cy + oy, rw, rh, .5 + rnd() * .6, 0, Math.PI * 2); x.fill(); }
+    for (const oy of [-Hh, 0, Hh]) for (const ox of [-W, 0, W]) { x.fillStyle = `rgba(120,10,12,${.18 + rnd() * .22})`; x.beginPath(); x.ellipse(cx + ox, cy + oy, rw, rh, .5 + rnd() * .6, 0, Math.PI * 2); x.fill(); }
   }
   for (let k = 0; k < 2500; k++) { const px = rnd() * W, py = rnd() * Hh, edge = Math.min(px, W - px) / W; if (edge > .32) continue; x.fillStyle = `rgba(${rnd() < .5 ? '60,15,18' : '190,110,100'},${.08 + rnd() * .12})`; x.fillRect(px, py, 2 + rnd() * 3, 1 + rnd() * 3); }
   // two rows of ring suckers down the underside, staggered
@@ -2243,118 +2378,553 @@ function tentacleMesh() {
 }
 // each tentacle: where it comes up (right/forward/height from where you're held), how tall, how
 // thick, how it leans and curls, and how it writhes
+// each tentacle: where it comes up (right/forward from where you're held), how tall, how thick, how
+// it leans and curls, and how it writhes. `head`: one of the octopus's own arms, from under its head
 const TENTS = [
-  { r: -2.7, f: 4.6, h: 12.5, R: 1.35, lean: [.1, -.12], curl: 6.5, wav: .6, sp: .9, ph: 0 },             // tall, in front to the left
-  { r: 3.4, f: 6.2, h: 11, R: 1.25, lean: [-.12, -.1], curl: 7, wav: .65, sp: 1.1, ph: 2 },             // tall, in front to the right
-  { r: -3.4, f: .2, h: 11, R: 1.4, lean: [.1, 0], curl: 6, wav: .6, sp: 1, ph: 7 },                      // right beside you (look round)
-  { r: 3.6, f: -.4, h: 10, R: 1.3, lean: [-.1, 0], curl: 6, wav: .6, sp: .95, ph: 8 },
+  { r: -3, fo: -2.3, h: 12, R: 1.15, lean: [-.22, -.12], curl: 3.2, wav: .6, sp: .9, ph: 0, head: true },    // from the head, arching over towards you
+  { r: 3.1, fo: -2.1, h: 11.5, R: 1.1, lean: [.22, -.12], curl: 3.2, wav: .65, sp: 1.1, ph: 2, head: true },
+  { r: -4.4, fo: -2.9, h: 10.5, R: 1.15, lean: [-.4, -.2], curl: 4.5, wav: .7, sp: .8, ph: 9, head: true },
+  { r: 4.6, fo: -2.7, h: 10, R: 1.1, lean: [.4, -.2], curl: 4.5, wav: .7, sp: .85, ph: 10, head: true },
+  { r: -6.5, f: 1.5, h: 13, R: 1.4, lean: [.1, 0], curl: 6, wav: .6, sp: 1, ph: 7 },                          // right beside you (look round)
+  { r: 6.8, f: 1, h: 12.5, R: 1.3, lean: [-.1, 0], curl: 6, wav: .6, sp: .95, ph: 8 },
   // two arms wrapped round in front of and under you, holding you up (points: right, forward, up from your eyes)
   { R: .8, hold: [[-3.2, 3, -5.4], [-2, 2.3, -2.9], [-.6, 1.55, -1.95], [.7, 1.3, -1.8], [1.35, .4, -1.55], [1, -.5, -1.1], [.4, -.4, -.7]], ph: 1, sp: 1.2 },
   { R: .72, hold: [[3.4, 3.4, -5.6], [2.2, 2.6, -3.4], [.7, 1.9, -2.55], [-.6, 1.6, -2.4], [-1.4, .8, -2.1], [-1.3, -.2, -1.6], [-.8, -.5, -1.2]], ph: 4, sp: 1 },
-  { r: -7, f: -3, h: 13, R: 1.6, lean: [.2, .2], curl: 5, wav: .8, sp: .7, ph: 3 },                    // further round, high
+  { r: -7, f: -3, h: 13, R: 1.6, lean: [.2, .2], curl: 5, wav: .8, sp: .7, ph: 3 },                          // further round, high
   { r: 7.2, f: -2, h: 12.5, R: 1.5, lean: [-.25, .15], curl: 5.5, wav: .8, sp: .8, ph: 5 },
-  { r: -5.5, f: 5.5, h: 11, R: 1.3, lean: [.6, -.3], curl: 5, wav: .55, sp: 1, ph: 6, sweep: true },     // sweeps across in front now and then
+  { r: -5.5, fh: .55, h: 11, R: 1.3, lean: [.6, -.3], curl: 5, wav: .55, sp: 1, ph: 6, sweep: true },          // sweeps across in front now and then
 ];
 const tentMeshes = [];
+// The kraken, step by step:
+//   warn:   "THE KRAKEN IS COMING!" A tentacle rears up out of the water near you, the sky darkens.
+//   hold:   it rises: a huge red octopus head with yellow slit eyes right in front of you, its arms
+//           everywhere, two holding you up; a storm overhead. SAVE? counts down.
+//   chains: saved: DIVINE CHAINS. The sky turns gold, rune circles open in the clouds, golden chains
+//           shoot down and wrap round it, and drag it back under. You're let go.
+//   drag:   not saved: it drags you down into the lagoon, under the water, into the dark; then
+//           OCEAN RESET, back to level 1.
+const KR = { k: 0, on: false, mode: 'off', hd: 16, x: 0, z: 0, y: 0, yaw: 0, yaw0: 0, pitch0: 0, built: false, nextSweep: 0, sweepT: -9, churn: 0,
+  wk: 0, warnAt: null, ck: 0, chainsT: 0, dragT: 0, sink: 0, storm: 0, gold: 0, pending: null, resetDoneAt: 0 };
 function krakenSpot() {
-  // out over the water from where you are, towards the middle of the lagoon
+  // out over the lagoon from where you are (towards its middle), far enough that the octopus comes
+  // up in the water between you and the beach, with room to see all of it
   const [cx, cz] = L.lag[0]; let dx = cx - P.x, dz = cz - P.z; const d0 = Math.hypot(dx, dz) || 1; dx /= d0; dz /= d0;
-  let x = P.x, z = P.z, best = null;
-  for (let d = 4; d < 45; d += 1) { const px = P.x + dx * d, pz = P.z + dz * d, g = groundOrWater(px, pz); if (g.water && g.y - Hfn(px, pz) > 1.2) { best = [px, pz]; if (d > 15) break; } }
-  [x, z] = best || [cx, cz];
-  return { x, z, yaw: Math.atan2(-(P.x - x), -(P.z - z)) };
+  const inMap = (x, z) => Math.abs(x) < HALF - 12 && Math.abs(z) < HALF - 12;
+  const deep = (x, z) => { const g = groundOrWater(x, z); return g.water && g.y - Hfn(x, z) > 1.5; };
+  let best = null;
+  for (let d = 46; d >= 10 && !best; d -= 1) {
+    const kx = P.x + dx * d, kz = P.z + dz * d; if (!inMap(kx, kz)) continue;
+    for (const hd of [20, 18, 16, 14, 12]) { if (hd > d - 3) continue; const hx = P.x + dx * (d - hd), hz = P.z + dz * (d - hd); if (deep(hx, hz)) { best = { x: kx, z: kz, hd }; break; } }
+  }
+  if (!best) best = { x: cx + dx * 8, z: cz + dz * 8, hd: 12 };
+  return { ...best, yaw: Math.atan2(-(P.x - best.x), -(P.z - best.z)) };
+}
+function krakenBuild() {
+  if (KR.built) return;
+  for (let k = 0; k < TENTS.length; k++) tentMeshes.push(tentacleMesh());
+  KR.warnMesh = tentacleMesh();
+  buildHead(); buildChains();
+  KR.built = true;
+}
+function krakenWarn() {
+  krakenBuild();
+  if (KR.mode !== 'off') return;
+  KR.mode = 'warn'; KR.wk = 0;
+  // a tentacle comes up out of the water a little way off to one side of where you're looking
+  const side = Math.random() < .5 ? -1 : 1; let best = null;
+  for (let d = 6; d < 30 && !best; d += 1.5) for (const a of [.32, .45, .22, .6]) {
+    const ang = P.yaw + side * a, x = P.x - Math.sin(ang) * d, z = P.z - Math.cos(ang) * d, g = groundOrWater(x, z);
+    if (g.water && g.y - Hfn(x, z) > .6) { best = [x, z]; break; }
+  }
+  KR.warnAt = best || [P.x - Math.sin(P.yaw) * 8, P.z - Math.cos(P.yaw) * 8];
+  SND.rumble(); camShake = Math.max(camShake, .35);
 }
 function krakenStart() {
-  if (!KR.built) { for (let k = 0; k < TENTS.length; k++) tentMeshes.push(tentacleMesh()); KR.built = true; }
-  const s = krakenSpot(); Object.assign(KR, s); KR.on = true; KR.yaw0 = P.yaw; KR.pitch0 = P.pitch; KR.lifted = false;
+  krakenBuild();
+  if (KR.mode === 'hold' || KR.mode === 'drag') return;
+  const s = krakenSpot(); Object.assign(KR, s); KR.on = true; KR.mode = 'hold'; KR.yaw0 = P.yaw; KR.pitch0 = P.pitch; KR.lifted = false; KR.sink = 0;
   KR.nextSweep = performance.now() / 1000 + 5;
+  SND.bigSplash(); play('growl1', { vol: .9, rate: .85 });
 }
-function krakenEnd() { KR.on = false; }
+// saved: the Divine Chains
+function krakenChains() {
+  if (KR.mode !== 'hold' && KR.mode !== 'warn') return false;
+  if (KR.mode === 'warn') { KR.mode = 'off'; return false; }
+  KR.mode = 'chains'; KR.chainsT = 0; KR.ck = 0;
+
+  play('gong', { vol: .8, rate: .8 }); play('steel03', { vol: .7, delay: .3, vary: 0 }); play(pickOne('chain01', 'chain02'), { vol: .9, delay: .45 }); play('chain03', { vol: .8, delay: .8 });
+  return true;
+}
+function krakenEnd() { KR.runeWorld = null; KR.on = false; if (KR.mode === 'warn' || KR.mode === 'hold') KR.mode = 'off'; }
+// not saved: dragged under
+function krakenDrag() {
+  if (KR.mode === 'drag') return;
+  if (KR.mode !== 'hold') { krakenStart(); KR.k = Math.max(KR.k, .7); }
+  KR.mode = 'drag'; KR.dragT = 0; KR.on = true;
+  play('growl2', { vol: 1, rate: .8 }); SND.bigSplash(); setTimeout(() => SND.bigSplash(), 900);
+}
 const ease = u => u * u * (3 - 2 * u);
+
+// ---- the octopus's head: a big wrinkled mantle with yellow, slit-pupilled eyes under heavy brows ----
+let headGrp = null, headEyes = [];
+function headMaterial() {
+  const W = 512, H = 512, col = document.createElement('canvas'), hgt = document.createElement('canvas');
+  col.width = hgt.width = W; col.height = hgt.height = H; const x = col.getContext('2d'), y = hgt.getContext('2d'), rnd = rng(91);
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#b0221a'); g.addColorStop(.6, '#cc3326'); g.addColorStop(1, '#de5a42'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  y.fillStyle = '#808080'; y.fillRect(0, 0, W, H);
+  for (let k = 0; k < 160; k++) { const cx = rnd() * W, cy = rnd() * H, r = 6 + rnd() * 30; for (const ox of [-W, 0, W]) { x.fillStyle = `rgba(${rnd() < .6 ? '110,8,10' : '240,120,95'},${.1 + rnd() * .18})`; x.beginPath(); x.ellipse(cx + ox, cy, r * 1.4, r, rnd() * 3, 0, Math.PI * 2); x.fill(); } }
+  for (let k = 0; k < 6000; k++) { x.fillStyle = `rgba(${rnd() < .5 ? '50,8,10' : '230,150,130'},${.05 + rnd() * .1})`; x.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 3, 1 + rnd() * 3); }
+  // wrinkles and folds (in the bumps) and little warts
+  for (let k = 0; k < 220; k++) { const yy = rnd() * H, xx = rnd() * W, len = 30 + rnd() * 120; y.strokeStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${.18 + rnd() * .2})`; y.lineWidth = 2 + rnd() * 4; y.beginPath(); y.moveTo(xx, yy); y.bezierCurveTo(xx + len * .3, yy + (rnd() - .5) * 30, xx + len * .7, yy + (rnd() - .5) * 30, xx + len, yy + (rnd() - .5) * 20); y.stroke(); }
+  for (let k = 0; k < 500; k++) { const cx = rnd() * W, cy = rnd() * H, r = 2 + rnd() * 5, gr = y.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, '#e0e0e0'); gr.addColorStop(1, 'rgba(128,128,128,0)'); y.fillStyle = gr; y.beginPath(); y.arc(cx, cy, r, 0, Math.PI * 2); y.fill(); }
+  const map = new THREE.CanvasTexture(col); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const nrm = new THREE.CanvasTexture(heightToNormal(hgt, 3)); nrm.wrapS = nrm.wrapT = THREE.RepeatWrapping;
+  return new THREE.MeshPhysicalMaterial({ map, normalMap: nrm, normalScale: new THREE.Vector2(1.4, 1.4), roughness: .4, clearcoat: .6, clearcoatRoughness: .3, sheen: .35, sheenColor: new THREE.Color('#ffb0a0') });
+}
+function buildHead() {
+  headGrp = new THREE.Group(); headGrp.visible = false; scene.add(headGrp);
+  const mat = headMaterial();
+  // the mantle: a tall sac, widest just above the eyes, leaning back, with brows bulging over each
+  // eye, a dip between them, and lumpy wrinkles all over
+  const geo = new THREE.SphereGeometry(1, 72, 54), p = geo.attributes.position;
+  for (let v = 0; v < p.count; v++) {
+    let x = p.getX(v), y = p.getY(v), z = p.getZ(v);
+    const top = Math.max(0, y);
+    let X = x * 2.55 * (1 - .12 * top), Y = y * (y > 0 ? 3.6 : 2.1), Z = z * 2.35 * (1 + .08 * top) - top * top * 1.5;
+    // brows over the eyes, and the hollow between them
+    for (const s of [-1, 1]) { const d2 = (x - s * .5) ** 2 * 3 + (y - .1) ** 2 * 14; if (z > 0) { const b = Math.exp(-d2 * 3) * .38 * z; X += x * b * .4; Z += b; Y += b * .2; } }
+    if (z > 0) Z -= Math.exp(-(x * x * 30 + (y + .1) ** 2 * 6)) * .35 * z;
+    // the eye sockets: hollows the eyes sit in
+    for (const s of [-1, 1]) { const d2 = (x - s * .5) ** 2 * 6 + (y + .2) ** 2 * 10; if (z > 0) Z -= Math.exp(-d2 * 4) * .25 * z; }
+    // the lower part spreads into the arms
+    if (y < -.35) { const f = (-.35 - y) / .65; X *= 1 + f * .7; Z *= 1 + f * .55; Y += f * .4; }
+    const n = vnoise(x * 4 + 3, y * 4, z * 4 + 1) - .5, n2 = vnoise(x * 11, y * 11 + 5, z * 11) - .5;
+    const k = 1 + n * .1 + n2 * .03;
+    p.setXYZ(v, X * k, Y * k, Z * k);
+  }
+  geo.computeVertexNormals();
+  const mantle = new THREE.Mesh(geo, mat); mantle.castShadow = true; headGrp.add(mantle);
+  // the eyes: glossy yellow-orange with a black horizontal slit, set in red lids, angry under the brows
+  const eyeMat = new THREE.MeshPhysicalMaterial({ color: '#f2b21a', emissive: '#6a3c00', emissiveIntensity: .5, roughness: .15, clearcoat: 1, clearcoatRoughness: .05 });
+  const ringMat = new THREE.MeshStandardMaterial({ color: '#c46a12', roughness: .4 });
+  const pupilMat = new THREE.MeshStandardMaterial({ color: '#0a0604', roughness: .2 });
+  headEyes = [];
+  for (const s of [-1, 1]) {
+    const eg = new THREE.Group(); eg.position.set(s * 1.3, -.42, 2.02); eg.rotation.y = s * .4; eg.scale.setScalar(1.25); headGrp.add(eg);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(.5, 32, 24), eyeMat); eg.add(ball);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.43, .05, 8, 32), ringMat); ring.position.z = .2; eg.add(ring);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(.5, 24, 12), pupilMat); pupil.scale.set(.62, .1, .2); pupil.position.z = .42; eg.add(pupil);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(.07, 10, 8), new THREE.MeshBasicMaterial({ color: '#fffbe8' })); glint.position.set(-.15 * s, .18, .46); eg.add(glint);
+    // the lids: skin over the top of the eye, tilted down towards the middle (a scowl)
+    const lidGeo = new THREE.SphereGeometry(.56, 32, 16, 0, Math.PI * 2, 0, Math.PI * .3);
+    const lid = new THREE.Mesh(lidGeo, mat); lid.rotation.x = .32; lid.rotation.z = -s * .3; eg.add(lid);
+    const low = new THREE.Mesh(new THREE.SphereGeometry(.55, 32, 12, 0, Math.PI * 2, Math.PI * .78, Math.PI * .22), mat); low.rotation.x = -.1; eg.add(low);
+    headEyes.push({ eg, lid, s });
+  }
+  // two little dark slits between and below the eyes
+  for (const s of [-1, 1]) { const sl = new THREE.Mesh(new THREE.CapsuleGeometry(.04, .32, 4, 8), pupilMat); sl.position.set(s * .1, -.62, 2.0); sl.rotation.z = s * .15; headGrp.add(sl); }
+  shadowy(headGrp);
+}
+// ---- the Divine Chains: golden chains from rune circles in the sky ----
+let chainMesh = null, runeSprites = [], chainPaths = [];
+const LINKS = 110, COIL = 16;
+// the arms the chains grab (index into TENTS) and the rune circle each chain comes from
+const CHAINED = [[0, 0, .55], [1, 4, .55], [0, 2, .78], [1, 2, .78], [2, 1, .6], [3, 3, .6], [10, 4, .6], [6, 0, .6], [7, 4, .6], [2, 0, .82], [3, 4, .82]], NCHAIN = CHAINED.length;
+// rune circles round the octopus, high in the sky: right of it, up, back
+const RUNES = [[-6.5, 7, 4, 9], [-3.4, 10.5, 5, 8], [0, 12.5, 7, 12], [3.6, 10.5, 5, 8], [6.8, 7, 4, 9]];
+function runeTex() {
+  if (TEX.rune) return TEX.rune;
+  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), R = 500, rnd = rng(7);
+  x.translate(S / 2, S / 2); x.strokeStyle = '#fffaf0'; x.fillStyle = '#fffaf0'; x.shadowColor = 'rgba(110,50,0,.9)'; x.shadowBlur = 10; x.lineCap = 'round';
+  const ring = (r, w) => { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.stroke(); };
+  // rings within rings
+  for (const [r, w] of [[R - 4, 9], [R - 20, 4], [R - 92, 6], [R - 106, 3], [R - 190, 7], [R - 206, 3], [R - 300, 5], [R - 380, 4], [70, 5]]) ring(r, w);
+  // two bands of runes
+  const glyphs = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ', band = (r, n, size) => { x.font = `bold ${size}px serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; for (let k = 0; k < n; k++) { x.save(); x.rotate(k / n * Math.PI * 2); x.fillText(glyphs[Math.floor(rnd() * glyphs.length)], 0, -r); x.restore(); } };
+  band(R - 55, 30, 62); band(R - 148, 22, 54);
+  // tick marks round the rim
+  for (let k = 0; k < 144; k++) { const a = k / 144 * Math.PI * 2, l = k % 12 ? 14 : 34; x.lineWidth = k % 12 ? 3 : 7; x.beginPath(); x.moveTo(Math.cos(a) * (R - 14), Math.sin(a) * (R - 14)); x.lineTo(Math.cos(a) * (R - 14 - l), Math.sin(a) * (R - 14 - l)); x.stroke(); }
+  // a hexagram, an eight-point star and spokes in the middle
+  x.lineWidth = 6;
+  for (let k = 0; k < 2; k++) { x.beginPath(); for (let q = 0; q <= 3; q++) { const a = q / 3 * Math.PI * 2 + k * Math.PI / 3 - Math.PI / 2; const px = Math.cos(a) * (R - 204), py = Math.sin(a) * (R - 204); q ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+  x.lineWidth = 4; x.beginPath(); for (let q = 0; q <= 16; q++) { const a = q / 16 * Math.PI * 2, r = q % 2 ? R - 380 : R - 300; q ? x.lineTo(Math.cos(a) * r, Math.sin(a) * r) : x.moveTo(Math.cos(a) * r, Math.sin(a) * r); } x.stroke();
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; x.lineWidth = 3; x.beginPath(); x.moveTo(Math.cos(a) * 70, Math.sin(a) * 70); x.lineTo(Math.cos(a) * (R - 300), Math.sin(a) * (R - 300)); x.stroke(); }
+  // little circles on the hexagram's points
+  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 - Math.PI / 2; x.lineWidth = 2; x.beginPath(); x.arc(Math.cos(a) * (R - 204), Math.sin(a) * (R - 204), 22, 0, Math.PI * 2); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return TEX.rune = t;
+}
+// light streaming out across the water from under the kraken
+function raysTex() {
+  if (TEX.rays) return TEX.rays;
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), rnd = rng(13);
+  x.translate(S / 2, S / 2);
+  for (let k = 0; k < 40; k++) { const a = rnd() * Math.PI * 2, w = .02 + rnd() * .05, g = x.createRadialGradient(0, 0, 20, 0, 0, S / 2); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.6, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, S / 2, a - w, a + w); x.closePath(); x.fill(); }
+  return TEX.rays = new THREE.CanvasTexture(c);
+}
+function buildChains() {
+  const link = new THREE.TorusGeometry(.2, .055, 8, 16); link.scale(1.6, 1, 1);
+  const gold = new THREE.MeshStandardMaterial({ color: '#ff9c1c', metalness: .55, roughness: .3, emissive: '#c8560a', emissiveIntensity: .6 });
+  KR.rays = new THREE.Mesh(new THREE.CircleGeometry(22, 48), new THREE.MeshBasicMaterial({ map: raysTex(), color: '#fff0b8', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  KR.rays.rotation.x = -Math.PI / 2; KR.rays.renderOrder = 3; KR.rays.visible = false; scene.add(KR.rays);
+  chainMesh = new THREE.InstancedMesh(link, gold, (LINKS + COIL) * NCHAIN); chainMesh.frustumCulled = false; chainMesh.visible = false; scene.add(chainMesh);
+  for (let k = 0; k < RUNES.length; k++) {
+    // each portal: the rune circle, a soft gold halo behind it, a white-hot core the chain comes out of
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: runeTex(), color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: blobTex(), color: '#ffb52e', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: blobTex(), color: '#fff8dc', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    s.renderOrder = 7; halo.renderOrder = 6; core.renderOrder = 8;
+    for (const o of [s, halo, core]) { o.visible = false; scene.add(o); }
+    s.userData = { halo, core }; runeSprites.push(s);
+  }
+}
+const _lk = new THREE.Vector3(), _up6 = new THREE.Vector3(0, -6, 0), _s2 = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _X = new THREE.Vector3(1, 0, 0);
+// where each rune circle is (round the octopus, in the sky behind it)
+function runePositions(head) {
+  const fx = -Math.sin(KR.yaw), fz = -Math.cos(KR.yaw), rx = Math.cos(KR.yaw), rz = -Math.sin(KR.yaw);
+  return RUNES.map(([a, b, f]) => new THREE.Vector3(head.x + rx * a + fx * f, head.y + b, head.z + rz * a + fz * f));
+}
+// how far chain c has got: shooting down (0..1), then pulling tight
+const chainGrow = c => clamp((KR.chainsT - .35 - c * .07) / .45, 0, 1);
+const chainPull = c => ease(clamp((KR.chainsT - .8 - c * .07) / .6, 0, 1));
+function placeChains(t, k, head) {
+  if (!chainMesh) return;
+  chainMesh.visible = k > 0;
+  for (const s of runeSprites) s.visible = s.userData.halo.visible = s.userData.core.visible = k > 0;
+  if (k <= 0) return;
+  const rp = KR.runeWorld || runePositions(head);
+  // the rune circles: opening up in the sky, turning
+  runeSprites.forEach((s, i) => {
+    const open = ease(clamp((KR.chainsT - i * .06) * 2.5, 0, 1)), sc = (KR.runeSize ? KR.runeSize[i] : 8) * (.35 + .65 * open), { halo, core } = s.userData;
+    // (a flat disc: facing down towards the kraken, so it's seen at a slant, turning slowly)
+    s.position.copy(rp[i]); s.scale.set(sc, sc, 1); s.lookAt(_lk.copy(camera.position).lerp(head, .3).add(_up6)); s.rotateZ(t * .25 * (i % 2 ? -1 : 1)); s.material.opacity = open * k * .9;
+    halo.position.copy(rp[i]); halo.scale.setScalar(sc * .7); halo.material.opacity = open * k * .18;
+    core.position.copy(rp[i]); core.scale.setScalar(sc * .1 * (.9 + Math.sin(t * 6 + i) * .1)); core.material.opacity = open * k * .8;
+  });
+  // each chain shoots down from its circle to an arm, link by link, and wraps round it
+  const T0 = new THREE.Vector3(), N0 = new THREE.Vector3(), B0 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3();
+  let n = 0;
+  CHAINED.forEach(([ti, ri, grab], c) => {
+    const m = tentMeshes[ti], sp = m && m.userData.spine, grow = chainGrow(c), pull = chainPull(c);
+    const hideAll = () => { for (let i = 0; i < LINKS + COIL; i++) { _m4.makeScale(0, 0, 0); chainMesh.setMatrixAt(n++, _m4); } };
+    if (!sp || !m.visible || grow <= 0) return hideAll();
+    const j = Math.round(grab * (SEG - 1)), at = sp[j], from = rp[ri];
+    T0.subVectors(sp[Math.min(SEG - 1, j + 1)], sp[Math.max(0, j - 1)]).normalize();
+    N0.crossVectors(T0, up); if (N0.lengthSq() < 1e-4) N0.set(1, 0, 0); N0.normalize(); B0.crossVectors(T0, N0);
+    const r = m.userData.radAt(grab) * 1.08;
+    // (it hangs a little before it's pulled tight)
+    const mid = from.clone().lerp(at, .5); mid.y -= (1 - pull) * 2.2 + Math.sin(t * 3 + c) * .15 * (1 - pull);
+    const curve = new THREE.QuadraticBezierCurve3(from, mid, at), shown = Math.floor(LINKS * grow);
+    if (grow < 1) { const tip = curve.getPointAt(Math.max(.001, grow)); for (let q = 0; q < 2; q++) { emit(tip.x, tip.y, tip.z, (Math.random() - .5) * 2, (Math.random() - .5) * 2, (Math.random() - .5) * 2, .4, .12, '#fff3b0', 0); emit(from.x, from.y, from.z, (Math.random() - .5) * 3, (Math.random() - .5) * 3, (Math.random() - .5) * 3, .5, .1, '#ffd23a', 0); } }
+    for (let i = 0; i < LINKS; i++) {
+      if (i > shown) { _m4.makeScale(0, 0, 0); chainMesh.setMatrixAt(n++, _m4); continue; }
+      const u = i / (LINKS - 1), p = curve.getPointAt(u), tg = curve.getTangentAt(u);
+      _q.setFromUnitVectors(_X, tg); _q2.setFromAxisAngle(_X, i % 2 ? Math.PI / 2 : 0); _q.multiply(_q2);
+      _s2.setScalar(clamp(p.distanceTo(camera.position) / 16, .3, 1.15)); _m4.compose(p, _q, _s2); chainMesh.setMatrixAt(n++, _m4);
+    }
+    // the coil round the arm (once the chain reaches it)
+    const coil = grow >= 1 ? clamp((KR.chainsT - .8 - c * .07) / .3, 0, 1) : 0;
+    for (let q = 0; q < COIL; q++) {
+      if (q / COIL > coil) { _m4.makeScale(0, 0, 0); chainMesh.setMatrixAt(n++, _m4); continue; }
+      const a = q / COIL * Math.PI * 2 * 1.6, along = (q / COIL - .5) * r * 2.2;
+      const off = tmp.copy(N0).multiplyScalar(Math.cos(a) * r).addScaledVector(B0, Math.sin(a) * r).addScaledVector(T0, along);
+      const p = at.clone().add(off), tg = new THREE.Vector3().copy(N0).multiplyScalar(-Math.sin(a)).addScaledVector(B0, Math.cos(a)).addScaledVector(T0, .25).normalize();
+      _q.setFromUnitVectors(_X, tg); _q2.setFromAxisAngle(_X, q % 2 ? Math.PI / 2 : 0); _q.multiply(_q2);
+      _m4.compose(p, _q, _s); chainMesh.setMatrixAt(n++, _m4);
+    }
+    // a flash and sparks where it locks on
+    if (grow >= 1 && coil < 1 && Math.random() < .8) for (let q = 0; q < 3; q++) emit(at.x, at.y, at.z, (Math.random() - .5) * 4, (Math.random() - .2) * 4, (Math.random() - .5) * 4, .6, .1, Math.random() < .5 ? '#ffd23a' : '#fff6c0', 3);
+  });
+  chainMesh.instanceMatrix.needsUpdate = true;
+  // gold sparkles drifting round it
+  if (Math.random() < .8) { const a = Math.random() * Math.PI * 2; emit(head.x + Math.cos(a) * 4, head.y - 1 + Math.random() * 5, head.z + Math.sin(a) * 4, (Math.random() - .5) * 1.5, .5 + Math.random() * 1.5, (Math.random() - .5) * 1.5, 1.2, .12, Math.random() < .5 ? '#ffd23a' : '#fff3a6', -.5); }
+}
 function tickKraken(t, dt) {
   const was = KR.k;
-  KR.k = clamp(KR.k + (KR.on ? dt / 1.6 : -dt / 1.1), 0, 1);
-  const show = KR.k > 0 && state !== 'potty';
+  // ---- the warning: one arm rears up near you ----
+  KR.wk = clamp(KR.wk + (KR.mode === 'warn' ? dt / 1.2 : -dt / .8), 0, 1);
+  if (KR.warnMesh) {
+    KR.warnMesh.visible = KR.wk > 0 && state !== 'potty';
+    if (KR.warnMesh.visible && KR.warnAt) {
+      const [bx, bz] = KR.warnAt, g = groundOrWater(bx, bz), e = ease(KR.wk), H = 8 * e;
+      const spine = [], dir = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(bx, g.y - 1.4, bz);
+      for (let j = 0; j < SEG; j++) {
+        const f = j / (SEG - 1);
+        spine.push(p.clone());
+        dir.set(Math.sin(t * 1.6 + f * 4) * .35 * f + Math.sin(f * 3) * .25, 1, Math.cos(t * 1.3 + f * 3.5) * .35 * f);
+        if (f > .55) { const c = (f - .55) / .45; dir.x += Math.sin(t * 1.1) * c * 1.8; dir.y -= c * 1.4; }
+        dir.normalize(); p.addScaledVector(dir, H / (SEG - 1));
+      }
+      tentacleGeo(KR.warnMesh.geometry, spine, u => 1.05 * Math.max(.035, Math.pow(1 - u * .96, .75)) * (.5 + .5 * e), camera.position, 1.05);
+      if (g.water && Math.random() < dt * 20) { const a = Math.random() * Math.PI * 2; emit(bx + Math.cos(a) * 1.2, g.y + .05, bz + Math.sin(a) * 1.2, Math.cos(a), 1.5 + Math.random() * 2, Math.sin(a), .8, .16, '#ffffff', 8); }
+    }
+  }
+  // ---- held / let go ----
+  const holding = KR.mode === 'hold' || KR.mode === 'drag';
+  KR.k = clamp(KR.k + (holding ? dt / 1.6 : KR.mode === 'chains' ? (KR.chainsT > 3.3 ? -dt / 1.1 : 0) : -dt / 1.1), 0, 1);
+  if (KR.mode === 'chains') { KR.chainsT += dt; KR.sink = clamp((KR.chainsT - 1.5) / 2, 0, 1); if (KR.mode === 'chains' && KR.chainsT < 3.3) P.pitch += (.02 - P.pitch) * Math.min(1, dt * 1.5); if (KR.chainsT > 4.6) { KR.mode = 'off'; KR.on = false; KR.runeWorld = null; } }
+  else if (KR.mode !== 'drag') KR.sink = Math.max(0, KR.sink - dt);
+  if (KR.mode === 'drag') {
+    KR.dragT += dt; if (KR.dragT > 3.6 && !KR.dragDone) { KR.dragDone = true; dragFinished(); }
+    // pulled down into the dark
+    const f = $('fade'); f.style.background = '#04121c'; f.style.transition = 'none'; f.style.opacity = clamp((KR.dragT - 2.3) / 1.3, 0, 1).toFixed(3);
+  }
+  else KR.dragDone = false;
+  // the sky: a storm while it's here; gold for the chains
+  KR.storm += ((KR.mode === 'warn' ? .55 : holding ? 1 : KR.mode === 'chains' ? 0 : 0) - KR.storm) * Math.min(1, dt * 1.5);
+  KR.gold += ((KR.mode === 'chains' && KR.chainsT < .9 ? 1 : 0) - KR.gold) * Math.min(1, dt * (KR.chainsT < .9 ? 4 : 1.6));
+  if (KR.mode === 'chains') {
+    // the rune circles: big wheels across the sky in front of you, running off the edges of the view
+    const o = new THREE.Object3D(); o.position.copy(camera.position); o.rotation.set(.02, P.yaw, 0, 'YXZ'); o.updateMatrixWorld();
+    const D = KR.hd + 3;
+    // spread out over the sky: a big one top left (half off the edge), one high in the middle, one top
+    // right, two smaller ones further off; at different distances
+    KR.runeWorld = [[-.98, .78, 1], [.1, 1.0, 1.25], [.95, .5, .95], [-.15, .3, 1.6], [-.75, .22, 1.3]].map(([u, v, f]) => o.localToWorld(new THREE.Vector3(u * D * f * .41, v * D * f * .55, -D * f)));
+    KR.runeSize = [D * .6, D * .5, D * .5, D * .32, D * .34];
+  }
+  KR.whirl = KR.mode === 'chains' ? clamp((KR.chainsT - 1) / .6, 0, 1) * (KR.chainsT > 3.6 ? Math.max(0, 1 - (KR.chainsT - 3.6) / .6) : 1) : 0;
+  skyMood(KR.storm, KR.gold);
+  const chainsK = KR.mode === 'chains' ? Math.min(1, KR.chainsT * 3) * (KR.chainsT > 3.6 ? Math.max(0, 1 - (KR.chainsT - 3.6) / .8) : 1) : 0;
+  $('goldGlow').style.opacity = (KR.gold * .85).toFixed(3);
+  const show = (KR.k > 0 || KR.mode === 'chains') && state !== 'potty';
   for (const m of tentMeshes) m.visible = show;
-  if (!show) return;
-  // turn you to face the beach while you're lifted (then you can look round)
-  if (KR.on && !KR.lifted) { const e = ease(KR.k); let d = KR.yaw - KR.yaw0; d = ((d + Math.PI * 3) % (Math.PI * 2)) - Math.PI; P.yaw = KR.yaw0 + d * e; P.pitch = KR.pitch0 + (-.22 - KR.pitch0) * e; if (KR.k >= 1) KR.lifted = true; }
-  const surfY = (() => { const g = groundOrWater(KR.x, KR.z); return g.y; })();
-  KR.y += ((surfY + 3.1) - KR.y) * Math.min(1, dt * 2) || 0; if (!was) KR.y = surfY + 3.1;
-  // the frame you're held in: forward (towards the beach) and right
+  if (headGrp) headGrp.visible = show;
+  if (!show) { placeChains(t, 0); return; }
+  // turn you to face the octopus while you're lifted (then you can look round)
+  if (KR.on && !KR.lifted && KR.mode === 'hold') { const e = ease(KR.k); let d = KR.yaw - KR.yaw0; d = ((d + Math.PI * 3) % (Math.PI * 2)) - Math.PI; P.yaw = KR.yaw0 + d * e; P.pitch = KR.pitch0 + (-.3 - KR.pitch0) * e; if (KR.k >= 1) KR.lifted = true; }
+  const surfY = (() => { const g = groundOrWater(KR.x, KR.z); return g.y; })(), HIGH = 8.5;
+  KR.y += ((surfY + HIGH) - KR.y) * Math.min(1, dt * 2) || 0; if (!was) KR.y = surfY + HIGH;
+  // the frame you're held in: forward (towards the beach and the octopus) and right
   const fx = -Math.sin(KR.yaw), fz = -Math.cos(KR.yaw), rx = Math.cos(KR.yaw), rz = -Math.sin(KR.yaw);
   const eye = camera.position, up = new THREE.Vector3(0, 1, 0);
+  // the head: rises up out of the water in front of you, sways and breathes, eyes on you; sinks
+  // back under for the chains, and follows you down if it drags you under
+  const rise = ease(clamp(KR.k * 1.3 - .15, 0, 1)), sinkY = KR.sink * 9 + (KR.mode === 'drag' ? ease(clamp(KR.dragT / 3, 0, 1)) * 7 : 0);
+  const hx = KR.x + fx * KR.hd, hz = KR.z + fz * KR.hd, hg = groundOrWater(hx, hz);
+  const head = new THREE.Vector3(hx + Math.sin(t * .6) * .3, hg.y + 1.35 - (1 - rise) * 8 - sinkY + Math.sin(t * .9) * .15, hz);
+  headGrp.position.copy(head);
+  if (KR.whirl > 0) { swirl.x = hx; swirl.z = hz; swirl.r = 3.2; swirl.s = Math.max(swirl.s, KR.whirl * 1.4); if (Math.random() < .6) { const a = Math.random() * Math.PI * 2, rr = 2 + Math.random() * 4; emit(hx + Math.cos(a) * rr, hg.y + .05, hz + Math.sin(a) * rr, -Math.sin(a) * 2, .3, Math.cos(a) * 2, .9, .14, '#ffffff', 2); } } headGrp.scale.setScalar(1.3 * (1 + Math.sin(t * 1.4) * .015));
+  const tilt = -Math.atan2(eye.y - head.y, Math.hypot(eye.x - head.x, eye.z - head.z)) * .55;
+  headGrp.rotation.set(tilt + Math.sin(t * .7) * .04, Math.atan2(eye.x - head.x, eye.z - head.z), Math.sin(t * .5) * .05, 'YXZ');
+  for (const e of headEyes) { const blink = (t % 5.3) < .12 ? 1 : 0; e.lid.rotation.x = .32 + blink * 1.3; }
+  if (rise > .2 && hg.water && Math.random() < dt * 25) { const a = Math.random() * Math.PI * 2, rr = 3 + Math.random() * 1.5; emit(head.x + Math.cos(a) * rr, hg.y + .05, head.z + Math.sin(a) * rr, Math.cos(a) * .8, .8 + Math.random() * 1.5, Math.sin(a) * .8, .9, .2, '#ffffff', 7); }
+  if (was < .08 && KR.k >= .08 && KR.mode === 'hold') { splashAt(head.x, head.z, 60, 1.6); camShake = .9; }
   // the sweep: one goes right across in front of you every few seconds
-  if (KR.on && t > KR.nextSweep) { KR.sweepT = t; KR.nextSweep = t + 6 + Math.random() * 5; play(pickOne('swish2', 'swish3'), { vol: .7, rate: .6 }); }
+  if (KR.mode === 'hold' && t > KR.nextSweep) { KR.sweepT = t; KR.nextSweep = t + 6 + Math.random() * 5; play(pickOne('swish2', 'swish3'), { vol: .7, rate: .6 }); }
   const sweepU = clamp((t - KR.sweepT) / 2.6, 0, 1), sweepAmt = Math.sin(sweepU * Math.PI);
+  const runeAt = runePositions(head.clone().add(new THREE.Vector3(0, 2.5, 0))), tmp3 = new THREE.Vector3();
   TENTS.forEach((d, i) => {
     const m = tentMeshes[i];
     // each one bursts up in turn
-    const rise = ease(clamp(KR.k * 1.5 - i * .07, 0, 1));
-    const br = d.hold ? d.hold[1][0] : d.r, bf = d.hold ? d.hold[1][1] : d.f, bx = KR.x + rx * br + fx * bf, bz = KR.z + rz * br + fz * bf, g = groundOrWater(bx, bz), base = new THREE.Vector3(bx, Math.min(g.y, Hfn(bx, bz) + 50) - 1.6, bz);
+    const rise = ease(clamp(KR.k * 1.5 - i * .06, 0, 1)) * (1 - KR.sink * (d.head ? .9 : .7));
+    const br = d.hold ? d.hold[1][0] : d.r, bf = d.hold ? d.hold[1][1] : d.fo !== undefined ? KR.hd + d.fo : d.fh !== undefined ? KR.hd * d.fh : d.f, bx = KR.x + rx * br + fx * bf, bz = KR.z + rz * br + fz * bf, g = groundOrWater(bx, bz);
+    // (they come from deep down: you see them go on down under the water)
+    const deep = g.water ? Math.max(Hfn(bx, bz) + .3, g.y - 5) : g.y - 1.6, base = new THREE.Vector3(bx, deep, bz);
     let spine;
     if (d.hold) {
       // rising out of the water along its path as it comes up, writhing a little
-      const pts = d.hold.map(([a, b, c], q) => new THREE.Vector3(KR.x + rx * a + fx * b + Math.sin(t * d.sp + d.ph + q) * .12 * q / 6, eye.y + c - (1 - rise) * 4 + Math.cos(t * d.sp * 1.3 + d.ph + q) * .1 * q / 6, KR.z + rz * a + fz * b));
+      const pts = d.hold.map(([a, b, c], q) => new THREE.Vector3(eye.x + rx * a + fx * b + Math.sin(t * d.sp + d.ph + q) * .12 * q / 6, eye.y + c - (1 - rise) * 4 + Math.cos(t * d.sp * 1.3 + d.ph + q) * .1 * q / 6, eye.z + rz * a + fz * b));
+      const fromW = new THREE.Vector3(pts[0].x + fx * 2.5, deep, pts[0].z + fz * 2.5), midW = fromW.clone().lerp(pts[0], .5); midW.y = (deep + pts[0].y) / 2;
+      pts.unshift(fromW, midW);
       const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
       spine = []; for (let j = 0; j < SEG; j++) spine.push(curve.getPointAt(j / (SEG - 1)));
     } else {
-    const H = d.h * rise, segL = H / (SEG - 1); spine = [base.clone()];
-    // grow the spine bit by bit: up, leaning, bending more and more towards you (the curl), writhing
-    const dir = new THREE.Vector3(d.lean[0] * rx + d.lean[1] * fx, 1, d.lean[0] * rz + d.lean[1] * fz).normalize();
-    const p = base.clone(), toEye = new THREE.Vector3(), axis = new THREE.Vector3(), side = new THREE.Vector3();
-    for (let j = 1; j < SEG; j++) {
-      const f = j / (SEG - 1);
-      toEye.subVectors(eye, p).normalize(); axis.crossVectors(dir, toEye); if (axis.lengthSq() < 1e-6) axis.set(rx, 0, rz); axis.normalize();
-      const curl = d.curl * Math.pow(Math.max(0, f - .45) / .55, 2) * (3 / SEG) * rise;
-      const wave = Math.sin(t * d.sp * 2.2 + d.ph - f * 5) * d.wav * (3 / SEG) * (.3 + f);
-      dir.applyAxisAngle(axis, curl + wave * .6);
-      side.crossVectors(dir, up); if (side.lengthSq() > 1e-6) { side.normalize(); dir.applyAxisAngle(side, Math.cos(t * d.sp * 1.7 + d.ph * 1.3 - f * 4) * d.wav * (3 / SEG) * (.2 + f)); }
-      if (d.sweep) { const sw = sweepAmt * 1.6 * (3 / SEG) * f; dir.applyAxisAngle(up, (KR.on ? 1 : 0) * sw * (sweepU < .5 ? 1 : -1)); }
-      dir.normalize(); p.addScaledVector(dir, segL); spine.push(p.clone());
+      const H = d.h * rise + (g.y - deep - 1.6), segL = Math.max(.01, H) / (SEG - 1); spine = [base.clone()];
+      // grow the spine bit by bit: up, leaning, bending more and more towards you (the curl), writhing
+      const dir = new THREE.Vector3(d.lean[0] * rx + d.lean[1] * fx, 1, d.lean[0] * rz + d.lean[1] * fz).normalize();
+      const p = base.clone(), toEye = new THREE.Vector3(), axis = new THREE.Vector3(), side = new THREE.Vector3();
+      for (let j = 1; j < SEG; j++) {
+        const f = j / (SEG - 1);
+        toEye.subVectors(eye, p).normalize(); axis.crossVectors(dir, toEye); if (axis.lengthSq() < 1e-6) axis.set(rx, 0, rz); axis.normalize();
+        const curl = d.curl * Math.pow(Math.max(0, f - .45) / .55, 2) * (3 / SEG) * rise;
+        const wave = Math.sin(t * d.sp * 2.2 + d.ph - f * 5) * d.wav * (3 / SEG) * (.3 + f);
+        dir.applyAxisAngle(axis, curl + wave * .6);
+        side.crossVectors(dir, up); if (side.lengthSq() > 1e-6) { side.normalize(); dir.applyAxisAngle(side, Math.cos(t * d.sp * 1.7 + d.ph * 1.3 - f * 4) * d.wav * (3 / SEG) * (.2 + f)); }
+        if (d.sweep) { const sw = sweepAmt * 1.6 * (3 / SEG) * f; dir.applyAxisAngle(up, (KR.mode === 'hold' ? 1 : 0) * sw * (sweepU < .5 ? 1 : -1)); }
+        dir.normalize(); p.addScaledVector(dir, segL); spine.push(p.clone());
+      }
+      // never through you: anything too close is pushed out of the way
+      for (let j = 1; j < SEG; j++) { const q = spine[j], dd = q.distanceTo(eye), minD = d.R * Math.pow(1 - j / (SEG - 1) * .96, .75) + 3; if (dd < minD) q.sub(eye).multiplyScalar(minD / Math.max(dd, 1e-3)).add(eye); }
     }
-    // never through you: anything too close is pushed out of the way
-    for (let j = 1; j < SEG; j++) { const q = spine[j], dd = q.distanceTo(eye), minD = d.R * Math.pow(1 - j / (SEG - 1) * .96, .75) + .9; if (dd < minD) q.sub(eye).multiplyScalar(minD / Math.max(dd, 1e-3)).add(eye); }
+    // the Divine Chains: a chained arm is hauled up towards its rune circle, taut, struggling
+    const ch = KR.mode === 'chains' ? CHAINED.findIndex(c => c[0] === i) : -1;
+    if (ch >= 0 && !d.hold) {
+      const pull = chainPull(ch) * (1 - KR.sink * .5), anchor = (KR.runeWorld || runeAt)[CHAINED[ch][1]], j0 = Math.floor(SEG * .35);
+      for (let j = j0; j < SEG; j++) {
+        const w = ease((j - j0) / (SEG - 1 - j0)), q = spine[j], dir = tmp3.subVectors(anchor, q).normalize();
+        q.addScaledVector(dir, pull * w * 2.8); q.x += Math.sin(t * 9 + j * .4 + ch) * .06 * pull * w; q.y += Math.cos(t * 8 + j * .3) * .05 * pull * w;
+      }
+      for (let j = 1; j < SEG; j++) { const q = spine[j], dd = q.distanceTo(eye), minD = d.R + 3.5; if (dd < minD) q.sub(eye).multiplyScalar(minD / Math.max(dd, 1e-3)).add(eye); }
     }
-    tentacleGeo(m.geometry, spine, u => d.R * Math.max(.035, Math.pow(1 - u * (d.hold ? .8 : .96), .75)) * (.55 + .45 * rise), eye, d.hold ? Math.PI * .8 : 1.05);
+    const radAt = u => d.R * Math.max(.035, Math.pow(1 - u * (d.hold ? .8 : .96), .75)) * (.55 + .45 * rise);
+    m.userData.spine = spine; m.userData.radAt = radAt; m.userData.grab = d.head ? .62 : .58;
+    tentacleGeo(m.geometry, spine, radAt, eye, d.hold ? Math.PI * .8 : 1.05);
     // churning white water where it comes out
-    if (g.water && Math.random() < dt * (14 + 30 * (1 - rise))) {
-      const n = 2 + Math.floor(Math.random() * 3);
-      for (let q = 0; q < n; q++) { const a = Math.random() * Math.PI * 2, rr = d.R * (.8 + Math.random() * .8); emit(bx + Math.cos(a) * rr, g.y + .05, bz + Math.sin(a) * rr, Math.cos(a) * (.6 + Math.random()), 1.6 + Math.random() * 2.6, Math.sin(a) * (.6 + Math.random()), .7 + Math.random() * .5, .14 + Math.random() * .16, Math.random() < .3 ? '#d8f6ff' : '#ffffff', 8); }
+    if (g.water && rise > .05 && Math.random() < dt * (14 + 30 * (1 - rise))) {
+      const n = 2 + Math.floor(Math.random() * 3), at = spine.find(q => q.y >= g.y) || base;
+      for (let q = 0; q < n; q++) { const a = Math.random() * Math.PI * 2, rr = d.R * (.8 + Math.random() * .8); emit(at.x + Math.cos(a) * rr, g.y + .05, at.z + Math.sin(a) * rr, Math.cos(a) * (.6 + Math.random()), 1.6 + Math.random() * 2.6, Math.sin(a) * (.6 + Math.random()), .7 + Math.random() * .5, .14 + Math.random() * .16, Math.random() < .3 ? '#d8f6ff' : '#ffffff', 8); }
     }
-    if (was < .05 && KR.k >= .05 && KR.on && g.water) splashAt(bx, bz, 30, 1.1);
+    if (was < .05 && KR.k >= .05 && KR.mode === 'hold' && g.water) splashAt(bx, bz, 30, 1.1);
   });
+  placeChains(t, chainsK, head.clone().add(new THREE.Vector3(0, 2.5, 0)));
+  KR.headPos = head;
+  if (KR.rays) { KR.rays.visible = chainsK > 0; if (chainsK > 0) { KR.rays.position.set(hx, hg.y + .06, hz); KR.rays.rotation.z = t * .08; KR.rays.material.opacity = chainsK * .5 * (1 - KR.sink * .5); } }
   // the water thrashing: splashes now and then
-  if (KR.on && KR.k > .5 && t > KR.churn) { KR.churn = t + .7 + Math.random() * 1.2; SND.splash(.35 + Math.random() * .3); if (Math.random() < .3) play('slime', { vol: .35, rate: .8 + Math.random() * .3 }); else if (Math.random() < .25) SND.growl(); }
+  if (KR.mode === 'hold' && KR.k > .5 && t > KR.churn) { KR.churn = t + .7 + Math.random() * 1.2; SND.splash(.35 + Math.random() * .3); if (Math.random() < .3) play('slime', { vol: .35, rate: .8 + Math.random() * .3 }); else if (Math.random() < .25) SND.growl(); }
+  // dragged under: bubbles streaming up past you
+  if (KR.mode === 'drag' && KR.dragT > .8) for (let q = 0; q < 3; q++) emit(eye.x + (Math.random() - .5) * 3, eye.y - 1 - Math.random() * 2, eye.z + (Math.random() - .5) * 3, (Math.random() - .5) * .4, 1 + Math.random(), (Math.random() - .5) * .4, 1.6, .05 + Math.random() * .08, '#dff8ff', -2.5);
 }
 // where the camera goes while you're held (called after the normal camera is placed)
 function krakenCamera(t) {
   if (KR.k <= 0 || state === 'potty') return;
   const e = ease(KR.k);
   const target = new THREE.Vector3(KR.x + Math.sin(t * .9) * .18, KR.y + Math.sin(t * 1.3) * .22 + Math.sin(t * 2.7) * .05, KR.z + Math.cos(t * .8) * .14);
+  if (KR.mode === 'drag') {
+    // pulled down and under, thrashing, into the deep
+    const u = ease(clamp((KR.dragT - .3) / 2.8, 0, 1)), surf = groundOrWater(KR.x, KR.z), floor = Hfn(KR.x, KR.z);
+    target.y = lerp(KR.y, Math.max(floor + .6, surf.y - 4.5), u);
+    camera.rotation.x = lerp(camera.rotation.x, -.15 + Math.sin(t * 3) * .05, u);
+    camShake = Math.max(camShake, .25 * (1 - u));
+  }
+  if (KR.mode === 'chains' && KR.headPos) { const u = ease(clamp(KR.chainsT / 1.2, 0, 1)) * (KR.chainsT > 3.4 ? Math.max(0, 1 - (KR.chainsT - 3.4) / 1) : 1); target.lerp(new THREE.Vector3(KR.headPos.x, target.y, KR.headPos.z), .16 * u); target.y = lerp(target.y, KR.headPos.y + 3.2, .75 * u); }
   camera.position.lerp(target, e);
   camera.rotation.z += (Math.sin(t * .7) * .05 + Math.sin(t * 1.9) * .015) * e;
 }
+
+// ---- the sky's mood: a storm for the kraken, gold for the chains ----
+const MOOD = { base: null };
+function moodBase() {
+  MOOD.base = { top: skyMat.uniforms.top.value.clone(), bot: skyMat.uniforms.bot.value.clone(), sun: skyMat.uniforms.sunCol.value.clone(), fog: scene.fog.color.clone(),
+    hemi: 1.25, sunI: 2.6, wTop: WU.skyTop.value.clone(), wBot: WU.skyBot.value.clone(), wFog: WU.fogCol.value.clone() };
+}
+const STORM = { top: new THREE.Color('#1a2030'), bot: new THREE.Color('#5d6577'), sun: new THREE.Color('#8a93a6'), fog: new THREE.Color('#5c6576') };
+const GOLD = { top: new THREE.Color('#c68a2e'), bot: new THREE.Color('#ffc248'), sun: new THREE.Color('#ffd98a'), fog: new THREE.Color('#d9a85a') };
+let moodWas = -1;
+function skyMood(s, g) {
+  if (!MOOD.base) return;
+  const key = Math.round(s * 200) * 1000 + Math.round(g * 200);
+  if (key === moodWas) return; moodWas = key;
+  const B = MOOD.base, mix = (a, st, go) => a.clone().lerp(st, s * .85).lerp(go, g * .8);
+  skyMat.uniforms.top.value.copy(mix(B.top, STORM.top, GOLD.top)); skyMat.uniforms.bot.value.copy(mix(B.bot, STORM.bot, GOLD.bot)); skyMat.uniforms.sunCol.value.copy(mix(B.sun, STORM.sun, GOLD.sun));
+  if (!UW.under) { scene.fog.color.copy(B.fog.clone().lerp(STORM.fog, s * .85).lerp(GOLD.fog, g * .55)); WU.fogCol.value.copy(scene.fog.color); }
+  WU.skyTop.value.copy(mix(B.wTop, STORM.top, GOLD.top)); WU.skyBot.value.copy(mix(B.wBot, STORM.bot, GOLD.bot));
+  hemi.intensity = B.hemi * (1 - s * .4 + g * .2); sunLight.intensity = B.sunI * (1 - s * .6 + g * .15);
+  for (const c of clouds) c.children.forEach(sp => { if (!sp.userData.c0) sp.userData.c0 = sp.material.color.clone(); sp.material.color.copy(sp.userData.c0).lerp(STORM.top, s * .7).lerp(GOLD.sun, g * .6); });
+}
+
+// ======================================================================================
+// Under the water: deep turquoise haze, the bright rippling surface overhead with the sun's
+// window in it, shafts of light, drifting specks and bubbles, the sound muffled
+// ======================================================================================
+const UW = { under: false, k: 0, rays: [], fogSave: null };
+(() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 256);
+  const h = x.createLinearGradient(0, 0, 64, 0); h.addColorStop(0, 'rgba(0,0,0,1)'); h.addColorStop(.35, 'rgba(0,0,0,0)'); h.addColorStop(.65, 'rgba(0,0,0,0)'); h.addColorStop(1, 'rgba(0,0,0,1)');
+  x.globalCompositeOperation = 'destination-out'; x.fillStyle = h; x.fillRect(0, 0, 64, 256);
+  const tex = new THREE.CanvasTexture(c);
+  for (let k = 0; k < 10; k++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4 + Math.random() * 2, 16), new THREE.MeshBasicMaterial({ map: tex, color: '#bff6ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    m.geometry.translate(0, -8, 0); m.userData = { a: Math.random() * Math.PI * 2, d: 2 + Math.random() * 9, ph: Math.random() * 6, tilt: (Math.random() - .5) * .3 };
+    m.visible = false; scene.add(m); UW.rays.push(m);
+  }
+})();
+function tickUnderwater(t, dt) {
+  const cp = camera.position, ci = cellAt(cp.x, cp.z), surf = ci >= 0 && DS ? DS[ci] : -99, wet = ci >= 0 && surf > T[ci] + .05;
+  const under = wet && cp.y < surf - .04 && state !== 'potty';
+  UW.k += ((under ? 1 : 0) - UW.k) * Math.min(1, dt * 8);
+  if (under !== UW.under) {
+    UW.under = under;
+    if (under) { UW.fogSave = { c: scene.fog.color.clone(), n: scene.fog.near, f: scene.fog.far, wn: WU.fogNear.value, wf: WU.fogFar.value }; sky.visible = false; }
+    else if (UW.fogSave) { scene.fog.color.copy(UW.fogSave.c); scene.fog.near = UW.fogSave.n; scene.fog.far = UW.fogSave.f; WU.fogCol.value.copy(UW.fogSave.c); WU.fogNear.value = UW.fogSave.wn; WU.fogFar.value = UW.fogSave.wf; sky.visible = true; scene.background = null; }
+    if (lowpass && ac) lowpass.frequency.setTargetAtTime(under ? 520 : 20000, ac.currentTime, .15);
+  }
+  $('under').style.opacity = UW.k.toFixed(3);
+  for (const r of UW.rays) r.visible = under;
+  if (!under) return;
+  // deeper: darker and bluer, the haze closer
+  const depth = surf - cp.y, dk = clamp(depth / 8, 0, 1), col = new THREE.Color(L.water[1]).lerp(new THREE.Color('#06324a'), .45 + dk * .5);
+  scene.fog.color.copy(col); scene.fog.near = 0; scene.fog.far = 34 - dk * 16; scene.background = col;
+  WU.fogCol.value.copy(col); WU.fogNear.value = 0; WU.fogFar.value = scene.fog.far;
+  for (const r of UW.rays) { const u = r.userData, a = u.a + t * .02; r.position.set(cp.x + Math.cos(a) * u.d, surf, cp.z + Math.sin(a) * u.d); r.rotation.set(0, Math.atan2(cp.x - r.position.x, cp.z - r.position.z), u.tilt); r.material.opacity = (.1 + .08 * Math.sin(t * .8 + u.ph)) * (1 - dk * .6); }
+  // specks drifting in the water, and the odd bubble rising
+  if (Math.random() < dt * 30) emit(cp.x + (Math.random() - .5) * 10, cp.y + (Math.random() - .5) * 6, cp.z + (Math.random() - .5) * 10, (Math.random() - .5) * .15, (Math.random() - .5) * .1, (Math.random() - .5) * .15, 3, .025 + Math.random() * .02, '#cfeff6', 0);
+  if (Math.random() < dt * 4) emit(cp.x + (Math.random() - .5) * 4, cp.y - 1.5, cp.z + (Math.random() - .5) * 4, 0, .5, 0, 2.5, .05 + Math.random() * .06, '#eafcff', -1.2);
+}
+
+// ---- the reset box: one place in the middle for the warning, SAVE?, the chains, OCEAN RESET ----
+const avatarHtml = (url, name) => url ? `<img src="${giftImg(url)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${esc(String(name || '?').trim()[0] || '?').replace(/'/g, '')}'}))">` : `<b>${esc(String(name || '?').trim()[0] || '?').toUpperCase()}</b>`;
+const atName = n => { n = String(n || 'someone').trim(); return (/\s/.test(n) ? n : '@' + n.replace(/^@/, '')).toUpperCase(); };
+let rsMode = '', rsHideT = 0;
+function resetBox(mode, o = {}) {
+  const box = $('reset'); clearTimeout(rsHideT);
+  if (!mode) { box.hidden = true; rsMode = ''; return; }
+  box.hidden = false; box.className = 'hud ' + mode; rsMode = mode;
+  const t = { warn: 'THE KRAKEN IS COMING!', save: 'SAVE?', chains: 'DIVINE CHAINS', saved: 'SAVED!', ocean: 'OCEAN RESET' }[mode];
+  $('rsT').textContent = t;
+  const who = { warn: 'SUMMONED BY', save: 'SUMMONED BY', chains: 'SAVED BY', saved: 'SAVED BY', ocean: 'BY' }[mode];
+  $('rsBy').textContent = `${who} ${atName(o.by)}`;
+  const avKey = (o.avatar || '') + '|' + (o.by || '');
+  if ($('rsAv').dataset.k !== avKey) { $('rsAv').dataset.k = avKey; $('rsAv').innerHTML = avatarHtml(o.avatar, o.by); }
+  $('rsImg').hidden = mode !== 'save'; $('rsN').hidden = mode !== 'save';
+  $('rsLost').hidden = mode !== 'ocean'; if (mode === 'ocean') $('rsLost').textContent = `−${fmt(o.lost || 0)} L DRUNK LOST`;
+  if (o.hideIn) rsHideT = setTimeout(() => resetBox(''), o.hideIn);
+}
 function onReset(r) {
-  const box2 = $('reset');
   if (r.active) {
-    if (!resetOn) { SND.rumble(); SND.bigSplash(); krakenStart(); }
-    resetOn = true; box2.hidden = false; box2.classList.remove('saved');
+    if (r.warn) {
+      // "THE KRAKEN IS COMING!": you can still move and drink for these few seconds
+      if (KR.mode === 'off') krakenWarn();
+      resetBox('warn', r);
+      return;
+    }
+    if (!resetOn) { krakenStart(); }
+    resetOn = true; resetBox('save', r);
     const sec = Math.max(0, r.secondsLeft | 0);
-    $('rsT').textContent = 'SAVE?'; $('rsN').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-    $('rsBy').textContent = `RESET BY ${String(r.by || 'someone').toUpperCase()}`;
+    $('rsN').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
     const sg = r.saveGift, key = sg ? sg.name + '|' + (sg.image || '') : '', img = $('rsImg');
     if (img.dataset.k !== key) { img.dataset.k = key; img.innerHTML = sg ? (sg.image ? `<img src="${giftImg(sg.image)}" alt="">` : `<div class="ol nm">SEND ${esc(sg.name.toUpperCase())}</div>`) : ''; }
     if (sec <= 10) SND.tick();
     return;
   }
-  resetOn = false; krakenEnd();
+  resetOn = false;
   if (r.event === 'saved') {
-    box2.hidden = false; box2.classList.add('saved'); $('rsT').textContent = 'SAVED!'; $('rsN').textContent = ''; $('rsBy').textContent = `SAVED BY ${String(r.by || 'someone').toUpperCase()}`;
-    SND.saved(); clearTimeout(resetSaved); resetSaved = setTimeout(() => { box2.hidden = true; }, 3500);
-  } else if (r.event === 'blocked') { message('RESET BLOCKED', `${r.by || 'someone'}'s reset hit the shield`, '#3ff0ff', 2500); box2.hidden = true; }
+    if (krakenChains()) resetBox('chains', { ...r, hideIn: 4600 });
+    else { krakenEnd(); resetBox('saved', { ...r, hideIn: 3200 }); SND.saved(); }
+  } else if (r.event === 'done') {
+    // nobody saved you: dragged under (the level 1 that follows is done once you're down there)
+    if (KR.mode === 'hold' || KR.mode === 'warn') { krakenDrag(); resetBox(''); }
+  } else if (r.event === 'blocked') { message('RESET BLOCKED', `${r.by || 'someone'}'s reset hit the shield`, '#3ff0ff', 2500); krakenEnd(); resetBox(''); }
   else if (r.event === 'shield') { message('SHIELD READY', 'the next reset gets blocked', '#3ff0ff', 2500); }
-  else box2.hidden = true;
+  else { krakenEnd(); if (rsMode !== 'ocean' && rsMode !== 'chains') resetBox(''); }
+}
+// back to level 1 after a reset: if the kraken has you, it drags you under first
+function oceanReset(m) {
+  const info = { why: m.why ? String(m.why).toUpperCase() : null, by: m.by || null, avatar: m.avatar || null };
+  if (performance.now() - KR.resetDoneAt < 8000 && KR.mode === 'off') return;        // (already done)
+  if (KR.mode === 'hold' || KR.mode === 'warn' || KR.mode === 'drag') { KR.pending = info; krakenDrag(); return; }
+  KR.pending = info; doOceanReset();
+}
+function dragFinished() {
+  // down in the dark: if Unbound's level 1 hasn't come yet, it does it anyway after a moment
+  const go = () => { if (KR.mode === 'drag') doOceanReset(); };
+  if (KR.pending) go(); else setTimeout(go, 2500);
+}
+function doOceanReset() {
+  const info = KR.pending || {}; KR.pending = null; KR.resetDoneAt = performance.now();
+  const lost = save.drunk || 0;
+  const fade = $('fade'); fade.style.background = '#04121c'; fade.style.transition = ''; fade.style.opacity = 1; state = 'level';
+  setTimeout(() => {
+    KR.mode = 'off'; KR.on = false; KR.k = 0; KR.wk = 0; KR.sink = 0; resetOn = false;
+    save.coins = 0; save.owned = ['party']; save.straw = 'party'; save.bladder = 0; save.drunk = 0;
+    for (const k of Object.keys(save.upg)) save.upg[k] = 0;
+    makeGrip();
+    try { startLevel(1); } catch (e) { console.error(e); }
+    $('center').hidden = true; msgUntil = 0;
+    if (info.by) resetBox('ocean', { by: info.by, avatar: info.avatar, lost, hideIn: 5500 });
+    else { resetBox(''); message('RESET!', info.why || 'BACK TO LEVEL 1', '#ff3b2f', 3500); }
+    SND.bigSplash(); play('gong', { vol: .6, rate: .7 });
+    fade.style.opacity = 0; setTimeout(() => { fade.style.background = ''; if (state === 'level') state = 'play'; }, 700);
+  }, 700);
 }
 
 // ======================================================================================
@@ -2403,7 +2973,7 @@ function onEvent(m) {
     case 'add': { const n = Math.max(0, +m.amount || 0); addVolume(n / F); showGift('add', n, from); n >= L.litres * .05 ? SND.bigSplash() : SND.pour(); foamPending = Math.max(foamPending, Math.min(1, .3 + n / (L.litres * .1))); break; }
     case 'remove': {
       // the water goes, and you're paid for it
-      const n = Math.max(0, +m.amount || 0), c = Math.max(0, Math.round(+m.coins || 0));
+      const n = Math.max(0, +m.amount || 0), c = earn(Math.max(0, +m.coins || 0));
       removeVolume(n / F); showGift('remove', n, from, c); SND.pop();
       if (c) { save.coins += c; saveSoon(); SND.coinsGift(); coinRain(Math.min(14, 4 + Math.round(c / 500))); }
       break;
@@ -2425,11 +2995,11 @@ function onEvent(m) {
         scene.add(jailCage); }
       break;
     }
-    case 'level1': backToLevel1(m.why ? String(m.why).toUpperCase() : null); break;
+    case 'level1': oceanReset(m); break;
     case 'options': setOptions(m); break;
   }
 }
-function setOptions(o) { if (typeof o.bob === 'boolean') viewBob = o.bob; if (o.vol && typeof o.vol === 'object' && Object.keys(o.vol).length) { for (const [k] of SND_CATS) if (Number.isFinite(+o.vol[k])) VOL[k] = clamp(+o.vol[k], 0, 100); applyVolumes(); } if (o.hud && typeof o.hud === 'object' && !editing) loadHud(o.hud); menuOpts(); }
+function setOptions(o) { if (typeof o.bob === 'boolean') viewBob = o.bob; if (Number.isFinite(+o.money) && o.money !== null && document.activeElement !== $('sMoney')) { moneyPct = clamp(+o.money, 25, 2000); try { localStorage.ocMoney = String(moneyPct); } catch { } } if (o.vol && typeof o.vol === 'object' && Object.keys(o.vol).length) { for (const [k] of SND_CATS) if (Number.isFinite(+o.vol[k])) VOL[k] = clamp(+o.vol[k], 0, 100); applyVolumes(); } if (o.hud && typeof o.hud === 'object' && !editing) loadHud(o.hud); menuOpts(); }
 
 // ======================================================================================
 // The shop
@@ -2568,7 +3138,12 @@ $('traderPic').innerHTML = TRADER_SVG;
 // ======================================================================================
 // Pause menu
 // ======================================================================================
+function moneyUI() { const r = $('sMoney'); r.value = moneyPct; const p = (moneyPct - 25) / (2000 - 25) * 100; r.style.setProperty('--p', p + '%'); $('sMoneyV').textContent = moneyPct + '%'; }
+let moneySaveT = 0;
+$('sMoney').oninput = () => { moneyPct = clamp(+$('sMoney').value, 25, 2000); moneyUI(); try { localStorage.ocMoney = String(moneyPct); } catch { } clearTimeout(moneySaveT); moneySaveT = setTimeout(() => post('/api/ocean/options', { money: moneyPct }).catch(() => {}), 400); };
+$('sMoney').onchange = () => { audio(); SND.coin(); };
 function menuOpts() {
+  moneyUI();
   $('sMouse').textContent = lookSpeed < 1 ? 'SLOW' : lookSpeed > 1 ? 'FAST' : 'NORMAL';
   $('sBob').textContent = viewBob ? 'ON' : 'OFF'; $('sQual').textContent = quality ? 'HIGH' : 'FAST';
 }
@@ -2755,7 +3330,7 @@ async function boot() {
   $('center').hidden = true; msgUntil = 0;
   listen();
   requestAnimationFrame(frame);
-  window.__oc = { setStraw: id => { save.straw = id; if (!save.owned.includes(id)) save.owned.push(id); makeGrip(); }, places: () => ({ potty: [pottyPos.x, pottyPos.z], hut: [hutPos.x, hutPos.z] }), aim, get drinking() { return drinking; }, get tooFar() { return tooFar; }, P, save, groundOrWater, H: (x, z) => Hfn(x, z), onEvent, onReset, litres, regions, get state() { return state; }, set state(v) { state = v; }, startLevel, keys, camera, scene, setMouse: v => mouseDown = v, nextLevel, openShop, snd: () => ({ ready: sndReady, n: Object.keys(buffers).length, want: SND_FILES.length, missing: SND_FILES.filter(n => !buffers[n]), ctx: ac && ac.state }), SND, VOL, get busGains() { return Object.fromEntries(Object.entries(BUS).map(([k, g]) => [k, +g.gain.value.toFixed(3)])); }, openHudEdit, closeHudEdit, get hudLayout() { return hudLayout; }, chain, get lifeSpots() { return lifeSpots; }, get evQueue() { return evQueue.length; }, simWater: sec => { for (let k = 0; k < sec * 10; k++) { drainPools(.1); settleDirty(); } return regions.size; }, strawPics, get WET() { return WET; }, get DS() { return DS; }, get knockQueue() { return knockQueue; }, get jailLeft() { return Math.max(0, jailUntil - performance.now()); } };
+  window.__oc = { setStraw: id => { save.straw = id; if (!save.owned.includes(id)) save.owned.push(id); makeGrip(); }, places: () => ({ potty: [pottyPos.x, pottyPos.z], hut: [hutPos.x, hutPos.z] }), aim, get drinking() { return drinking; }, get tooFar() { return tooFar; }, P, save, groundOrWater, H: (x, z) => Hfn(x, z), onEvent, onReset, litres, regions, get state() { return state; }, set state(v) { state = v; }, startLevel, keys, camera, scene, setMouse: v => mouseDown = v, nextLevel, openShop, snd: () => ({ ready: sndReady, n: Object.keys(buffers).length, want: SND_FILES.length, missing: SND_FILES.filter(n => !buffers[n]), ctx: ac && ac.state }), SND, VOL, get busGains() { return Object.fromEntries(Object.entries(BUS).map(([k, g]) => [k, +g.gain.value.toFixed(3)])); }, openHudEdit, closeHudEdit, get hudLayout() { return hudLayout; }, chain, get lifeSpots() { return lifeSpots; }, get evQueue() { return evQueue.length; }, KR, UW, onResetTest: r => onReset(r), simWater: sec => { for (let k = 0; k < sec * 10; k++) { drainPools(.1); settleDirty(); } return regions.size; }, strawPics, get WET() { return WET; }, get DS() { return DS; }, get knockQueue() { return knockQueue; }, get jailLeft() { return Math.max(0, jailUntil - performance.now()); } };
 }
 boot();
 </script>
