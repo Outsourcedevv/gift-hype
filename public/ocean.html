@@ -196,7 +196,7 @@ body.hudedit .hud.picked { z-index: 15; outline: .4vh solid #ffd23a; }
 #hudBar.up { bottom: auto; top: 3vh; }
 #hudBar .flip { background: #1a6f9e; padding: .6vh 1.2vh; }
 #hudBar .done { background: linear-gradient(#7ee04a, #3aa61c); } #hudBar .rst { background: linear-gradient(#ff6a57, #db2b1f); }
-.b { background: linear-gradient(#5fd8ff, #1e8fd6); }
+.b { background: linear-gradient(#5fd8ff, #1e8fd6); } .g2 { background: linear-gradient(#5ef0c0, #18a882); }
 #conn { right: 1vh; top: 1vh; background: #b3121b; color: #fff; font-size: 1.5vh; padding: .3vh 1vh; border-radius: .6vh; }
 </style>
 <script type="importmap">{ "imports": { "three": "/vendor/three.module.min.js" } }</script>
@@ -211,7 +211,7 @@ body.hudedit .hud.picked { z-index: 15; outline: .4vh solid #ffd23a; }
 <div class="hud" id="treasurePill" hidden>◀ TREASURE 40 M</div>
 <div class="hud ol" id="carry" hidden></div>
 <div class="hud" id="bar"><span class="lab">BLADDER</span><span class="track"><span class="fill" id="bladFill"></span></span><span class="pct" id="bladPct">0%</span><span class="coins"><span id="coins">0</span><span class="coin"></span></span></div>
-<div class="hud" id="hint">Click to play · Hold mouse to drink · E to use · Esc to pause</div>
+<div class="hud" id="hint">Click to play · Hold mouse to drink · Space to jump · E to use · R to respawn · Esc to pause</div>
 <div class="hud" id="prompt" hidden></div>
 <div class="hud" id="center" hidden><div class="ol" id="bigMsg"></div><div class="ol" id="subMsg"></div></div>
 <div class="hud" id="nextLvl" hidden><div class="ol t">FINISHING IN</div><div class="ol n" id="nextN">10</div></div>
@@ -230,6 +230,7 @@ body.hudedit .hud.picked { z-index: 15; outline: .4vh solid #ffd23a; }
     <button class="btn g" id="bResume"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#fff" stroke="#1a4a10" stroke-width="1.5"/></svg>RESUME</button>
     <button class="btn o" id="bSettings"><svg viewBox="0 0 24 24"><path fill="#fff" stroke="#7a3d00" stroke-width="1" d="M12 8a4 4 0 100 8 4 4 0 000-8zm9 4l-2.2-.7a7 7 0 00-.6-1.5l1-2.1-1.9-1.9-2.1 1a7 7 0 00-1.5-.6L13 3h-2l-.7 2.2a7 7 0 00-1.5.6l-2.1-1-1.9 1.9 1 2.1a7 7 0 00-.6 1.5L3 11v2l2.2.7c.1.5.3 1 .6 1.5l-1 2.1 1.9 1.9 2.1-1c.5.3 1 .5 1.5.6L11 21h2l.7-2.2c.5-.1 1-.3 1.5-.6l2.1 1 1.9-1.9-1-2.1c.3-.5.5-1 .6-1.5L21 13z"/></svg>SETTINGS</button>
     <button class="btn b" id="bHud"><svg viewBox="0 0 24 24"><path d="M12 2l3 3h-2v6h6V9l3 3-3 3v-2h-6v6h2l-3 3-3-3h2v-6H5v2l-3-3 3-3v2h6V5H9z" fill="#fff" stroke="#0b4c72" stroke-width=".8"/></svg>MOVE HUD</button>
+    <button class="btn g2" id="bRespawn"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z" fill="#fff" stroke="#0b4c72" stroke-width="1"/></svg>RESPAWN</button>
     <button class="btn p" id="bRestart"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v5h-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>RESTART LEVEL</button>
     <button class="btn r" id="bQuit"><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>QUIT GAME</button>
   </div>
@@ -370,7 +371,7 @@ function makeHeight(lv) {
       h += (fbm(x * .08, z * .08, lv.seed + 3) - .5) * 1.1 * smooth(0, .3, s);       // ripples on the seabed
       if (lv.reef) h += Math.max(0, Math.cos(Math.hypot(x + 14, z - 4) * .32) - .55) * 3.2 * smooth(.15, .5, s) + Math.max(0, Math.cos(Math.hypot(x - 18, z) * .3) - .6) * 2.8 * smooth(.15, .5, s);
       if (lv.trench) h -= 3 * Math.exp(-((z / 8) ** 2)) * smooth(.2, .6, s);
-      if (lv.terraces) { const st = 1.15; h = lerp(h, Math.round(h / st) * st, .85); }
+      if (lv.terraces) { const st = 1.15; h = lerp(h, Math.round(h / st) * st, .6); }
     } else {
       const d = -s;
       h = Math.min(3.4, 2.9 * Math.pow(d, .75)) + (fbm(x * .05, z * .05, lv.seed + 5) - .3) * 2.4 * smooth(.2, .9, d);
@@ -2067,7 +2068,20 @@ const pottyRoom = new THREE.Group(); scene.add(pottyRoom);
   pottyRoom.position.set(0, -300, 0); pottyRoom.visible = false;
 })();
 
-function respawn() { P.x = spawn.x; P.z = spawn.z; P.yaw = spawn.yaw; P.pitch = -.12; P.vx = P.vz = P.vy = 0; }
+function respawn() { P.x = spawn.x; P.z = spawn.z; P.yaw = spawn.yaw; P.pitch = -.12; P.vx = P.vz = P.vy = 0; P.air = false; if (Hfn) P.y = Hfn(P.x, P.z); }
+// back to where you started this level, keeping everything (water, coins, straws, bladder)
+function respawnHere() {
+  if (state !== 'play' && state !== 'pause') return;
+  if (resetOn || KR.mode === 'hold' || KR.mode === 'drag' || KR.mode === 'chains') return;
+  const f = $('fade'); f.style.opacity = .8; state = 'play';
+  setTimeout(() => { respawn(); f.style.opacity = 0; message('RESPAWNED', '', '#9ff1ff', 900); play('swish1', { vol: .6 }); }, 250);
+}
+function jump() {
+  if (state !== 'play' || P.air || performance.now() < jailUntil || resetOn || KR.mode !== 'off') return;
+  const g = groundOrWater(P.x, P.z), deep = g.water && g.y - Hfn(P.x, P.z) > 1.5;
+  P.vy = deep ? 9.5 : 8.6; P.air = true;
+  if (g.water && g.y > Hfn(P.x, P.z) + .1) { splashAt(P.x, P.z, 14, .5); SND.splash(.4); } else play(pickOne('swish1', 'swish2'), { cat: 'steps', vol: .35, rate: 1.3 });
+}
 function startLevel(n, how = 'start', startLitres = null) {
   save.level = n; nextLevelAt = 0; $('nextLvl').hidden = true; KR.on = false; KR.k = 0; KR.wk = 0; KR.sink = 0; if (KR.mode !== 'drag') KR.mode = 'off';
   UW.under = false; UW.fogSave = null; sky.visible = true; scene.background = null; if (lowpass && ac) lowpass.frequency.setTargetAtTime(20000, ac.currentTime, .1);
@@ -2173,15 +2187,21 @@ function step(dt, now) {
     const here = groundOrWater(P.x, P.z), depth = here.water ? here.y - Hfn(P.x, P.z) : 0;
     const slow = depth > 1.2 ? .45 : depth > .5 ? .7 : 1;
     if (!P.air) { P.vx += (wx * slow - P.vx) * Math.min(1, dt * 10); P.vz += (wz * slow - P.vz) * Math.min(1, dt * 10); }
-    let nx = P.x + P.vx * dt, nz = P.z + P.vz * dt;
-    // too steep (the dunes round the edge): stay put
-    if (Hfn(nx, nz) - Hfn(P.x, P.z) > .6 && !P.air) { nx = P.x; nz = P.z; }
-    nx = clamp(nx, -HALF + 4, HALF - 4); nz = clamp(nz, -HALF + 4, HALF - 4);
+    else { P.vx += (wx - P.vx) * Math.min(1, dt * 2.5); P.vz += (wz - P.vz) * Math.min(1, dt * 2.5); }     // (a little steering in the air)
+    // you can step up anything up to knee height (a jump gets you up more); anything higher, you slide
+    // along it instead of stopping dead, so you can always walk out of a basin
+    const canGo = (x, z) => Hfn(x, z) <= P.y + (P.air ? .25 : .8);
+    let nx = clamp(P.x + P.vx * dt, -HALF + 4, HALF - 4), nz = clamp(P.z + P.vz * dt, -HALF + 4, HALF - 4);
+    if (!canGo(nx, nz)) {
+      if (canGo(nx, P.z)) { nz = P.z; P.vz *= .5; }
+      else if (canGo(P.x, nz)) { nx = P.x; P.vx *= .5; }
+      else { nx = P.x; nz = P.z; }
+    }
     P.x = nx; P.z = nz;
     const gy = Hfn(P.x, P.z), wy = groundOrWater(P.x, P.z);
     const floor = wy.water && wy.y - gy > 1.5 ? wy.y - 1.35 : gy;          // deep water: you float
     if (P.air) { P.vy -= 22 * dt; P.y += P.vy * dt; if (P.y <= floor) { P.y = floor; P.air = false; P.vy = 0; if (wy.water) { SND.splash(.6); splashAt(P.x, P.z, 18, .6); } else { SND.step(false); SND.step(false); sandPuff(P.x, P.z); } } }
-    else P.y += (floor - P.y) * Math.min(1, dt * 12);
+    else { P.y += (floor - P.y) * Math.min(1, dt * 12); if (P.y - floor > .9) { P.air = true; P.vy = 0; } }      // (off a ledge: fall)
     if (Math.hypot(P.vx, P.vz) > .5 && !P.air) { const b0 = P.bob; P.bob += dt * 9; if (Math.floor(b0 / Math.PI) !== Math.floor(P.bob / Math.PI)) { const wet = wy.water && wy.y - gy > .08; SND.step(wet); if (!wet) footprint(Math.floor(P.bob / Math.PI) % 2); else if (Math.random() < .5) splashAt(P.x, P.z, 4, .25); } }
   }
   // ---- drinking ----
@@ -3153,6 +3173,7 @@ function resume() { $('pause').hidden = true; state = prevState === 'potty' ? 'p
 $('bResume').onclick = resume;
 $('bSettings').onclick = () => { $('pMain').hidden = true; $('settings').hidden = false; menuOpts(); };
 $('bBack').onclick = () => { $('pMain').hidden = false; $('settings').hidden = true; };
+$('bRespawn').onclick = () => { $('pause').hidden = true; state = 'play'; canvas.requestPointerLock?.(); respawnHere(); };
 $('bRestart').onclick = () => { $('pause').hidden = true; state = 'play'; fadeTo(() => startLevel(save.level)); };
 $('bQuit').onclick = () => { saveNow(); window.close(); setTimeout(() => message('SAVED', 'You can close this window', '#fff', 5000), 300); };
 // the volumes: one slider for each kind of sound (and everything together), saved in Unbound
@@ -3195,6 +3216,8 @@ addEventListener('keydown', e => {
   if (state === 'shop' && (k === 'e' || k === 'x')) { closeShop(); return; }
   if (state === 'shop' && (k === '1' || k === '2')) { shopTab = k === '1' ? 'straws' : 'upgrades'; play('switch', { cat: 'ui', vol: .6 }); renderShop(); return; }
   keys.add(k);
+  if (k === ' ' && state === 'play') { e.preventDefault(); if (!e.repeat) jump(); return; }
+  if (k === 'r' && state === 'play' && !e.repeat) { respawnHere(); return; }
   if (k === 'e' && state === 'play' && hutPos && Math.hypot(hutPos.x - P.x, hutPos.z - P.z) < 5.2) openShop();
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
@@ -3330,7 +3353,7 @@ async function boot() {
   $('center').hidden = true; msgUntil = 0;
   listen();
   requestAnimationFrame(frame);
-  window.__oc = { setStraw: id => { save.straw = id; if (!save.owned.includes(id)) save.owned.push(id); makeGrip(); }, places: () => ({ potty: [pottyPos.x, pottyPos.z], hut: [hutPos.x, hutPos.z] }), aim, get drinking() { return drinking; }, get tooFar() { return tooFar; }, P, save, groundOrWater, H: (x, z) => Hfn(x, z), onEvent, onReset, litres, regions, get state() { return state; }, set state(v) { state = v; }, startLevel, keys, camera, scene, setMouse: v => mouseDown = v, nextLevel, openShop, snd: () => ({ ready: sndReady, n: Object.keys(buffers).length, want: SND_FILES.length, missing: SND_FILES.filter(n => !buffers[n]), ctx: ac && ac.state }), SND, VOL, get busGains() { return Object.fromEntries(Object.entries(BUS).map(([k, g]) => [k, +g.gain.value.toFixed(3)])); }, openHudEdit, closeHudEdit, get hudLayout() { return hudLayout; }, chain, get lifeSpots() { return lifeSpots; }, get evQueue() { return evQueue.length; }, KR, UW, onResetTest: r => onReset(r), simWater: sec => { for (let k = 0; k < sec * 10; k++) { drainPools(.1); settleDirty(); } return regions.size; }, strawPics, get WET() { return WET; }, get DS() { return DS; }, get knockQueue() { return knockQueue; }, get jailLeft() { return Math.max(0, jailUntil - performance.now()); } };
+  window.__oc = { setStraw: id => { save.straw = id; if (!save.owned.includes(id)) save.owned.push(id); makeGrip(); }, places: () => ({ potty: [pottyPos.x, pottyPos.z], hut: [hutPos.x, hutPos.z] }), aim, get drinking() { return drinking; }, get tooFar() { return tooFar; }, P, save, groundOrWater, H: (x, z) => Hfn(x, z), onEvent, onReset, litres, regions, get state() { return state; }, set state(v) { state = v; }, startLevel, keys, camera, scene, setMouse: v => mouseDown = v, nextLevel, openShop, snd: () => ({ ready: sndReady, n: Object.keys(buffers).length, want: SND_FILES.length, missing: SND_FILES.filter(n => !buffers[n]), ctx: ac && ac.state }), SND, VOL, get busGains() { return Object.fromEntries(Object.entries(BUS).map(([k, g]) => [k, +g.gain.value.toFixed(3)])); }, openHudEdit, closeHudEdit, get hudLayout() { return hudLayout; }, chain, get lifeSpots() { return lifeSpots; }, get evQueue() { return evQueue.length; }, simStep: n => { for (let k = 0; k < n; k++) step(1 / 30, performance.now()); }, jump, respawnHere, get spawn() { return spawn; }, get lowIdx() { return lowIdx; }, cellX, cellZ, KR, UW, onResetTest: r => onReset(r), simWater: sec => { for (let k = 0; k < sec * 10; k++) { drainPools(.1); settleDirty(); } return regions.size; }, strawPics, get WET() { return WET; }, get DS() { return DS; }, get knockQueue() { return knockQueue; }, get jailLeft() { return Math.max(0, jailUntil - performance.now()); } };
 }
 boot();
 </script>

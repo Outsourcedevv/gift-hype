@@ -50,8 +50,9 @@ MINECRAFT'S TYPES
 DRINK THE OCEAN (Unbound's own game)
   Press Play Drink the Ocean: it opens in a window of its own (capture it in TikTok LIVE Studio / OBS:
   Window capture, "Drink the Ocean · Unbound"). Click to play.
-  Controls: W A S D walk, mouse look, HOLD the left mouse button to drink where you aim, E to use
-  (the porta-potty, the Tiki Trader), Esc pauses (Resume, Settings, Move HUD, Restart level, Quit game).
+  Controls: W A S D walk, mouse look, Space to jump, HOLD the left mouse button to drink where you aim,
+  E to use (the porta-potty, the Tiki Trader), R to respawn (back to where you started the level, keeping
+  everything), Esc pauses (Resume, Settings, Move HUD, Respawn, Restart level, Quit game).
   MOVE HUD (pause menu): everything on screen can be moved for your stream's layout. Drag any part
   anywhere, scroll the mouse wheel on it to make it bigger or smaller, right-click to hide it,
   double-click to put it back where it was, RESET ALL for the original layout, DONE (or Esc) to finish.
