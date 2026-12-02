@@ -435,6 +435,23 @@ function removeVolume(dv) {
   for (const r of [...regions.values()]) { const take = dv * r.V / tot; r.V = Math.max(0, r.V - take); dirty.add(r); }
 }
 function settleDirty() { for (const r of dirty) if (regions.get(r.id) === r) settle(r); dirty.clear(); }
+// No water left stranded: any pool cut off from the rest drains (through the sand) into the water
+// you're drinking from, or else the biggest body of water, so it all ends up in one place in the
+// middle. Small pools go in a couple of seconds, big cut-off basins flow over steadily.
+let drinkFrom = null, drinkFromT = 0;
+function drainPools(dt) {
+  if (regions.size < 2) return;
+  let to = drinkFrom && regions.get(drinkFrom.id) === drinkFrom && performance.now() - drinkFromT < 1500 ? drinkFrom : null;
+  if (!to) for (const r of regions.values()) if (!to || r.V > to.V) to = r;
+  const maxFlow = Math.max(30000, L.litres * .05) / F * dt, minFlow = 5000 / F * dt;
+  let moved = 0;
+  for (const r of regions.values()) {
+    if (r === to || r.V <= 0) continue;
+    const take = Math.min(r.V, Math.max(minFlow, Math.min(maxFlow, r.V * dt / 1.2)));
+    r.V -= take; moved += take; dirty.add(r);
+  }
+  if (moved > 0) { to.V += moved; dirty.add(to); }
+}
 // the surface where there's water (else null)
 const surfaceAt = i => { const id = RID[i]; if (id <= 0) return null; const r = regions.get(id); return r ? r.level : null; };
 
@@ -1963,7 +1980,7 @@ function frame(now) {
   const paused = state === 'pause' || state === 'shop' || state === 'start' || state === 'hudedit' || (!document.hasFocus() && !window.__ocTest);
   if (!paused) step(dt, now);
   // the water settles ten times a second
-  settleT += dt; if (settleT > .1) { settleT = 0; settleDirty(); }
+  settleT += dt; if (settleT > .1) { drainPools(settleT); settleT = 0; settleDirty(); }
   updateWater(dt);
   // camera
   const g = groundOrWater(P.x, P.z), ground = Hfn(P.x, P.z);
@@ -2043,7 +2060,7 @@ function step(dt, now) {
         const id = RID[a.i], r = id > 0 ? regions.get(id) : null;
         if (r) {
           const want = Math.min(drinkRate() * dt, cap - save.bladder, r.V * F);
-          r.V -= want / F; dirty.add(r); save.bladder += want; drinking = want / dt;
+          r.V -= want / F; dirty.add(r); save.bladder += want; drinking = want / dt; drinkFrom = r; drinkFromT = performance.now();
         }
       }
     }
@@ -2738,7 +2755,7 @@ async function boot() {
   $('center').hidden = true; msgUntil = 0;
   listen();
   requestAnimationFrame(frame);
-  window.__oc = { setStraw: id => { save.straw = id; if (!save.owned.includes(id)) save.owned.push(id); makeGrip(); }, places: () => ({ potty: [pottyPos.x, pottyPos.z], hut: [hutPos.x, hutPos.z] }), aim, get drinking() { return drinking; }, get tooFar() { return tooFar; }, P, save, groundOrWater, H: (x, z) => Hfn(x, z), onEvent, onReset, litres, regions, get state() { return state; }, set state(v) { state = v; }, startLevel, keys, camera, scene, setMouse: v => mouseDown = v, nextLevel, openShop, snd: () => ({ ready: sndReady, n: Object.keys(buffers).length, want: SND_FILES.length, missing: SND_FILES.filter(n => !buffers[n]), ctx: ac && ac.state }), SND, VOL, get busGains() { return Object.fromEntries(Object.entries(BUS).map(([k, g]) => [k, +g.gain.value.toFixed(3)])); }, openHudEdit, closeHudEdit, get hudLayout() { return hudLayout; }, chain, get lifeSpots() { return lifeSpots; }, get evQueue() { return evQueue.length; }, strawPics, get WET() { return WET; }, get DS() { return DS; }, get knockQueue() { return knockQueue; }, get jailLeft() { return Math.max(0, jailUntil - performance.now()); } };
+  window.__oc = { setStraw: id => { save.straw = id; if (!save.owned.includes(id)) save.owned.push(id); makeGrip(); }, places: () => ({ potty: [pottyPos.x, pottyPos.z], hut: [hutPos.x, hutPos.z] }), aim, get drinking() { return drinking; }, get tooFar() { return tooFar; }, P, save, groundOrWater, H: (x, z) => Hfn(x, z), onEvent, onReset, litres, regions, get state() { return state; }, set state(v) { state = v; }, startLevel, keys, camera, scene, setMouse: v => mouseDown = v, nextLevel, openShop, snd: () => ({ ready: sndReady, n: Object.keys(buffers).length, want: SND_FILES.length, missing: SND_FILES.filter(n => !buffers[n]), ctx: ac && ac.state }), SND, VOL, get busGains() { return Object.fromEntries(Object.entries(BUS).map(([k, g]) => [k, +g.gain.value.toFixed(3)])); }, openHudEdit, closeHudEdit, get hudLayout() { return hudLayout; }, chain, get lifeSpots() { return lifeSpots; }, get evQueue() { return evQueue.length; }, simWater: sec => { for (let k = 0; k < sec * 10; k++) { drainPools(.1); settleDirty(); } return regions.size; }, strawPics, get WET() { return WET; }, get DS() { return DS; }, get knockQueue() { return knockQueue; }, get jailLeft() { return Math.max(0, jailUntil - performance.now()); } };
 }
 boot();
 </script>
