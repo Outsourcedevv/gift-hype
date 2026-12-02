@@ -70,7 +70,7 @@ DRINK THE OCEAN (Unbound's own game)
   ever done twice.
   THE SHOP: every straw shown as it really looks, with its speed, width and reach; upgrades show the real
   numbers now and after (litres per second, bladder size, walking speed, flush time, reach).
-  SOUND: real recorded sounds (straw sips and gulps, sand footsteps, the surf, splashes, seagulls, coins,
+  SOUND: real recorded sounds (sucking through a straw, sand footsteps, the surf, splashes, seagulls, coins,
   chains, the porta-potty, the kraken's growl...) and relaxed tropical music. Pause, Settings, SOUND &
   MUSIC: a volume slider for each kind (everything, music, sea/birds/wind, drinking, splashes,
   footsteps, coins & shop, gifts & events, porta-potty, menu clicks), MUTE ALL and RESET; saved in

@@ -3,11 +3,8 @@ Cut, looped and loudness-matched for the game.
 
 From Freesound.org (CC0):
   sip_loop                     "Drinking from Straw_1-2" (lucaslara, #154417)
-  sip_loop2                    "Straw Drinking" (rawhiteman7, #382727)
+  suck_loop                    "SuckingThruAStraw" (4Cairnz, #689640)
   sip1-12                      "straw_drink_sip" (ondondvo, #699625)
-  gulp1                        "Drink Sip and Swallow" (OwlStorm, #320139)
-  gulp2                        "heavy_swallow" (Mikes-MultiMedia, #368711)
-  gulp3                        "Gulp - Hard Swallow" (magnuswaker, #531755)
   sand1-10                     "Sand Step" (Lukeo135, #540728)
   surf                         "Calm ocean waves" (SamsterBirdies, #578524)
   lap                          "Calm Waves Crashing Against A Beach" (Motion_S, #218387)
