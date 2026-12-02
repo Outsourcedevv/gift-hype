@@ -88,6 +88,10 @@ canvas { display: block; }
 #vols input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 1.4vh; border-radius: 1vh; background: linear-gradient(90deg, #ffd23a var(--p, 100%), #0b3d5c var(--p, 100%)); border: .25vh solid #0a2c42; outline: none; cursor: pointer; }
 #vols input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2.6vh; height: 2.6vh; border-radius: 50%; background: #fff; border: .35vh solid #0b4c72; box-shadow: 0 .3vh 0 rgba(0,0,0,.3); }
 #vols input[type=range]::-moz-range-thumb { width: 2.2vh; height: 2.2vh; border-radius: 50%; background: #fff; border: .35vh solid #0b4c72; }
+#settings .mrow { display: flex; align-items: center; gap: 1vh; width: 24vh; }
+#settings .mrow b { font-family: 'Lilita'; font-weight: 400; color: #ffd23a; width: 7vh; text-align: right; font-size: 2.2vh; }
+#settings input[type=range], #vols input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 1.4vh; border-radius: 1vh; background: linear-gradient(90deg, #ffd23a var(--p, 100%), #0b3d5c var(--p, 100%)); border: .25vh solid #0a2c42; outline: none; cursor: pointer; }
+#settings input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2.6vh; height: 2.6vh; border-radius: 50%; background: #fff; border: .35vh solid #0b4c72; box-shadow: 0 .3vh 0 rgba(0,0,0,.3); }
 #vols .vr.master { font-size: 2.4vh; padding-bottom: 1vh; margin-bottom: 1.4vh; border-bottom: .25vh solid rgba(255,255,255,.25); }
 #vols .vrow2 { display: flex; gap: 1vh; justify-content: center; margin: 1.2vh 0 1.8vh; }
 #vols .vrow2 button { font-family: 'Lilita'; font-size: 2vh; border-radius: 2vh; border: .3vh solid #0b4c72; background: #e9fbff; color: #0b4c72; padding: .5vh 2vh; cursor: pointer; }
@@ -215,6 +219,7 @@ body.hudedit .hud.picked { z-index: 15; outline: .4vh solid #ffd23a; }
   </div>
   <div id="settings" hidden>
     <div class="row">SOUND &amp; MUSIC <button id="sVol">VOLUMES</button></div>
+    <div class="row">MONEY <span class="mrow"><input type="range" id="sMoney" min="25" max="2000" step="25"><b id="sMoneyV">300%</b></span></div>
     <div class="row">MOUSE SPEED <button id="sMouse">NORMAL</button></div>
     <div class="row">VIEW BOBBING <button id="sBob">ON</button></div>
     <div class="row">QUALITY <button id="sQual">HIGH</button></div>
@@ -1912,6 +1917,10 @@ let knockQueue = 0, knockNext = 0;
 let nextLevelAt = 0;
 let pottyHold = 0, peeAcc = 0, peeGot = 0, peeTick = 0;
 const PEE_LITRES_PER_COIN = 500;
+// how much money you get (Settings: MONEY): a share of the normal amount for treasure, peeing and
+// remove-water gifts (the "Give coins" gift gives exactly what it's set to). Saved in Unbound
+let moneyPct = (() => { try { return clamp(+localStorage.ocMoney || 300, 25, 2000); } catch { return 300; } })();
+const earn = n => Math.round(n * moneyPct / 100);
 const pottyRoom = new THREE.Group(); scene.add(pottyRoom);
 (() => {
   // inside: blue walls, a dark floor, the bench with the seat and its dark hole, paper dispensers, a vent pipe
@@ -2094,7 +2103,7 @@ function step(dt, now) {
   // ---- the trader: treasure sold as you walk up ----
   const atHut = hutPos && Math.hypot(hutPos.x - P.x, hutPos.z - P.z) < 5.2;
   if (atHut && carried.length) {
-    const n = carried.length, sum = carried.reduce((a2, b) => a2 + b, 0); carried = [];
+    const n = carried.length, sum = earn(carried.reduce((a2, b) => a2 + b, 0)); carried = [];
     save.coins += sum; SND.sell(); lastSale = `SOLD ${n} TREASURE FOR ${fmt(sum)}`; saveSoon(); coinRain(Math.min(30, 8 + n * 6));
     message(`+${fmt(sum)}`, `SOLD ${n} TREASURE`, '#ffd23a', 1800);
   }
@@ -2115,7 +2124,7 @@ function step(dt, now) {
       const before = save.bladder;
       save.bladder = Math.max(0, save.bladder - cap / FLUSH_SECONDS * mult('flush') * dt);
       // paid for it: a coin for every 500 litres
-      peeAcc += (before - save.bladder) / PEE_LITRES_PER_COIN; const got = Math.floor(peeAcc);
+      peeAcc += (before - save.bladder) / PEE_LITRES_PER_COIN * moneyPct / 100; const got = Math.floor(peeAcc);
       if (got > 0) { peeAcc -= got; peeGot += got; save.coins += got; const el = $('pottyC'); el.textContent = `+${fmt(peeGot)} COINS`; if (now > peeTick) { peeTick = now + 180; SND.coin(); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
       const f = save.bladder / cap;
       $('pottyT').textContent = f > .75 ? 'HYDRATION LEVEL: MAXIMUM' : f > .5 ? 'MAKING ROOM FOR MORE OCEAN' : f > .25 ? 'OCEAN WANTS BACK IN. TOO BAD.' : 'AHHH... THAT\'S BETTER.';
@@ -2403,7 +2412,7 @@ function onEvent(m) {
     case 'add': { const n = Math.max(0, +m.amount || 0); addVolume(n / F); showGift('add', n, from); n >= L.litres * .05 ? SND.bigSplash() : SND.pour(); foamPending = Math.max(foamPending, Math.min(1, .3 + n / (L.litres * .1))); break; }
     case 'remove': {
       // the water goes, and you're paid for it
-      const n = Math.max(0, +m.amount || 0), c = Math.max(0, Math.round(+m.coins || 0));
+      const n = Math.max(0, +m.amount || 0), c = earn(Math.max(0, +m.coins || 0));
       removeVolume(n / F); showGift('remove', n, from, c); SND.pop();
       if (c) { save.coins += c; saveSoon(); SND.coinsGift(); coinRain(Math.min(14, 4 + Math.round(c / 500))); }
       break;
@@ -2429,7 +2438,7 @@ function onEvent(m) {
     case 'options': setOptions(m); break;
   }
 }
-function setOptions(o) { if (typeof o.bob === 'boolean') viewBob = o.bob; if (o.vol && typeof o.vol === 'object' && Object.keys(o.vol).length) { for (const [k] of SND_CATS) if (Number.isFinite(+o.vol[k])) VOL[k] = clamp(+o.vol[k], 0, 100); applyVolumes(); } if (o.hud && typeof o.hud === 'object' && !editing) loadHud(o.hud); menuOpts(); }
+function setOptions(o) { if (typeof o.bob === 'boolean') viewBob = o.bob; if (Number.isFinite(+o.money) && o.money !== null && document.activeElement !== $('sMoney')) { moneyPct = clamp(+o.money, 25, 2000); try { localStorage.ocMoney = String(moneyPct); } catch { } } if (o.vol && typeof o.vol === 'object' && Object.keys(o.vol).length) { for (const [k] of SND_CATS) if (Number.isFinite(+o.vol[k])) VOL[k] = clamp(+o.vol[k], 0, 100); applyVolumes(); } if (o.hud && typeof o.hud === 'object' && !editing) loadHud(o.hud); menuOpts(); }
 
 // ======================================================================================
 // The shop
@@ -2568,7 +2577,12 @@ $('traderPic').innerHTML = TRADER_SVG;
 // ======================================================================================
 // Pause menu
 // ======================================================================================
+function moneyUI() { const r = $('sMoney'); r.value = moneyPct; const p = (moneyPct - 25) / (2000 - 25) * 100; r.style.setProperty('--p', p + '%'); $('sMoneyV').textContent = moneyPct + '%'; }
+let moneySaveT = 0;
+$('sMoney').oninput = () => { moneyPct = clamp(+$('sMoney').value, 25, 2000); moneyUI(); try { localStorage.ocMoney = String(moneyPct); } catch { } clearTimeout(moneySaveT); moneySaveT = setTimeout(() => post('/api/ocean/options', { money: moneyPct }).catch(() => {}), 400); };
+$('sMoney').onchange = () => { audio(); SND.coin(); };
 function menuOpts() {
+  moneyUI();
   $('sMouse').textContent = lookSpeed < 1 ? 'SLOW' : lookSpeed > 1 ? 'FAST' : 'NORMAL';
   $('sBob').textContent = viewBob ? 'ON' : 'OFF'; $('sQual').textContent = quality ? 'HIGH' : 'FAST';
 }

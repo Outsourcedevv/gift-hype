@@ -57,6 +57,9 @@ DRINK THE OCEAN (Unbound's own game)
   double-click to put it back where it was, RESET ALL for the original layout, DONE (or Esc) to finish.
   The parts that only show now and then (jail, reset, next level, messages) are shown while you move
   them. Kept as a share of the screen, so it fits any resolution; saved in Unbound.
+  MONEY (pause, Settings): how much money you get, from 25% to 2000% (300% to start with) of the normal
+  amount for treasure, peeing and remove-water gifts ("Give coins" gifts give exactly what they're set
+  to). Saved in Unbound.
   REMOVE WATER PAYS YOU: each remove-water gift also gives you coins (set "coins to you" on the gift in
   Unbound; Corgi +1,000, Interstellar +2,000 to start with).
   THE KRAKEN (the reset): SAVE? with the save gift, the countdown and who reset it, big in the middle of

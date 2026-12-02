@@ -1540,7 +1540,7 @@ function oceanLevel1(why) {
     oceanSend({ kind: 'level1', why: why || null });
     log(`Drink the Ocean: back to level 1${why ? ` (${why})` : ''}.`);
 }
-const oceanOptions = () => ({ bob: settings.oceanBob !== false, hud: settings.oceanHud || {}, vol: settings.oceanVol || {} });
+const oceanOptions = () => ({ bob: settings.oceanBob !== false, hud: settings.oceanHud || {}, vol: settings.oceanVol || {}, money: settings.oceanMoney ?? null });
 // the game's volumes (0-100 for each kind of sound)
 const cleanOceanVol = v => Object.fromEntries(['master', 'music', 'amb', 'drink', 'water', 'steps', 'coins', 'events', 'potty', 'ui'].filter(k => Number.isFinite(+v?.[k])).map(k => [k, Math.max(0, Math.min(100, Math.round(+v[k])))]));
 // where each part of the game's HUD sits (moved in the game): fractions of the screen and a size
@@ -2070,7 +2070,7 @@ const routes = {
     'POST /api/ocean/open': () => { openOceanWindow(); return { ok: true }; },
     'POST /api/ocean/level1': () => { oceanLevel1(); return { ok: true }; },
     'GET /api/ocean/options': () => oceanOptions(),
-    'POST /api/ocean/options': b => { if (typeof b.bob === 'boolean') settings.oceanBob = b.bob; if (b.hud && typeof b.hud === 'object') settings.oceanHud = cleanOceanHud(b.hud); if (b.vol && typeof b.vol === 'object') settings.oceanVol = cleanOceanVol(b.vol); saveSettings(); const o = oceanOptions(); broadcast('ocean', { kind: 'options', ...o }); return o; },
+    'POST /api/ocean/options': b => { if (typeof b.bob === 'boolean') settings.oceanBob = b.bob; if (b.hud && typeof b.hud === 'object') settings.oceanHud = cleanOceanHud(b.hud); if (b.vol && typeof b.vol === 'object') settings.oceanVol = cleanOceanVol(b.vol); if (Number.isFinite(+b.money) && b.money !== null) settings.oceanMoney = Math.max(25, Math.min(2000, Math.round(+b.money))); saveSettings(); const o = oceanOptions(); broadcast('ocean', { kind: 'options', ...o }); return o; },
     'POST /api/kq/level1': () => { kqLevel1(); return { ok: true }; },
     'POST /api/kq/wheel': b => kqWheelLanded(b || {}),
     'GET /api/kq/options': () => kqOptions(),
