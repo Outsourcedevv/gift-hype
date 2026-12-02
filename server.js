@@ -403,12 +403,12 @@ const OCEAN_RULES = [
     { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: '+250,000 water', actions: [{ type: 'oceanAdd', amount: 250000 }] },
     { gift: 'Rosa', sound: 'builtin/wrong-buzzer.mp3', label: 'Jail for 10s', actions: [{ type: 'oceanJail', seconds: 10 }] },
     { gift: 'Hand Hearts', sound: 'builtin/whoosh.mp3', label: 'Knockback', actions: [{ type: 'oceanKnock', times: 1 }] },
-    { gift: 'Corgi', sound: 'builtin/level-up.mp3', label: 'Remove 250,000', actions: [{ type: 'oceanRemove', amount: 250000 }] },
+    { gift: 'Corgi', sound: 'builtin/level-up.mp3', label: 'Remove 250,000 (+1,000 coins)', actions: [{ type: 'oceanRemove', amount: 250000, coins: 1000 }] },
     { gift: 'Perfume', sound: 'builtin/cha-ching.mp3', label: '+1,000 coins', actions: [{ type: 'oceanCoins', amount: 1000 }] },
     { gift: 'Money Gun', sound: 'builtin/fahh.mp3', label: '+1,000,000 water', actions: [{ type: 'oceanAdd', amount: 1000000 }] },
     { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'Reset in 60s', perCount: false, actions: [{ type: 'oceanReset', seconds: 60 }] },
     { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you', perCount: false, actions: [{ type: 'oceanSave' }] },
-    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Remove 500,000', actions: [{ type: 'oceanRemove', amount: 500000 }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Remove 500,000 (+2,000 coins)', actions: [{ type: 'oceanRemove', amount: 500000, coins: 2000 }] },
     { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: '+10,000,000 water', actions: [{ type: 'oceanAdd', amount: 10000000 }] },
 ];
 const OCEAN_FILE = path.join(DATA, 'ocean.json');
@@ -661,6 +661,16 @@ if (!settings.kqWheel2) {
 if (!settings.oceanGame) {
     if (!Object.values(games).some(g => g.connector === 'ocean')) { const o = makeOceanGame(); games[o.id] = o; saveGame(o); }
     settings.oceanGame = true; saveSettings();
+}
+// Remove water pays coins (2.59): existing remove gifts get 1 coin per 250 litres
+if (!settings.oceanRemoveCoins) {
+    for (const g of Object.values(games)) {
+        if (g.connector !== 'ocean') continue;
+        let changed = false;
+        for (const m of g.modes) for (const r of m.rules) for (const a of r.actions) if (a.type === 'oceanRemove' && a.coins === undefined) { a.coins = Math.round((+a.amount || 0) / 250); changed = true; if (/^Remove [\d,]+$/.test(r.label)) r.label += ` (+${a.coins.toLocaleString('en-US')} coins)`; }
+        if (changed) saveGame(g);
+    }
+    settings.oceanRemoveCoins = true; saveSettings();
 }
 // Keep Quiet is added once too
 if (!settings.kqGame) {
@@ -1517,7 +1527,8 @@ function oceanAction(a, ctx) {
     if (!status.ocean?.open) log('Drink the Ocean is not open: the gift waits (up to 15 minutes) and happens when you open it (Play Drink the Ocean in Unbound).');
     const amt = (v, max) => Math.max(0, Math.min(max, Math.round(+v || 0)));
     if (a.type === 'oceanAdd') oceanSend({ ...base, kind: 'add', amount: amt(a.amount, 1e9) * n });
-    else if (a.type === 'oceanRemove') oceanSend({ ...base, kind: 'remove', amount: amt(a.amount, 1e9) * n });
+    // (removing water pays you too: the coins set on it, or 1 coin per 250 litres)
+    else if (a.type === 'oceanRemove') oceanSend({ ...base, kind: 'remove', amount: amt(a.amount, 1e9) * n, coins: (a.coins === undefined || a.coins === null ? Math.round(amt(a.amount, 1e9) / 250) : amt(a.coins, 1e7)) * n });
     else if (a.type === 'oceanCoins') oceanSend({ ...base, kind: 'coins', amount: amt(a.amount, 1e7) * n });
     else if (a.type === 'oceanKnock') oceanSend({ ...base, kind: 'knock', times: Math.max(1, Math.min(50, amt(a.times, 50) * n)) });
     else if (a.type === 'oceanJail') oceanSend({ ...base, kind: 'jail', seconds: Math.max(1, Math.min(3600, amt(a.seconds, 3600) * n)) });
