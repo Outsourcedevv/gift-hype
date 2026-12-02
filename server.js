@@ -34,6 +34,8 @@ import { checkForUpdate, applyUpdate, localVersion } from './updater.js';
 import { PP3, findParkourMap, openMapPage, importFromDownloads, waitForParkourMap } from './parkourmap.js';
 import { DROPPER_WORLD, DROPPER_MC, DROPPER_PROPS, DROPPER_ACTIONS, SECRET as DROPPER_LEVELS, installDropperPack, wheelAmounts, installDropperBuildPack, removeDropperBuildPack, dropperCommands, dropperAlertText, buildDropper, dropperBuilt, markDropperBuilt, dropperProgress } from './dropper.js';
 import { ELYTRA_WORLD, ELYTRA_MC, ELYTRA_PROPS, ELYTRA_ACTIONS, BUILD_COUNT as ELYTRA_COUNT, installElytraPack, installElytraBuildPack, removeElytraBuildPack, elytraCommands, buildElytra, elytraBuilt, markElytraBuilt, elytraProgress } from './elytra.js';
+import { XMAS_WORLD, XMAS_MC, XMAS_PROPS, XMAS_ACTIONS, LEVELS as XMAS_LEVELS, installXmasPack, installXmasBuildPack, removeXmasBuildPack, xmasCommands, buildXmas, xmasBuilt, markXmasBuilt, xmasProgress } from './xmas.js';
+import { slotCommand, SLOT_MS } from './slots.js';
 import { WIPEOUT_WORLD, WIPEOUT_MC, WIPEOUT_PROPS, WIPEOUT_ACTIONS, LEVELS as WIPEOUT_LEVELS, installWipeoutPack, installWipeoutBuildPack, removeWipeoutBuildPack, wipeoutCommands, buildWipeout, wipeoutBuilt, markWipeoutBuilt, wipeoutProgress } from './wipeout.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -287,6 +289,7 @@ const minecraftModes = (parkourRules = PARKOUR_RULES) => [
     { id: newId(), name: 'Dropper', rules: DROPPER_RULES },
     { id: newId(), name: 'Wipeout', rules: DROPPER_RULES },
     { id: newId(), name: 'Elytra Rings', rules: DROPPER_RULES },
+    { id: newId(), name: "Santa's Workshop", rules: DROPPER_RULES },
     { id: newId(), name: 'Chunk Chat', rules: BLOCK_DELETE_RULES },
     { id: newId(), name: 'Chat Teleport', rules: BLOCK_DELETE_RULES },
 ];
@@ -304,8 +307,13 @@ const COURSES = {
     elytra: { name: 'Elytra Rings', ns: 'elytra', world: ELYTRA_WORLD, mcv: ELYTRA_MC, props: ELYTRA_PROPS, actions: ELYTRA_ACTIONS, levels: ELYTRA_COUNT, batch: 2,
         installPack: installElytraPack, installBuild: installElytraBuildPack, removeBuild: removeElytraBuildPack, build: buildElytra, built: elytraBuilt,
         markBuilt: markElytraBuilt, progress: elytraProgress, commands: elytraCommands, buildNote: '100 themed canyons and the minus levels (about 15 minutes, only the first time)' },
+    // Santa's Workshop (xmas.js): a Christmas obstacle course through Santa's toy factory, 100 levels; its
+    // level slots is a slot machine in the Minecraft world (slots.js), not on the overlay
+    xmas: { name: "Santa's Workshop", ns: 'xmas', world: XMAS_WORLD, mcv: XMAS_MC, props: XMAS_PROPS, actions: XMAS_ACTIONS, levels: XMAS_LEVELS, slots: true,
+        installPack: installXmasPack, installBuild: installXmasBuildPack, removeBuild: removeXmasBuildPack, build: buildXmas, built: xmasBuilt,
+        markBuilt: markXmasBuilt, progress: xmasProgress, commands: xmasCommands, buildNote: `${XMAS_LEVELS} levels and the snowy valley round them (about 5 minutes, only the first time)` },
 };
-const courseOf = g => g?.connector !== 'minecraft' ? null : /elytra/i.test(currentMode(g)?.name || '') ? COURSES.elytra : /wipe ?out/i.test(currentMode(g)?.name || '') ? COURSES.wipeout : /dropper/i.test(currentMode(g)?.name || '') ? COURSES.dropper : null;
+const courseOf = g => g?.connector !== 'minecraft' ? null : /elytra/i.test(currentMode(g)?.name || '') ? COURSES.elytra : /santa|workshop/i.test(currentMode(g)?.name || '') ? COURSES.xmas : /wipe ?out/i.test(currentMode(g)?.name || '') ? COURSES.wipeout : /dropper/i.test(currentMode(g)?.name || '') ? COURSES.dropper : null;
 const isDropper = g => !!courseOf(g);           // a level game (the Dropper or Wipeout)
 // the world gifts go to: a level game has its own, the other types use the world you picked
 // Parkour Paradise plays on Hielke's Parkour Paradise 3 map (parkourmap.js): Play gets it if it isn't there
@@ -533,6 +541,17 @@ if (!settings.elytraRings) {
         saveGame(g);
     }
     settings.elytraRings = true; saveSettings();
+}
+// 2.65: the Santa's Workshop type is added to Minecraft (with the Dropper's gifts), after Elytra Rings
+if (!settings.santasWorkshop) {
+    for (const g of Object.values(games)) {
+        if (g.connector !== 'minecraft' || !/minecraft/i.test(g.name) || g.modes.some(m => /santa|workshop/i.test(m.name))) continue;
+        const at = g.modes.findIndex(m => /elytra/i.test(m.name));
+        g.modes.splice(at >= 0 ? at + 1 : g.modes.length, 0, { id: newId(), name: "Santa's Workshop", rules: normalizeRules(DROPPER_RULES) });
+        Object.assign(g, normalizeGame(g));
+        saveGame(g);
+    }
+    settings.santasWorkshop = true; saveSettings();
 }
 if (!settings.wipeout) {
     // the Wipeout type is added to Minecraft (with the Dropper's gifts)
@@ -1410,6 +1429,7 @@ function onChat(data) {
     else chatDelete.onChat(text, by).catch(e => log(`Chat block delete: ${e.message}`));
 }
 
+let slotTurn = Promise.resolve();
 async function runAction(game, a, ctx) {
     const times = Math.min(MAX_REPEAT, Math.max(1, (+a.times || 1) * (ctx.perCount ? ctx.count : 1)));
     const course = courseOf(game);
@@ -1418,6 +1438,19 @@ async function runAction(game, a, ctx) {
         if (!rcon) return log(`The ${course.name} world is not open yet.`);
         if (packNeedsReload) { packNeedsReload = false; await mc('reload'); }
         const who = /^\w{1,16}$/.test(ctx.player) ? `@a[name=${ctx.player},limit=1]` : '@a[limit=1]';
+        if (a.type === 'levelWheel' && course.slots) {
+            // a slot machine in the world, in front of you: it spins and stops (and moves you) by itself. One
+            // at a time: the next one waits till this one's done
+            const amounts = wheelAmounts(a), result = amounts[Math.floor(Math.random() * amounts.length)];
+            const name = /^\w{1,16}$/.test(ctx.player) ? ctx.player : null;
+            const turn = slotTurn.then(async () => {
+                log(`Level slots for ${ctx.from}: ${result > 0 ? '+' : ''}${result}`);
+                await mc(`execute as ${name ? `@a[name=${name},limit=1]` : '@a[limit=1]'} at @s run ${slotCommand(course.ns, result, ctx.from || '')}`).catch(e => log(`Level slots failed: ${e.message}`));
+                await sleep(SLOT_MS + 400);
+            });
+            slotTurn = turn.catch(() => {});
+            return turn;
+        }
         if (a.type === 'levelWheel') {
             // the slot machine spins on the stream overlay; when it stops you go up or down that many levels
             const amounts = wheelAmounts(a), result = amounts[Math.floor(Math.random() * amounts.length)], spinMs = 4500;
@@ -2249,7 +2282,7 @@ const routes = {
     // the world). Only ever the Dropper's or Wipeout's own world, which Unbound made.
     'POST /api/minecraft/reset-map': async () => {
         const g = activeGame(), course = g && courseOf(g);
-        if (!course || !isSingle(g)) throw new Error('Pick the Dropper, Wipeout or Elytra Rings first');
+        if (!course || !isSingle(g)) throw new Error("Pick the Dropper, Wipeout, Elytra Rings or Santa's Workshop first");
         if (courseBuilding) throw new Error(`${course.name[0].toUpperCase() + course.name.slice(1)} is being built right now: wait for it to finish, then reset`);
         log(`Resetting the map of ${course.name}: making the world again from the start...`);
         await disconnectMinecraft();

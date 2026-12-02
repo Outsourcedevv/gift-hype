@@ -12,3 +12,4 @@ sounds/builtin/*
 
 *.log
 tools/elytra/out/
+.xprev

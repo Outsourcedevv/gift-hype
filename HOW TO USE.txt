@@ -35,7 +35,7 @@ GAMES
     the right Java for that Minecraft version, Minecraft's official server and the game's own files
     (a few hundred MB, a few minutes). After that it's quick. You can keep using Unbound while it
     gets ready; the button shows what it's doing. It works for Parkour Paradise and Block Delete
-    with "Singleplayer world", and for the Dropper, Wipeout and Elytra Rings, which use their own worlds.
+    with "Singleplayer world", and for the Dropper, Wipeout, Elytra Rings and Santa's Workshop, which use their own worlds.
   SERVER: Minecraft -> "Server" runs commands on your server. Pick your server from the list:
     Unbound finds it on your PC and connects by itself, no password to type.
     If it says gift commands are off, press the pink button and restart that server once.
@@ -358,6 +358,41 @@ CHAT BLOCK DELETE (Minecraft -> Block Delete Survival)
   countdowns can run at once, and the blocks chat can never delete (bedrock is on that list). Type a
   block in the Try box to test it without TikTok; "Stop all countdowns" cancels them.
 
+SANTA'S WORKSHOP (Minecraft -> Santa's Workshop)
+  A Christmas obstacle course of 100 levels, in a world of its own that Unbound makes (the first time it
+  builds everything: about 5 minutes). The course runs high over a snowy Christmas village at night:
+  workshops with glowing windows and snowy roofs right and left, a frozen canal with little bridges
+  and lamp posts down below, decorated Christmas trees, strings of lights across over the course on
+  candy cane poles, pine forests and mountains all round, the northern lights ahead and snow falling.
+  Ten parts of Santa's toy factory, ten levels each, each with its own buildings, colours, obstacles
+  and landmarks: the Wrapping Room (buildings wrapped like presents), the Candy Factory (giant candy
+  canes, lollipops), the Toy Soldier Hall (nutcracker guards), the Teddy Bear Plant, the Train Yard (a
+  railway with a toy train at the station), the Ornament Glassworks (giant baubles), the Gingerbread
+  Bakery (gingerbread houses with icing roofs, gumdrops), the Reindeer Stables (red barns, reindeer),
+  the Sleigh Loading Dock (cranes, sacks) and Santa's Office (a clock tower). A great arch with the
+  part's name over the course where each one starts.
+  HOW TO PLAY: run along the course from the start pad to the top of the big present at the end of the
+    level: that's the next level, right ahead. Fall off (there are no railings) and the level starts
+    again. Every 5th level is all parkour. Level 100 is the Great Tree: climb the spiral of presents
+    round it, past sweeping candy canes, disappearing steps and present punchers, to Santa's sleigh on
+    top to win ("YOU SAVED CHRISTMAS!").
+  THE OBSTACLES (new ones keep coming in as you go, and each part has its favourites): spinning candy
+    canes (jump them; on the ice rink they knock you), present punchers, giant mallets, toy trains out
+    of one tunnel and into the other, snowball cannons, gingerbread men waddling across, swinging
+    hammers and baubles, the zipline (go when the light's green), mystery gift doors (a wrong one drops
+    you), a ribbon bridge, bouncy teddy bears and jack-in-the-boxes, the nutcracker drum, laser-red
+    light beams, paper rolls, snow tiles, an avalanche (a snowplough down a corridor: duck into the
+    alcoves), conveyor belts with presents riding them, ornament balls, and parkour over presents,
+    chimneys, toy shelves, candy poles and baubles. Later levels are narrower, faster and have more of
+    them, but never too long and never impossible.
+  The gifts are the Dropper's and Wipeout's: levels up and down, punches (on/off: arrows and swords
+    knock you off the course), jail ("WRAPPED UP"), the reset countdown (back to level 1) and the save.
+  THE LEVEL SLOT MACHINE is a real one in Minecraft, not on the overlay: it pops up in front of you
+    (red and gold, lights round it, a garland and a star on top; you can't move while it spins). The
+    left reel spins + and -, the other two the tens and the ones: you can read the numbers going by.
+    They slow down and stop left to right, then "LEVEL UP!" (green) or "LEVEL DOWN!" (red) and "UP 29
+    LEVELS", and off you go. Several at once take turns.
+
 ELYTRA RINGS (Minecraft -> Elytra Rings)
   100 levels of flying an elytra through rings, in a world of its own that Unbound makes (the first
   time it builds everything: about 10-15 minutes). Every level is a huge canyon with its own theme,
@@ -433,7 +468,7 @@ WIPEOUT (Minecraft -> Wipeout)
   The next level's obstacles are already moving before you get there, so nothing pops in.
   Every level has been checked tick by tick to make sure it can be done (at a little under a sprint).
   YOUR STREAM OVERLAY IN MINECRAFT: when you press Play Minecraft, Unbound also sets up the Unbound HUD
-    mod by itself (Minecraft 26.2: the Dropper, Wipeout, Elytra Rings, or your own 26.2 world; Fabric and Fabric API come
+    mod by itself (Minecraft 26.2: the Dropper, Wipeout, Elytra Rings, Santa's Workshop, or your own 26.2 world; Fabric and Fabric API come
     with it, in a game folder of its own, .minecraft/unbound, with your settings copied in). In the game
     you see everything your stream overlay shows: gift popups, the gift list, the reset countdown, the
     level slot machine, Chunk Chat / Chat Teleport's timer and reveal, the block delete list, plus your
