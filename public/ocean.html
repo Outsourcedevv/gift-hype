@@ -898,31 +898,55 @@ function blobTex() {
   const gr = x.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.55, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = gr; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); return mats.blob = t;
 }
-function puffTex() {
-  if (mats.puff) return mats.puff;
-  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
-  // a round puff, lit from above: white at the top, cooler and greyer underneath, soft edge
-  const g = x.createRadialGradient(S * .45, S * .38, S * .05, S / 2, S / 2, S * .5);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.7, 'rgba(250,252,255,1)'); g.addColorStop(.88, 'rgba(236,242,252,.9)'); g.addColorStop(1, 'rgba(225,235,250,0)');
-  x.fillStyle = g; x.beginPath(); x.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); x.fill();
-  x.globalCompositeOperation = 'source-atop';
-  const sh = x.createLinearGradient(0, S * .3, 0, S); sh.addColorStop(0, 'rgba(140,160,198,0)'); sh.addColorStop(1, 'rgba(130,150,190,.75)'); x.fillStyle = sh; x.fillRect(0, 0, S, S);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return mats.puff = t;
+// Clouds, painted: each a cumulus heap (big rounded puffs on a flat base, smaller ones piled into a
+// dome), with cauliflower detail from layered noise, lit by the sun from above: bright white tops,
+// soft blue-grey shading underneath and in the folds, wispy edges. A handful are made once, then used
+// all round the sky at different sizes
+const cloudTexs = [];
+function makeCloudTex(seed) {
+  const W = 320, H = 200, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data, rnd = rng(seed);
+  const base = H * (.74 + rnd() * .08), puffs = [];
+  const n = 10 + Math.floor(rnd() * 7), span = .6 + rnd() * .25;
+  for (let k = 0; k < n; k++) {
+    const u = (k / (n - 1) - .5) * span + (rnd() - .5) * .08, hump = Math.cos(u / span * Math.PI) ** 1.5;
+    const r = H * (.14 + .2 * hump * (.6 + rnd() * .5));
+    puffs.push([W * (.5 + u), base - r * (.5 + hump * .6) - rnd() * H * .04, r]);
+  }
+  for (let k = 0; k < 6; k++) { const p = puffs[Math.floor(rnd() * puffs.length)]; puffs.push([p[0] + (rnd() - .5) * p[2], p[1] - p[2] * (.4 + rnd() * .4), p[2] * (.45 + rnd() * .3)]); }
+  const off = rnd() * 100;
+  const dens = (px, py) => {
+    let v = 0;
+    for (const [cx, cy, r] of puffs) { const q = 1 - Math.hypot(px - cx, py - cy) / r; if (q > v) v = q; }
+    // (the noise only shapes the edges near the puffs: no loose specks floating off)
+    const near = Math.max(0, Math.min(1, (v + .25) / .35));
+    v += ((fbm(px * .035 + off, py * .035, seed) - .5) * .45 + (vnoise(px * .09 + off, py * .09, seed + 3) - .5) * .1) * near;
+    return v * (1 - Math.max(0, Math.min(1, (py - base + 4) / 10)));                  // the flat bottom
+  };
+  const D = new Float32Array(W * H);
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) D[py * W + px] = dens(px, py);
+  const at = (px, py) => D[Math.max(0, Math.min(H - 1, py)) * W + Math.max(0, Math.min(W - 1, px))];
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const v = at(px, py), a = Math.max(0, Math.min(1, (v - .01) / .2)); const o = (py * W + px) * 4;
+    if (a <= 0) { d[o + 3] = 0; continue; }
+    // light from up and to the left: brighter where there's less cloud between it and the sun
+    const toward = at(px - 4, py - 9) * .5 + at(px - 8, py - 18) * .5, lit = Math.max(0, Math.min(1, .7 + (v - toward) * 1.1));
+    const under = Math.max(0, Math.min(1, (py - (base - H * .3)) / (H * .3)));      // darker low down
+    const k = Math.max(0, Math.min(1, lit * (1 - under * .35) + (1 - a) * .3));
+    d[o] = 158 + k * 97; d[o + 1] = 172 + k * 83; d[o + 2] = 205 + k * 50; d[o + 3] = a * 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function buildClouds(rr) {
   clouds = [];
-  const n = L.volcano ? 20 : 90;
+  if (!cloudTexs.length) for (let k = 0; k < 8; k++) cloudTexs.push(makeCloudTex(101 + k * 17));
+  const n = L.volcano ? 18 : 72;
   for (let k = 0; k < n; k++) {
-    const low = k % 5 < 3, a = rr() * Math.PI * 2, d = 240 + rr() * 220;
+    const low = k % 5 < 2, a = rr() * Math.PI * 2, d = 240 + rr() * 220;
     const elev = low ? .012 + rr() * .07 : .1 + Math.pow(rr(), 1.2) * .45, y = d * Math.tan(elev) + 8, grp = new THREE.Group();
-    const w = (low ? 34 + rr() * 40 : 48 + rr() * 50), puffs = 12 + Math.floor(rr() * 8);
-    for (let q = 0; q < puffs; q++) {
-      // a heap: big puffs along a flat base, smaller ones stacked up into a dome
-      const u = (rr() - .5), up = Math.max(0, 1 - Math.abs(u) * 2) * rr();
-      const sc = (16 + rr() * 18) * (1 - up * .35) * (w / 60);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), transparent: true, opacity: 1, depthWrite: false, fog: false, color: L.volcano ? '#ffd2c0' : '#ffffff' }));
-      sp.scale.set(sc, sc, 1); sp.position.set(u * w, up * w * .45 + sc * .35, (rr() - .5) * w * .3); grp.add(sp);
-    }
+    const w = low ? 80 + rr() * 80 : 110 + rr() * 100;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTexs[Math.floor(rr() * cloudTexs.length)], transparent: true, depthWrite: false, fog: false, color: L.volcano ? '#ffd2c0' : '#ffffff' }));
+    sp.scale.set(w * (rr() < .5 ? -1 : 1), w * .625 * (.8 + rr() * .3), 1); sp.center.set(.5, .2); grp.add(sp);
     grp.position.set(Math.cos(a) * d, y, Math.sin(a) * d); world.add(grp); clouds.push(grp);
   }
 }
