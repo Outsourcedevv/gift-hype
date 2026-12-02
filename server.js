@@ -1523,7 +1523,7 @@ function oceanSend(ev) {
 }
 function oceanAction(a, ctx) {
     const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
-    const base = { from: ctx.from, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
+    const base = { from: ctx.from, avatar: ctx.avatar || null, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
     if (!status.ocean?.open) log('Drink the Ocean is not open: the gift waits (up to 15 minutes) and happens when you open it (Play Drink the Ocean in Unbound).');
     const amt = (v, max) => Math.max(0, Math.min(max, Math.round(+v || 0)));
     if (a.type === 'oceanAdd') oceanSend({ ...base, kind: 'add', amount: amt(a.amount, 1e9) * n });
@@ -1535,9 +1535,9 @@ function oceanAction(a, ctx) {
     // (oceanReset / oceanSave: the reset countdown does those)
 }
 // back to level 1 with only the party straw, no upgrades and no coins (a reset nobody saved, or the button)
-function oceanLevel1(why) {
-    try { writeJson(OCEAN_FILE, { level: 1, litres: null, coins: 0, owned: ['party'], straw: 'party', upg: {}, bladder: 0 }); } catch { }
-    oceanSend({ kind: 'level1', why: why || null });
+function oceanLevel1(why, by = null, avatar = null) {
+    try { writeJson(OCEAN_FILE, { level: 1, litres: null, coins: 0, owned: ['party'], straw: 'party', upg: {}, bladder: 0, drunk: 0 }); } catch { }
+    oceanSend({ kind: 'level1', why: why || null, by, avatar });
     log(`Drink the Ocean: back to level 1${why ? ` (${why})` : ''}.`);
 }
 const oceanOptions = () => ({ bob: settings.oceanBob !== false, hud: settings.oceanHud || {}, vol: settings.oceanVol || {}, money: settings.oceanMoney ?? null });
@@ -1630,7 +1630,8 @@ function findRule(game, giftName) {
 let dropperReset = null, dropperShields = 0, resetTicker = null;
 function resetPublic() {
     if (!dropperReset) return { active: false };
-    return { active: true, secondsLeft: Math.max(0, Math.ceil((dropperReset.endsAt - Date.now()) / 1000)), total: dropperReset.total, saveGift: dropperReset.save, by: dropperReset.by };
+    const left = Math.max(0, Math.ceil((dropperReset.endsAt - Date.now()) / 1000));
+    return { active: true, secondsLeft: Math.min(dropperReset.total, left), warn: left > dropperReset.total, total: dropperReset.total, saveGift: dropperReset.save, by: dropperReset.by, avatar: dropperReset.avatar || null };
 }
 // the reset and the save: the Dropper's / Wipeout's, and Bubble Wrap's (there a reset brings the whole sheet back)
 const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave']);
@@ -1638,23 +1639,25 @@ function saveGiftOf(game) {
     const r = rulesOf(game).find(x => x.actions.some(a => SAVE_TYPES.has(a.type)));
     return r ? { name: r.gift, image: findGift(r.gift)?.image || r.image || null } : null;
 }
-function dropperResetGift(game, rule, from) {
+function dropperResetGift(game, rule, from, avatar = null) {
     const reset = rule.actions.find(a => RESET_TYPES.has(a.type)), save = rule.actions.some(a => SAVE_TYPES.has(a.type));
     if (reset) {
-        if (dropperShields > 0) { dropperShields--; broadcast('reset', { active: false, event: 'blocked', by: from }); return 'blocked'; }
+        if (dropperShields > 0) { dropperShields--; broadcast('reset', { active: false, event: 'blocked', by: from, avatar }); return 'blocked'; }
         if (dropperReset) return 'running';
         const secs = Math.max(5, Math.min(600, Math.round(+reset.seconds || 60)));
-        dropperReset = { endsAt: Date.now() + secs * 1000, total: secs, save: saveGiftOf(game), by: from, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean' };
+        // (Drink the Ocean: "THE KRAKEN IS COMING!" for 5 seconds first, then the countdown starts)
+        const warn = game.connector === 'ocean' ? 5 : 0;
+        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean' };
         clearInterval(resetTicker);
         resetTicker = setInterval(() => {
             if (!dropperReset) return clearInterval(resetTicker);
             if (Date.now() >= dropperReset.endsAt) {
-                const by = dropperReset.by, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean; dropperReset = null; clearInterval(resetTicker);
+                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean; dropperReset = null; clearInterval(resetTicker);
                 broadcast('stopSound', { id: 'reset' });
-                broadcast('reset', { active: false, event: 'done', by });
+                broadcast('reset', { active: false, event: 'done', by, avatar: av });
                 if (bubble) bubbleNewSheet(`${by}'s reset ran out`);
                 if (kq) kqLevel1(`${by}'s reset ran out`);
-                if (ocean) oceanLevel1(`${by}'s reset ran out`);
+                if (ocean) oceanLevel1(`${by}'s reset ran out`, by, av);
                 return;
             }
             broadcast('reset', resetPublic());
@@ -1666,17 +1669,17 @@ function dropperResetGift(game, rule, from) {
         if (dropperReset) {
             dropperReset = null; clearInterval(resetTicker);
             broadcast('stopSound', { id: 'reset' });
-            broadcast('reset', { active: false, event: 'saved', by: from });
+            broadcast('reset', { active: false, event: 'saved', by: from, avatar });
             return 'saved';
         }
         dropperShields = Math.min(3, dropperShields + 1);
-        broadcast('reset', { active: false, event: 'shield', by: from });
+        broadcast('reset', { active: false, event: 'shield', by: from, avatar });
         return 'shield';
     }
     return null;
 }
 
-async function handleGift(giftName, count, from, image, coins) {
+async function handleGift(giftName, count, from, image, coins, avatar = null) {
     const game = activeGame();
     const rule = game ? findRule(game, giftName) : null;
     const known = findGift(giftName);
@@ -1693,7 +1696,7 @@ async function handleGift(giftName, count, from, image, coins) {
     log(`${from} ${entry.event === 'follow' ? 'followed you' : `sent ${count > 1 ? count + ' x ' : ''}${giftName}`}${rule ? ` -> ${entry.did}` : ' (nothing set up for it)'}`);
     if (!rule) return;
 
-    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' ? dropperResetGift(game, rule, from) : null;
+    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' ? dropperResetGift(game, rule, from, avatar) : null;
     // a reset's sound plays on (looping) for the whole countdown, until it's saved or runs out
     const soundFile = pickSound(rule.sound);
     // the part that plays: the gift's own cut (not for random sounds: each is a different file), and the
@@ -1707,7 +1710,7 @@ async function handleGift(giftName, count, from, image, coins) {
     if (soundFile) broadcast('play', { file: soundFile, volume: rule.volume * settings.masterVolume, ...(resetEvent === 'started' ? { id: 'reset', loopFor: dropperReset.total } : megaFor ? { id: 'kqmega', loopFor: megaFor } : { start, len }) });
     if (rule.alert && (from === 'TEST' || entry.coins == null || entry.coins * count >= settings.overlay.popMinCoins)) broadcast('alert', { ...entry, label: rule.label, ...(dropper ? { dropper: true, action: dropperAlertText(rule, count).what, actionColor: dropperAlertText(rule, count).color } : {}) });
 
-    const ctx = { player: game.minecraft.player || await onlinePlayer(game) || '@p', from, gift: giftName, count, perCount: rule.perCount, image: entry.image };
+    const ctx = { player: game.minecraft.player || await onlinePlayer(game) || '@p', from, gift: giftName, count, perCount: rule.perCount, image: entry.image, avatar };
     try {
         for (const a of rule.actions) await runAction(game, a, ctx);
     } catch (e) {
@@ -1730,9 +1733,15 @@ function onFollow(data) {
     for (const id of ids) followed.add(id);
     clearTimeout(followedSave);
     followedSave = setTimeout(() => writeJson(followedPath, [...followed].slice(-200000)), 2000);
-    handleGift('Follow', 1, data.user?.nickname || data.user?.uniqueId || 'someone', FOLLOW.image, null);
+    handleGift('Follow', 1, data.user?.nickname || data.user?.uniqueId || 'someone', FOLLOW.image, null, avatarOf(data.user));
 }
 
+// a viewer's profile picture (TikTok's CDN), for the games to show next to their name
+function avatarOf(u) {
+    const pick = x => x && (x.urlList?.[0] || x.url?.[0] || x.urlsList?.[0]);
+    const v = u && (u.profilePictureUrl || pick(u.avatarThumb) || pick(u.avatarMedium) || pick(u.avatarLarge) || pick(u.profilePicture));
+    return typeof v === 'string' && /^https:\/\//.test(v) ? v : null;
+}
 function onGift(data) {
     const name = String(data.gift?.name || `gift ${data.giftId}`).trim().replace(/\s+/g, ' ');
     const image = data.gift?.image?.urlList?.[0] || null;
@@ -1747,7 +1756,7 @@ function onGift(data) {
         if (data.repeatEnd) streaks.delete(key);
         else streaks.set(key, repeat);
     }
-    if (count > 0) handleGift(name, count, data.user?.nickname || data.user?.uniqueId || 'someone', image, data.gift?.diamondCount);
+    if (count > 0) handleGift(name, count, data.user?.nickname || data.user?.uniqueId || 'someone', image, data.gift?.diamondCount, avatarOf(data.user));
 }
 
 async function connectTikTok(username) {
@@ -2057,7 +2066,7 @@ const routes = {
         const owned = Array.isArray(b.owned) ? [...new Set(b.owned.filter(x => ids.includes(x)))] : ['party'];
         if (!owned.includes('party')) owned.unshift('party');
         writeJson(OCEAN_FILE, { level: Math.round(n(b.level, 1, 5, 1)), litres: b.litres === null ? null : n(b.litres, 0, 1e10, 0), coins: Math.round(n(b.coins, 0, 1e12, 0)),
-            owned, straw: owned.includes(b.straw) ? b.straw : 'party', upg, bladder: n(b.bladder, 0, 1e10, 0), at: Date.now() });
+            owned, straw: owned.includes(b.straw) ? b.straw : 'party', upg, bladder: n(b.bladder, 0, 1e10, 0), drunk: n(b.drunk, 0, 1e15, 0), at: Date.now() });
         return { ok: true };
     },
     'POST /api/ocean/hello': b => {
