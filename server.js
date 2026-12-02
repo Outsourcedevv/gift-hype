@@ -1404,7 +1404,7 @@ const chunkChat = makeChunkChat({
 function onChat(data) {
     const text = String(data.content || '');
     if (text.length > 60) return;
-    const by = data.user?.nickname || data.user?.uniqueId || 'someone';
+    const by = nameOf(data.user);
     if (isChunkChat(activeGame())) chunkChat.onChat(text, by).catch(e => log(`Chunk Chat: ${e.message}`));
     else if (isChatTeleport(activeGame())) chatTeleport.onChat(text, by).catch(e => log(`Chat Teleport: ${e.message}`));
     else chatDelete.onChat(text, by).catch(e => log(`Chat block delete: ${e.message}`));
@@ -1723,17 +1723,25 @@ async function handleGift(giftName, count, from, image, coins, avatar = null) {
 let tiktok = null, tiktokTimer = null;
 const streaks = new Map();
 // a follow: once per person, ever. Unfollowing and following again doesn't set it off again, even
+// who a viewer is: TikTok's message format has changed names over time (now id / displayId, before
+// userId / uniqueId), so every name is read
+const userIdOf = u => { const v = u && (u.id ?? u.userId); return v != null && String(v) !== '0' && String(v) !== '' ? String(v) : null; };
+const handleOf = u => { const v = u && (u.displayId || u.uniqueId); return v ? String(v).replace(/^@/, '') : null; };
+const nameOf = u => (u && (u.nickname || handleOf(u))) || 'someone';
 // after Unbound reconnects or restarts: everyone who has followed is kept in data/followed.json
 const followedPath = path.join(DATA, 'followed.json');
 const followed = new Set(readJson(followedPath, []));
 let followedSave = null;
 function onFollow(data) {
-    const ids = [data.user?.userId, data.user?.uniqueId && `@${String(data.user.uniqueId).toLowerCase()}`].filter(Boolean).map(String);
+    // (by their id, their @handle and their secUid: any one seen before and it doesn't count again;
+    // a follow with nothing to tell who it was from is ignored rather than counted twice)
+    const u = data.user, ids = [userIdOf(u), handleOf(u) && `@${handleOf(u).toLowerCase()}`, u?.secUid && `s:${u.secUid}`].filter(Boolean);
+    if (!ids.length) return;
     if (ids.some(id => followed.has(id))) return;
     for (const id of ids) followed.add(id);
     clearTimeout(followedSave);
-    followedSave = setTimeout(() => writeJson(followedPath, [...followed].slice(-200000)), 2000);
-    handleGift('Follow', 1, data.user?.nickname || data.user?.uniqueId || 'someone', FOLLOW.image, null, avatarOf(data.user));
+    followedSave = setTimeout(() => writeJson(followedPath, [...followed].slice(-300000)), 300);
+    handleGift('Follow', 1, nameOf(u), FOLLOW.image, null, avatarOf(u));
 }
 
 // a viewer's profile picture (TikTok's CDN), for the games to show next to their name
@@ -1750,13 +1758,13 @@ function onGift(data) {
     let count = repeat;
     // Streak gifts send an event per tap with a growing count: only the new taps count.
     if (data.gift?.type === 1) {
-        const key = `${data.user?.userId}:${data.giftId}`;
+        const key = `${userIdOf(data.user) || handleOf(data.user) || nameOf(data.user)}:${data.giftId}`;
         const last = streaks.get(key) || 0;
         count = repeat >= last ? repeat - last : repeat;
         if (data.repeatEnd) streaks.delete(key);
         else streaks.set(key, repeat);
     }
-    if (count > 0) handleGift(name, count, data.user?.nickname || data.user?.uniqueId || 'someone', image, data.gift?.diamondCount, avatarOf(data.user));
+    if (count > 0) handleGift(name, count, nameOf(data.user), image, data.gift?.diamondCount, avatarOf(data.user));
 }
 
 async function connectTikTok(username) {
