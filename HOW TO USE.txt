@@ -68,7 +68,7 @@ DRINK THE OCEAN (Unbound's own game)
   over you, two holding you up, a storm overhead, and SAVE? counts down from 01:00 (the save gift, the
   countdown and who summoned it, big in the middle of the screen; movable with Move HUD).
   Saved: DIVINE CHAINS, SAVED BY (picture): the sky turns gold, rune circles open in the clouds and
-  golden chains drag it back under. Not saved: it drags you down under the water into the dark, then
+  golden chains shoot down, lock round its arms and haul them up, and it sinks into a whirlpool. Not saved: it drags you down under the water into the dark, then
   OCEAN RESET, BY (picture), how many litres you'd drunk lost, and you're back on level 1 with the party
   straw, no upgrades and no coins.
   When every last drop is gone, FINISHING IN 10 counts down to the next level.

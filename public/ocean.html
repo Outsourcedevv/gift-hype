@@ -2339,10 +2339,10 @@ function tentacleMesh() {
 // each tentacle: where it comes up (right/forward from where you're held), how tall, how thick, how
 // it leans and curls, and how it writhes. `head`: one of the octopus's own arms, from under its head
 const TENTS = [
-  { r: -4.2, f: 10.6, h: 13, R: 1.3, lean: [-.45, -.25], curl: 4.2, wav: .6, sp: .9, ph: 0, head: true },    // from the head, arching over towards you
-  { r: 4.4, f: 11, h: 12.5, R: 1.25, lean: [.45, -.25], curl: 4.2, wav: .65, sp: 1.1, ph: 2, head: true },
-  { r: -6, f: 9.6, h: 12.5, R: 1.3, lean: [-.5, -.2], curl: 5.5, wav: .7, sp: .8, ph: 9, head: true },
-  { r: 6.2, f: 9.8, h: 12, R: 1.25, lean: [.5, -.2], curl: 5.5, wav: .7, sp: .85, ph: 10, head: true },
+  { r: -3, f: 9.2, h: 12, R: 1.15, lean: [-.22, -.12], curl: 3.2, wav: .6, sp: .9, ph: 0, head: true },    // from the head, arching over towards you
+  { r: 3.1, f: 9.4, h: 11.5, R: 1.1, lean: [.22, -.12], curl: 3.2, wav: .65, sp: 1.1, ph: 2, head: true },
+  { r: -4.4, f: 8.6, h: 10.5, R: 1.15, lean: [-.4, -.2], curl: 4.5, wav: .7, sp: .8, ph: 9, head: true },
+  { r: 4.6, f: 8.8, h: 10, R: 1.1, lean: [.4, -.2], curl: 4.5, wav: .7, sp: .85, ph: 10, head: true },
   { r: -3.6, f: .4, h: 11, R: 1.4, lean: [.1, 0], curl: 6, wav: .6, sp: 1, ph: 7 },                          // right beside you (look round)
   { r: 3.8, f: -.2, h: 10, R: 1.3, lean: [-.1, 0], curl: 6, wav: .6, sp: .95, ph: 8 },
   // two arms wrapped round in front of and under you, holding you up (points: right, forward, up from your eyes)
@@ -2478,7 +2478,11 @@ function buildHead() {
 }
 // ---- the Divine Chains: golden chains from rune circles in the sky ----
 let chainMesh = null, runeSprites = [], chainPaths = [];
-const LINKS = 64, NCHAIN = 6;
+const LINKS = 70, COIL = 16;
+// the arms the chains grab (index into TENTS) and the rune circle each chain comes from
+const CHAINED = [[0, 1], [1, 3], [2, 0], [3, 4], [10, 2]], NCHAIN = CHAINED.length;
+// rune circles round the octopus, high in the sky: right of it, up, back
+const RUNES = [[-6.5, 7, 4, 9], [-3.4, 10.5, 5, 8], [0, 12.5, 7, 12], [3.6, 10.5, 5, 8], [6.8, 7, 4, 9]];
 function runeTex() {
   if (TEX.rune) return TEX.rune;
   const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), R = 250, rnd = rng(7);
@@ -2493,41 +2497,65 @@ function runeTex() {
   return TEX.rune = new THREE.CanvasTexture(c);
 }
 function buildChains() {
-  const link = new THREE.TorusGeometry(.2, .05, 8, 16); link.scale(1.55, 1, 1);
-  const gold = new THREE.MeshStandardMaterial({ color: '#ffc63a', metalness: .9, roughness: .22, emissive: '#8a5a00', emissiveIntensity: .55 });
-  chainMesh = new THREE.InstancedMesh(link, gold, LINKS * NCHAIN); chainMesh.frustumCulled = false; chainMesh.visible = false; scene.add(chainMesh);
-  for (let k = 0; k < 3; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: runeTex(), color: '#ffd76a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.visible = false; scene.add(s); runeSprites.push(s); }
+  const link = new THREE.TorusGeometry(.17, .045, 8, 16); link.scale(1.55, 1, 1);
+  const gold = new THREE.MeshStandardMaterial({ color: '#ffb02e', metalness: .85, roughness: .25, emissive: '#a05a00', emissiveIntensity: .7 });
+  chainMesh = new THREE.InstancedMesh(link, gold, (LINKS + COIL) * NCHAIN); chainMesh.frustumCulled = false; chainMesh.visible = false; scene.add(chainMesh);
+  for (let k = 0; k < RUNES.length; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: runeTex(), color: '#ffd76a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.visible = false; scene.add(s); runeSprites.push(s); }
 }
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _X = new THREE.Vector3(1, 0, 0);
+// where each rune circle is (round the octopus, in the sky behind it)
+function runePositions(head) {
+  const fx = -Math.sin(KR.yaw), fz = -Math.cos(KR.yaw), rx = Math.cos(KR.yaw), rz = -Math.sin(KR.yaw);
+  return RUNES.map(([a, b, f]) => new THREE.Vector3(head.x + rx * a + fx * f, head.y + b, head.z + rz * a + fz * f));
+}
+// how far chain c has got: shooting down (0..1), then pulling tight
+const chainGrow = c => clamp((KR.chainsT - .15 - c * .09) / .55, 0, 1);
+const chainPull = c => ease(clamp((KR.chainsT - .65 - c * .09) / .6, 0, 1));
 function placeChains(t, k, head) {
   if (!chainMesh) return;
   chainMesh.visible = k > 0;
   for (const s of runeSprites) s.visible = k > 0;
   if (k <= 0) return;
-  const fx = -Math.sin(KR.yaw), fz = -Math.cos(KR.yaw), rx = Math.cos(KR.yaw), rz = -Math.sin(KR.yaw);
-  // the rune circles: high up in the sky round the octopus, turning
-  const rc = [[-8, 6.5, 1], [7.5, 7.5, -1], [0, 10.5, 1]];
-  runeSprites.forEach((s, i) => { const [a, b, sp] = rc[i]; s.position.set(head.x + rx * a + fx * 4, head.y + b, head.z + rz * a + fz * 4); const sc = (i === 2 ? 18 : 11) * (.6 + .4 * Math.min(1, KR.chainsT * 2)); s.scale.set(sc, sc, 1); s.material.rotation = t * .3 * sp; s.material.opacity = Math.min(1, k * 1.4) * .9; });
-  // six chains from the circles down onto the head and the arms, shooting down link by link
-  const grow = clamp(KR.chainsT / .9, 0, 1);
+  const rp = runePositions(head);
+  // the rune circles: opening up in the sky, turning
+  runeSprites.forEach((s, i) => { s.position.copy(rp[i]); const sc = RUNES[i][3] * (.3 + .7 * ease(Math.min(1, KR.chainsT * 2.5))); s.scale.set(sc, sc, 1); s.material.rotation = t * .35 * (i % 2 ? -1 : 1); s.material.opacity = Math.min(1, k * 1.4) * .9; });
+  // each chain shoots down from its circle to an arm, link by link, and wraps round it
+  const T0 = new THREE.Vector3(), N0 = new THREE.Vector3(), B0 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3();
   let n = 0;
-  for (let c = 0; c < NCHAIN; c++) {
-    const from = runeSprites[c % 3].position, ang = c / NCHAIN * Math.PI * 2 + .4;
-    const to = new THREE.Vector3(head.x + Math.cos(ang) * 2.4 * rx + Math.sin(ang) * 1.6 * fx, head.y + 1.2 + Math.sin(ang * 2) * 1.4, head.z + Math.cos(ang) * 2.4 * rz + Math.sin(ang) * 1.6 * fz);
-    const mid = from.clone().lerp(to, .5); mid.y -= 1.5 + Math.sin(t * 2 + c) * .4;
-    const curve = new THREE.QuadraticBezierCurve3(from, mid, to), shown = Math.floor(LINKS * grow);
+  CHAINED.forEach(([ti, ri], c) => {
+    const m = tentMeshes[ti], sp = m && m.userData.spine, grow = chainGrow(c), pull = chainPull(c);
+    const hideAll = () => { for (let i = 0; i < LINKS + COIL; i++) { _m4.makeScale(0, 0, 0); chainMesh.setMatrixAt(n++, _m4); } };
+    if (!sp || !m.visible || grow <= 0) return hideAll();
+    const j = Math.round(m.userData.grab * (SEG - 1)), at = sp[j], from = rp[ri];
+    T0.subVectors(sp[Math.min(SEG - 1, j + 1)], sp[Math.max(0, j - 1)]).normalize();
+    N0.crossVectors(T0, up); if (N0.lengthSq() < 1e-4) N0.set(1, 0, 0); N0.normalize(); B0.crossVectors(T0, N0);
+    const r = m.userData.radAt(m.userData.grab) * 1.08;
+    // (it hangs a little before it's pulled tight)
+    const mid = from.clone().lerp(at, .5); mid.y -= (1 - pull) * 2.2 + Math.sin(t * 3 + c) * .15 * (1 - pull);
+    const curve = new THREE.QuadraticBezierCurve3(from, mid, at), shown = Math.floor(LINKS * grow);
     for (let i = 0; i < LINKS; i++) {
       if (i > shown) { _m4.makeScale(0, 0, 0); chainMesh.setMatrixAt(n++, _m4); continue; }
       const u = i / (LINKS - 1), p = curve.getPointAt(u), tg = curve.getTangentAt(u);
       _q.setFromUnitVectors(_X, tg); _q2.setFromAxisAngle(_X, i % 2 ? Math.PI / 2 : 0); _q.multiply(_q2);
       _m4.compose(p, _q, _s); chainMesh.setMatrixAt(n++, _m4);
     }
-  }
+    // the coil round the arm (once the chain reaches it)
+    const coil = grow >= 1 ? clamp((KR.chainsT - .7 - c * .09) / .3, 0, 1) : 0;
+    for (let q = 0; q < COIL; q++) {
+      if (q / COIL > coil) { _m4.makeScale(0, 0, 0); chainMesh.setMatrixAt(n++, _m4); continue; }
+      const a = q / COIL * Math.PI * 2 * 1.6, along = (q / COIL - .5) * r * 2.2;
+      const off = tmp.copy(N0).multiplyScalar(Math.cos(a) * r).addScaledVector(B0, Math.sin(a) * r).addScaledVector(T0, along);
+      const p = at.clone().add(off), tg = new THREE.Vector3().copy(N0).multiplyScalar(-Math.sin(a)).addScaledVector(B0, Math.cos(a)).addScaledVector(T0, .25).normalize();
+      _q.setFromUnitVectors(_X, tg); _q2.setFromAxisAngle(_X, q % 2 ? Math.PI / 2 : 0); _q.multiply(_q2);
+      _m4.compose(p, _q, _s); chainMesh.setMatrixAt(n++, _m4);
+    }
+    // a flash and sparks where it locks on
+    if (grow >= 1 && coil < 1 && Math.random() < .8) for (let q = 0; q < 3; q++) emit(at.x, at.y, at.z, (Math.random() - .5) * 4, (Math.random() - .2) * 4, (Math.random() - .5) * 4, .6, .1, Math.random() < .5 ? '#ffd23a' : '#fff6c0', 3);
+  });
   chainMesh.instanceMatrix.needsUpdate = true;
-  // gold sparkles all round it
-  if (Math.random() < .7) { const a = Math.random() * Math.PI * 2; emit(head.x + Math.cos(a) * 3, head.y + Math.random() * 4, head.z + Math.sin(a) * 3, (Math.random() - .5) * 1.5, .5 + Math.random() * 1.5, (Math.random() - .5) * 1.5, 1.2, .12, Math.random() < .5 ? '#ffd23a' : '#fff3a6', -.5); }
+  // gold sparkles drifting round it
+  if (Math.random() < .8) { const a = Math.random() * Math.PI * 2; emit(head.x + Math.cos(a) * 4, head.y - 1 + Math.random() * 5, head.z + Math.sin(a) * 4, (Math.random() - .5) * 1.5, .5 + Math.random() * 1.5, (Math.random() - .5) * 1.5, 1.2, .12, Math.random() < .5 ? '#ffd23a' : '#fff3a6', -.5); }
 }
-
 function tickKraken(t, dt) {
   const was = KR.k;
   // ---- the warning: one arm rears up near you ----
@@ -2550,8 +2578,8 @@ function tickKraken(t, dt) {
   }
   // ---- held / let go ----
   const holding = KR.mode === 'hold' || KR.mode === 'drag';
-  KR.k = clamp(KR.k + (holding ? dt / 1.6 : KR.mode === 'chains' ? (KR.chainsT > 1.6 ? -dt / 2 : 0) : -dt / 1.1), 0, 1);
-  if (KR.mode === 'chains') { KR.chainsT += dt; KR.sink = clamp((KR.chainsT - 1.1) / 2.2, 0, 1); if (KR.chainsT > 4.2) { KR.mode = 'off'; KR.on = false; } }
+  KR.k = clamp(KR.k + (holding ? dt / 1.6 : KR.mode === 'chains' ? (KR.chainsT > 3.3 ? -dt / 1.1 : 0) : -dt / 1.1), 0, 1);
+  if (KR.mode === 'chains') { KR.chainsT += dt; KR.sink = clamp((KR.chainsT - 1.5) / 2, 0, 1); if (KR.mode === 'chains' && KR.chainsT < 3.3) P.pitch += (.04 - P.pitch) * Math.min(1, dt * 1.5); if (KR.chainsT > 4.6) { KR.mode = 'off'; KR.on = false; } }
   else if (KR.mode !== 'drag') KR.sink = Math.max(0, KR.sink - dt);
   if (KR.mode === 'drag') {
     KR.dragT += dt; if (KR.dragT > 3.6 && !KR.dragDone) { KR.dragDone = true; dragFinished(); }
@@ -2562,8 +2590,9 @@ function tickKraken(t, dt) {
   // the sky: a storm while it's here; gold for the chains
   KR.storm += ((KR.mode === 'warn' ? .55 : holding ? 1 : KR.mode === 'chains' ? Math.max(0, 1 - KR.chainsT * 1.5) : 0) - KR.storm) * Math.min(1, dt * 1.5);
   KR.gold += ((KR.mode === 'chains' && KR.chainsT < 3.4 ? 1 : 0) - KR.gold) * Math.min(1, dt * 2.5);
+  KR.whirl = KR.mode === 'chains' ? clamp((KR.chainsT - 1) / .6, 0, 1) * (KR.chainsT > 3.6 ? Math.max(0, 1 - (KR.chainsT - 3.6) / .6) : 1) : 0;
   skyMood(KR.storm, KR.gold);
-  const chainsK = KR.mode === 'chains' ? Math.min(1, KR.chainsT * 3) * (KR.chainsT > 3.4 ? Math.max(0, 1 - (KR.chainsT - 3.4) / .8) : 1) : 0;
+  const chainsK = KR.mode === 'chains' ? Math.min(1, KR.chainsT * 3) * (KR.chainsT > 3.6 ? Math.max(0, 1 - (KR.chainsT - 3.6) / .8) : 1) : 0;
   $('goldGlow').style.opacity = (KR.gold * .85).toFixed(3);
   const show = (KR.k > 0 || KR.mode === 'chains') && state !== 'potty';
   for (const m of tentMeshes) m.visible = show;
@@ -2581,7 +2610,8 @@ function tickKraken(t, dt) {
   const rise = ease(clamp(KR.k * 1.3 - .15, 0, 1)), sinkY = KR.sink * 9 + (KR.mode === 'drag' ? ease(clamp(KR.dragT / 3, 0, 1)) * 7 : 0);
   const hx = KR.x + fx * 11.5, hz = KR.z + fz * 11.5, hg = groundOrWater(hx, hz);
   const head = new THREE.Vector3(hx + Math.sin(t * .6) * .3, hg.y + 1.35 - (1 - rise) * 8 - sinkY + Math.sin(t * .9) * .15, hz);
-  headGrp.position.copy(head); headGrp.scale.setScalar(1.15 * (1 + Math.sin(t * 1.4) * .015));
+  headGrp.position.copy(head);
+  if (KR.whirl > 0) { swirl.x = hx; swirl.z = hz; swirl.r = 3.2; swirl.s = Math.max(swirl.s, KR.whirl * 1.4); if (Math.random() < .6) { const a = Math.random() * Math.PI * 2, rr = 2 + Math.random() * 4; emit(hx + Math.cos(a) * rr, hg.y + .05, hz + Math.sin(a) * rr, -Math.sin(a) * 2, .3, Math.cos(a) * 2, .9, .14, '#ffffff', 2); } } headGrp.scale.setScalar(1.15 * (1 + Math.sin(t * 1.4) * .015));
   headGrp.rotation.set(-.12 + Math.sin(t * .7) * .04, Math.atan2(eye.x - head.x, eye.z - head.z), Math.sin(t * .5) * .05);
   for (const e of headEyes) { const blink = (t % 5.3) < .12 ? 1 : 0; e.lid.rotation.x = .32 + blink * 1.3; }
   if (rise > .2 && hg.water && Math.random() < dt * 25) { const a = Math.random() * Math.PI * 2, rr = 3 + Math.random() * 1.5; emit(head.x + Math.cos(a) * rr, hg.y + .05, head.z + Math.sin(a) * rr, Math.cos(a) * .8, .8 + Math.random() * 1.5, Math.sin(a) * .8, .9, .2, '#ffffff', 7); }
@@ -2589,6 +2619,7 @@ function tickKraken(t, dt) {
   // the sweep: one goes right across in front of you every few seconds
   if (KR.mode === 'hold' && t > KR.nextSweep) { KR.sweepT = t; KR.nextSweep = t + 6 + Math.random() * 5; play(pickOne('swish2', 'swish3'), { vol: .7, rate: .6 }); }
   const sweepU = clamp((t - KR.sweepT) / 2.6, 0, 1), sweepAmt = Math.sin(sweepU * Math.PI);
+  const runeAt = runePositions(head.clone().add(new THREE.Vector3(0, 2.5, 0))), tmp3 = new THREE.Vector3();
   TENTS.forEach((d, i) => {
     const m = tentMeshes[i];
     // each one bursts up in turn
@@ -2621,7 +2652,18 @@ function tickKraken(t, dt) {
       // never through you: anything too close is pushed out of the way
       for (let j = 1; j < SEG; j++) { const q = spine[j], dd = q.distanceTo(eye), minD = d.R * Math.pow(1 - j / (SEG - 1) * .96, .75) + .9; if (dd < minD) q.sub(eye).multiplyScalar(minD / Math.max(dd, 1e-3)).add(eye); }
     }
-    tentacleGeo(m.geometry, spine, u => d.R * Math.max(.035, Math.pow(1 - u * (d.hold ? .8 : .96), .75)) * (.55 + .45 * rise), eye, d.hold ? Math.PI * .8 : 1.05);
+    // the Divine Chains: a chained arm is hauled up towards its rune circle, taut, struggling
+    const ch = KR.mode === 'chains' ? CHAINED.findIndex(c => c[0] === i) : -1;
+    if (ch >= 0 && !d.hold) {
+      const pull = chainPull(ch) * (1 - KR.sink * .5), anchor = runeAt[CHAINED[ch][1]], j0 = Math.floor(SEG * .35);
+      for (let j = j0; j < SEG; j++) {
+        const w = ease((j - j0) / (SEG - 1 - j0)), q = spine[j], dir = tmp3.subVectors(anchor, q).normalize();
+        q.addScaledVector(dir, pull * w * 2.8); q.x += Math.sin(t * 9 + j * .4 + ch) * .06 * pull * w; q.y += Math.cos(t * 8 + j * .3) * .05 * pull * w;
+      }
+    }
+    const radAt = u => d.R * Math.max(.035, Math.pow(1 - u * (d.hold ? .8 : .96), .75)) * (.55 + .45 * rise);
+    m.userData.spine = spine; m.userData.radAt = radAt; m.userData.grab = d.head ? .62 : .58;
+    tentacleGeo(m.geometry, spine, radAt, eye, d.hold ? Math.PI * .8 : 1.05);
     // churning white water where it comes out
     if (g.water && rise > .05 && Math.random() < dt * (14 + 30 * (1 - rise))) {
       const n = 2 + Math.floor(Math.random() * 3), at = spine.find(q => q.y >= g.y) || base;
@@ -2749,7 +2791,7 @@ function onReset(r) {
   }
   resetOn = false;
   if (r.event === 'saved') {
-    if (krakenChains()) resetBox('chains', { ...r, hideIn: 4200 });
+    if (krakenChains()) resetBox('chains', { ...r, hideIn: 4600 });
     else { krakenEnd(); resetBox('saved', { ...r, hideIn: 3200 }); SND.saved(); }
   } else if (r.event === 'done') {
     // nobody saved you: dragged under (the level 1 that follows is done once you're down there)
