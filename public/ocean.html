@@ -2271,14 +2271,14 @@ function krakenMaterial() {
   const hgt = document.createElement('canvas'); hgt.width = W; hgt.height = Hh; const y = hgt.getContext('2d');
   // across the texture: the back (red-brown) at the edges, the pale underside in the middle
   const g = x.createLinearGradient(0, 0, W, 0);
-  g.addColorStop(0, '#7e3131'); g.addColorStop(.26, '#9c4642'); g.addColorStop(.36, '#c98478'); g.addColorStop(.42, '#e9bdb0'); g.addColorStop(.58, '#e9bdb0'); g.addColorStop(.64, '#c98478'); g.addColorStop(.74, '#9c4642'); g.addColorStop(1, '#7e3131');
+  g.addColorStop(0, '#b3241c'); g.addColorStop(.26, '#d23a2a'); g.addColorStop(.36, '#e8735a'); g.addColorStop(.42, '#f6b7a2'); g.addColorStop(.58, '#f6b7a2'); g.addColorStop(.64, '#e8735a'); g.addColorStop(.74, '#d23a2a'); g.addColorStop(1, '#b3241c');
   x.fillStyle = g; x.fillRect(0, 0, W, Hh);
   y.fillStyle = '#808080'; y.fillRect(0, 0, W, Hh);
   // dark mottled stripes and blotches on the back
   const rnd = rng(77);
   for (let k = 0; k < 70; k++) {
     const cx = rnd() < .5 ? rnd() * W * .3 : W - rnd() * W * .3, cy = rnd() * Hh, rw = 8 + rnd() * 22, rh = 20 + rnd() * 50;
-    for (const oy of [-Hh, 0, Hh]) for (const ox of [-W, 0, W]) { x.fillStyle = `rgba(70,20,22,${.25 + rnd() * .3})`; x.beginPath(); x.ellipse(cx + ox, cy + oy, rw, rh, .5 + rnd() * .6, 0, Math.PI * 2); x.fill(); }
+    for (const oy of [-Hh, 0, Hh]) for (const ox of [-W, 0, W]) { x.fillStyle = `rgba(120,10,12,${.18 + rnd() * .22})`; x.beginPath(); x.ellipse(cx + ox, cy + oy, rw, rh, .5 + rnd() * .6, 0, Math.PI * 2); x.fill(); }
   }
   for (let k = 0; k < 2500; k++) { const px = rnd() * W, py = rnd() * Hh, edge = Math.min(px, W - px) / W; if (edge > .32) continue; x.fillStyle = `rgba(${rnd() < .5 ? '60,15,18' : '190,110,100'},${.08 + rnd() * .12})`; x.fillRect(px, py, 2 + rnd() * 3, 1 + rnd() * 3); }
   // two rows of ring suckers down the underside, staggered
@@ -2428,9 +2428,9 @@ let headGrp = null, headEyes = [];
 function headMaterial() {
   const W = 512, H = 512, col = document.createElement('canvas'), hgt = document.createElement('canvas');
   col.width = hgt.width = W; col.height = hgt.height = H; const x = col.getContext('2d'), y = hgt.getContext('2d'), rnd = rng(91);
-  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#8a2a26'); g.addColorStop(.6, '#a33a33'); g.addColorStop(1, '#b8574c'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#b0221a'); g.addColorStop(.6, '#cc3326'); g.addColorStop(1, '#de5a42'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   y.fillStyle = '#808080'; y.fillRect(0, 0, W, H);
-  for (let k = 0; k < 160; k++) { const cx = rnd() * W, cy = rnd() * H, r = 6 + rnd() * 30; for (const ox of [-W, 0, W]) { x.fillStyle = `rgba(${rnd() < .6 ? '70,14,16' : '200,110,95'},${.12 + rnd() * .22})`; x.beginPath(); x.ellipse(cx + ox, cy, r * 1.4, r, rnd() * 3, 0, Math.PI * 2); x.fill(); } }
+  for (let k = 0; k < 160; k++) { const cx = rnd() * W, cy = rnd() * H, r = 6 + rnd() * 30; for (const ox of [-W, 0, W]) { x.fillStyle = `rgba(${rnd() < .6 ? '110,8,10' : '240,120,95'},${.1 + rnd() * .18})`; x.beginPath(); x.ellipse(cx + ox, cy, r * 1.4, r, rnd() * 3, 0, Math.PI * 2); x.fill(); } }
   for (let k = 0; k < 6000; k++) { x.fillStyle = `rgba(${rnd() < .5 ? '50,8,10' : '230,150,130'},${.05 + rnd() * .1})`; x.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 3, 1 + rnd() * 3); }
   // wrinkles and folds (in the bumps) and little warts
   for (let k = 0; k < 220; k++) { const yy = rnd() * H, xx = rnd() * W, len = 30 + rnd() * 120; y.strokeStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${.18 + rnd() * .2})`; y.lineWidth = 2 + rnd() * 4; y.beginPath(); y.moveTo(xx, yy); y.bezierCurveTo(xx + len * .3, yy + (rnd() - .5) * 30, xx + len * .7, yy + (rnd() - .5) * 30, xx + len, yy + (rnd() - .5) * 20); y.stroke(); }
@@ -2527,7 +2527,7 @@ function buildChains() {
   chainMesh = new THREE.InstancedMesh(link, gold, (LINKS + COIL) * NCHAIN); chainMesh.frustumCulled = false; chainMesh.visible = false; scene.add(chainMesh);
   for (let k = 0; k < RUNES.length; k++) {
     // each portal: the rune circle, a soft gold halo behind it, a white-hot core the chain comes out of
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: runeTex(), color: '#fff6e0', transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: runeTex(), color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide }));
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: blobTex(), color: '#ffb52e', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: blobTex(), color: '#fff8dc', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     s.renderOrder = 7; halo.renderOrder = 6; core.renderOrder = 8;
@@ -2535,7 +2535,7 @@ function buildChains() {
     s.userData = { halo, core }; runeSprites.push(s);
   }
 }
-const _s2 = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _X = new THREE.Vector3(1, 0, 0);
+const _lk = new THREE.Vector3(), _up6 = new THREE.Vector3(0, -6, 0), _s2 = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _X = new THREE.Vector3(1, 0, 0);
 // where each rune circle is (round the octopus, in the sky behind it)
 function runePositions(head) {
   const fx = -Math.sin(KR.yaw), fz = -Math.cos(KR.yaw), rx = Math.cos(KR.yaw), rz = -Math.sin(KR.yaw);
@@ -2553,7 +2553,8 @@ function placeChains(t, k, head) {
   // the rune circles: opening up in the sky, turning
   runeSprites.forEach((s, i) => {
     const open = ease(clamp((KR.chainsT - i * .06) * 2.5, 0, 1)), sc = (KR.runeSize ? KR.runeSize[i] : 8) * (.35 + .65 * open), { halo, core } = s.userData;
-    s.position.copy(rp[i]); s.scale.set(sc, sc, 1); s.material.rotation = t * .25 * (i % 2 ? -1 : 1); s.material.opacity = open * k * .92;
+    // (a flat disc: facing down towards the kraken, so it's seen at a slant, turning slowly)
+    s.position.copy(rp[i]); s.scale.set(sc, sc, 1); s.lookAt(_lk.copy(camera.position).lerp(head, .3).add(_up6)); s.rotateZ(t * .25 * (i % 2 ? -1 : 1)); s.material.opacity = open * k * .9;
     halo.position.copy(rp[i]); halo.scale.setScalar(sc * .7); halo.material.opacity = open * k * .18;
     core.position.copy(rp[i]); core.scale.setScalar(sc * .1 * (.9 + Math.sin(t * 6 + i) * .1)); core.material.opacity = open * k * .8;
   });
@@ -2627,14 +2628,16 @@ function tickKraken(t, dt) {
   }
   else KR.dragDone = false;
   // the sky: a storm while it's here; gold for the chains
-  KR.storm += ((KR.mode === 'warn' ? .55 : holding ? 1 : KR.mode === 'chains' ? (KR.chainsT < 3.2 ? .35 : 0) : 0) - KR.storm) * Math.min(1, dt * 1.5);
-  KR.gold += ((KR.mode === 'chains' && KR.chainsT < 3.4 ? 1 : 0) - KR.gold) * Math.min(1, dt * 2.5);
+  KR.storm += ((KR.mode === 'warn' ? .55 : holding ? 1 : KR.mode === 'chains' ? 0 : 0) - KR.storm) * Math.min(1, dt * 1.5);
+  KR.gold += ((KR.mode === 'chains' && KR.chainsT < .9 ? 1 : 0) - KR.gold) * Math.min(1, dt * (KR.chainsT < .9 ? 4 : 1.6));
   if (KR.mode === 'chains') {
     // the rune circles: big wheels across the sky in front of you, running off the edges of the view
     const o = new THREE.Object3D(); o.position.copy(camera.position); o.rotation.set(.02, P.yaw, 0, 'YXZ'); o.updateMatrixWorld();
     const D = KR.hd + 3;
-    KR.runeWorld = [[-.92, .5], [-.5, .78], [0, .86], [.5, .78], [.92, .5]].map(([u, v]) => o.localToWorld(new THREE.Vector3(u * D * .41, v * D * .55, -D)));
-    KR.runeSize = [D * .46, D * .32, D * .5, D * .32, D * .46];
+    // spread out over the sky: a big one top left (half off the edge), one high in the middle, one top
+    // right, two smaller ones further off; at different distances
+    KR.runeWorld = [[-.98, .78, 1], [.1, 1.0, 1.25], [.95, .5, .95], [-.15, .3, 1.6], [-.75, .22, 1.3]].map(([u, v, f]) => o.localToWorld(new THREE.Vector3(u * D * f * .41, v * D * f * .55, -D * f)));
+    KR.runeSize = [D * .6, D * .5, D * .5, D * .32, D * .34];
   }
   KR.whirl = KR.mode === 'chains' ? clamp((KR.chainsT - 1) / .6, 0, 1) * (KR.chainsT > 3.6 ? Math.max(0, 1 - (KR.chainsT - 3.6) / .6) : 1) : 0;
   skyMood(KR.storm, KR.gold);
