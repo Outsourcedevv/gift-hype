@@ -284,15 +284,15 @@ const BLADDER_SECONDS = 30, FLUSH_SECONDS = 6;
 // ======================================================================================
 const LEVELS = [
   { name: 'Sunny Cove', litres: 2e6, seed: 11, D: 3.4, lag: [[0, 6, 40, 30]], sky: ['#2f7fe8', '#bfe4ff'], fog: '#cfeaff', sun: '#fff6e0', hemi: ['#d8f0ff', '#e8d6a8'],
-    sand: '#f4e2b0', wet: '#d8c08a', bed: '#e6d29c', grass: '#5f9e3e', water: ['#46f0e2', '#13c6d9', '#0a78bd'], dips: 9, treasure: [150, 300], chests: 8, palms: 34, rocks: 14, pier: true, boat: true, mountains: '#5f9a6a' },
+    sand: '#f4e2b0', wet: '#d8c08a', bed: '#e6d29c', grass: '#5f9e3e', water: ['#62e0d4', '#1cbcc2', '#0e8fa8'], dips: 9, treasure: [150, 300], chests: 8, palms: 34, rocks: 14, pier: true, boat: true, mountains: '#5f9a6a' },
   { name: 'Coral Bay', litres: 5e6, seed: 23, D: 4.2, lag: [[-14, 4, 30, 32], [18, 0, 30, 28]], reef: true, sky: ['#1f6fe0', '#9fe2ff'], fog: '#bfe9ff', sun: '#ffffff', hemi: ['#cdeeff', '#f2c9b8'],
-    sand: '#f7d9c4', wet: '#dfb79e', bed: '#efcfb8', grass: '#5a9c48', water: ['#55f7ea', '#11cde3', '#0870c0'], dips: 12, treasure: [220, 420], chests: 10, palms: 28, rocks: 24, coral: 60, mountains: '#4f8f7a' },
+    sand: '#f7d9c4', wet: '#dfb79e', bed: '#efcfb8', grass: '#5a9c48', water: ['#5ee6e0', '#14c4d0', '#0b8cb2'], dips: 12, treasure: [220, 420], chests: 10, palms: 28, rocks: 24, coral: 60, mountains: '#4f8f7a' },
   { name: 'Volcano Lagoon', litres: 12e6, seed: 37, D: 5.2, lag: [[0, 0, 46, 34]], island: [0, -6, 9], sky: ['#3a2f7a', '#ff9a6a'], fog: '#e8a68a', sun: '#ffb07a', hemi: ['#ffc7a8', '#5a4a44'],
-    sand: '#8f8076', wet: '#6c5f57', bed: '#7c7068', grass: '#5d8f3e', water: ['#4fd8c8', '#139eb0', '#0a5a80'], dips: 12, treasure: [320, 600], chests: 11, palms: 18, rocks: 40, volcano: true, mountains: '#3e3433' },
+    sand: '#8f8076', wet: '#6c5f57', bed: '#7c7068', grass: '#5d8f3e', water: ['#5ccfc0', '#1aa6a6', '#0c7684'], dips: 12, treasure: [320, 600], chests: 11, palms: 18, rocks: 40, volcano: true, mountains: '#3e3433' },
   { name: 'Shipwreck Shallows', litres: 25e6, seed: 41, D: 6.2, lag: [[0, 0, 56, 32], [-30, -10, 22, 26]], trench: true, sky: ['#3a6fb8', '#ffd49a'], fog: '#f2d8b0', sun: '#ffd08a', hemi: ['#ffe3bf', '#a08a6a'],
-    sand: '#e9cf9a', wet: '#c3a670', bed: '#d2b986', grass: '#6a9a40', water: ['#4fe6d6', '#12b3c4', '#08689a'], dips: 14, treasure: [450, 900], chests: 12, palms: 22, rocks: 34, wreck: true, cliffs: true, mountains: '#6a7a72' },
+    sand: '#e9cf9a', wet: '#c3a670', bed: '#d2b986', grass: '#6a9a40', water: ['#64dccc', '#1cb6bc', '#0d86a0'], dips: 14, treasure: [450, 900], chests: 12, palms: 22, rocks: 34, wreck: true, cliffs: true, mountains: '#6a7a72' },
   { name: 'Sunken Temple', litres: 50e6, seed: 53, D: 7.2, lag: [[0, 0, 60, 46]], terraces: true, sky: ['#2c86e8', '#e8f6ff'], fog: '#e6f3ff', sun: '#fff2d0', hemi: ['#e6f6ff', '#f0dfae'],
-    sand: '#f7e7b8', wet: '#dcc58c', bed: '#ead69e', grass: '#6fa446', water: ['#5cfaee', '#16d6e8', '#0a84c8'], dips: 16, treasure: [700, 1400], chests: 14, palms: 16, rocks: 18, ruins: true, mountains: '#8aa58a' },
+    sand: '#f7e7b8', wet: '#dcc58c', bed: '#ead69e', grass: '#6fa446', water: ['#68e8e0', '#1ccad6', '#0c94b8'], dips: 16, treasure: [700, 1400], chests: 14, palms: 16, rocks: 18, ruins: true, mountains: '#8aa58a' },
 ];
 
 // ======================================================================================
@@ -1425,19 +1425,26 @@ const waterMat = new THREE.ShaderMaterial({
       vec3 N = normalize(vec3(-g.x, 1., -g.y));
       float cosV = max(dot(N, V), 0.);
       float fres = .02 + .98 * pow(1. - cosV, 5.);
-      float d = 1. - exp(-vDepth * .42);
-      vec3 base = mix(cShallow, cMid, smoothstep(0., .4, d)); base = mix(base, cDeep, smoothstep(.4, 1., d));
-      vec3 R = reflect(-V, N); vec3 sky = mix(skyBot, skyTop, clamp(R.y * 1.4, 0., 1.));
+      // bright lagoon turquoise: clear and light in the shallows, a deeper turquoise further out
+      // (never dark), glowing a little from inside, with only a little of the sky in it
+      float d = 1. - exp(-vDepth * .3);
+      vec3 base = mix(cShallow, cMid, smoothstep(0., .32, d)); base = mix(base, cDeep, smoothstep(.45, 1., d) * .8);
+      base *= 1.08;
+      vec3 R = reflect(-V, N); vec3 sky = mix(mix(skyBot, cShallow, .5), skyTop, clamp(R.y * 1.4, 0., 1.));
       float sd = max(dot(R, normalize(sunDir)), 0.);
-      float spec = pow(sd, 320.) * 5. + pow(sd, 40.) * .25;
-      vec3 col = mix(base, sky, fres * .45) + sunCol * spec;
-      float alpha = clamp(.1 + d * 1.1 + fres * .3, 0., .97);
+      float spec = pow(sd, 320.) * 5. + pow(sd, 40.) * .22;
+      vec3 col = mix(base, sky, fres * .22) + sunCol * spec;
+      float alpha = clamp(.2 + d * .82 + fres * .2, 0., .93);
       // white foam: the shoreline (lapping in and out), the whirlpool's arms, the spray
       float fn = nz(vW.xz * 1.7 + vec2(time * .3, -time * .2)) * .6 + nz(vW.xz * 4.3 - time * .4) * .4;
       float lap = .5 + .5 * sin(time * 1.3 - vDepth * 26.);
       // (only a thin band right at the edge: shallow water further in stays clear)
       float shore = smoothstep(.13, .0, vDepth) * smoothstep(.45, .75, fn + lap * .3);
-      float arms = smoothstep(.35, 1., sin(ang * 3. - log(r + .04) * 7. - time * 8.) * .5 + .5 + (fn - .5) * .6) * smoothstep(2.6, .25, r) * swirl.w * deepK;
+      // the whirlpool's foam: soft, broken white streaks dragged round and in (not a neat spiral)
+      float lr = log(r + .05), spin = ang - lr * 2.3 - time * 1.6;
+      float streak = nz(vec2(spin * 1.9, lr * 2.6) * 1.6) * .65 + nz(vec2(spin * 4.1, lr * 5.) * 1.3 + 7.) * .35;
+      float band = sin(ang * 3. - lr * 7. - time * 8.) * .5 + .5;
+      float arms = smoothstep(.42, .78, band * .3 + streak * .9 + (fn - .5) * .3) * smoothstep(2.7, .3, r) * min(1., swirl.w * 1.3) * deepK;
       float core = smoothstep(.45, 0., r) * swirl.w * deepK;
       float foam = clamp(shore * .9 + arms * .95 + vFoam, 0., 1.);
       col = mix(col, vec3(.98, 1., 1.), foam * .85);
@@ -1470,8 +1477,9 @@ function makeTerrainMat() {
         float dep = surf - vWP.y;
         float caust = 0.;
         if (dep > 0.) {
-          diffuseColor.rgb = mix(diffuseColor.rgb, mix(cMid, cDeep, clamp(dep / 5., 0., 1.)) * .9, clamp(dep / 4., 0., .7));
-          caust = caustic(vWP.xz, time) * exp(-dep * .22) * smoothstep(0., .25, dep);
+          // the sand shows through (ripples and all), tinted turquoise, more so the deeper it is
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(cMid, cDeep, clamp(dep / 7., 0., 1.)), clamp(dep / 7., 0., .5));
+          caust = caustic(vWP.xz, time) * exp(-dep * .2) * smoothstep(0., .25, dep) * 1.25;
         } else {
           // sand the water's only just left is dark and shiny, and slowly dries
           wetK = max(smoothstep(-.6, -.05, dep) * .85, clamp(wt.g, 0., 1.) * .9);
