@@ -70,9 +70,11 @@ DRINK THE OCEAN (Unbound's own game)
   ever done twice.
   THE SHOP: every straw shown as it really looks, with its speed, width and reach; upgrades show the real
   numbers now and after (litres per second, bladder size, walking speed, flush time, reach).
-  SOUND: real recorded sounds (waves, birds, wind, seagulls, splashes, slurps, coins, chains, the
-  porta-potty...) and relaxed tropical music; Settings has SOUND and MUSIC on/off. The sounds are all
-  free to use (CC0): the list is in public/ocean/snd/CREDITS.txt.
+  SOUND: real recorded sounds (straw sips and gulps, sand footsteps, the surf, splashes, seagulls, coins,
+  chains, the porta-potty, the kraken's growl...) and relaxed tropical music. Pause, Settings, SOUND &
+  MUSIC: a volume slider for each kind (everything, music, sea/birds/wind, drinking, splashes,
+  footsteps, coins & shop, gifts & events, porta-potty, menu clicks), MUTE ALL and RESET; saved in
+  Unbound. The sounds are all free to use (CC0): the list is in public/ocean/snd/CREDITS.txt.
   DRINKING: your straw reaches out to the water where you aim (if it's close enough: bigger straws
   reach further) and a whirlpool forms there. WATER LEFT goes down by what you drink (cyan while it
   goes down, red when water's added). The water is real: the sea goes down and uncovers the seabed;

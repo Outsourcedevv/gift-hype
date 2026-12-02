@@ -82,6 +82,16 @@ canvas { display: block; }
 .btn svg { width: 3.2vh; height: 3.2vh; }
 .g { background: linear-gradient(#7ee04a, #3aa61c); } .o { background: linear-gradient(#ffc23a, #f08a12); } .p { background: linear-gradient(#b67bff, #7a38e2); } .r { background: linear-gradient(#ff6a57, #db2b1f); }
 #settings .row { display: flex; justify-content: space-between; align-items: center; margin: 0 0 1.4vh; font-family: 'Lilita'; font-size: 2.6vh; }
+#pause:has(#vols:not([hidden])) { width: 60vh; }
+#vols .vr { display: grid; grid-template-columns: 21vh 1fr 6vh; align-items: center; gap: 1.2vh; margin: 0 0 1vh; font-family: 'Lilita'; font-size: 2vh; }
+#vols .vr span:last-child { text-align: right; color: #ffd23a; }
+#vols input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 1.4vh; border-radius: 1vh; background: linear-gradient(90deg, #ffd23a var(--p, 100%), #0b3d5c var(--p, 100%)); border: .25vh solid #0a2c42; outline: none; cursor: pointer; }
+#vols input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2.6vh; height: 2.6vh; border-radius: 50%; background: #fff; border: .35vh solid #0b4c72; box-shadow: 0 .3vh 0 rgba(0,0,0,.3); }
+#vols input[type=range]::-moz-range-thumb { width: 2.2vh; height: 2.2vh; border-radius: 50%; background: #fff; border: .35vh solid #0b4c72; }
+#vols .vr.master { font-size: 2.4vh; padding-bottom: 1vh; margin-bottom: 1.4vh; border-bottom: .25vh solid rgba(255,255,255,.25); }
+#vols .vrow2 { display: flex; gap: 1vh; justify-content: center; margin: 1.2vh 0 1.8vh; }
+#vols .vrow2 button { font-family: 'Lilita'; font-size: 2vh; border-radius: 2vh; border: .3vh solid #0b4c72; background: #e9fbff; color: #0b4c72; padding: .5vh 2vh; cursor: pointer; }
+#vols .vrow2 button.on { background: #ff6a57; color: #fff; }
 #settings .row button { min-width: 16vh; font-family: 'Lilita'; font-size: 2.2vh; border-radius: 2vh; border: .3vh solid #0b4c72; background: #e9fbff; color: #0b4c72; padding: .5vh 1.6vh; cursor: pointer; }
 #shop { z-index: 40; inset: 0; margin: auto; transform: none; height: fit-content; width: min(118vh, 96vw); max-height: 96vh; padding: 2.2vh 2.4vh 1.2vh; background: linear-gradient(#1e86c2, #0f5f93); border: .5vh solid #8ff0ff; box-shadow: 0 0 0 100vmax rgba(4,22,36,.6), 0 2vh 5vh rgba(0,0,0,.45); overflow: hidden; }
 #pause { z-index: 40; inset: 0; margin: auto; transform: none; height: fit-content; box-shadow: 0 0 0 100vmax rgba(4,22,36,.45), 0 2vh 5vh rgba(0,0,0,.45); }
@@ -204,12 +214,16 @@ body.hudedit .hud.picked { z-index: 15; outline: .4vh solid #ffd23a; }
     <button class="btn r" id="bQuit"><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>QUIT GAME</button>
   </div>
   <div id="settings" hidden>
-    <div class="row">SOUND <button id="sSound">ON</button></div>
-    <div class="row">MUSIC <button id="sMusic">ON</button></div>
+    <div class="row">SOUND &amp; MUSIC <button id="sVol">VOLUMES</button></div>
     <div class="row">MOUSE SPEED <button id="sMouse">NORMAL</button></div>
     <div class="row">VIEW BOBBING <button id="sBob">ON</button></div>
     <div class="row">QUALITY <button id="sQual">HIGH</button></div>
     <button class="btn g" id="bBack">BACK</button>
+  </div>
+  <div id="vols" hidden>
+    <div id="volRows"></div>
+    <div class="vrow2"><button id="vMute">MUTE ALL</button><button id="vReset">RESET</button></div>
+    <button class="btn g" id="vBack">BACK</button>
   </div>
 </div>
 
@@ -1610,7 +1624,7 @@ function updateStraw(t, dt) {
   const gps = drinking > 0 ? 1.1 + Math.sqrt(s.lps / 5000) * .35 : 0, before = gulpPhase;
   gulpPhase += dt * gps;
   if (drinking > 0 && Math.floor(gulpPhase) !== Math.floor(before)) {
-    gulpKick = 1; SND.slurp(.16 + Math.random() * .12);
+    gulpKick = 1; if (Math.random() < .55) SND.gulp(.32 + Math.random() * .16);
     for (let k = CH - 4; k <= CH; k++) chain.v[k].y -= .35 * (k - CH + 5) / 5;
   }
   gulpKick = Math.max(0, gulpKick - dt * 4);
@@ -1687,7 +1701,7 @@ function coinRain(n) {
     const sx = innerWidth / 2 + (Math.random() - .5) * 220, sy = innerHeight * .45 + (Math.random() - .5) * 120, mx = sx + (Math.random() - .5) * 260, my = sy - 80 - Math.random() * 120;
     const a = c.animate([{ transform: `translate(${sx}px,${sy}px) scale(.3)`, opacity: 0 }, { transform: `translate(${mx}px,${my}px) scale(1.1)`, opacity: 1, offset: .35 }, { transform: `translate(${tx - 14}px,${ty - 14}px) scale(.6)`, opacity: .9 }],
       { duration: 900 + Math.random() * 500, delay: k * 28, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'both' });
-    a.onfinish = () => { coinsFlying--; c.remove(); const el = $('coins'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); if (k % 4 === 0) play(pickOne('coin1', 'coin3', 'coin5', 'coin7'), { vol: .18, rate: 1.15 }); };
+    a.onfinish = () => { coinsFlying--; c.remove(); const el = $('coins'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); if (k % 4 === 0) play(pickOne('coin1', 'coin3', 'coin5', 'coin7'), { cat: 'coins', vol: .3, rate: 1.15 }); };
   }
 }
 // water poured in: white foam rushes round the edges and the shallows, splashes up the shore
@@ -1724,53 +1738,67 @@ function hud(now) {
 }
 
 // ======================================================================================
-// Sound: recorded sounds (public/ocean/snd, all CC0), mixed in three buses: the world round you
-// (waves, birds, wind, seagulls), music, and the game's sounds
+// Sound: recorded sounds (public/ocean/snd, all CC0: see CREDITS.txt there), each kind on its own
+// volume (Settings → Sound & Music): music, the sea and birds, drinking, splashes, footsteps, coins,
+// gifts and events, the porta-potty, menu clicks, and everything together
 // ======================================================================================
-let ac = null, master = null, busSfx = null, busAmb = null, busMusic = null, noiseBuf = null, sndReady = false;
+let ac = null, master = null, noiseBuf = null, sndReady = false;
 const buffers = {};
-let musicOn = (() => { try { return localStorage.ocMusic !== '0'; } catch { return true; } })();
-const SND_FILES = ['wave1', 'wave2', 'wave3', 'wave4', 'birds', 'wind', 'music', 'gull1', 'gull2', 'gull3', 'gull4', 'gull5', 'gull6', 'gull7', 'suck1', 'suck2',
-  ...[1, 2, 3, 4, 5, 6, 7, 8].map(k => 'slurp' + k), ...[1, 2, 3, 4, 5, 6].map(k => 'splashs' + k), 'splash01', 'splash02', 'splash04', 'splash06', 'bubble01', 'bubble02', 'bubble03',
-  'pee', 'pee2', 'flush', 'flush2', 'coin1', 'coin3', 'coin5', 'coin7', 'coins02', 'coins03', 'coins04', 'coinsplash', 'chest', 'lock', 'chain01', 'chain02', 'chain03', 'slam', 'metal',
-  'roar', 'roar2', 'slime', 'swish1', 'swish2', 'swish3', 'swish4', 'step1', 'step2', 'click', 'hover', 'switch', 'steel01', 'steel03', 'steel05', 'steel07', 'steel09', 'steel12', 'gong'];
+const SND_CATS = [
+  ['master', 'EVERYTHING', .9], ['music', 'MUSIC', .3], ['amb', 'SEA, BIRDS & WIND', .85], ['drink', 'DRINKING', 1], ['water', 'SPLASHES', .85],
+  ['steps', 'FOOTSTEPS', .6], ['coins', 'COINS & SHOP', .8], ['events', 'GIFTS & EVENTS', .9], ['potty', 'PORTA-POTTY', .8], ['ui', 'MENU CLICKS', .6],
+];
+const VOL = Object.fromEntries(SND_CATS.map(([k]) => [k, 100]));
+try { Object.assign(VOL, JSON.parse(localStorage.ocVol || '{}')); } catch { }
+const BUS = {};
+const busLevel = k => { const c = SND_CATS.find(x => x[0] === k); return c[2] * Math.pow(clamp(+VOL[k] || 0, 0, 100) / 100, 1.7); };
+function applyVolumes() {
+  if (!ac) return;
+  for (const [k] of SND_CATS) { const g = k === 'master' ? master : BUS[k]; if (g) g.gain.setTargetAtTime(k === 'master' && muted ? 0 : busLevel(k), ac.currentTime, .05); }
+}
+const range = (a, n) => Array.from({ length: n }, (_, k) => a + (k + 1));
+const SND_FILES = ['surf', 'lap', 'birds', 'wind', 'music', ...range('gull', 7), 'sip_loop', 'sip_loop2', ...range('sip', 12), ...range('gulp', 3), ...range('sand', 10),
+  ...range('splashs', 6), 'spla', 'splb', 'splc', ...range('bigspl', 3), 'bubble01', 'bubble02', 'bubble03', 'pee_loop', 'flush', 'growl1', 'growl2',
+  'coin1', 'coin3', 'coin5', 'coin7', 'coins02', 'coins03', 'coins04', 'coinsplash', 'chest', 'lock', 'chain01', 'chain02', 'chain03', 'slam', 'metal', 'slime',
+  ...range('swish', 4), 'click', 'hover', 'switch', 'steel01', 'steel03', 'steel05', 'steel07', 'steel09', 'steel12', 'gong'];
 const pickOne = (...a) => a[Math.floor(Math.random() * a.length)];
+const pickArr = a => a[Math.floor(Math.random() * a.length)];
 function audio() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
-  master = ac.createGain(); master.gain.value = muted ? 0 : .9;
+  master = ac.createGain();
   // a gentle limiter, so lots at once never clips
-  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .25;
   master.connect(comp).connect(ac.destination);
-  busSfx = ac.createGain(); busSfx.connect(master);
-  busAmb = ac.createGain(); busAmb.gain.value = .7; busAmb.connect(master);
-  busMusic = ac.createGain(); busMusic.gain.value = musicOn ? .3 : 0; busMusic.connect(master);
+  for (const [k] of SND_CATS) if (k !== 'master') { BUS[k] = ac.createGain(); BUS[k].connect(master); }
+  applyVolumes();
   noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
   Promise.all(SND_FILES.map(n => fetch(`/ocean/snd/${n}.ogg`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { buffers[n] = buf; }).catch(() => {})))
     .then(() => { sndReady = true; startLoops(); });
   return ac;
 }
-// one sound: volume, speed (a little random so repeats never sound the same), left/right, which bus
+// one sound: which kind (its volume), how loud, speed (a little random so repeats never sound the
+// same), left/right
 const lastPlayed = {};
-function play(name, { vol = 1, rate = 1, vary = .06, pan = 0, bus = null, delay = 0 } = {}) {
+function play(name, { vol = 1, rate = 1, vary = .05, pan = 0, cat = 'events', delay = 0 } = {}) {
   if (!ac || !buffers[name]) return null;
   if (!delay) { if (ac.currentTime - (lastPlayed[name] || -1) < .035) return null; lastPlayed[name] = ac.currentTime; }
   const s = ac.createBufferSource(); s.buffer = buffers[name]; s.playbackRate.value = rate * (1 + (Math.random() - .5) * 2 * vary);
   const g = ac.createGain(); g.gain.value = vol; const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
-  s.connect(g).connect(p).connect(bus || busSfx); s.start(ac.currentTime + delay); return { s, g };
+  s.connect(g).connect(p).connect(BUS[cat] || BUS.events); s.start(ac.currentTime + delay); return { s, g };
 }
-// a sound that keeps going, faded up and down by the game (drinking, peeing)
-function loopOf(name, bus, { filter = null } = {}) {
+// a sound that keeps going, faded up and down by the game (drinking, peeing, the sea)
+function loopOf(name, cat, { filter = null, offset = 0 } = {}) {
   const s = ac.createBufferSource(); s.buffer = buffers[name]; s.loop = true;
   const g = ac.createGain(); g.gain.value = 0;
-  let node = s; if (filter) { const f = ac.createBiquadFilter(); f.type = filter; f.frequency.value = 4000; s.connect(f); node = f; g.filter = f; }
-  node.connect(g).connect(bus); s.start(); return { s, g };
+  let node = s; if (filter) { const f = ac.createBiquadFilter(); f.type = filter; f.frequency.value = 6000; s.connect(f); node = f; g.filter = f; }
+  node.connect(g).connect(BUS[cat]); s.start(0, offset * (buffers[name]?.duration || 0)); return { s, g };
 }
 // long ambience (birds, wind): each pass fades in over the last one's fade out, so it never jumps
 const ambG = {};
 function ambience(name) {
   const buf = buffers[name]; if (!buf) return;
-  ambG[name] = ac.createGain(); ambG[name].gain.value = 0; ambG[name].connect(busAmb);
+  ambG[name] = ac.createGain(); ambG[name].gain.value = 0; ambG[name].connect(BUS.amb);
   const run = () => {
     const s = ac.createBufferSource(); s.buffer = buf; const g = ac.createGain(), t = ac.currentTime, d = buf.duration;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 3); g.gain.setValueAtTime(1, t + d - 3); g.gain.linearRampToValueAtTime(0, t + d);
@@ -1783,63 +1811,74 @@ function ambience(name) {
 function levelMix() {
   if (!ac || !sndReady || !L) return;
   const t = ac.currentTime, set = (n, v) => ambG[n] && ambG[n].gain.setTargetAtTime(v, t, 1.2);
-  set('birds', L.volcano ? .12 : L.reef ? .6 : L.ruins ? .5 : .45);
-  set('wind', L.cliffs ? .75 : L.ruins ? .55 : L.volcano ? .5 : .3);
+  set('birds', L.volcano ? .1 : L.reef ? .5 : L.ruins ? .45 : .4);
+  set('wind', L.cliffs ? .6 : L.ruins ? .45 : L.volcano ? .4 : .22);
 }
-let suck = null, suck2 = null, peeL = null, music = null;
+let sipA = null, sipB = null, peeL = null, music = null, surfL = null, lapL = null;
 function startLoops() {
-  suck = loopOf('suck1', busSfx, { filter: 'lowpass' }); suck2 = loopOf('suck2', busSfx, { filter: 'lowpass' });
-  peeL = loopOf('pee', busSfx);
+  // drinking: a steady sip (thin straws), and a deeper, heavier one (the hoses)
+  sipA = loopOf('sip_loop', 'drink', { filter: 'lowpass' }); sipB = loopOf('sip_loop2', 'drink', { filter: 'lowpass' });
+  peeL = loopOf('pee_loop', 'potty');
+  // the sea: a calm surf all the time (louder the nearer the water), gentle lapping right by it
+  surfL = loopOf('surf', 'amb'); lapL = loopOf('lap', 'amb', { offset: .4 });
   ambience('birds'); ambience('wind'); levelMix();
-  music = loopOf('music', busMusic); music.g.gain.value = 1;
+  music = loopOf('music', 'music'); music.g.gain.value = 1;
 }
-function setMusic(on) { musicOn = on; try { localStorage.ocMusic = on ? '1' : '0'; } catch { } if (busMusic) busMusic.gain.setTargetAtTime(on ? .3 : 0, ac.currentTime, .3); }
-// the world round you, every frame: waves (louder near the water), seagulls now and then
-let nextWave = 0, nextGull = 0, waterNear = 0, nearT = 0;
+// the world round you, every frame: the sea louder near the water, seagulls now and then
+let nextGull = 0, waterNear = 0, waterDist = 40, nearT = 0;
 function tickAmbience(t) {
-  if (!sndReady || muted) return;
+  if (!sndReady) return;
   if (t > nearT) {                 // how close is the water? (a ring of samples round you, twice a second)
     nearT = t + .5; let best = 40;
     for (let r = 2; r <= 34; r += 4) { for (let a = 0; a < 8; a++) { const g = groundOrWater(P.x + Math.cos(a / 8 * Math.PI * 2) * r, P.z + Math.sin(a / 8 * Math.PI * 2) * r); if (g.water) { best = r; break; } } if (best < 40) break; }
-    waterNear = clamp(1 - best / 40, .12, 1);
+    const here = groundOrWater(P.x, P.z); if (here.water) best = 0;
+    waterDist = best; waterNear = clamp(1 - best / 40, .18, 1);
+    const now = ac.currentTime;
+    if (surfL) surfL.g.gain.setTargetAtTime(.35 + .65 * waterNear, now, 1.5);
+    if (lapL) lapL.g.gain.setTargetAtTime(clamp(1 - best / 12, 0, 1) * .9, now, 1);
   }
-  if (t > nextWave) { nextWave = t + 1.1 + Math.random() * 2.4; play(pickOne('wave1', 'wave2', 'wave3', 'wave4'), { bus: busAmb, vol: (.45 + Math.random() * .55) * waterNear, pan: (Math.random() - .5) * 1.4, vary: .1 }); }
-  if (!L.volcano && t > nextGull) { nextGull = t + 9 + Math.random() * 22; play(pickOne('gull1', 'gull2', 'gull3', 'gull4', 'gull5', 'gull6', 'gull7'), { bus: busAmb, vol: .25 + Math.random() * .25, pan: (Math.random() - .5) * 1.6 }); }
+  if (!L.volcano && t > nextGull) { nextGull = t + 10 + Math.random() * 22; play(pickArr(range('gull', 7)), { cat: 'amb', vol: .4 + Math.random() * .35, pan: (Math.random() - .5) * 1.6 }); }
   if (L.volcano && Math.random() < .0015) { rumble(.4); camShake = Math.max(camShake, .22); }
 }
-function rumble(v = .6) {             // the volcano: a low rumble (filtered noise)
+function rumble(v = .6) {             // the volcano, the kraken: a low rumble (filtered noise)
   if (!ac) return;
   const t = ac.currentTime, s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 90;
   const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .8); g.gain.linearRampToValueAtTime(0, t + 3.2);
-  s.connect(f).connect(g).connect(busAmb); s.start(t); s.stop(t + 3.3);
+  s.connect(f).connect(g).connect(BUS.amb); s.start(t); s.stop(t + 3.3);
 }
-// small synth blips for the UI (only where a recorded sound wouldn't fit)
-function tone(f, len = .15, type = 'sine', vol = .2, to = null, delay = 0) {
-  if (muted || !audio()) return;
-  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(busSfx); o.start(t); o.stop(t + len + .05);
+// the drinking sound, every frame: thin straws sip, big hoses pull heavy and low
+function drinkSound(on, lps) {
+  if (!sipA || !ac) return;
+  const k = Math.sqrt(lps / 123000), now = ac.currentTime, tc = on ? .05 : .14;
+  sipA.g.gain.setTargetAtTime(on ? .85 * (1 - k * .55) : 0, now, tc);
+  sipB.g.gain.setTargetAtTime(on ? .2 + .75 * k : 0, now, tc);
+  sipA.s.playbackRate.setTargetAtTime(1.12 - .4 * k, now, .2); sipB.s.playbackRate.setTargetAtTime(1 - .3 * k, now, .2);
+  sipA.g.filter.frequency.setTargetAtTime(9000 - 5000 * k, now, .1); sipB.g.filter.frequency.setTargetAtTime(6000 - 3500 * k, now, .1);
 }
 const SND = {
-  coin: () => play(pickOne('coin1', 'coin3', 'coin5', 'coin7'), { vol: .55 }),
-  treasure: () => { play('chest', { vol: .9 }); play('coins04', { vol: .6, delay: .12 }); play('steel01', { vol: .55, delay: .2, vary: 0 }); },
-  sell: () => { play('coins02', { vol: .9 }); play('steel12', { vol: .6, delay: .08, vary: 0 }); },
-  buy: () => { play('coins03', { vol: .9 }); play('steel05', { vol: .55, delay: .06, vary: 0 }); },
-  nope: () => play('metal', { vol: .35, rate: 1.4 }),
-  splash: (v = .8) => play(pickOne('splashs1', 'splashs2', 'splashs3', 'splashs4', 'splashs5', 'splashs6', 'splash02', 'splash04'), { vol: v }),
-  bigSplash: () => { play(pickOne('splash01', 'splash04'), { vol: 1, rate: .85 }); play(pickOne('splashs1', 'splashs3'), { vol: .7, delay: .08 }); },
-  pop: () => { play(pickOne('bubble01', 'bubble02', 'bubble03'), { vol: .7 }); play(pickOne('swish1', 'swish2'), { vol: .35 }); },
-  coinsGift: () => { play('coins04', { vol: .8 }); play('coinsplash', { vol: .5, delay: .1 }); },
+  coin: () => play(pickOne('coin1', 'coin3', 'coin5', 'coin7'), { cat: 'coins', vol: .7 }),
+  treasure: () => { play('chest', { cat: 'coins' }); play('coins04', { cat: 'coins', vol: .7, delay: .12 }); play('steel01', { cat: 'coins', vol: .6, delay: .2, vary: 0 }); },
+  sell: () => { play('coins02', { cat: 'coins' }); play('steel12', { cat: 'coins', vol: .6, delay: .08, vary: 0 }); },
+  buy: () => { play('coins03', { cat: 'coins' }); play('steel05', { cat: 'coins', vol: .6, delay: .06, vary: 0 }); },
+  nope: () => play('metal', { cat: 'ui', vol: .5, rate: 1.4 }),
+  splash: (v = .8) => play(pickArr(range('splashs', 6)), { cat: 'water', vol: v }),
+  bigSplash: () => { play(pickArr(range('bigspl', 3)), { cat: 'water', vol: .9 }); },
+  pour: () => play(pickOne('spla', 'splb', 'splc'), { cat: 'water', vol: .8 }),
+  pop: () => { play(pickOne('bubble01', 'bubble02', 'bubble03'), { cat: 'water', vol: .8 }); },
+  coinsGift: () => { play('coins04', { cat: 'coins', vol: .85 }); play('coinsplash', { cat: 'coins', vol: .5, delay: .1 }); },
   clang: () => { play('slam', { vol: .9 }); play(pickOne('chain01', 'chain02', 'chain03'), { vol: .8, delay: .05 }); },
-  unlock: () => { play('lock', { vol: .8 }); play('chain03', { vol: .5, delay: .1 }); },
-  level: () => { play('steel07', { vol: .8, vary: 0 }); play('gong', { vol: .35, delay: .4 }); },
-  tick: () => play('click', { vol: .45, rate: 1.25, vary: 0 }),
-  knock: () => { play(pickOne('swish1', 'swish2', 'swish3', 'swish4'), { vol: .9 }); },
-  rumble: () => { play('roar', { vol: .8, rate: .7 }); play('slime', { vol: .7, delay: .35 }); rumble(.8); },
+  unlock: () => { play('lock', { vol: .9 }); play('chain03', { vol: .6, delay: .1 }); },
+  level: () => { play('steel07', { vol: .8, vary: 0 }); play('gong', { vol: .4, delay: .4 }); },
+  tick: () => play('click', { vol: .7, rate: 1.25, vary: 0 }),
+  knock: () => { play(pickArr(range('swish', 4)), { vol: .8 }); },
+  rumble: () => { play('growl1', { vol: 1 }); play('slime', { vol: .7, delay: .5 }); rumble(.8); },
+  growl: () => play('growl2', { vol: .55, rate: .9 + Math.random() * .2 }),
   saved: () => { play('steel03', { vol: .8, vary: 0 }); play('swish3', { vol: .4 }); },
-  flush: () => play(pickOne('flush', 'flush2'), { vol: .8 }),
-  step: (wet) => wet ? play(pickOne('splashs2', 'splashs5'), { vol: .12, rate: 1.4 }) : play(pickOne('step1', 'step2'), { vol: .38, vary: .12 }),
-  slurp: (v = .5) => play(pickOne('slurp1', 'slurp2', 'slurp3', 'slurp4', 'slurp5', 'slurp6', 'slurp7', 'slurp8'), { vol: v, vary: .1 }),
-  click: () => play('click', { vol: .5 }), hover: () => play('hover', { vol: .25 }),
+  flush: () => play('flush', { cat: 'potty', vol: .9 }),
+  step: (wet) => wet ? play(pickOne('splashs2', 'splashs4', 'splashs5', 'splashs6'), { cat: 'steps', vol: .35, rate: 1.25, vary: .1 }) : play(pickArr(range('sand', 10)), { cat: 'steps', vol: .8, vary: .08 }),
+  gulp: (v = .5) => play(pickArr(range('gulp', 3)), { cat: 'drink', vol: v, vary: .06 }),
+  sip: (v = .5) => play(pickArr(range('sip', 12)), { cat: 'drink', vol: v, vary: .08 }),
+  click: () => play('click', { cat: 'ui', vol: .8 }), hover: () => play('hover', { cat: 'ui', vol: .5 }),
 };
 // UI sounds on every button
 document.addEventListener('click', e => { if (e.target.closest('button')) { audio(); SND.click(); } }, true);
@@ -2026,13 +2065,7 @@ function step(dt, now) {
     }
     if (Math.random() < dt * (6 + 14 * strength)) { const a = Math.random() * Math.PI * 2, rr = .1 + s.cm * .008; emit(swirl.x + Math.cos(a) * rr, wy + .02, swirl.z + Math.sin(a) * rr, Math.cos(a) * .4, .6 + Math.random() * (.5 + strength), Math.sin(a) * .4, .45, .03 + s.cm * .002, '#ffffff', 7); }
   } else suckAt.on = 0;
-  if (suck) {          // the suction: thin straws hiss high, the big hoses roar low
-    const on = !muted && drinking > 0, k = Math.sqrt(s.lps / 123000), now2 = ac.currentTime;
-    suck.g.gain.setTargetAtTime(on ? .16 + .22 * (1 - k) : 0, now2, on ? .06 : .12);
-    suck2.g.gain.setTargetAtTime(on ? .08 + .38 * k : 0, now2, on ? .06 : .12);
-    suck.s.playbackRate.setTargetAtTime(1.18 - .3 * k, now2, .2); suck2.s.playbackRate.setTargetAtTime(1.05 - .35 * k, now2, .2);
-    suck.g.filter.frequency.setTargetAtTime(2200 + 5000 * (1 - k), now2, .1); suck2.g.filter.frequency.setTargetAtTime(900 + 2500 * (1 - k), now2, .1);
-  }
+  drinkSound(drinking > 0, s.lps);          // the suction: thin straws sip, big hoses pull heavy and low
   // ---- treasure: picked up where it's shallow enough to wade ----
   for (const c of chests) {
     if (c.got || Math.hypot(c.x - P.x, c.z - P.z) > 1.8) continue;
@@ -2275,7 +2308,7 @@ function tickKraken(t, dt) {
     if (was < .05 && KR.k >= .05 && KR.on && g.water) splashAt(bx, bz, 30, 1.1);
   });
   // the water thrashing: splashes now and then
-  if (KR.on && KR.k > .5 && t > KR.churn) { KR.churn = t + .7 + Math.random() * 1.2; SND.splash(.35 + Math.random() * .3); if (Math.random() < .3) play('slime', { vol: .35, rate: .8 + Math.random() * .3 }); }
+  if (KR.on && KR.k > .5 && t > KR.churn) { KR.churn = t + .7 + Math.random() * 1.2; SND.splash(.35 + Math.random() * .3); if (Math.random() < .3) play('slime', { vol: .35, rate: .8 + Math.random() * .3 }); else if (Math.random() < .25) SND.growl(); }
 }
 // where the camera goes while you're held (called after the normal camera is placed)
 function krakenCamera(t) {
@@ -2350,7 +2383,7 @@ setInterval(() => { if (document.hidden) runEvents(); }, 500);     // (still don
 function onEvent(m) {
   const from = m.from || 'Someone', who = `<div class="ol who">${esc(from)}</div>`;
   switch (m.kind) {
-    case 'add': { const n = Math.max(0, +m.amount || 0); addVolume(n / F); showGift('add', n, from); n >= L.litres * .05 ? SND.bigSplash() : SND.splash(.7); foamPending = Math.max(foamPending, Math.min(1, .3 + n / (L.litres * .1))); break; }
+    case 'add': { const n = Math.max(0, +m.amount || 0); addVolume(n / F); showGift('add', n, from); n >= L.litres * .05 ? SND.bigSplash() : SND.pour(); foamPending = Math.max(foamPending, Math.min(1, .3 + n / (L.litres * .1))); break; }
     case 'remove': {
       // the water goes, and you're paid for it
       const n = Math.max(0, +m.amount || 0), c = Math.max(0, Math.round(+m.coins || 0));
@@ -2379,7 +2412,7 @@ function onEvent(m) {
     case 'options': setOptions(m); break;
   }
 }
-function setOptions(o) { if (typeof o.bob === 'boolean') viewBob = o.bob; if (o.hud && typeof o.hud === 'object' && !editing) loadHud(o.hud); menuOpts(); }
+function setOptions(o) { if (typeof o.bob === 'boolean') viewBob = o.bob; if (o.vol && typeof o.vol === 'object' && Object.keys(o.vol).length) { for (const [k] of SND_CATS) if (Number.isFinite(+o.vol[k])) VOL[k] = clamp(+o.vol[k], 0, 100); applyVolumes(); } if (o.hud && typeof o.hud === 'object' && !editing) loadHud(o.hud); menuOpts(); }
 
 // ======================================================================================
 // The shop
@@ -2506,7 +2539,7 @@ function renderShop() {
   if (justBought) { const el = grid.querySelector(`[data-card="${justBought}"]`); if (el) shopBurst(el); justBought = null; }
   const broke = () => { traderSay = sayPick('broke'); SND.nope(); renderShop(); const g = $('shopGrid'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); };
   grid.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const s = STRAWS.find(x => x.id === b.dataset.buy); if (save.owned.includes(s.id)) return; if (save.coins < s.price) return broke(); save.coins -= s.price; save.owned.push(s.id); save.straw = s.id; makeGrip(); SND.buy(); saveSoon(); justBought = s.id; traderSay = sayPick('bought'); renderShop(); });
-  grid.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { if (!save.owned.includes(b.dataset.use)) return; save.straw = b.dataset.use; makeGrip(); play('switch', { vol: .6 }); saveSoon(); renderShop(); });
+  grid.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { if (!save.owned.includes(b.dataset.use)) return; save.straw = b.dataset.use; makeGrip(); play('switch', { cat: 'ui', vol: .7 }); saveSoon(); renderShop(); });
   grid.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const u = UPGRADES.find(x => x.id === b.dataset.up), lv = save.upg[u.id] || 0; if (lv >= 5) return; if (save.coins < u.price[lv]) return broke(); save.coins -= u.price[lv]; save.upg[u.id] = lv + 1; SND.buy(); saveSoon(); justBought = u.id; traderSay = sayPick(lv + 1 >= 5 ? 'maxed' : 'upgraded'); renderShop(); });
 }
 document.querySelectorAll('#shop .tabs button').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; renderShop(); });
@@ -2519,10 +2552,10 @@ $('traderPic').innerHTML = TRADER_SVG;
 // Pause menu
 // ======================================================================================
 function menuOpts() {
-  $('sSound').textContent = muted ? 'OFF' : 'ON'; $('sMouse').textContent = lookSpeed < 1 ? 'SLOW' : lookSpeed > 1 ? 'FAST' : 'NORMAL';
-  $('sBob').textContent = viewBob ? 'ON' : 'OFF'; $('sMusic').textContent = musicOn ? 'ON' : 'OFF'; $('sQual').textContent = quality ? 'HIGH' : 'FAST';
+  $('sMouse').textContent = lookSpeed < 1 ? 'SLOW' : lookSpeed > 1 ? 'FAST' : 'NORMAL';
+  $('sBob').textContent = viewBob ? 'ON' : 'OFF'; $('sQual').textContent = quality ? 'HIGH' : 'FAST';
 }
-function openPause() { if (state === 'pause' || state === 'start') return; prevState = state === 'shop' ? 'play' : state; state = 'pause'; $('pause').hidden = false; $('pMain').hidden = false; $('settings').hidden = true; $('shop').hidden = true; mouseDown = false; }
+function openPause() { if (state === 'pause' || state === 'start') return; prevState = state === 'shop' ? 'play' : state; state = 'pause'; $('pause').hidden = false; $('pMain').hidden = false; $('settings').hidden = true; $('vols').hidden = true; $('shop').hidden = true; mouseDown = false; }
 let prevState = 'play';
 function resume() { $('pause').hidden = true; state = prevState === 'potty' ? 'play' : prevState; audio(); canvas.requestPointerLock?.(); }
 $('bResume').onclick = resume;
@@ -2530,8 +2563,24 @@ $('bSettings').onclick = () => { $('pMain').hidden = true; $('settings').hidden 
 $('bBack').onclick = () => { $('pMain').hidden = false; $('settings').hidden = true; };
 $('bRestart').onclick = () => { $('pause').hidden = true; state = 'play'; fadeTo(() => startLevel(save.level)); };
 $('bQuit').onclick = () => { saveNow(); window.close(); setTimeout(() => message('SAVED', 'You can close this window', '#fff', 5000), 300); };
-$('sSound').onclick = () => { muted = !muted; if (master) master.gain.value = muted ? 0 : .9; menuOpts(); };
-$('sMusic').onclick = () => { setMusic(!musicOn); menuOpts(); };
+// the volumes: one slider for each kind of sound (and everything together), saved in Unbound
+const VOL_TRY = { master: () => SND.coin(), music: () => { }, amb: () => play(pickArr(range('gull', 7)), { cat: 'amb', vol: .6 }), drink: () => SND.gulp(.6), water: () => SND.pour(), steps: () => SND.step(false),
+  coins: () => SND.coin(), events: () => SND.level(), potty: () => play('flush', { cat: 'potty', vol: .6 }), ui: () => SND.click() };
+let volSaveT = 0;
+function saveVol() { try { localStorage.ocVol = JSON.stringify(VOL); } catch { } clearTimeout(volSaveT); volSaveT = setTimeout(() => post('/api/ocean/options', { vol: VOL }).catch(() => {}), 500); }
+function renderVols() {
+  $('volRows').innerHTML = SND_CATS.map(([k, n]) => `<label class="vr ${k === 'master' ? 'master' : ''}"><span>${n}</span><input type="range" min="0" max="100" step="1" value="${Math.round(VOL[k])}" data-vol="${k}" style="--p:${Math.round(VOL[k])}%"><span id="vv_${k}">${Math.round(VOL[k])}%</span></label>`).join('');
+  $('volRows').querySelectorAll('[data-vol]').forEach(r => {
+    r.oninput = () => { const k = r.dataset.vol; VOL[k] = +r.value; r.style.setProperty('--p', r.value + '%'); $('vv_' + k).textContent = r.value + '%'; audio(); applyVolumes(); saveVol(); };
+    r.onchange = () => { audio(); VOL_TRY[r.dataset.vol]?.(); };
+  });
+  $('vMute').textContent = muted ? 'UNMUTE' : 'MUTE ALL'; $('vMute').classList.toggle('on', muted);
+}
+$('sVol').onclick = () => { $('settings').hidden = true; $('vols').hidden = false; renderVols(); };
+$('vBack').onclick = () => { $('vols').hidden = true; $('settings').hidden = false; };
+$('vMute').onclick = () => { muted = !muted; try { localStorage.ocMuted = muted ? '1' : '0'; } catch { } applyVolumes(); renderVols(); };
+$('vReset').onclick = () => { for (const [k] of SND_CATS) VOL[k] = 100; applyVolumes(); saveVol(); renderVols(); };
+try { muted = localStorage.ocMuted === '1'; } catch { }
 $('sMouse').onclick = () => { lookSpeed = lookSpeed < 1 ? 1 : lookSpeed === 1 ? 1.6 : .6; try { localStorage.ocLook = lookSpeed; } catch { } menuOpts(); };
 $('sBob').onclick = () => { viewBob = !viewBob; post('/api/ocean/options', { bob: viewBob }).catch(() => {}); menuOpts(); };
 $('sQual').onclick = () => { quality = !quality; renderer.setPixelRatio(quality ? Math.min(devicePixelRatio, 1.5) : .75); renderer.setSize(innerWidth, innerHeight); menuOpts(); };
@@ -2552,7 +2601,7 @@ addEventListener('keydown', e => {
   if (state === 'hudedit') { if (k === 'escape' || k === 'enter') closeHudEdit(); return; }
   if (k === 'escape') { if (state === 'shop') closeShop(); else if (state === 'pause') resume(); else openPause(); return; }
   if (state === 'shop' && (k === 'e' || k === 'x')) { closeShop(); return; }
-  if (state === 'shop' && (k === '1' || k === '2')) { shopTab = k === '1' ? 'straws' : 'upgrades'; play('switch', { vol: .5 }); renderShop(); return; }
+  if (state === 'shop' && (k === '1' || k === '2')) { shopTab = k === '1' ? 'straws' : 'upgrades'; play('switch', { cat: 'ui', vol: .6 }); renderShop(); return; }
   keys.add(k);
   if (k === 'e' && state === 'play' && hutPos && Math.hypot(hutPos.x - P.x, hutPos.z - P.z) < 5.2) openShop();
 });
@@ -2689,7 +2738,7 @@ async function boot() {
   $('center').hidden = true; msgUntil = 0;
   listen();
   requestAnimationFrame(frame);
-  window.__oc = { setStraw: id => { save.straw = id; if (!save.owned.includes(id)) save.owned.push(id); makeGrip(); }, places: () => ({ potty: [pottyPos.x, pottyPos.z], hut: [hutPos.x, hutPos.z] }), aim, get drinking() { return drinking; }, get tooFar() { return tooFar; }, P, save, groundOrWater, H: (x, z) => Hfn(x, z), onEvent, onReset, litres, regions, get state() { return state; }, set state(v) { state = v; }, startLevel, keys, camera, scene, setMouse: v => mouseDown = v, nextLevel, openShop, snd: () => ({ ready: sndReady, n: Object.keys(buffers).length, ctx: ac && ac.state }), openHudEdit, closeHudEdit, get hudLayout() { return hudLayout; }, chain, get lifeSpots() { return lifeSpots; }, get evQueue() { return evQueue.length; }, strawPics, get WET() { return WET; }, get DS() { return DS; }, get knockQueue() { return knockQueue; }, get jailLeft() { return Math.max(0, jailUntil - performance.now()); } };
+  window.__oc = { setStraw: id => { save.straw = id; if (!save.owned.includes(id)) save.owned.push(id); makeGrip(); }, places: () => ({ potty: [pottyPos.x, pottyPos.z], hut: [hutPos.x, hutPos.z] }), aim, get drinking() { return drinking; }, get tooFar() { return tooFar; }, P, save, groundOrWater, H: (x, z) => Hfn(x, z), onEvent, onReset, litres, regions, get state() { return state; }, set state(v) { state = v; }, startLevel, keys, camera, scene, setMouse: v => mouseDown = v, nextLevel, openShop, snd: () => ({ ready: sndReady, n: Object.keys(buffers).length, want: SND_FILES.length, missing: SND_FILES.filter(n => !buffers[n]), ctx: ac && ac.state }), SND, VOL, get busGains() { return Object.fromEntries(Object.entries(BUS).map(([k, g]) => [k, +g.gain.value.toFixed(3)])); }, openHudEdit, closeHudEdit, get hudLayout() { return hudLayout; }, chain, get lifeSpots() { return lifeSpots; }, get evQueue() { return evQueue.length; }, strawPics, get WET() { return WET; }, get DS() { return DS; }, get knockQueue() { return knockQueue; }, get jailLeft() { return Math.max(0, jailUntil - performance.now()); } };
 }
 boot();
 </script>
