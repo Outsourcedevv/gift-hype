@@ -49,17 +49,22 @@ canvas { display: block; }
 #jail { left: 50%; transform: translateX(-50%); width: max-content; top: 46%; text-align: center; }
 #jail .t { font-size: 5vh; color: #ffd84a; } #jail .n { font-size: 10vh; color: var(--cream); line-height: 1; }
 #jail .by { display: inline-block; margin-top: 1vh; background: rgba(0,0,0,.45); border-radius: 3vh; padding: .6vh 2.4vh; font-family: 'Fredoka'; color: #fff; font-size: 2.6vh; }
-#reset { left: 50%; transform: translateX(-50%); width: max-content; top: 13vh; text-align: center; }
-#reset .t { font-size: 6.2vh; color: var(--red); }
+/* the reset: big, in the middle of the screen (movable with Move HUD like everything else) */
+#reset { left: 50%; top: 44%; transform: translate(-50%, -50%); width: max-content; text-align: center; z-index: 5; }
+#reset .t { font-size: 13vh; line-height: .95; color: var(--red); }
 #reset.saved .t { color: var(--cyan); }
-#reset .img img { height: 9vh; filter: drop-shadow(0 .4vh 0 rgba(0,0,0,.4)); }
-#reset .img .nm { font-size: 2.4vh; }
-#reset .n { font-size: 5.6vh; color: var(--red); line-height: 1; }
-#reset .by { font-size: 2.4vh; text-transform: uppercase; }
+#reset .img { margin: .6vh 0; }
+#reset .img img { height: 17vh; filter: drop-shadow(0 .6vh 0 rgba(0,0,0,.4)); animation: rsimg 1.2s ease-in-out infinite; }
+@keyframes rsimg { 50% { transform: scale(1.06); } }
+#reset .img .nm { font-size: 4vh; }
+#reset .n { font-size: 10vh; color: var(--red); line-height: 1; }
+#reset .by { font-size: 3.6vh; text-transform: uppercase; margin-top: .4vh; }
 #reset.saved .by { color: var(--cyan); }
 #potty { inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 24vh; }
 #potty .t { font-size: 5.4vh; color: #ffd84a; white-space: nowrap; }
 #potty .s { font-size: 2.3vh; margin-top: .3vh; }
+#potty .c { font-size: 3.6vh; color: #ffd23a; margin-top: 1vh; }
+#potty .c.bump { animation: bump .2s; }
 #potty .track { width: 40vh; height: 2vh; margin-top: 1vh; border-radius: 1vh; border: .3vh solid #e9fbff; background: #0d3550; overflow: hidden; }
 #potty .fill { height: 100%; background: linear-gradient(#fff07a, #f2c81a); width: 0; }
 #fade { inset: 0; background: #fff; opacity: 0; transition: opacity .6s; }
@@ -78,12 +83,10 @@ canvas { display: block; }
 .g { background: linear-gradient(#7ee04a, #3aa61c); } .o { background: linear-gradient(#ffc23a, #f08a12); } .p { background: linear-gradient(#b67bff, #7a38e2); } .r { background: linear-gradient(#ff6a57, #db2b1f); }
 #settings .row { display: flex; justify-content: space-between; align-items: center; margin: 0 0 1.4vh; font-family: 'Lilita'; font-size: 2.6vh; }
 #settings .row button { min-width: 16vh; font-family: 'Lilita'; font-size: 2.2vh; border-radius: 2vh; border: .3vh solid #0b4c72; background: #e9fbff; color: #0b4c72; padding: .5vh 1.6vh; cursor: pointer; }
-#shop { width: min(118vh, 96vw); max-height: 96vh; padding: 3.2vh 2.4vh 1.2vh; background: linear-gradient(#2a9bd6, #136aa0 60%, #0f5a8a); border: .7vh solid #8a5a2e; box-shadow: 0 0 0 .45vh #4a2e14, inset 0 0 0 .35vh rgba(255,255,255,.25), 0 2.4vh 6vh rgba(0,0,0,.5); overflow: visible; }
-#shop .thatch { position: absolute; left: -1.6vh; right: -1.6vh; top: -2.6vh; height: 4.6vh; border-radius: 1.6vh 1.6vh .6vh .6vh;
-  background: repeating-linear-gradient(100deg, #e8c46a 0 .9vh, #c99a42 .9vh 1.3vh, #f0d27a 1.3vh 2.1vh, #b8862e 2.1vh 2.4vh); box-shadow: 0 .6vh 0 rgba(0,0,0,.25); border: .35vh solid #7a5520; }
-#shop .thatch::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1.4vh; height: 1.6vh; background: radial-gradient(circle at 50% 0, #d9b25a 0 .9vh, transparent .95vh) 0 0 / 1.8vh 1.6vh repeat-x; }
+#shop { z-index: 40; inset: 0; margin: auto; transform: none; height: fit-content; width: min(118vh, 96vw); max-height: 96vh; padding: 2.2vh 2.4vh 1.2vh; background: linear-gradient(#1e86c2, #0f5f93); border: .5vh solid #8ff0ff; box-shadow: 0 0 0 100vmax rgba(4,22,36,.6), 0 2vh 5vh rgba(0,0,0,.45); overflow: hidden; }
+#pause { z-index: 40; inset: 0; margin: auto; transform: none; height: fit-content; box-shadow: 0 0 0 100vmax rgba(4,22,36,.45), 0 2vh 5vh rgba(0,0,0,.45); }
 #shop .top { display: flex; align-items: center; gap: 1.6vh; margin-bottom: 1vh; }
-#shop .trader { width: 9vh; height: 9vh; flex: none; filter: drop-shadow(0 .5vh 0 rgba(0,0,0,.3)); animation: bob 2.6s ease-in-out infinite; }
+#shop .trader { width: 9vh; height: 9vh; flex: none; filter: drop-shadow(0 .5vh 0 rgba(0,0,0,.3)); }
 #shop .trader svg { width: 100%; height: 100%; }
 @keyframes bob { 50% { transform: translateY(-.5vh) rotate(-2deg); } }
 #shop .who { flex: 1; min-width: 0; }
@@ -97,20 +100,20 @@ canvas { display: block; }
 #shop .close { align-self: flex-start; font-family: 'Lilita'; font-size: 2.2vh; border: .3vh solid #fff; background: linear-gradient(#ff5a4a, #d4241a); color: #fff; border-radius: 1vh; padding: .6vh 1.8vh; cursor: pointer; box-shadow: 0 .4vh 0 rgba(0,0,0,.3); }
 #shop .tabs { display: flex; gap: 1vh; margin-bottom: 1vh; }
 #shop .tabs button { font-family: 'Lilita'; font-size: 2.1vh; padding: .7vh 2.6vh; border-radius: 1vh 1vh .4vh .4vh; border: .3vh solid #8ff0ff; background: #1a6f9e; color: #cfefff; cursor: pointer; box-shadow: inset 0 -.4vh 0 rgba(0,0,0,.2); }
-#shop .tabs button.on { background: linear-gradient(#ffffff, #d8f6ff); color: #0b4c72; transform: translateY(-.2vh); }
-#shop .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2vh; max-height: 68vh; overflow: auto; padding: .4vh; }
+#shop .tabs button.on { background: linear-gradient(#ffffff, #d8f6ff); color: #0b4c72; }
+#shop .grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 1.2vh; max-height: 70vh; overflow: auto; padding: .4vh; }
 #shop .grid.shake { animation: shake .35s; } @keyframes shake { 20%, 60% { transform: translateX(-.8vh); } 40%, 80% { transform: translateX(.8vh); } }
 .card { position: relative; background: linear-gradient(#36a6dc, #1d7bb0 55%, #186a99); border: .3vh solid #67d4ff; border-radius: 1.4vh; padding: .8vh 1.2vh 1vh; text-align: center; display: flex; flex-direction: column; align-items: center; box-shadow: inset 0 .5vh 0 rgba(255,255,255,.18), 0 .5vh 0 rgba(0,0,0,.25); transition: transform .12s; overflow: hidden; }
-.card:hover { transform: translateY(-.4vh); }
+.card:hover { filter: brightness(1.06); }
 .card.eq { border-color: #3fe6ff; box-shadow: 0 0 0 .3vh #3fe6ff, 0 0 2.4vh rgba(63,230,255,.55), inset 0 .5vh 0 rgba(255,255,255,.18); }
-.card.bought { animation: bought .7s cubic-bezier(.2,1.5,.4,1); } @keyframes bought { 0% { transform: scale(.9); filter: brightness(2.2); } 100% { transform: scale(1); filter: none; } }
-.card .rib { position: absolute; right: -3.6vh; top: 1.6vh; transform: rotate(40deg); width: 14vh; background: #3fe6ff; color: #0b3a55; font-family: 'Lilita'; font-size: 1.3vh; padding: .25vh 0; box-shadow: 0 .3vh 0 rgba(0,0,0,.25); }
+.card.bought { animation: bought .7s ease-out; } @keyframes bought { 0% { filter: brightness(2); } 100% { filter: none; } }
+.card .rib { position: absolute; right: .8vh; top: .8vh; background: #3fe6ff; color: #0b3a55; font-family: 'Lilita'; font-size: 1.3vh; padding: .25vh .9vh; border-radius: .6vh; box-shadow: 0 .25vh 0 rgba(0,0,0,.25); }
 .card .rib.own { background: #ffd23a; color: #5a3300; }
-.card .stamp { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%) rotate(-12deg); font-family: 'Lilita'; font-size: 4.6vh; color: #ff3b2f; border: .5vh solid #ff3b2f; border-radius: 1vh; padding: 0 1.4vh; background: rgba(255,255,255,.85); animation: stamp .5s cubic-bezier(.2,1.6,.4,1) both, fadeout .6s 1.3s forwards; pointer-events: none; }
-@keyframes stamp { from { transform: translate(-50%, -50%) rotate(-12deg) scale(2.4); opacity: 0; } } @keyframes fadeout { to { opacity: 0; } }
+.card .stamp { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); font-family: 'Lilita'; font-size: 4.6vh; color: #ff3b2f; border: .5vh solid #ff3b2f; border-radius: 1vh; padding: 0 1.4vh; background: rgba(255,255,255,.85); animation: stamp .5s cubic-bezier(.2,1.6,.4,1) both, fadeout .6s 1.3s forwards; pointer-events: none; }
+@keyframes stamp { from { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } } @keyframes fadeout { to { opacity: 0; } }
 .card .pic { height: 9.5vh; width: 100%; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 60%, rgba(255,255,255,.35), rgba(255,255,255,0) 65%); }
 .card .pic img { height: 10.5vh; filter: drop-shadow(0 .6vh .4vh rgba(0,0,0,.35)); transition: transform .3s; }
-.card:hover .pic img { transform: rotate(-6deg) scale(1.06); }
+.card:hover .pic img { transform: scale(1.04); }
 .card .pic svg { height: 9vh; width: 9vh; }
 .card .nm { font-family: 'Lilita'; font-size: 2.3vh; margin: .3vh 0 .2vh; text-transform: uppercase; text-shadow: 0 .25vh 0 rgba(0,0,0,.3); }
 .card .ds { font-size: 1.35vh; opacity: .92; min-height: 3.2vh; line-height: 1.2; }
@@ -137,10 +140,10 @@ canvas { display: block; }
 .card .buy.use { background: linear-gradient(#ffe066, #f0b40d); color: #5a3300; }
 .card .buy.inuse { background: #3fe6ff; color: #0b4c72; cursor: default; }
 .card .buy.max { background: linear-gradient(#ffd23a, #e8a40d); color: #5a3300; cursor: default; }
-.confetti { position: fixed; z-index: 30; pointer-events: none; width: 1.2vh; height: .7vh; left: 0; top: 0; }
+.confetti { position: fixed; z-index: 50; pointer-events: none; width: 1.2vh; height: .7vh; left: 0; top: 0; }
 .flycoin { left: 0; top: 0; }
 #shop .foot { margin-top: 1.4vh; font-size: 1.4vh; opacity: .85; }
-.flycoin { position: fixed; z-index: 30; pointer-events: none; width: 3.4vh; height: 3.4vh; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff6b0, #f6c12a 55%, #b57a00); border: .3vh solid #8a5a00; box-shadow: 0 .3vh 0 rgba(0,0,0,.25); }
+.flycoin { position: fixed; z-index: 50; pointer-events: none; width: 3.4vh; height: 3.4vh; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff6b0, #f6c12a 55%, #b57a00); border: .3vh solid #8a5a00; box-shadow: 0 .3vh 0 rgba(0,0,0,.25); }
 #coins.bump { animation: bump .25s; display: inline-block; } @keyframes bump { 50% { transform: scale(1.35); } }
 /* moving the HUD */
 .hud.gone { visibility: hidden; }
@@ -185,7 +188,7 @@ body.hudedit .hud.picked { z-index: 15; outline: .4vh solid #ffd23a; }
 <div class="hud" id="nextLvl" hidden><div class="ol t">NEXT LEVEL IN</div><div class="ol n" id="nextN">10</div></div>
 <div class="hud" id="jail" hidden><div class="ol t">IN JAIL</div><div class="ol n" id="jailN">0:00</div><div class="by" id="jailBy"></div></div>
 <div class="hud" id="reset" hidden><div class="ol t" id="rsT">SAVE?</div><div class="img" id="rsImg"></div><div class="ol n" id="rsN">01:00</div><div class="ol by" id="rsBy"></div></div>
-<div class="hud" id="potty" hidden><div class="ol t" id="pottyT">MAKING ROOM FOR MORE OCEAN</div><div class="ol s">HOLD E TO KEEP GOING</div><div class="track"><div class="fill" id="pottyFill"></div></div></div>
+<div class="hud" id="potty" hidden><div class="ol t" id="pottyT">MAKING ROOM FOR MORE OCEAN</div><div class="ol s">HOLD E TO KEEP GOING</div><div class="track"><div class="fill" id="pottyFill"></div></div><div class="ol c" id="pottyC">+0 COINS</div></div>
 <div class="hud" id="fade"></div>
 <div id="hudBar" hidden><div class="row1"><b>MOVE HUD</b><span>Drag things anywhere · scroll on one to resize · right-click hides it · double-click puts it back · pick one below to bring it to the front</span><button class="flip" id="hudFlip" title="Move this bar to the other end of the screen">⇅</button><button class="rst" id="hudReset">RESET ALL</button><button class="done" id="hudDone">DONE</button></div><div id="hudChips"></div></div>
 <div class="hud" id="conn" hidden>Not connected to Unbound</div>
@@ -210,7 +213,7 @@ body.hudedit .hud.picked { z-index: 15; outline: .4vh solid #ffd23a; }
   </div>
 </div>
 
-<div class="panel" id="shop" hidden><div class="thatch"></div>
+<div class="panel" id="shop" hidden>
   <div class="top">
     <div class="trader" id="traderPic"></div>
     <div class="who"><h2>TIKI TRADER</h2><div class="say"><span id="shopBanner"></span></div></div>
@@ -1851,7 +1854,8 @@ let jailUntil = 0, jailBy = '', jailCage = null;
 let resetOn = false, resetSaved = 0;
 let knockQueue = 0, knockNext = 0;
 let nextLevelAt = 0;
-let pottyHold = 0;
+let pottyHold = 0, peeAcc = 0, peeGot = 0, peeTick = 0;
+const PEE_LITRES_PER_COIN = 500;
 const pottyRoom = new THREE.Group(); scene.add(pottyRoom);
 (() => {
   // inside: blue walls, a dark floor, the bench with the seat and its dark hole, paper dispensers, a vent pipe
@@ -2052,13 +2056,17 @@ function step(dt, now) {
   else if (state === 'play' && tooFar && mouseDown) { pr.hidden = false; pr.innerHTML = 'TOO FAR! GET CLOSER TO THE WATER'; }
   else pr.hidden = true;
   // ---- the porta-potty: hold E to empty your bladder ----
-  if (state === 'play' && atPotty && keys.has('e') && save.bladder > 1 && !jailed) { state = 'potty'; $('potty').hidden = false; }
+  if (state === 'play' && atPotty && keys.has('e') && save.bladder > 1 && !jailed) { state = 'potty'; $('potty').hidden = false; peeGot = 0; $('pottyC').textContent = '+0 COINS'; }
   if (state === 'potty') {
     pottyHold = keys.has('e') ? 1 : 0;
-    if (!keys.has('e') || save.bladder <= 0) { state = 'play'; $('potty').hidden = true; pottyHold = 0; if (save.bladder <= 0) { message('AHHH...', 'EMPTY! BACK TO THE OCEAN', '#9ff1ff', 1400); SND.flush(); } }
+    if (!keys.has('e') || save.bladder <= 0) { state = 'play'; $('potty').hidden = true; pottyHold = 0; if (save.bladder <= 0) { message('AHHH...', peeGot ? `EMPTY! +${fmt(peeGot)} COINS` : 'EMPTY! BACK TO THE OCEAN', '#9ff1ff', 1600); SND.flush(); } if (peeGot) { saveSoon(); coinRain(Math.min(16, 4 + Math.round(peeGot / 200))); } peeGot = 0; }
     else {
       const cap = bladderCap();
+      const before = save.bladder;
       save.bladder = Math.max(0, save.bladder - cap / FLUSH_SECONDS * mult('flush') * dt);
+      // paid for it: a coin for every 500 litres
+      peeAcc += (before - save.bladder) / PEE_LITRES_PER_COIN; const got = Math.floor(peeAcc);
+      if (got > 0) { peeAcc -= got; peeGot += got; save.coins += got; const el = $('pottyC'); el.textContent = `+${fmt(peeGot)} COINS`; if (now > peeTick) { peeTick = now + 180; SND.coin(); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
       const f = save.bladder / cap;
       $('pottyT').textContent = f > .75 ? 'HYDRATION LEVEL: MAXIMUM' : f > .5 ? 'MAKING ROOM FOR MORE OCEAN' : f > .25 ? 'OCEAN WANTS BACK IN. TOO BAD.' : 'AHHH... THAT\'S BETTER.';
       $('pottyFill').style.width = ((1 - f) * 100).toFixed(1) + '%';
@@ -2078,8 +2086,8 @@ function step(dt, now) {
   $('jail').hidden = !jailed;
   if (jailed) { const sLeft = Math.ceil((jailUntil - now) / 1000); $('jailN').textContent = `${Math.floor(sLeft / 60)}:${String(sLeft % 60).padStart(2, '0')}`; $('jailBy').textContent = `Locked up by ${jailBy}`; }
   if (jailCage) { jailCage.visible = jailed; if (jailed) { jailCage.position.x = P.x; jailCage.position.z = P.z; } else if (jailCage.userData.was) { jailCage.userData.was = false; SND.unlock(); message('FREE!', '', '#7dff8a', 1200); } if (jailed) jailCage.userData.was = true; }
-  // ---- the next level: once the water's (nearly) all gone ----
-  const lt = litres(), threshold = Math.max(25000, L.litres * .0025);
+  // ---- the next level: only once every last drop is gone (puddles too) ----
+  const lt = litres(), threshold = .5;
   if (state === 'play' || state === 'potty') {
     if (lt <= threshold && !resetOn) {
       if (!nextLevelAt) nextLevelAt = now + 10000;
