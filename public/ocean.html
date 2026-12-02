@@ -2409,10 +2409,16 @@ function krakenChains() {
   if (KR.mode !== 'hold' && KR.mode !== 'warn') return false;
   if (KR.mode === 'warn') { KR.mode = 'off'; return false; }
   KR.mode = 'chains'; KR.chainsT = 0; KR.ck = 0;
+  {
+    // (worked out from where you're held, looking a little down at it: across the top of the view)
+    const o = new THREE.Object3D(); o.position.copy(camera.position); o.rotation.set(-.12, P.yaw, 0, 'YXZ'); o.updateMatrixWorld();
+    const D = KR.hd + 3;
+    KR.runeWorld = [[-.78, .4], [-.4, .66], [0, .8], [.4, .66], [.78, .4]].map(([u, v]) => o.localToWorld(new THREE.Vector3(u * D * .41, v * D * .55, -D)));
+  }
   play('gong', { vol: .8, rate: .8 }); play('steel03', { vol: .7, delay: .3, vary: 0 }); play(pickOne('chain01', 'chain02'), { vol: .9, delay: .45 }); play('chain03', { vol: .8, delay: .8 });
   return true;
 }
-function krakenEnd() { KR.on = false; if (KR.mode === 'warn' || KR.mode === 'hold') KR.mode = 'off'; }
+function krakenEnd() { KR.runeWorld = null; KR.on = false; if (KR.mode === 'warn' || KR.mode === 'hold') KR.mode = 'off'; }
 // not saved: dragged under
 function krakenDrag() {
   if (KR.mode === 'drag') return;
@@ -2506,7 +2512,15 @@ function buildChains() {
   const link = new THREE.TorusGeometry(.17, .045, 8, 16); link.scale(1.55, 1, 1);
   const gold = new THREE.MeshStandardMaterial({ color: '#ffb02e', metalness: .85, roughness: .25, emissive: '#a05a00', emissiveIntensity: .7 });
   chainMesh = new THREE.InstancedMesh(link, gold, (LINKS + COIL) * NCHAIN); chainMesh.frustumCulled = false; chainMesh.visible = false; scene.add(chainMesh);
-  for (let k = 0; k < RUNES.length; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: runeTex(), color: '#ffd76a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.visible = false; scene.add(s); runeSprites.push(s); }
+  for (let k = 0; k < RUNES.length; k++) {
+    // each portal: the rune circle, a soft gold halo behind it, a white-hot core the chain comes out of
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: runeTex(), color: '#ffd45a', transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: blobTex(), color: '#ffb52e', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: blobTex(), color: '#fff8dc', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    s.renderOrder = 7; halo.renderOrder = 6; core.renderOrder = 8;
+    for (const o of [s, halo, core]) { o.visible = false; scene.add(o); }
+    s.userData = { halo, core }; runeSprites.push(s);
+  }
 }
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _X = new THREE.Vector3(1, 0, 0);
 // where each rune circle is (round the octopus, in the sky behind it)
@@ -2515,16 +2529,22 @@ function runePositions(head) {
   return RUNES.map(([a, b, f]) => new THREE.Vector3(head.x + rx * a + fx * f, head.y + b, head.z + rz * a + fz * f));
 }
 // how far chain c has got: shooting down (0..1), then pulling tight
-const chainGrow = c => clamp((KR.chainsT - .15 - c * .09) / .55, 0, 1);
-const chainPull = c => ease(clamp((KR.chainsT - .65 - c * .09) / .6, 0, 1));
+const chainGrow = c => clamp((KR.chainsT - .4 - c * .09) / .5, 0, 1);
+const chainPull = c => ease(clamp((KR.chainsT - .85 - c * .09) / .6, 0, 1));
 function placeChains(t, k, head) {
   if (!chainMesh) return;
   chainMesh.visible = k > 0;
-  for (const s of runeSprites) s.visible = k > 0;
+  for (const s of runeSprites) s.visible = s.userData.halo.visible = s.userData.core.visible = k > 0;
   if (k <= 0) return;
-  const rp = runePositions(head);
+  const rp = KR.runeWorld || runePositions(head);
   // the rune circles: opening up in the sky, turning
-  runeSprites.forEach((s, i) => { s.position.copy(rp[i]); const sc = RUNES[i][3] * (.3 + .7 * ease(Math.min(1, KR.chainsT * 2.5))); s.scale.set(sc, sc, 1); s.material.rotation = t * .35 * (i % 2 ? -1 : 1); s.material.opacity = Math.min(1, k * 1.4) * .7; });
+  runeSprites.forEach((s, i) => {
+    const open = ease(clamp((KR.chainsT - i * .05) * 3, 0, 1)), sc = (i === 2 ? 4.4 : 3.7) * (.2 + .8 * open), { halo, core } = s.userData;
+    s.position.copy(rp[i]); s.scale.set(sc, sc, 1); s.material.rotation = t * .5 * (i % 2 ? -1 : 1); s.material.opacity = open * k * .95;
+    halo.position.copy(rp[i]); halo.scale.setScalar(sc * 1.15); halo.material.opacity = open * k * .25;
+    const fire = chainGrow(CHAINED.findIndex(c => c[1] === i)), pulse = .75 + Math.sin(t * 7 + i) * .15 + (fire > 0 && fire < 1 ? .5 : 0);
+    core.position.copy(rp[i]); core.scale.setScalar(sc * .32 * pulse); core.material.opacity = open * k;
+  });
   // each chain shoots down from its circle to an arm, link by link, and wraps round it
   const T0 = new THREE.Vector3(), N0 = new THREE.Vector3(), B0 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3();
   let n = 0;
@@ -2539,6 +2559,7 @@ function placeChains(t, k, head) {
     // (it hangs a little before it's pulled tight)
     const mid = from.clone().lerp(at, .5); mid.y -= (1 - pull) * 2.2 + Math.sin(t * 3 + c) * .15 * (1 - pull);
     const curve = new THREE.QuadraticBezierCurve3(from, mid, at), shown = Math.floor(LINKS * grow);
+    if (grow < 1) { const tip = curve.getPointAt(Math.max(.001, grow)); for (let q = 0; q < 2; q++) { emit(tip.x, tip.y, tip.z, (Math.random() - .5) * 2, (Math.random() - .5) * 2, (Math.random() - .5) * 2, .4, .12, '#fff3b0', 0); emit(from.x, from.y, from.z, (Math.random() - .5) * 3, (Math.random() - .5) * 3, (Math.random() - .5) * 3, .5, .1, '#ffd23a', 0); } }
     for (let i = 0; i < LINKS; i++) {
       if (i > shown) { _m4.makeScale(0, 0, 0); chainMesh.setMatrixAt(n++, _m4); continue; }
       const u = i / (LINKS - 1), p = curve.getPointAt(u), tg = curve.getTangentAt(u);
@@ -2546,7 +2567,7 @@ function placeChains(t, k, head) {
       _m4.compose(p, _q, _s); chainMesh.setMatrixAt(n++, _m4);
     }
     // the coil round the arm (once the chain reaches it)
-    const coil = grow >= 1 ? clamp((KR.chainsT - .7 - c * .09) / .3, 0, 1) : 0;
+    const coil = grow >= 1 ? clamp((KR.chainsT - .9 - c * .09) / .3, 0, 1) : 0;
     for (let q = 0; q < COIL; q++) {
       if (q / COIL > coil) { _m4.makeScale(0, 0, 0); chainMesh.setMatrixAt(n++, _m4); continue; }
       const a = q / COIL * Math.PI * 2 * 1.6, along = (q / COIL - .5) * r * 2.2;
@@ -2585,7 +2606,7 @@ function tickKraken(t, dt) {
   // ---- held / let go ----
   const holding = KR.mode === 'hold' || KR.mode === 'drag';
   KR.k = clamp(KR.k + (holding ? dt / 1.6 : KR.mode === 'chains' ? (KR.chainsT > 3.3 ? -dt / 1.1 : 0) : -dt / 1.1), 0, 1);
-  if (KR.mode === 'chains') { KR.chainsT += dt; KR.sink = clamp((KR.chainsT - 1.5) / 2, 0, 1); if (KR.mode === 'chains' && KR.chainsT < 3.3) P.pitch += (-.12 - P.pitch) * Math.min(1, dt * 1.5); if (KR.chainsT > 4.6) { KR.mode = 'off'; KR.on = false; } }
+  if (KR.mode === 'chains') { KR.chainsT += dt; KR.sink = clamp((KR.chainsT - 1.5) / 2, 0, 1); if (KR.mode === 'chains' && KR.chainsT < 3.3) P.pitch += (-.12 - P.pitch) * Math.min(1, dt * 1.5); if (KR.chainsT > 4.6) { KR.mode = 'off'; KR.on = false; KR.runeWorld = null; } }
   else if (KR.mode !== 'drag') KR.sink = Math.max(0, KR.sink - dt);
   if (KR.mode === 'drag') {
     KR.dragT += dt; if (KR.dragT > 3.6 && !KR.dragDone) { KR.dragDone = true; dragFinished(); }
