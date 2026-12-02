@@ -18,7 +18,9 @@ import path from 'node:path';
 import { SAVES_DIR } from './singleplayer.js';
 import { knockFiles, knockCommand, MAX_PUNCHES_PER_GIFT } from './knock.js';
 
-export const ELYTRA_WORLD = 'Unbound Elytra Rings 1';
+// "2": the flight paths were redone so every ring can really be reached with Minecraft's elytra (the first
+// ones had rings you'd have to climb to, or too little drop), so a fresh world; "1" is left as it was.
+export const ELYTRA_WORLD = 'Unbound Elytra Rings 2';
 export const ELYTRA_MC = '26.2';
 export const ELYTRA_BUILD = 1;                    // bump when the levels change, to rebuild them
 export const LEVELS = 100;
@@ -675,15 +677,40 @@ function flightPath(n, d, r) {
     const R = n < 0 ? 6 : +(4.6 - 1.3 * d).toFixed(2);                 // the rings' inside radius
     const ampX = n < 0 ? 2 : 3 + 11 * d, ampY = n < 0 ? 0 : 1 + 6 * d;
     const z1 = 40, zLast = z1 + (count - 1) * spacing;
-    const yStart = GY + 60, yEnd = GY + 9 + (n < 0 ? 4 : 0);
+    const yEnd = GY + 7 + (n < 0 ? 4 : 0);
     const f1 = r.range(0.035, 0.06), f2 = r.range(0.09, 0.13), p1 = r.range(0, 6.28), p2 = r.range(0, 6.28), p3 = r.range(0, 6.28);
-    const k2 = 0.2 + 0.35 * Math.max(0, d);
+    // the weave across: a long sway and a quicker wiggle, the wiggle kept small enough that its bends
+    // can be flown at speed (an elytra turns towards where you look a tenth at a time, so at gliding
+    // speed it can't turn much tighter than 12-14 blocks)
+    const k2 = 0.2 + 0.35 * Math.max(0, d), A1 = Math.min(ampX * (1 - k2), 0.06 / (f1 * f1)), A2 = Math.min(ampX * k2, 0.06 / (f2 * f2));
     // the canyon's bends: gentle on the first levels, bigger later (none near the start)
     const bendA = n < 0 ? 10 : 12 + 16 * d, bf = r.range(0.011, 0.016), bp = r.range(0, 6.28);
     const cx = z => bendA * (Math.sin(z * bf + bp) - Math.sin(bp)) * clamp(z / 60, 0, 1);
     const fade = z => clamp((z - 12) / 30, 0, 1);
-    const x = z => cx(z) + fade(z) * ampX * ((1 - k2) * Math.sin(z * f1 + p1) + k2 * Math.sin(z * f2 + p2));
-    const y = z => { const t = clamp((z - 8) / (zLast - 8), 0, 1); return yStart + 1 - (yStart + 1 - yEnd) * (t * (0.55 + 0.45 * t)) + fade(z) * ampY * Math.sin(z * 0.07 + p3) * (1 - t * 0.5); };
+    const x = z => cx(z) + fade(z) * (A1 * Math.sin(z * f1 + p1) + A2 * Math.sin(z * f2 + p2));
+    // Height: an elytra can't climb (without rockets) and glides at best about 10 blocks forward for each
+    // block down, so the path only ever goes down, at least a block for every 6 flown (6.5 by level 100;
+    // the weave across counted too), with dips and steeper drops on top. From standing on the pad you need
+    // to dive first to get going: the first ring is 20 below the pad. The pad is as high as that needs.
+    const SLOPE = n < 0 ? 1 / 5.5 : 1 / (6 + .5 * d), STEP = 0.5, zEndPath = zLast + 30, DIVE = 20;
+    // the shape it would like: the dive off the pad, then a steady glide down to the end, with gentle dips
+    const rawShape = z => -DIVE * clamp((z - 8) / (z1 - 8), 0, 1) - (yStart + 1 - DIVE - yEnd) * clamp((z - z1) / (zEndPath - z1), 0, 1) + fade(z) * ampY * 0.5 * Math.sin(z * 0.07 + p3);
+    let need = 0;
+    for (let z = z1; z < zEndPath; z += STEP) need += Math.hypot(STEP, x(z + STEP) - x(z)) * SLOPE;
+    const yStart = Math.min(TOP - 4, Math.max(GY + 60, Math.ceil(yEnd + DIVE + need + 4)));
+    const Y = new Float64Array(Math.ceil(zEndPath / STEP) + 4);
+    for (let i = 0; i < Y.length; i++) {
+        const z = i * STEP;
+        let want = yStart + 1 + rawShape(z);
+        if (z <= 8) want = yStart + 1;
+        else {
+            const prev = Y[i - 1], dz = Math.hypot(STEP, x(z) - x(z - STEP));
+            const lim = z < z1 ? prev - (DIVE / (z1 - 8)) * STEP : prev - dz * SLOPE;       // the dive off the pad, then never climbing
+            want = Math.min(want, lim);
+        }
+        Y[i] = Math.max(yEnd - 4, want);
+    }
+    const y = z => { const f = clamp(z, 0, (Y.length - 2) * STEP) / STEP, i = Math.floor(f); return Y[i] + (Y[i + 1] - Y[i]) * (f - i); };
     const rings = [];
     for (let k = 0; k < count; k++) {
         const z = z1 + k * spacing, dx = (x(z + 1) - x(z - 1)) / 2, dy = (y(z + 1) - y(z - 1)) / 2, m = Math.hypot(dx, dy, 1);

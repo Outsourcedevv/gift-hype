@@ -377,6 +377,11 @@ ELYTRA RINGS (Minecraft -> Elytra Rings)
     through the rings, in order: the next one glows. "RING 3 / 9" at the bottom counts them. Go through
     the last one and you're on the next level ("LEVEL 12 DONE! next: Candy Land"); every 10 levels
     you get a big "10 LEVELS DONE! 90 to go".
+  EVERY RING CAN BE REACHED: you never have to climb (an elytra can't without rockets): every ring is
+    lower than the one before, at least a block down for every 6-6.5 flown, and the first one is 20
+    below the pad so you can dive to get going. Each level is checked by flying it with Minecraft's own
+    elytra physics (tools/elytra/fly.mjs). (Since 2.64 the levels are in a new world, "Unbound Elytra
+    Rings 2", built the first time you play; the first world had rings you couldn't reach.)
   CRASHES: fly into anything (the cliffs, a tree, the ground), land, or miss a ring and you crash:
     "CRASHED! fails here: 5" (or "MISSED A RING!"), back on the pad at the start of the level, the
     rings all back. No checkpoints.
