@@ -70,7 +70,7 @@ DRINK THE OCEAN (Unbound's own game)
   ever done twice.
   THE SHOP: every straw shown as it really looks, with its speed, width and reach; upgrades show the real
   numbers now and after (litres per second, bladder size, walking speed, flush time, reach).
-  SOUND: real recorded sounds (straw sips and gulps, sand footsteps, the surf, splashes, seagulls, coins,
+  SOUND: real recorded sounds (sucking through a straw, sand footsteps, the surf, splashes, seagulls, coins,
   chains, the porta-potty, the kraken's growl...) and relaxed tropical music. Pause, Settings, SOUND &
   MUSIC: a volume slider for each kind (everything, music, sea/birds/wind, drinking, splashes,
   footsteps, coins & shop, gifts & events, porta-potty, menu clicks), MUTE ALL and RESET; saved in
@@ -78,8 +78,9 @@ DRINK THE OCEAN (Unbound's own game)
   DRINKING: your straw reaches out to the water where you aim (if it's close enough: bigger straws
   reach further) and a whirlpool forms there. WATER LEFT goes down by what you drink (cyan while it
   goes down, red when water's added). The water is real: the sea goes down and uncovers the seabed;
-  gifts pour water in and it floods up over the sand, and when it goes back down, pools are left in the
-  hollows: those count too, so go and drink them up.
+  gifts pour water in and it floods up over the sand, and when it goes back down, any pools left in
+  the hollows drain back into the water you're drinking from (all the water ends up in one place in
+  the middle: no running round after puddles).
   BLADDER: everything you drink fills it (about 30 seconds of non-stop drinking with any straw). Full,
   you can't drink: walk into the blue porta-potty and HOLD E until it's empty. Peeing pays: a coin for every 500 litres.
   TREASURE: chests on the seabed ("TREASURE 40 M" points to the nearest). Walk to one once the water
