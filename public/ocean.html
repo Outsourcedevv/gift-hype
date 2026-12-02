@@ -73,7 +73,7 @@ canvas { display: block; }
 #reset.ocean .av { border-color: var(--cyan); }
 @keyframes chainsIn { from { transform: scale(1.8); opacity: 0; } }
 #under { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 1; background: radial-gradient(ellipse at 50% 35%, rgba(30,150,170,.06) 35%, rgba(4,40,60,.55) 85%, rgba(2,20,34,.85) 100%); }
-#goldGlow { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 1; background: radial-gradient(ellipse at 50% 12%, rgba(255,214,110,.85), rgba(255,184,50,.35) 45%, rgba(255,200,80,0) 80%); mix-blend-mode: screen; }
+#goldGlow { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 1; background: radial-gradient(ellipse 100% 70% at 15% 0%, rgba(255,214,110,1), rgba(255,170,40,.6) 40%, rgba(255,160,30,0) 78%), radial-gradient(ellipse 70% 40% at 85% 5%, rgba(255,200,90,.45), rgba(255,200,90,0) 70%); mix-blend-mode: screen; }
 #reset.saved .by { color: var(--cyan); }
 #potty { inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 24vh; }
 #potty .t { font-size: 5.4vh; color: #ffd84a; white-space: nowrap; }
@@ -2409,12 +2409,7 @@ function krakenChains() {
   if (KR.mode !== 'hold' && KR.mode !== 'warn') return false;
   if (KR.mode === 'warn') { KR.mode = 'off'; return false; }
   KR.mode = 'chains'; KR.chainsT = 0; KR.ck = 0;
-  {
-    // (worked out from where you're held, looking a little down at it: across the top of the view)
-    const o = new THREE.Object3D(); o.position.copy(camera.position); o.rotation.set(-.12, P.yaw, 0, 'YXZ'); o.updateMatrixWorld();
-    const D = KR.hd + 3;
-    KR.runeWorld = [[-.78, .4], [-.4, .66], [0, .8], [.4, .66], [.78, .4]].map(([u, v]) => o.localToWorld(new THREE.Vector3(u * D * .41, v * D * .55, -D)));
-  }
+
   play('gong', { vol: .8, rate: .8 }); play('steel03', { vol: .7, delay: .3, vary: 0 }); play(pickOne('chain01', 'chain02'), { vol: .9, delay: .45 }); play('chain03', { vol: .8, delay: .8 });
   return true;
 }
@@ -2490,31 +2485,49 @@ function buildHead() {
 }
 // ---- the Divine Chains: golden chains from rune circles in the sky ----
 let chainMesh = null, runeSprites = [], chainPaths = [];
-const LINKS = 70, COIL = 16;
+const LINKS = 110, COIL = 16;
 // the arms the chains grab (index into TENTS) and the rune circle each chain comes from
-const CHAINED = [[0, 1], [1, 3], [2, 0], [3, 4], [10, 2]], NCHAIN = CHAINED.length;
+const CHAINED = [[0, 0, .55], [1, 4, .55], [0, 2, .78], [1, 2, .78], [2, 1, .6], [3, 3, .6], [10, 4, .6], [6, 0, .6], [7, 4, .6], [2, 0, .82], [3, 4, .82]], NCHAIN = CHAINED.length;
 // rune circles round the octopus, high in the sky: right of it, up, back
 const RUNES = [[-6.5, 7, 4, 9], [-3.4, 10.5, 5, 8], [0, 12.5, 7, 12], [3.6, 10.5, 5, 8], [6.8, 7, 4, 9]];
 function runeTex() {
   if (TEX.rune) return TEX.rune;
-  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), R = 250, rnd = rng(7);
-  x.translate(256, 256); x.strokeStyle = '#fff1b8'; x.fillStyle = '#fff1b8'; x.shadowColor = '#ffcc40'; x.shadowBlur = 12;
-  for (const [r, w] of [[R, 6], [R - 18, 2], [R - 70, 4], [R - 84, 1.5], [R - 150, 3], [70, 2]]) { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.stroke(); }
-  x.font = 'bold 30px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  const glyphs = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
-  for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; x.save(); x.rotate(a); x.fillText(glyphs[Math.floor(rnd() * glyphs.length)], 0, -(R - 44)); x.restore(); }
-  for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; x.save(); x.rotate(a); x.fillText(glyphs[Math.floor(rnd() * glyphs.length)], 0, -(R - 118)); x.restore(); }
-  x.lineWidth = 3; for (let k = 0; k < 2; k++) { x.beginPath(); for (let q = 0; q <= 3; q++) { const a = q / 3 * Math.PI * 2 + k * Math.PI / 3 - Math.PI / 2; const px = Math.cos(a) * (R - 150), py = Math.sin(a) * (R - 150); q ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
-  for (let k = 0; k < 72; k++) { const a = k / 72 * Math.PI * 2; x.lineWidth = k % 6 ? 1.5 : 4; x.beginPath(); x.moveTo(Math.cos(a) * (R - 18), Math.sin(a) * (R - 18)); x.lineTo(Math.cos(a) * (R - (k % 6 ? 30 : 40)), Math.sin(a) * (R - (k % 6 ? 30 : 40))); x.stroke(); }
-  return TEX.rune = new THREE.CanvasTexture(c);
+  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), R = 500, rnd = rng(7);
+  x.translate(S / 2, S / 2); x.strokeStyle = '#fffaf0'; x.fillStyle = '#fffaf0'; x.shadowColor = 'rgba(110,50,0,.9)'; x.shadowBlur = 10; x.lineCap = 'round';
+  const ring = (r, w) => { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.stroke(); };
+  // rings within rings
+  for (const [r, w] of [[R - 4, 9], [R - 20, 4], [R - 92, 6], [R - 106, 3], [R - 190, 7], [R - 206, 3], [R - 300, 5], [R - 380, 4], [70, 5]]) ring(r, w);
+  // two bands of runes
+  const glyphs = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ', band = (r, n, size) => { x.font = `bold ${size}px serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; for (let k = 0; k < n; k++) { x.save(); x.rotate(k / n * Math.PI * 2); x.fillText(glyphs[Math.floor(rnd() * glyphs.length)], 0, -r); x.restore(); } };
+  band(R - 55, 30, 62); band(R - 148, 22, 54);
+  // tick marks round the rim
+  for (let k = 0; k < 144; k++) { const a = k / 144 * Math.PI * 2, l = k % 12 ? 14 : 34; x.lineWidth = k % 12 ? 3 : 7; x.beginPath(); x.moveTo(Math.cos(a) * (R - 14), Math.sin(a) * (R - 14)); x.lineTo(Math.cos(a) * (R - 14 - l), Math.sin(a) * (R - 14 - l)); x.stroke(); }
+  // a hexagram, an eight-point star and spokes in the middle
+  x.lineWidth = 6;
+  for (let k = 0; k < 2; k++) { x.beginPath(); for (let q = 0; q <= 3; q++) { const a = q / 3 * Math.PI * 2 + k * Math.PI / 3 - Math.PI / 2; const px = Math.cos(a) * (R - 204), py = Math.sin(a) * (R - 204); q ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+  x.lineWidth = 4; x.beginPath(); for (let q = 0; q <= 16; q++) { const a = q / 16 * Math.PI * 2, r = q % 2 ? R - 380 : R - 300; q ? x.lineTo(Math.cos(a) * r, Math.sin(a) * r) : x.moveTo(Math.cos(a) * r, Math.sin(a) * r); } x.stroke();
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; x.lineWidth = 3; x.beginPath(); x.moveTo(Math.cos(a) * 70, Math.sin(a) * 70); x.lineTo(Math.cos(a) * (R - 300), Math.sin(a) * (R - 300)); x.stroke(); }
+  // little circles on the hexagram's points
+  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 - Math.PI / 2; x.lineWidth = 2; x.beginPath(); x.arc(Math.cos(a) * (R - 204), Math.sin(a) * (R - 204), 22, 0, Math.PI * 2); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return TEX.rune = t;
+}
+// light streaming out across the water from under the kraken
+function raysTex() {
+  if (TEX.rays) return TEX.rays;
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), rnd = rng(13);
+  x.translate(S / 2, S / 2);
+  for (let k = 0; k < 40; k++) { const a = rnd() * Math.PI * 2, w = .02 + rnd() * .05, g = x.createRadialGradient(0, 0, 20, 0, 0, S / 2); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.6, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, S / 2, a - w, a + w); x.closePath(); x.fill(); }
+  return TEX.rays = new THREE.CanvasTexture(c);
 }
 function buildChains() {
-  const link = new THREE.TorusGeometry(.17, .045, 8, 16); link.scale(1.55, 1, 1);
-  const gold = new THREE.MeshStandardMaterial({ color: '#ffb02e', metalness: .85, roughness: .25, emissive: '#a05a00', emissiveIntensity: .7 });
+  const link = new THREE.TorusGeometry(.2, .055, 8, 16); link.scale(1.6, 1, 1);
+  const gold = new THREE.MeshStandardMaterial({ color: '#ff9c1c', metalness: .55, roughness: .3, emissive: '#c8560a', emissiveIntensity: .6 });
+  KR.rays = new THREE.Mesh(new THREE.CircleGeometry(22, 48), new THREE.MeshBasicMaterial({ map: raysTex(), color: '#fff0b8', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  KR.rays.rotation.x = -Math.PI / 2; KR.rays.renderOrder = 3; KR.rays.visible = false; scene.add(KR.rays);
   chainMesh = new THREE.InstancedMesh(link, gold, (LINKS + COIL) * NCHAIN); chainMesh.frustumCulled = false; chainMesh.visible = false; scene.add(chainMesh);
   for (let k = 0; k < RUNES.length; k++) {
     // each portal: the rune circle, a soft gold halo behind it, a white-hot core the chain comes out of
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: runeTex(), color: '#ffd45a', transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: runeTex(), color: '#fff6e0', transparent: true, opacity: 0, depthWrite: false, fog: false }));
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: blobTex(), color: '#ffb52e', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: blobTex(), color: '#fff8dc', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     s.renderOrder = 7; halo.renderOrder = 6; core.renderOrder = 8;
@@ -2522,15 +2535,15 @@ function buildChains() {
     s.userData = { halo, core }; runeSprites.push(s);
   }
 }
-const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _X = new THREE.Vector3(1, 0, 0);
+const _s2 = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _X = new THREE.Vector3(1, 0, 0);
 // where each rune circle is (round the octopus, in the sky behind it)
 function runePositions(head) {
   const fx = -Math.sin(KR.yaw), fz = -Math.cos(KR.yaw), rx = Math.cos(KR.yaw), rz = -Math.sin(KR.yaw);
   return RUNES.map(([a, b, f]) => new THREE.Vector3(head.x + rx * a + fx * f, head.y + b, head.z + rz * a + fz * f));
 }
 // how far chain c has got: shooting down (0..1), then pulling tight
-const chainGrow = c => clamp((KR.chainsT - .4 - c * .09) / .5, 0, 1);
-const chainPull = c => ease(clamp((KR.chainsT - .85 - c * .09) / .6, 0, 1));
+const chainGrow = c => clamp((KR.chainsT - .35 - c * .07) / .45, 0, 1);
+const chainPull = c => ease(clamp((KR.chainsT - .8 - c * .07) / .6, 0, 1));
 function placeChains(t, k, head) {
   if (!chainMesh) return;
   chainMesh.visible = k > 0;
@@ -2539,23 +2552,22 @@ function placeChains(t, k, head) {
   const rp = KR.runeWorld || runePositions(head);
   // the rune circles: opening up in the sky, turning
   runeSprites.forEach((s, i) => {
-    const open = ease(clamp((KR.chainsT - i * .05) * 3, 0, 1)), sc = (i === 2 ? 4.4 : 3.7) * (.2 + .8 * open), { halo, core } = s.userData;
-    s.position.copy(rp[i]); s.scale.set(sc, sc, 1); s.material.rotation = t * .5 * (i % 2 ? -1 : 1); s.material.opacity = open * k * .95;
-    halo.position.copy(rp[i]); halo.scale.setScalar(sc * 1.15); halo.material.opacity = open * k * .25;
-    const fire = chainGrow(CHAINED.findIndex(c => c[1] === i)), pulse = .75 + Math.sin(t * 7 + i) * .15 + (fire > 0 && fire < 1 ? .5 : 0);
-    core.position.copy(rp[i]); core.scale.setScalar(sc * .32 * pulse); core.material.opacity = open * k;
+    const open = ease(clamp((KR.chainsT - i * .06) * 2.5, 0, 1)), sc = (KR.runeSize ? KR.runeSize[i] : 8) * (.35 + .65 * open), { halo, core } = s.userData;
+    s.position.copy(rp[i]); s.scale.set(sc, sc, 1); s.material.rotation = t * .25 * (i % 2 ? -1 : 1); s.material.opacity = open * k * .92;
+    halo.position.copy(rp[i]); halo.scale.setScalar(sc * .7); halo.material.opacity = open * k * .18;
+    core.position.copy(rp[i]); core.scale.setScalar(sc * .1 * (.9 + Math.sin(t * 6 + i) * .1)); core.material.opacity = open * k * .8;
   });
   // each chain shoots down from its circle to an arm, link by link, and wraps round it
   const T0 = new THREE.Vector3(), N0 = new THREE.Vector3(), B0 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3();
   let n = 0;
-  CHAINED.forEach(([ti, ri], c) => {
+  CHAINED.forEach(([ti, ri, grab], c) => {
     const m = tentMeshes[ti], sp = m && m.userData.spine, grow = chainGrow(c), pull = chainPull(c);
     const hideAll = () => { for (let i = 0; i < LINKS + COIL; i++) { _m4.makeScale(0, 0, 0); chainMesh.setMatrixAt(n++, _m4); } };
     if (!sp || !m.visible || grow <= 0) return hideAll();
-    const j = Math.round(m.userData.grab * (SEG - 1)), at = sp[j], from = rp[ri];
+    const j = Math.round(grab * (SEG - 1)), at = sp[j], from = rp[ri];
     T0.subVectors(sp[Math.min(SEG - 1, j + 1)], sp[Math.max(0, j - 1)]).normalize();
     N0.crossVectors(T0, up); if (N0.lengthSq() < 1e-4) N0.set(1, 0, 0); N0.normalize(); B0.crossVectors(T0, N0);
-    const r = m.userData.radAt(m.userData.grab) * 1.08;
+    const r = m.userData.radAt(grab) * 1.08;
     // (it hangs a little before it's pulled tight)
     const mid = from.clone().lerp(at, .5); mid.y -= (1 - pull) * 2.2 + Math.sin(t * 3 + c) * .15 * (1 - pull);
     const curve = new THREE.QuadraticBezierCurve3(from, mid, at), shown = Math.floor(LINKS * grow);
@@ -2564,10 +2576,10 @@ function placeChains(t, k, head) {
       if (i > shown) { _m4.makeScale(0, 0, 0); chainMesh.setMatrixAt(n++, _m4); continue; }
       const u = i / (LINKS - 1), p = curve.getPointAt(u), tg = curve.getTangentAt(u);
       _q.setFromUnitVectors(_X, tg); _q2.setFromAxisAngle(_X, i % 2 ? Math.PI / 2 : 0); _q.multiply(_q2);
-      _m4.compose(p, _q, _s); chainMesh.setMatrixAt(n++, _m4);
+      _s2.setScalar(clamp(p.distanceTo(camera.position) / 16, .3, 1.15)); _m4.compose(p, _q, _s2); chainMesh.setMatrixAt(n++, _m4);
     }
     // the coil round the arm (once the chain reaches it)
-    const coil = grow >= 1 ? clamp((KR.chainsT - .9 - c * .09) / .3, 0, 1) : 0;
+    const coil = grow >= 1 ? clamp((KR.chainsT - .8 - c * .07) / .3, 0, 1) : 0;
     for (let q = 0; q < COIL; q++) {
       if (q / COIL > coil) { _m4.makeScale(0, 0, 0); chainMesh.setMatrixAt(n++, _m4); continue; }
       const a = q / COIL * Math.PI * 2 * 1.6, along = (q / COIL - .5) * r * 2.2;
@@ -2606,7 +2618,7 @@ function tickKraken(t, dt) {
   // ---- held / let go ----
   const holding = KR.mode === 'hold' || KR.mode === 'drag';
   KR.k = clamp(KR.k + (holding ? dt / 1.6 : KR.mode === 'chains' ? (KR.chainsT > 3.3 ? -dt / 1.1 : 0) : -dt / 1.1), 0, 1);
-  if (KR.mode === 'chains') { KR.chainsT += dt; KR.sink = clamp((KR.chainsT - 1.5) / 2, 0, 1); if (KR.mode === 'chains' && KR.chainsT < 3.3) P.pitch += (-.12 - P.pitch) * Math.min(1, dt * 1.5); if (KR.chainsT > 4.6) { KR.mode = 'off'; KR.on = false; KR.runeWorld = null; } }
+  if (KR.mode === 'chains') { KR.chainsT += dt; KR.sink = clamp((KR.chainsT - 1.5) / 2, 0, 1); if (KR.mode === 'chains' && KR.chainsT < 3.3) P.pitch += (.02 - P.pitch) * Math.min(1, dt * 1.5); if (KR.chainsT > 4.6) { KR.mode = 'off'; KR.on = false; KR.runeWorld = null; } }
   else if (KR.mode !== 'drag') KR.sink = Math.max(0, KR.sink - dt);
   if (KR.mode === 'drag') {
     KR.dragT += dt; if (KR.dragT > 3.6 && !KR.dragDone) { KR.dragDone = true; dragFinished(); }
@@ -2615,8 +2627,15 @@ function tickKraken(t, dt) {
   }
   else KR.dragDone = false;
   // the sky: a storm while it's here; gold for the chains
-  KR.storm += ((KR.mode === 'warn' ? .55 : holding ? 1 : KR.mode === 'chains' ? Math.max(0, 1 - KR.chainsT * 1.5) : 0) - KR.storm) * Math.min(1, dt * 1.5);
+  KR.storm += ((KR.mode === 'warn' ? .55 : holding ? 1 : KR.mode === 'chains' ? (KR.chainsT < 3.2 ? .35 : 0) : 0) - KR.storm) * Math.min(1, dt * 1.5);
   KR.gold += ((KR.mode === 'chains' && KR.chainsT < 3.4 ? 1 : 0) - KR.gold) * Math.min(1, dt * 2.5);
+  if (KR.mode === 'chains') {
+    // the rune circles: big wheels across the sky in front of you, running off the edges of the view
+    const o = new THREE.Object3D(); o.position.copy(camera.position); o.rotation.set(.02, P.yaw, 0, 'YXZ'); o.updateMatrixWorld();
+    const D = KR.hd + 3;
+    KR.runeWorld = [[-.92, .5], [-.5, .78], [0, .86], [.5, .78], [.92, .5]].map(([u, v]) => o.localToWorld(new THREE.Vector3(u * D * .41, v * D * .55, -D)));
+    KR.runeSize = [D * .46, D * .32, D * .5, D * .32, D * .46];
+  }
   KR.whirl = KR.mode === 'chains' ? clamp((KR.chainsT - 1) / .6, 0, 1) * (KR.chainsT > 3.6 ? Math.max(0, 1 - (KR.chainsT - 3.6) / .6) : 1) : 0;
   skyMood(KR.storm, KR.gold);
   const chainsK = KR.mode === 'chains' ? Math.min(1, KR.chainsT * 3) * (KR.chainsT > 3.6 ? Math.max(0, 1 - (KR.chainsT - 3.6) / .8) : 1) : 0;
@@ -2639,7 +2658,8 @@ function tickKraken(t, dt) {
   const head = new THREE.Vector3(hx + Math.sin(t * .6) * .3, hg.y + 1.35 - (1 - rise) * 8 - sinkY + Math.sin(t * .9) * .15, hz);
   headGrp.position.copy(head);
   if (KR.whirl > 0) { swirl.x = hx; swirl.z = hz; swirl.r = 3.2; swirl.s = Math.max(swirl.s, KR.whirl * 1.4); if (Math.random() < .6) { const a = Math.random() * Math.PI * 2, rr = 2 + Math.random() * 4; emit(hx + Math.cos(a) * rr, hg.y + .05, hz + Math.sin(a) * rr, -Math.sin(a) * 2, .3, Math.cos(a) * 2, .9, .14, '#ffffff', 2); } } headGrp.scale.setScalar(1.3 * (1 + Math.sin(t * 1.4) * .015));
-  headGrp.rotation.set(-.12 + Math.sin(t * .7) * .04, Math.atan2(eye.x - head.x, eye.z - head.z), Math.sin(t * .5) * .05);
+  const tilt = -Math.atan2(eye.y - head.y, Math.hypot(eye.x - head.x, eye.z - head.z)) * .55;
+  headGrp.rotation.set(tilt + Math.sin(t * .7) * .04, Math.atan2(eye.x - head.x, eye.z - head.z), Math.sin(t * .5) * .05, 'YXZ');
   for (const e of headEyes) { const blink = (t % 5.3) < .12 ? 1 : 0; e.lid.rotation.x = .32 + blink * 1.3; }
   if (rise > .2 && hg.water && Math.random() < dt * 25) { const a = Math.random() * Math.PI * 2, rr = 3 + Math.random() * 1.5; emit(head.x + Math.cos(a) * rr, hg.y + .05, head.z + Math.sin(a) * rr, Math.cos(a) * .8, .8 + Math.random() * 1.5, Math.sin(a) * .8, .9, .2, '#ffffff', 7); }
   if (was < .08 && KR.k >= .08 && KR.mode === 'hold') { splashAt(head.x, head.z, 60, 1.6); camShake = .9; }
@@ -2657,7 +2677,7 @@ function tickKraken(t, dt) {
     let spine;
     if (d.hold) {
       // rising out of the water along its path as it comes up, writhing a little
-      const pts = d.hold.map(([a, b, c], q) => new THREE.Vector3(KR.x + rx * a + fx * b + Math.sin(t * d.sp + d.ph + q) * .12 * q / 6, eye.y + c - (1 - rise) * 4 + Math.cos(t * d.sp * 1.3 + d.ph + q) * .1 * q / 6, KR.z + rz * a + fz * b));
+      const pts = d.hold.map(([a, b, c], q) => new THREE.Vector3(eye.x + rx * a + fx * b + Math.sin(t * d.sp + d.ph + q) * .12 * q / 6, eye.y + c - (1 - rise) * 4 + Math.cos(t * d.sp * 1.3 + d.ph + q) * .1 * q / 6, eye.z + rz * a + fz * b));
       const fromW = new THREE.Vector3(pts[0].x + fx * 2.5, deep, pts[0].z + fz * 2.5), midW = fromW.clone().lerp(pts[0], .5); midW.y = (deep + pts[0].y) / 2;
       pts.unshift(fromW, midW);
       const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
@@ -2683,11 +2703,12 @@ function tickKraken(t, dt) {
     // the Divine Chains: a chained arm is hauled up towards its rune circle, taut, struggling
     const ch = KR.mode === 'chains' ? CHAINED.findIndex(c => c[0] === i) : -1;
     if (ch >= 0 && !d.hold) {
-      const pull = chainPull(ch) * (1 - KR.sink * .5), anchor = runeAt[CHAINED[ch][1]], j0 = Math.floor(SEG * .35);
+      const pull = chainPull(ch) * (1 - KR.sink * .5), anchor = (KR.runeWorld || runeAt)[CHAINED[ch][1]], j0 = Math.floor(SEG * .35);
       for (let j = j0; j < SEG; j++) {
         const w = ease((j - j0) / (SEG - 1 - j0)), q = spine[j], dir = tmp3.subVectors(anchor, q).normalize();
         q.addScaledVector(dir, pull * w * 2.8); q.x += Math.sin(t * 9 + j * .4 + ch) * .06 * pull * w; q.y += Math.cos(t * 8 + j * .3) * .05 * pull * w;
       }
+      for (let j = 1; j < SEG; j++) { const q = spine[j], dd = q.distanceTo(eye), minD = d.R + 3.5; if (dd < minD) q.sub(eye).multiplyScalar(minD / Math.max(dd, 1e-3)).add(eye); }
     }
     const radAt = u => d.R * Math.max(.035, Math.pow(1 - u * (d.hold ? .8 : .96), .75)) * (.55 + .45 * rise);
     m.userData.spine = spine; m.userData.radAt = radAt; m.userData.grab = d.head ? .62 : .58;
@@ -2700,6 +2721,8 @@ function tickKraken(t, dt) {
     if (was < .05 && KR.k >= .05 && KR.mode === 'hold' && g.water) splashAt(bx, bz, 30, 1.1);
   });
   placeChains(t, chainsK, head.clone().add(new THREE.Vector3(0, 2.5, 0)));
+  KR.headPos = head;
+  if (KR.rays) { KR.rays.visible = chainsK > 0; if (chainsK > 0) { KR.rays.position.set(hx, hg.y + .06, hz); KR.rays.rotation.z = t * .08; KR.rays.material.opacity = chainsK * .5 * (1 - KR.sink * .5); } }
   // the water thrashing: splashes now and then
   if (KR.mode === 'hold' && KR.k > .5 && t > KR.churn) { KR.churn = t + .7 + Math.random() * 1.2; SND.splash(.35 + Math.random() * .3); if (Math.random() < .3) play('slime', { vol: .35, rate: .8 + Math.random() * .3 }); else if (Math.random() < .25) SND.growl(); }
   // dragged under: bubbles streaming up past you
@@ -2717,6 +2740,7 @@ function krakenCamera(t) {
     camera.rotation.x = lerp(camera.rotation.x, -.15 + Math.sin(t * 3) * .05, u);
     camShake = Math.max(camShake, .25 * (1 - u));
   }
+  if (KR.mode === 'chains' && KR.headPos) { const u = ease(clamp(KR.chainsT / 1.2, 0, 1)) * (KR.chainsT > 3.4 ? Math.max(0, 1 - (KR.chainsT - 3.4) / 1) : 1); target.lerp(new THREE.Vector3(KR.headPos.x, target.y, KR.headPos.z), .16 * u); target.y = lerp(target.y, KR.headPos.y + 3.2, .75 * u); }
   camera.position.lerp(target, e);
   camera.rotation.z += (Math.sin(t * .7) * .05 + Math.sin(t * 1.9) * .015) * e;
 }
@@ -2728,7 +2752,7 @@ function moodBase() {
     hemi: 1.25, sunI: 2.6, wTop: WU.skyTop.value.clone(), wBot: WU.skyBot.value.clone(), wFog: WU.fogCol.value.clone() };
 }
 const STORM = { top: new THREE.Color('#1a2030'), bot: new THREE.Color('#5d6577'), sun: new THREE.Color('#8a93a6'), fog: new THREE.Color('#5c6576') };
-const GOLD = { top: new THREE.Color('#c98a20'), bot: new THREE.Color('#ffe7a0'), sun: new THREE.Color('#fff0c0'), fog: new THREE.Color('#f0cf80') };
+const GOLD = { top: new THREE.Color('#c68a2e'), bot: new THREE.Color('#ffc248'), sun: new THREE.Color('#ffd98a'), fog: new THREE.Color('#d9a85a') };
 let moodWas = -1;
 function skyMood(s, g) {
   if (!MOOD.base) return;
@@ -2736,7 +2760,7 @@ function skyMood(s, g) {
   if (key === moodWas) return; moodWas = key;
   const B = MOOD.base, mix = (a, st, go) => a.clone().lerp(st, s * .85).lerp(go, g * .8);
   skyMat.uniforms.top.value.copy(mix(B.top, STORM.top, GOLD.top)); skyMat.uniforms.bot.value.copy(mix(B.bot, STORM.bot, GOLD.bot)); skyMat.uniforms.sunCol.value.copy(mix(B.sun, STORM.sun, GOLD.sun));
-  if (!UW.under) { scene.fog.color.copy(mix(B.fog, STORM.fog, GOLD.fog)); WU.fogCol.value.copy(scene.fog.color); }
+  if (!UW.under) { scene.fog.color.copy(B.fog.clone().lerp(STORM.fog, s * .85).lerp(GOLD.fog, g * .55)); WU.fogCol.value.copy(scene.fog.color); }
   WU.skyTop.value.copy(mix(B.wTop, STORM.top, GOLD.top)); WU.skyBot.value.copy(mix(B.wBot, STORM.bot, GOLD.bot));
   hemi.intensity = B.hemi * (1 - s * .4 + g * .2); sunLight.intensity = B.sunI * (1 - s * .6 + g * .15);
   for (const c of clouds) c.children.forEach(sp => { if (!sp.userData.c0) sp.userData.c0 = sp.material.color.clone(); sp.material.color.copy(sp.userData.c0).lerp(STORM.top, s * .7).lerp(GOLD.sun, g * .6); });
