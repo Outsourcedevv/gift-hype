@@ -554,7 +554,7 @@ function obstacle(type, ctx) {
             const count = 2 + Math.round(d * 2), pv = v * 1.6, pt = Math.round((L - 1) / pv), tot = pt + 1 + 6;
             for (let j = 0; j < count; j++) {
                 const pid = `${id}p${j}`, low = j % 2 === 0, half = Math.ceil(w / 2), px = low ? lo : (r.chance(0.5) ? lo : hi - half + 1);
-                const size = low ? [w, 0.7, 0.9] : [half, 1.5, 1.2];
+                const size = low ? [w, 0.6, 0.9] : [half, 1.5, 1.2];
                 const steps = [{ d: [0, 0, -pv], t: pt }, { d: [0, 0, pt * pv], t: 1, snap: true }, { d: [0, 0, 0], t: 6 }];
                 const off = Math.round(j * tot / count) % tot;
                 o.spawn.push(...presentBox([id, pid], ...posAt([px, F, zb + L - 1.5], steps, off), size, PRESENT_COLS[(j + n) % PRESENT_COLS.length]), `scoreboard players set @e[tag=${pid}] xm_ph ${off}`);
@@ -1230,11 +1230,16 @@ function swingLines(tag, P, A, seg = 8) {
     }
     return out;
 }
-// touching a box (corner at the mover, sized sx sy sz): zap (dead) or a knock (hit)
+// touching a box (corner at the mover, sized sx sy sz): zap (dead) or a knock (hit). A selector's box is
+// never less than a block each way, so for something smaller the box is a block: level with its top
+// (so you can jump a low one when your feet are over it) and round its middle across.
 function hitBox(tag, sx, sy, sz, sel = `tag=${tag}`, what = 'zap') {
     const e = 0.1;
-    return `execute as @e[${sel}] at @s positioned ~${e} ~${e} ~${e} if entity @a[tag=xm_in,dx=${+(sx - 1 - 2 * e).toFixed(2)},dy=${+(sy - 1 - 2 * e).toFixed(2)},dz=${+(sz - 1 - 2 * e).toFixed(2)}] `
-        + `positioned ~${+(sx / 2 - e).toFixed(2)} ~${+(sy / 2 - e).toFixed(2)} ~${+(sz / 2 - e).toFixed(2)} as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:${what}`;
+    const ax = (s, top) => s - 2 * e >= 1 ? [e, s - 1 - 2 * e] : [top ? s - e - 1 : s / 2 - 0.5, 0];
+    const [x0, dx] = ax(sx), [y0, dy] = ax(sy, true), [z0, dz] = ax(sz);
+    const f = v => +v.toFixed(2);
+    return `execute as @e[${sel}] at @s positioned ~${f(x0)} ~${f(y0)} ~${f(z0)} if entity @a[tag=xm_in,dx=${f(dx)},dy=${f(dy)},dz=${f(dz)}] `
+        + `positioned ~${f(sx / 2 - x0)} ~${f(sy / 2 - y0)} ~${f(sz / 2 - z0)} as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:${what}`;
 }
 
 // ---------- the levels ----------
