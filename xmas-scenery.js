@@ -200,7 +200,7 @@ export function sceneryCommands(L, env) {
             const len = r.int(12, 22), D = r.int(12, 17), z2 = z + len - 1;
             if (z2 > zB - 2) break;
             if (!tooFar(z) && !tooFar(z2)) {
-                const eave = F - G - r.int(2, 5);              // (the roofs come up to about the course: you look out over them)
+                const eave = r.int(6, 9);                       // (the roofs stay well under the course: it winds out over them)
                 building(s, z, len, D, eave, r);
                 // the gap after it: a Christmas tree, a lamp, a snowman
                 const gap = r.int(4, 7);
@@ -213,19 +213,6 @@ export function sceneryCommands(L, env) {
             } else z = z2 + 6;
         }
     }
-
-    // ---- strings of lights across over the course, on candy cane poles ----
-    const clear = zz => !(L.tall || []).some(([a, b]) => zz >= a - 2 && zz <= b + 2) && zz > L.z0 + 6;
-    for (let zz = L.z0 + 9; zz <= L.z0 + L.length - 4; zz += 13) {
-        if (!clear(zz) || !inside(zz, zz)) continue;
-        for (const s of [-1, 1]) { for (let y = G; y <= F + 11; y++) set(X + s * 15, y, zz, (y % 2) ? 'red_concrete' : 'white_concrete'); set(X + s * 15, F + 12, zz, 'gold_block'); }
-        for (let dx = -14; dx <= 14; dx++) {
-            const y = Math.round(F + 11 - 3.2 * (1 - (dx / 15) ** 2));
-            set(X + dx, y, zz, dx % 2 ? 'iron_chain[axis=x]' : BULBS[((dx + 14) / 2 + L.n) % BULBS.length]);
-        }
-    }
-    // the first level of each part: a great arch over the course with the part's name on it
-    if ((L.n - 1) % 10 === 0 && L.n < LEVELS && inside(L.z0 + 2, L.z0 + 5)) zoneArch(L.z0 + 3);
 
     // ---- this part's landmarks, out on the hills and along the streets ----
     landmarks();
@@ -365,20 +352,6 @@ export function sceneryCommands(L, env) {
         // the platform with its lamps
         fill(tx - 4, y - 1, tz - 2, tx - 2, y, tz + 26, 'stone_bricks');
         for (let k = tz; k <= tz + 24; k += 6) { fill(tx - 4, y + 1, k, tx - 4, y + 3, k, 'dark_oak_fence'); set(tx - 4, y + 4, k, 'lantern'); }
-    }
-    function zoneArch(z) {
-        for (const s of [-1, 1]) {
-            const px = X + s * 15;
-            fill(px - 1, G, z - 1, px + 1, F + 14, z + 1, zone.key === 'ginger' ? 'orange_terracotta' : 'stone_bricks');
-            for (let y = G + 2; y <= F + 14; y += 4) fill(px - 1, y, z - 1, px + 1, y, z + 1, 'spruce_leaves[persistent=true]');
-            fill(px - 1, F + 15, z - 1, px + 1, F + 16, z + 1, 'snow_block'); set(px, F + 17, z, 'gold_block');
-        }
-        fill(X - 14, F + 12, z - 1, X + 14, F + 14, z + 1, 'dark_oak_planks');
-        fill(X - 14, F + 15, z - 1, X + 14, F + 15, z + 1, 'snow_block');
-        fill(X - 14, F + 11, z - 1, X + 14, F + 11, z - 1, 'spruce_leaves[persistent=true]');
-        for (let dx = -14; dx <= 14; dx += 2) set(X + dx, F + 11, z - 1, BULBS[(dx + 14) / 2 % BULBS.length]);
-        c.push(`kill @e[type=minecraft:text_display,tag=xm_zsign,x=${X},y=${F + 13},z=${z},distance=..4]`,
-            `summon minecraft:text_display ${X + 0.5} ${F + 12.4} ${z - 1.05} {Tags:["xm_sign","xm_zsign"],Rotation:[180f,0f],scale:[3.4f,3.4f,3.4f],background:0,shadow:1b,brightness:{sky:15,block:15},text:{text:${JSON.stringify(zone.name.toUpperCase())},color:"gold",bold:true}}`);
     }
     function landmarks() {
         const spots = [];

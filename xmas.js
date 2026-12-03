@@ -1,18 +1,20 @@
 // Santa's Workshop: a 100-level Christmas obstacle course (Wipeout and Parkour Paradise in one) that
 // Unbound builds in its own world.
 //
-// The course runs through Santa's Workshop on a snowy night: a long line of floating floor at roof
-// height over a Christmas village, with the workshop's buildings on both sides, snowy hills and
-// forests behind them, mountains all round, northern lights in the sky and snow falling. Every ten
-// levels is a different part of the workshop (the Wrapping Room, the Candy Factory, the Toy Soldier
-// Hall, the Teddy Bear Plant, the Train Yard, the Ornament Glassworks, the Gingerbread Bakery, the
-// Reindeer Stables, the Sleigh Loading Dock and Santa's Office), each with its own look and its own
-// favourite obstacles. There are no railings anywhere: punches, arrows and the obstacles knock you
-// off. Fall off and you're back at the start of the level. Each level is a short run of obstacles
-// (toys that move: candy cane sweepers, present punchers, toy trains, swinging mallets, snowball
-// cannons, gingerbread men...) or parkour (chimneys, presents, candy poles), ending at a wrapped
-// present pad: step on it and you're on the next level. Level 100 is the Great Tree: climb it to
-// Santa's sleigh.
+// The course runs through Santa's Workshop on a snowy night, high over a Christmas village (the
+// workshop's buildings below, snowy hills and forests behind them, mountains all round, northern lights
+// in the sky and snow falling). It's one continuous course, no teleports: each level ends on a wrapped
+// present pad and the next starts right after it. Every ten levels is a different part of the workshop
+// (the Wrapping Room, the Candy Factory, the Toy Soldier Hall, the Teddy Bear Plant, the Train Yard, the
+// Ornament Glassworks, the Gingerbread Bakery, the Reindeer Stables, the Sleigh Loading Dock and
+// Santa's Office), each with its own look and its own favourites. A level goes along the course past
+// Wipeout toys (a swinging Yule log, candy cane sweepers, present punchers, toy trains, mallets,
+// snowball cannons, gingerbread men...), then turns at a corner and goes across with parkour to the
+// next corner (hops over chimneys, presents and candy poles, Christmas lights that go out, a sleigh
+// ferry), so the course zig-zags; some go on with sleighs sliding across the course to ride and hop
+// between. There are no railings anywhere: punches (harder than Wipeout's), arrows and the obstacles
+// knock you off. Fall off and you're back at the start of the level. Level 100 is the Great Tree: climb
+// it to Santa's sleigh.
 //
 // The game runs from a data pack in the world (the same way as Wipeout's: wipeout.js), with the same
 // gifts, and the level slots are a real slot machine in the world (slots.js). The scenery is made in
@@ -27,7 +29,7 @@ import { sceneryCommands, AREA_W } from './xmas-scenery.js';
 
 export const XMAS_WORLD = 'Unbound Santas Workshop 1';
 export const XMAS_MC = '26.2';
-export const XMAS_BUILD = 1;                     // bump when the levels change, to rebuild them
+export const XMAS_BUILD = 2;                     // bump when the levels change, to rebuild them
 export const LEVELS = 100;
 
 // Settings for making the world the first time: nothing but what Unbound builds, in a snowy biome
@@ -39,9 +41,8 @@ export const XMAS_PROPS = [
 
 // ---------- where things are ----------
 export const F = 150;                     // your feet on the course (the floor is at F-1)
-export const G = F - 16;                  // the village's ground (feet), far below
+export const G = F - 26;                  // the village's ground (feet), far below
 export const ORIGIN_X = 1000, ORIGIN_Z = 1000;
-const EDGE_X = 11.5;                      // knocked further out than this (either side): off
 const JAIL = [700, F, 700], WIN = [700, F, 800];
 const B = b => `minecraft:${b}`;
 const J = o => JSON.stringify(o);
@@ -56,16 +57,16 @@ export function rngFor(seed) {
 // ---------- the ten parts of the workshop ----------
 // floor: the course's blocks (base, stripe, edge) and what's under it (trim); fav: its favourite obstacles
 export const ZONES = [
-    { key: 'wrap', name: 'The Wrapping Room', floor: ['white_concrete', 'red_concrete', 'yellow_concrete', 'dark_oak_planks'], fav: ['presents', 'gifthop', 'giftdoors', 'ribbon'] },
-    { key: 'candy', name: 'The Candy Factory', floor: ['white_concrete', 'red_concrete', 'pink_concrete', 'red_terracotta'], fav: ['cane', 'rollers', 'canefield', 'candypoles'] },
-    { key: 'soldier', name: 'The Toy Soldier Hall', floor: ['white_concrete', 'blue_concrete', 'red_concrete', 'spruce_planks'], fav: ['nutcracker', 'lights', 'hammers', 'mallets'] },
-    { key: 'teddy', name: 'The Teddy Bear Plant', floor: ['white_concrete', 'pink_concrete', 'brown_concrete', 'spruce_planks'], fav: ['teddy', 'jack', 'ornaments', 'cookies'] },
-    { key: 'train', name: 'The Train Yard', floor: ['light_gray_concrete', 'green_concrete', 'yellow_concrete', 'dark_oak_planks'], fav: ['trains', 'conveyor', 'zipline', 'snowballs'] },
-    { key: 'glass', name: 'The Ornament Glassworks', floor: ['white_concrete', 'light_blue_concrete', 'cyan_concrete', 'spruce_planks'], fav: ['baubles', 'ornaments', 'snowtiles', 'rink'] },
-    { key: 'ginger', name: 'The Gingerbread Bakery', floor: ['orange_terracotta', 'white_concrete', 'pink_concrete', 'brown_terracotta'], fav: ['cookies', 'rollers', 'mallets', 'chimneys'] },
-    { key: 'reindeer', name: 'The Reindeer Stables', floor: ['spruce_planks', 'red_concrete', 'green_concrete', 'dark_oak_planks'], fav: ['chimneys', 'snowballs', 'zipline', 'avalanche'] },
-    { key: 'dock', name: 'The Sleigh Loading Dock', floor: ['dark_oak_planks', 'yellow_concrete', 'red_concrete', 'spruce_planks'], fav: ['conveyor', 'hammers', 'shelves', 'presents'] },
-    { key: 'office', name: "Santa's Office", floor: ['red_concrete', 'white_concrete', 'gold_block', 'dark_oak_planks'], fav: ['hammers', 'canefield', 'nutcracker', 'lights'] },
+    { key: 'wrap', name: 'The Wrapping Room', floor: ['white_concrete', 'red_concrete', 'yellow_concrete', 'dark_oak_planks'], fav: ['presents', 'gifthop', 'giftdoors', 'ribbon', 'ferry'] },
+    { key: 'candy', name: 'The Candy Factory', floor: ['white_concrete', 'red_concrete', 'pink_concrete', 'red_terracotta'], fav: ['cane', 'rollers', 'canefield', 'candypoles', 'sliders'] },
+    { key: 'soldier', name: 'The Toy Soldier Hall', floor: ['white_concrete', 'blue_concrete', 'red_concrete', 'spruce_planks'], fav: ['nutcracker', 'lights', 'hammers', 'mallets', 'yulelog'] },
+    { key: 'teddy', name: 'The Teddy Bear Plant', floor: ['white_concrete', 'pink_concrete', 'brown_concrete', 'spruce_planks'], fav: ['teddy', 'jack', 'ornaments', 'cookies', 'lighthop'] },
+    { key: 'train', name: 'The Train Yard', floor: ['light_gray_concrete', 'green_concrete', 'yellow_concrete', 'dark_oak_planks'], fav: ['trains', 'conveyor', 'zipline', 'snowballs', 'sliders', 'ferry'] },
+    { key: 'glass', name: 'The Ornament Glassworks', floor: ['white_concrete', 'light_blue_concrete', 'cyan_concrete', 'spruce_planks'], fav: ['baubles', 'ornaments', 'snowtiles', 'rink', 'lighthop'] },
+    { key: 'ginger', name: 'The Gingerbread Bakery', floor: ['orange_terracotta', 'white_concrete', 'pink_concrete', 'brown_terracotta'], fav: ['cookies', 'rollers', 'mallets', 'chimneys', 'yulelog'] },
+    { key: 'reindeer', name: 'The Reindeer Stables', floor: ['spruce_planks', 'red_concrete', 'green_concrete', 'dark_oak_planks'], fav: ['chimneys', 'snowballs', 'zipline', 'avalanche', 'yulelog', 'ferry'] },
+    { key: 'dock', name: 'The Sleigh Loading Dock', floor: ['dark_oak_planks', 'yellow_concrete', 'red_concrete', 'spruce_planks'], fav: ['conveyor', 'hammers', 'shelves', 'presents', 'sliders', 'ferry'] },
+    { key: 'office', name: "Santa's Office", floor: ['red_concrete', 'white_concrete', 'gold_block', 'dark_oak_planks'], fav: ['hammers', 'canefield', 'nutcracker', 'lights', 'yulelog', 'lighthop'] },
 ];
 export const zoneOf = n => ZONES[Math.min(9, Math.floor((n - 1) / 10))];
 const PATTERNS = ['edges', 'candy', 'center', 'checker', 'bands'];
@@ -77,15 +78,23 @@ const PATTERNS = ['edges', 'candy', 'center', 'checker', 'bands'];
 const SECS = {
     cane: 3.2, canefield: 5.5, rink: 3.5, teddy: 3, jack: 3, trains: 2, snowballs: 2.5, cookies: 2.5, presents: 2, mallets: 2,
     hammers: 3, baubles: 3, zipline: 5.5, giftdoors: 3.2, ribbon: 2.4, snowtiles: 3.6, nutcracker: 4.5, lights: 4, rollers: 4,
-    ornaments: 4, gifthop: 4, conveyor: 4, chimneys: 4, shelves: 4, candypoles: 4, avalanche: 6,
+    ornaments: 4, gifthop: 4, conveyor: 4, chimneys: 4, shelves: 4, candypoles: 4, avalanche: 6, yulelog: 3.5, lighthop: 4,
+    ferry: 6, sliders: 5,
 };
 // the level each one first turns up on
 const FIRST = {
-    cane: 1, gifthop: 1, presents: 2, teddy: 3, ribbon: 4, chimneys: 5, giftdoors: 6, mallets: 7, trains: 8, zipline: 9, ornaments: 10,
-    snowballs: 11, nutcracker: 12, rollers: 13, hammers: 14, shelves: 15, snowtiles: 16, avalanche: 18, cookies: 19, conveyor: 21,
-    lights: 23, jack: 25, baubles: 27, canefield: 29, candypoles: 30, rink: 33,
+    cane: 1, gifthop: 1, yulelog: 2, presents: 3, ferry: 3, teddy: 4, chimneys: 5, ribbon: 6, sliders: 6, giftdoors: 7, candypoles: 8,
+    mallets: 9, lighthop: 10, trains: 11, zipline: 12, ornaments: 13, snowballs: 14, shelves: 15, nutcracker: 16, rollers: 17,
+    hammers: 18, snowtiles: 21, avalanche: 22, cookies: 24, conveyor: 26, lights: 28, jack: 31, baubles: 33, canefield: 36, rink: 38,
 };
-const PARKOUR = ['gifthop', 'chimneys', 'ornaments', 'shelves', 'candypoles'];
+// what goes where: the Wipeout toys along the course (wipe), parkour across from one corner to the next
+// (side), and parkour on along the course (fwdp: the moving sleighs and some of the hops)
+const POOLS = {
+    wipe: ['cane', 'yulelog', 'presents', 'teddy', 'ribbon', 'giftdoors', 'mallets', 'trains', 'zipline', 'snowballs', 'nutcracker', 'rollers',
+        'hammers', 'snowtiles', 'avalanche', 'cookies', 'conveyor', 'lights', 'jack', 'baubles', 'canefield', 'rink'],
+    side: ['gifthop', 'ferry', 'chimneys', 'candypoles', 'lighthop', 'ornaments', 'shelves'],
+    fwdp: ['sliders', 'gifthop', 'candypoles', 'lighthop', 'ornaments'],
+};
 const PRESENT_COLS = ['red_wool', 'green_wool', 'blue_wool', 'white_wool', 'cyan_wool', 'lime_wool', 'orange_wool'];
 
 let uid = 0;
@@ -109,7 +118,7 @@ function obstacle(type, ctx) {
             o.tick.push(`execute as @e[tag=${id}] at @s run tp @s ~ ~ ~ ~${deg} ~`);
             const back = deg > 0 ? -18 : 18;
             for (let k = -R + 0.4; k <= R - 0.4; k += 0.75) {
-                o.tick.push(`execute as @e[tag=${id}m] at @s rotated as @s positioned ^ ^ ^${k.toFixed(2)} positioned ~-0.5 ~-0.3 ~-0.5 if entity @a[tag=xm_in,dx=0,dy=0,dz=0] at @s rotated as @s rotated ~${back} 0 positioned ^ ^ ^${k.toFixed(2)} as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:${ice ? 'hit {p:2}' : 'zap'}`);
+                o.tick.push(`execute as @e[tag=${id}m] at @s rotated as @s positioned ^ ^ ^${k.toFixed(2)} positioned ~-0.5 ~-0.3 ~-0.5 if entity @a[tag=xm_in,dx=0,dy=0,dz=0] at @s rotated as @s rotated ~${back} 0 positioned ^ ^ ^${k.toFixed(2)} as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:${ice ? 'hit {p:3}' : 'zap'}`);
             }
             o.len = 2 * R + 3; o.secs += arms === 2 ? 0.8 : 0;
             break;
@@ -170,7 +179,7 @@ function obstacle(type, ctx) {
                     const off = Math.round(i * 2 * t / count + r.int(0, Math.round(t / 4))) % (2 * t);
                     const start = posAt([lo, F, lz], steps, off);
                     o.spawn.push(...gingerbread([id, cid], ...start), `scoreboard players set @e[tag=${cid}] xm_ph ${off}`);
-                    o.tick.push(...moveLines(cid, steps), hitBox(`${cid}`, ...size, `tag=${cid},tag=xm_main`, 'hit {p:1}'));
+                    o.tick.push(...moveLines(cid, steps), hitBox(`${cid}`, ...size, `tag=${cid},tag=xm_main`, 'hit {p:2}'));
                 } else {
                     // one way: out of the tunnel / cannon on one side, across, gone into the other side, then round again
                     const dir = (i % 2 ? -1 : 1) * side;
@@ -182,7 +191,7 @@ function obstacle(type, ctx) {
                     const y0 = kind === 'snowballs' ? F + (r.chance(0.5) ? 0.05 : 0.6) : F;
                     const start = posAt([from, y0, lz], steps, off);
                     o.spawn.push(...(kind === 'trains' ? toyTrain([id, cid], ...start, dir) : snowball([id, cid], ...start)), `scoreboard players set @e[tag=${cid}] xm_ph ${off}`);
-                    o.tick.push(...moveLines(cid, steps), hitBox(cid, ...size, `tag=${cid},tag=xm_main`, kind === 'trains' ? 'zap' : 'hit {p:2}'));
+                    o.tick.push(...moveLines(cid, steps), hitBox(cid, ...size, `tag=${cid},tag=xm_main`, kind === 'trains' ? 'zap' : 'hit {p:3}'));
                     if (kind === 'trains') {
                         // the track (on the course and on to a tunnel each side), and smoke from the chimney
                         o.blocks.push(...trainTrack(lo, hi, cz, deep));
@@ -260,7 +269,7 @@ function obstacle(type, ctx) {
                     ...presentBox([id, pid], ...at(0, 0, 0), G2, PRESENT_COLS[(i * 3 + n) % PRESENT_COLS.length]),
                     `summon minecraft:block_display ${face.toFixed(3)} ${(gy + 0.62).toFixed(3)} ${(gz + 0.62).toFixed(3)} {Tags:["xm_mv","xm_new","${id}","${aid}"],block_state:{Name:"minecraft:iron_block"},transformation:${armT(now)}}`,
                     `scoreboard players set @e[tag=${pid}] xm_ph ${off}`);
-                o.tick.push(...moveLines(pid, steps), hitBox(pid, G2, G2, G2, `tag=${pid},tag=xm_main`, 'hit {p:2}'),
+                o.tick.push(...moveLines(pid, steps), hitBox(pid, G2, G2, G2, `tag=${pid},tag=xm_main`, 'hit {p:3}'),
                     `execute if entity @e[tag=${pid},tag=xm_main,scores={xm_ph=${wait}}] run data merge entity @e[tag=${aid},limit=1] {start_interpolation:0,interpolation_duration:${out},transformation:${armT(reach)}}`,
                     `execute if entity @e[tag=${pid},tag=xm_main,scores={xm_ph=${wait}}] run playsound minecraft:block.piston.extend master @a ${x} ${F} ${pz} 0.6 1.4`,
                     `execute if entity @e[tag=${pid},tag=xm_main,scores={xm_ph=${wait + out + 6}}] run data merge entity @e[tag=${aid},limit=1] {start_interpolation:0,interpolation_duration:${ret},transformation:${armT(0)}}`);
@@ -268,7 +277,7 @@ function obstacle(type, ctx) {
                     const sx = side > 0 ? wallX - k - 1 : wallX + k + 1;
                     const past = side > 0 ? `positioned ${sx - 60} ${gy - 0.5} ${gz - 0.5} if entity @e[tag=${pid},tag=xm_main,dx=${(60 - G2 - 1).toFixed(2)},dy=0,dz=0]`
                         : `positioned ${sx + 1} ${gy - 0.5} ${gz - 0.5} if entity @e[tag=${pid},tag=xm_main,dx=59,dy=0,dz=0]`;
-                    o.tick.push(`execute ${past} positioned ${sx + 0.1} ${gy + 0.65} ${gz + 0.65} if entity @a[tag=xm_in,dx=-0.2,dy=-0.7,dz=-0.7] positioned ${sx + 0.5} ${gy + 0.8} ${gz + 0.8} as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:hit {p:1}`);
+                    o.tick.push(`execute ${past} positioned ${sx + 0.1} ${gy + 0.65} ${gz + 0.65} if entity @a[tag=xm_in,dx=-0.2,dy=-0.7,dz=-0.7] positioned ${sx + 0.5} ${gy + 0.8} ${gz + 0.8} as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:hit {p:2}`);
                 }
             }
             o.len = L; o.secs = 1.2 + count * 1.0;
@@ -311,7 +320,7 @@ function obstacle(type, ctx) {
                 o.tick.push(...swingLines(hid, P, A));
                 // hit: round the head (where it is now)
                 const hs = type === 'hammers' ? [2.4, 1.6, 1.6] : [1.9, 1.9, 1.9];
-                o.tick.push(`execute as @e[tag=${hid},tag=xm_main] at @s rotated as @s positioned ^ ^-${arm} ^ positioned ~-${hs[0] / 2} ~-${hs[1] / 2} ~-${hs[2] / 2} if entity @a[tag=xm_in,dx=${hs[0] - 1},dy=${hs[1] - 1},dz=${hs[2] - 1}] positioned ~${hs[0] / 2} ~${hs[1] / 2} ~${hs[2] / 2} as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:hit {p:2}`,
+                o.tick.push(`execute as @e[tag=${hid},tag=xm_main] at @s rotated as @s positioned ^ ^-${arm} ^ positioned ~-${hs[0] / 2} ~-${hs[1] / 2} ~-${hs[2] / 2} if entity @a[tag=xm_in,dx=${hs[0] - 1},dy=${hs[1] - 1},dz=${hs[2] - 1}] positioned ~${hs[0] / 2} ~${hs[1] / 2} ~${hs[2] / 2} as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:hit {p:3}`,
                     `execute if entity @e[tag=${hid},tag=xm_main,scores={xm_ph=${Math.round(P / 2)}}] run playsound minecraft:entity.player.attack.sweep master @a ${x} ${F + 1} ${pz} 0.7 0.6`,
                     `execute if entity @e[tag=${hid},tag=xm_main,scores={xm_ph=0}] run playsound minecraft:entity.player.attack.sweep master @a ${x} ${F + 1} ${pz} 0.7 0.6`);
                 // the beam it hangs from: on tall candy cane pylons, out of reach either side
@@ -549,112 +558,302 @@ function obstacle(type, ctx) {
                 const steps = [{ d: [0, 0, -pv], t: pt }, { d: [0, 0, pt * pv], t: 1, snap: true }, { d: [0, 0, 0], t: 6 }];
                 const off = Math.round(j * tot / count) % tot;
                 o.spawn.push(...presentBox([id, pid], ...posAt([px, F, zb + L - 1.5], steps, off), size, PRESENT_COLS[(j + n) % PRESENT_COLS.length]), `scoreboard players set @e[tag=${pid}] xm_ph ${off}`);
-                o.tick.push(...moveLines(pid, steps), hitBox(pid, ...size, `tag=${pid},tag=xm_main`, 'hit {p:1}'));
+                o.tick.push(...moveLines(pid, steps), hitBox(pid, ...size, `tag=${pid},tag=xm_main`, 'hit {p:2}'));
             }
             floorRow(lo, zb + L, hi, zb + L);
             o.len = L + 2; o.secs = 2 + L / 4;
             break;
         }
-        // ---- giant baubles over the drop: jump from the top of one to the next ----
-        case 'ornaments': {
-            const count = r.int(3, 4) + (d > 0.55 ? 1 : 0);
+        // ---- parkour (see parkour() below). Along the course: a floor row at each end. Across from one
+        // corner to the next (ctx.fr): the corners are the level's ----
+        case 'ornaments': case 'gifthop': case 'chimneys': case 'shelves': case 'candypoles': case 'lighthop': case 'ferry': case 'sliders': {
+            if (ctx.fr) { o.len = parkour(type, ctx, o); break; }
             floorRow(lo, z, hi, z);
-            let zc = z + 1, cx = x;
-            for (let i = 0; i < count; i++) {
-                zc += r.int(1, 2) + (d > 0.6 ? 1 : 0);
-                const cz = zc + 2, cy = F - 3, col = ['red', 'blue', 'purple', 'lime', 'cyan', 'yellow'][(i + n) % 6];
-                if (i) cx = Math.max(x - 3, Math.min(x + 3, cx + r.int(-2, 2)));
-                for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) {
-                    if (dx * dx + dy * dy + dz * dz > 5.5) continue;
-                    o.blocks.push(`setblock ${cx + dx} ${cy + dy} ${cz + dz} ${B(dy === 0 ? 'white_concrete' : `${col}_concrete`)}`);
-                }
-                o.blocks.push(`setblock ${cx} ${cy + 2} ${cz} ${B('gold_block')}`, `setblock ${cx} ${cy - 3} ${cz} ${B('gold_block')}`);
-                zc = cz + 3;
-            }
-            zc += 1;
-            floorRow(lo, zc, hi, zc);
-            o.len = zc - z + 1; o.secs = 1.2 + count * 1.0;
+            const len = parkour(type, { ...ctx, fr: { ox: x, oz: z + 1, ux: 0, uz: 1 } }, o);
+            floorRow(lo, z + 1 + len, hi, z + 1 + len);
+            o.len = len + 2;
             break;
         }
-        // ---- parkour: presents floating over the drop (gifthop), chimneys up out of a snowy roof
-        // (chimneys), toy shelves on posts (shelves) and peppermint sticks (candypoles) ----
-        case 'gifthop': case 'chimneys': case 'shelves': case 'candypoles': {
-            const path = hops(type, ctx, z);
-            floorRow(lo, z, hi, z);
-            if (type === 'chimneys') o.blocks.push(...roofBelow(x, z + 1, path.end - 1, w));
-            path.tops.forEach((p, i) => o.blocks.push(...hopBlock(type, p, i, n)));
-            floorRow(lo, path.end, hi, path.end);
-            if (type === 'chimneys') {
-                const smoky = path.tops.filter((_, i) => i % 3 === 1);
-                for (const p of smoky) o.tick.push(`execute if score #m10 xm_v matches 0 run particle minecraft:campfire_cosy_smoke ${p.x + p.s / 2} ${F + p.h + 0.3} ${p.z + p.s / 2} 0.1 0.1 0.1 0.01 1 force`);
-                ctx.periods.add(10);
+        // ---- the Yule log: a great log (holly and snow on it, red ribbons round it) on two candy cane arms,
+        // swinging back and forth along the course from a beam on tall pylons. At the bottom it's right at
+        // your feet: jump it. Swung up to either end it's over your head: run under it. It knocks you off ----
+        case 'yulelog': {
+            const count = d > 0.4 ? 2 : 1, R = 6, A = d > 0.7 ? 56 : 50, P = Math.round(66 - 18 * d), gapz = 11;
+            const L = count * gapz + 2;
+            floorRow(lo, z, hi, z + L - 1);
+            const cxw = (lo + hi + 1) / 2, hw = w / 2 + 0.5, py = F + 0.5 + R, beam = F + 7, px = Math.floor(cxw);
+            for (let i = 0; i < count; i++) {
+                const pz = z + 1 + Math.floor(gapz / 2) + i * gapz, lid = `${id}y${i}`;
+                const off = (i ? Math.round(P / 2) + r.int(-5, 5) + P : r.int(0, P - 1)) % P;
+                const pitch = +(A * Math.sin(2 * Math.PI * off / P)).toFixed(2);
+                o.spawn.push(...yuleLog([id, lid], cxw, py, pz + 0.5, R, hw, pitch), `scoreboard players set @e[tag=${lid}] xm_ph ${off}`);
+                o.tick.push(...swingLines(lid, P, A),
+                    `execute as @e[tag=${lid},tag=xm_main] at @s rotated as @s positioned ^ ^-${R} ^ positioned ~-${hw} ~-0.5 ~-0.5 if entity @a[tag=xm_in,dx=${2 * hw - 1},dy=0,dz=0] positioned ~${hw} ~0.5 ~0.5 as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:hit {p:3}`,
+                    ...[0, Math.round(P / 2)].map(k => `execute if entity @e[tag=${lid},tag=xm_main,scores={xm_ph=${k}}] run playsound minecraft:entity.player.attack.sweep master @a ${cxw} ${F + 1} ${pz} 0.8 0.5`));
+                // the beam: across between two candy cane pylons, lights along it
+                o.blocks.push(...stripes(px - 9, G, pz, beam, 1), ...stripes(px + 9, G, pz, beam, 1),
+                    `fill ${px - 9} ${beam + 1} ${pz} ${px + 9} ${beam + 1} ${pz} ${B('spruce_leaves[persistent=true]')}`,
+                    `fill ${px - 1} ${beam + 1} ${pz} ${px + 1} ${beam + 1} ${pz} ${B('gold_block')}`, `setblock ${px - 9} ${beam + 2} ${pz} ${B('gold_block')}`, `setblock ${px + 9} ${beam + 2} ${pz} ${B('gold_block')}`,
+                    ...[-7, -4, 4, 7].map(k => `setblock ${px + k} ${beam + 1} ${pz} ${B(k % 2 ? 'ochre_froglight' : 'pearlescent_froglight')}`));
             }
-            o.len = path.end - z + 1; o.secs = 1 + path.tops.length * 0.6;
+            o.tall.push([z, z + L]);
+            o.len = L; o.secs = 1.5 + count * 1.6;
             break;
         }
     }
     return o;
 }
 
-// ---------- parkour paths ----------
-// Platforms ("tops") from z on, each a little jump from the last: never more than you can jump. The
-// gap (empty blocks between) is at most 2 going up a block, 3 level or going down (a running jump),
-// and less for one-block tops early on. Heights stay between the course (0) and 3 above it.
-function hops(type, ctx, z) {
-    const { d, r, x } = ctx;
-    const count = (type === 'candypoles' ? 6 : 5) + Math.round(d * 3) + r.int(0, 1);
-    const tops = [];
-    let far = z, px = x - 1, ph = 0;                          // the last top's far edge (the floor row), its x, height
+// ---------- the legs of the course ----------
+// A leg goes one way (ux uz: one of them is ±1) from (ox, oz). In its terms, a: how far along it, b: across.
+const at = (fr, a, b) => [fr.ox + fr.ux * a + Math.abs(fr.uz) * b, fr.oz + fr.uz * a + Math.abs(fr.ux) * b];
+// a box in the leg's terms (a1..a2 along, b1..b2 across) in the world's: [x1, z1, x2, z2]
+function legBox(fr, a1, b1, a2, b2) {
+    const [p, q] = at(fr, a1, b1), [u, v] = at(fr, a2, b2);
+    return [Math.min(p, u), Math.min(q, v), Math.max(p, u), Math.max(q, v)];
+}
+
+// ---------- parkour ----------
+// From a = 0 on (where you jump from is just before it) to the landing (returned: where it starts).
+// The hops get harder: longer gaps, single-block tops, jumps up and round corners. Never more than you can
+// jump: a gap (empty blocks between) of 2 at most going up a block, 3 level, 4 going down (later on).
+// ferry: a sleigh that takes you over, and back for the next go; sliders: sleighs sliding from side to
+// side across the course, one after another; lighthop: giant Christmas lights that go out and come back
+function parkour(type, ctx, o) {
+    const { d, r, n, fr } = ctx, across = fr.uz === 0;
+    const bmin = across ? -1 : -3, bmax = across ? 1 : 3, room = ctx.room ?? 99;
+    const W = (a1, b1, a2, b2) => legBox(fr, a1, b1, a2, b2);
+    if (type === 'sliders' && across) type = 'ferry';
+    switch (type) {
+        case 'ornaments': {
+            // giant baubles over the drop: jump from the top of one to the next
+            const count = r.int(3, 4) + (d > 0.55 ? 1 : 0);
+            let a = -1, cb = 0, k = 0;
+            for (let i = 0; i < count; i++) {
+                const gap = r.int(1, 2) + (d > 0.6 ? 1 : 0), ca = a + gap + 3;
+                if (ca + 4 > room) break;
+                const cy = F - 3, col = ['red', 'blue', 'purple', 'lime', 'cyan', 'yellow'][(i + n) % 6];
+                if (i && !across) cb = Math.max(-3, Math.min(3, cb + r.int(-2, 2)));
+                for (let da = -2; da <= 2; da++) for (let dy = -2; dy <= 2; dy++) for (let db = -2; db <= 2; db++) {
+                    if (da * da + dy * dy + db * db > 5.5) continue;
+                    const [bx, bz] = at(fr, ca + da, cb + db);
+                    o.blocks.push(`setblock ${bx} ${cy + dy} ${bz} ${B(dy === 0 ? 'white_concrete' : `${col}_concrete`)}`);
+                }
+                const [gx, gz] = at(fr, ca, cb);
+                o.blocks.push(`setblock ${gx} ${cy + 2} ${gz} ${B('gold_block')}`, `setblock ${gx} ${cy - 3} ${gz} ${B('gold_block')}`, `fill ${gx} ${cy - 6} ${gz} ${gx} ${cy - 4} ${gz} ${B('iron_chain')}`);
+                a = ca + 1; k++;
+            }
+            o.secs = 1.2 + k * 1.0;
+            return a + 1 + (d > 0.6 ? 2 : 1);
+        }
+        case 'ferry': {
+            // a sleigh (or two, with a chimney between) going over and back, resting at each end
+            const two = d > 0.45 && r.chance(0.6), size = d > 0.7 ? 2 : 3;
+            const legs = two ? [r.int(4, 5) + (d > 0.7 ? 1 : 0), r.int(4, 5) + (d > 0.7 ? 1 : 0)] : [Math.min(room - 6, r.int(8, 10) + (d > 0.5 ? 1 : 0))];
+            let a = 0, k = 0;
+            for (const dist of legs) {
+                const pid = `${o.id}f${k}`, v = +(0.15 + 0.07 * d).toFixed(3), T = Math.round(dist / v), rest = Math.round(24 - 10 * d);
+                const [x1, z1] = W(a, -1, a + size - 1, 1);
+                platform(o, pid, { x1, z1, sx: across ? size : 3, sz: across ? 3 : size, dir: [fr.ux, fr.uz], dist, T, rest, phase: k ? r.int(0, 2 * (T + rest) - 1) : 0, look: slideLook(ctx.zone.key, k + n) });
+                a += size + dist;
+                if (k === 0 && two) {
+                    // a chimney between them (2 along, the middle of the leg), smoke from it
+                    const [cx1, cz1, cx2, cz2] = W(a, 0, a + 1, 1);
+                    o.blocks.push(`fill ${cx1} ${F - 6} ${cz1} ${cx2} ${F - 1} ${cz2} ${B('bricks')}`, `fill ${cx1} ${F - 1} ${cz1} ${cx2} ${F - 1} ${cz2} ${B('stone_bricks')}`);
+                    a += 2;
+                }
+                k++;
+            }
+            o.secs = 2 + k * 3;
+            return a;
+        }
+        case 'sliders': {
+            // sleighs going from side to side across the course, one after another: hop from one to the next
+            const lanes = 3 + (d > 0.5 ? 1 : 0), K = 3, v = +(0.1 + 0.07 * d).toFixed(3), T = Math.round(2 * K / v), rest = Math.round(12 - 6 * d);
+            const lag = d < 0.45 ? 0 : Math.round(T * (0.18 + 0.15 * d));
+            let a = 0;
+            for (let i = 0; i < lanes; i++) {
+                a += i ? 1 + (d > 0.35 && r.chance(0.5) ? 1 : 0) : 1;
+                const [x1, z1] = W(a, -1 - K, a + 1, 1 - K);
+                platform(o, `${o.id}s${i}`, { x1, z1, sx: 3, sz: 2, dir: [1, 0], dist: 2 * K, T, rest, phase: (i * lag) % (2 * (T + rest)), look: slideLook(ctx.zone.key, i + n) });
+                a += 2;
+            }
+            o.secs = 2 + lanes * 1.2;
+            return a + 1;
+        }
+        default: {
+            // hops: presents (gifthop), chimneys up out of a snowy roof, shelves on posts, peppermint sticks
+            // (candypoles), and giant Christmas lights going on and off (lighthop)
+            const path = hopPath(type, ctx, bmin, bmax, room);
+            if (type === 'chimneys') o.blocks.push(...roofUnder(fr, 0, path.end - 1, across ? 2 : 4));
+            const P = Math.round(56 - 16 * d), lag = Math.round(P * 0.2);
+            path.tops.forEach((p, i) => {
+                const [x1, z1, x2, z2] = W(p.a, p.b, p.a + p.s - 1, p.b + p.s - 1), top = F - 1 + p.h;
+                o.blocks.push(...hopBlock(type, { x1, z1, x2, z2, top }, i, n));
+                if (type === 'chimneys' && i % 3 === 1) {
+                    o.tick.push(`execute if score #m10 xm_v matches 0 run particle minecraft:campfire_cosy_smoke ${(x1 + x2 + 1) / 2} ${top + 1.3} ${(z1 + z2 + 1) / 2} 0.1 0.1 0.1 0.01 1 force`);
+                    ctx.periods.add(10);
+                }
+                if (type === 'lighthop') {
+                    // on, then off for a moment (the dark lamp), then gone, then back on: one after another down the line
+                    const bulb = ['ochre_froglight', 'verdant_froglight', 'pearlescent_froglight', 'redstone_lamp[lit=true]'][(i + n) % 4];
+                    const fillTop = b => `fill ${x1} ${top} ${z1} ${x2} ${top} ${z2} ${B(b)}`, ph = (i * lag) % P, tt = k => (Math.round(k) + ph) % P;
+                    o.tick.push(`execute if score #m${P} xm_v matches ${tt(P * 0.62)} run ${fillTop('redstone_lamp')}`,
+                        `execute if score #m${P} xm_v matches ${tt(P * 0.8)} run ${fillTop('air')}`,
+                        `execute if score #m${P} xm_v matches ${tt(P * 0.8)} run particle minecraft:end_rod ${(x1 + x2 + 1) / 2} ${top + 0.5} ${(z1 + z2 + 1) / 2} 0.3 0.2 0.3 0.02 6 force`,
+                        `execute if score #m${P} xm_v matches ${tt(0)} run ${fillTop(bulb)}`);
+                    o.spawn.push(fillTop(bulb));
+                    ctx.periods.add(P);
+                }
+            });
+            o.secs = 1 + path.tops.length * (type === 'lighthop' ? 0.75 : 0.6);
+            return path.end;
+        }
+    }
+}
+// the tops of a hop path: { a, b, h (up from the course), s (size) }, and where the landing is
+function hopPath(type, ctx, bmin, bmax, room) {
+    const { d, r } = ctx;
+    const count = (type === 'candypoles' ? 6 : 5) + Math.round(d * 2) + r.int(0, 1);
+    const tops = [], hard = d > 0.3, harder = d > 0.6;
+    let far = -1, pb = 0, ph = 0;
     for (let i = 0; i < count; i++) {
-        const size = type === 'candypoles' ? 1 : type === 'shelves' ? 2 : d < 0.35 ? 2 : r.chance(0.3 + d * 0.3) ? 1 : 2;
-        let dh = type === 'gifthop' ? (r.chance(0.3) ? r.pick([-1, 1]) : 0) : r.pick([-1, 0, 1, 1]);
+        const size = type === 'candypoles' ? 1 : type === 'shelves' ? 2 : d < 0.2 ? 2 : r.chance(0.35 + d * 0.4) ? 1 : 2;
+        let dh = type === 'gifthop' || type === 'lighthop' ? (r.chance(0.35) ? r.pick([-1, 1]) : 0) : r.pick([-1, 0, 1, 1]);
         if (type === 'shelves') dh = i < count / 2 ? 1 : -1;
         if (ph + dh > 3) dh = -1;
         if (ph + dh < 0) dh = r.chance(0.5) ? 1 : 0;
-        const easy = d < 0.4 || size === 1;
-        let gap = dh > 0 ? r.int(1, easy ? 1 : 2) : r.int(1, easy ? 2 : 3);
-        if (type === 'candypoles') gap = dh > 0 ? 1 : r.int(1, 2);
-        // sideways: a block or two (none on a long jump)
-        const shift = gap >= 3 ? 0 : gap === 2 ? r.int(-1, 1) : r.int(-2, 2);
-        const nx = Math.max(x - 3, Math.min(x + 3 - size + 1, px + shift));
-        const nz = far + gap + 1;
-        tops.push({ x: nx, z: nz, h: ph + dh, s: size });
-        far = nz + size - 1; px = nx; ph += dh;
+        let gap = dh > 0 ? r.int(1, hard ? 2 : 1) : dh === 0 ? r.int(hard ? 2 : 1, hard ? 3 : 2) : r.int(2, harder && size === 2 ? 4 : 3);
+        if (type === 'candypoles') gap = dh > 0 ? r.int(1, hard ? 2 : 1) : r.int(1, hard ? 3 : 2);
+        // not two long ones in a row (mostly)
+        if (gap >= 3 && tops.length && tops[tops.length - 1].gap >= 3 && r.chance(0.6)) gap = 2;
+        const shift = gap >= 4 ? 0 : gap === 3 ? r.int(-1, 1) : r.int(-2, 2);
+        const nb = Math.max(bmin, Math.min(bmax - size + 1, pb + shift)), na = far + gap + 1;
+        if (na + size + 3 > room && tops.length >= 3) break;
+        tops.push({ a: na, b: nb, h: ph + dh, s: size, gap });
+        far = na + size - 1; pb = nb; ph += dh;
     }
-    // down onto the floor again: from up high it's a drop, from low a short hop
-    const end = far + 1 + (ph >= 2 ? 2 : r.int(1, 2));
-    return { tops, end };
+    // down onto the landing: from up high it's a drop, from low a short hop
+    return { tops, end: far + 1 + (ph >= 2 ? 2 : r.int(1, 2)) };
 }
 function hopBlock(type, p, i, n) {
-    const { x: X, z: Z, h, s } = p, top = F - 1 + h, x2 = X + s - 1, z2 = Z + s - 1;
+    const { x1, z1, x2, z2, top } = p;
     const out = [];
     if (type === 'gifthop') {
         const col = PRESENT_COLS[(i + n) % PRESENT_COLS.length];
-        out.push(`fill ${X} ${top - 2} ${Z} ${x2} ${top} ${z2} ${B(col)}`, `fill ${X} ${top - 1} ${Z} ${x2} ${top - 1} ${z2} ${B('yellow_wool')}`);
-        if (s === 2) out.push(`setblock ${X} ${top} ${Z} ${B('yellow_wool')}`, `setblock ${x2} ${top} ${z2} ${B('yellow_wool')}`);
+        out.push(`fill ${x1} ${top - 2} ${z1} ${x2} ${top} ${z2} ${B(col)}`, `fill ${x1} ${top - 1} ${z1} ${x2} ${top - 1} ${z2} ${B('yellow_wool')}`);
+        if (x2 > x1) out.push(`setblock ${x1} ${top} ${z1} ${B('yellow_wool')}`, `setblock ${x2} ${top} ${z2} ${B('yellow_wool')}`);
     } else if (type === 'chimneys') {
-        out.push(`fill ${X} ${F - 5} ${Z} ${x2} ${top} ${z2} ${B('bricks')}`, `fill ${X} ${top} ${Z} ${x2} ${top} ${z2} ${B('stone_bricks')}`,
-            `fill ${X} ${top + 1} ${Z} ${x2} ${top + 1} ${z2} ${B('snow[layers=1]')}`);
+        out.push(`fill ${x1} ${F - 5} ${z1} ${x2} ${top} ${z2} ${B('bricks')}`, `fill ${x1} ${top} ${z1} ${x2} ${top} ${z2} ${B('stone_bricks')}`,
+            `fill ${x1} ${top + 1} ${z1} ${x2} ${top + 1} ${z2} ${B('snow[layers=1]')}`);
     } else if (type === 'shelves') {
-        out.push(`fill ${X} ${top} ${Z} ${x2} ${top} ${z2} ${B('spruce_planks')}`, `fill ${X} ${top - 1} ${Z} ${x2} ${top - 1} ${z2} ${B('stripped_spruce_wood')}`,
-            `fill ${X} ${F - 6} ${Z} ${X} ${top - 2} ${Z} ${B('spruce_fence')}`, `fill ${x2} ${F - 6} ${z2} ${x2} ${top - 2} ${z2} ${B('spruce_fence')}`,
+        out.push(`fill ${x1} ${top} ${z1} ${x2} ${top} ${z2} ${B('spruce_planks')}`, `fill ${x1} ${top - 1} ${z1} ${x2} ${top - 1} ${z2} ${B('stripped_spruce_wood')}`,
+            `fill ${x1} ${F - 6} ${z1} ${x1} ${top - 2} ${z1} ${B('spruce_fence')}`, `fill ${x2} ${F - 6} ${z2} ${x2} ${top - 2} ${z2} ${B('spruce_fence')}`,
             // a toy under each shelf (a little block toy hanging from it)
-            `setblock ${X} ${top - 2} ${z2} ${B(['red_wool', 'lime_wool', 'blue_wool', 'yellow_wool'][i % 4])}`);
+            `setblock ${x1} ${top - 2} ${z2} ${B(['red_wool', 'lime_wool', 'blue_wool', 'yellow_wool'][i % 4])}`);
+    } else if (type === 'lighthop') {
+        // a giant Christmas light: the bulb (the top), its cap, a chain up from it and a little lantern under
+        const bulb = ['ochre_froglight', 'verdant_froglight', 'pearlescent_froglight', 'redstone_lamp[lit=true]'][(i + n) % 4];
+        out.push(`fill ${x1} ${top} ${z1} ${x2} ${top} ${z2} ${B(bulb)}`, `fill ${x1} ${top - 1} ${z1} ${x2} ${top - 1} ${z2} ${B('gold_block')}`,
+            `setblock ${x1} ${top - 2} ${z1} ${B('iron_chain')}`, `setblock ${x1} ${top - 3} ${z1} ${B('lantern[hanging=true]')}`);
     } else {
         // a peppermint stick: red and white stripes all the way down, white on top
-        for (let y = F - 7; y <= top; y++) out.push(`setblock ${X} ${y} ${Z} ${B((y - top) % 2 === 0 ? 'white_concrete' : 'red_concrete')}`);
+        for (let y = F - 7; y <= top; y++) out.push(`setblock ${x1} ${y} ${z1} ${B((y - top) % 2 === 0 ? 'white_concrete' : 'red_concrete')}`);
     }
     return out;
 }
-// a snowy roof under the chimneys (well below the course: landing on it is a fall)
-function roofBelow(x, z1, z2, w) {
-    const out = [], half = Math.floor(w / 2) + 3;
+// a snowy roof under the chimneys (well below the course: landing on it is a fall), on a little house
+function roofUnder(fr, a1, a2, half) {
+    const out = [];
     for (let k = 0; k <= half; k++) {
         const y = F - 5 - Math.floor(k / 2);
-        out.push(`fill ${x - k} ${y} ${z1} ${x - k} ${y} ${z2} ${B('snow_block')}`, `fill ${x + k} ${y} ${z1} ${x + k} ${y} ${z2} ${B('snow_block')}`,
-            `fill ${x - k} ${y - 1} ${z1} ${x - k} ${y - 1} ${z2} ${B('dark_oak_planks')}`, `fill ${x + k} ${y - 1} ${z1} ${x + k} ${y - 1} ${z2} ${B('dark_oak_planks')}`);
+        for (const b of k ? [-k, k] : [0]) {
+            const [x1, z1, x2, z2] = legBox(fr, a1, b, a2, b);
+            out.push(`fill ${x1} ${y} ${z1} ${x2} ${y} ${z2} ${B('snow_block')}`, `fill ${x1} ${y - 1} ${z1} ${x2} ${y - 1} ${z2} ${B('dark_oak_planks')}`);
+        }
+    }
+    // the house: walls down to the ground, windows lit inside
+    const eave = F - 6 - Math.floor(half / 2), [hx1, hz1, hx2, hz2] = legBox(fr, a1, -half + 1, a2, half - 1);
+    out.push(`fill ${hx1} ${G} ${hz1} ${hx2} ${eave - 1} ${hz2} ${B('spruce_planks')} hollow`);
+    for (let y = G + 2; y < eave - 2; y += 4) for (let a = a1 + 1; a < a2; a += 3) for (const b of [-half + 1, half - 1]) {
+        const [wx, wz] = at(fr, a, b), [ix, iz] = at(fr, a, b > 0 ? b - 1 : b + 1);
+        out.push(`fill ${wx} ${y} ${wz} ${wx} ${y + 1} ${wz} ${B('yellow_stained_glass')}`, `setblock ${ix} ${y} ${iz} ${B('light[level=13]')}`);
     }
     return out;
+}
+
+// ---------- moving platforms ----------
+// A sleigh you can stand on: a block display (its corner at x1, z1, its top level with the course), sx by sz,
+// going dist blocks one way (dir) in T ticks and back, resting at each end. Invisible barriers under it
+// follow it (a block at a time, every block it's over), and it takes you with it while you're on it.
+function platform(o, pid, { x1, z1, sx, sz, dir, dist, T, rest, phase, look }) {
+    const v = dist / T, dv = [dir[0] * v, 0, dir[1] * v];
+    const steps = [{ t: rest, d: [0, 0, 0] }, { t: T, d: dv }, { t: rest, d: [0, 0, 0] }, { t: T, d: dv.map(q => -q) }];
+    const tot = 2 * (rest + T), p0 = [x1, F - 1, z1], ax = dir[0] ? 0 : 2, len = ax ? sz : sx;
+    // (where it is at the end of the tick its count is k)
+    const pos = k => posAt(p0, steps, k + 1);
+    const cells = k => { const c = pos(k)[ax]; return [Math.floor(c + 0.01), Math.ceil(c + len - 0.01) - 1]; };
+    const row = ([c1, c2], b) => ax ? `fill ${x1} ${F - 1} ${c1} ${x1 + sx - 1} ${F - 1} ${c2} ${B(b)}` : `fill ${c1} ${F - 1} ${z1} ${c2} ${F - 1} ${z1 + sz - 1} ${B(b)}`;
+    const span = [Math.min(cells(0)[0], ...Array.from({ length: tot }, (_, k) => cells(k)[0])), Math.max(...Array.from({ length: tot }, (_, k) => cells(k)[1]))];
+    const st = pos(phase);
+    o.spawn.push(`${row(span, 'air')} replace minecraft:barrier`, row(cells(phase), 'barrier'),
+        ...model([o.id, pid], st[0], st[1], st[2], look(sx, sz)), `scoreboard players set @e[tag=${pid}] xm_ph ${phase}`);
+    o.tick.push(...moveLines(pid, steps));
+    // you ride along
+    let a = 0;
+    for (const s of steps) {
+        if (s.d.some(q => q)) o.tick.push(`execute as @e[tag=${pid},tag=xm_main,scores={xm_ph=${a}..${a + s.t - 1}}] at @s positioned ~-0.3 ~0.9 ~-0.3 as @a[tag=xm_in,dx=${+(sx - 0.4).toFixed(2)},dy=0.2,dz=${+(sz - 0.4).toFixed(2)}] at @s run tp @s ~${+s.d[0].toFixed(4)} ~ ~${+s.d[2].toFixed(4)}`);
+        a += s.t;
+    }
+    // the barriers under it, as it gets to each new block
+    for (let k = 0; k < tot; k++) {
+        const [a1, a2] = cells((k + tot - 1) % tot), [b1, b2] = cells(k);
+        if (a1 === b1 && a2 === b2) continue;
+        const when = `execute if entity @e[tag=${pid},tag=xm_main,scores={xm_ph=${k}}] run `;
+        if (a1 < b1) o.tick.push(when + `${row([a1, Math.min(a2, b1 - 1)], 'air')} replace minecraft:barrier`);
+        if (a2 > b2) o.tick.push(when + `${row([Math.max(a1, b2 + 1), a2], 'air')} replace minecraft:barrier`);
+        o.tick.push(when + row([b1, b2], 'barrier'));
+    }
+    return span;
+}
+// what the sleighs look like (sx by sz, a block deep): a sleigh, a present, a cookie, a block of ice
+function slideLook(zone, i) {
+    const kind = { wrap: 'present', dock: 'present', ginger: 'cookie', glass: 'ice', teddy: 'present' }[zone] || 'sleigh';
+    return (sx, sz) => {
+        if (kind === 'present') {
+            const col = PRESENT_COLS[i % PRESENT_COLS.length];
+            return [[col, 0, 0, 0, sx, 1, sz], ['yellow_wool', sx / 2 - 0.15, -0.01, -0.01, 0.3, 1.02, sz + 0.02], ['yellow_wool', -0.01, -0.01, sz / 2 - 0.15, sx + 0.02, 1.02, 0.3]];
+        }
+        if (kind === 'cookie') {
+            const out = [['orange_terracotta', 0, 0.1, 0, sx, 0.9, sz], ['brown_terracotta', 0.1, 0, 0.1, sx - 0.2, 0.12, sz - 0.2]];
+            for (let x = 0.4; x < sx - 0.2; x += 0.9) for (let z = 0.4; z < sz - 0.2; z += 0.9) out.push(['white_concrete', x, 0.995, z, 0.22, 0.02, 0.22]);
+            return out;
+        }
+        if (kind === 'ice') return [['packed_ice', 0, 0, 0, sx, 1, sz], ['snow_block', -0.01, 0.9, -0.01, sx + 0.02, 0.11, 0.18], ['snow_block', -0.01, 0.9, sz - 0.17, sx + 0.02, 0.11, 0.18], ['light_blue_stained_glass', 0.1, -0.25, 0.1, sx - 0.2, 0.25, sz - 0.2]];
+        // a sleigh: red, gold trim round the top, curly gold runners under it
+        return [['red_concrete', 0, 0.05, 0, sx, 0.95, sz],
+            ['gold_block', -0.02, 0.9, -0.02, sx + 0.04, 0.12, 0.1], ['gold_block', -0.02, 0.9, sz - 0.08, sx + 0.04, 0.12, 0.1],
+            ['gold_block', -0.02, 0.9, -0.02, 0.1, 0.12, sz + 0.04], ['gold_block', sx - 0.08, 0.9, -0.02, 0.1, 0.12, sz + 0.04],
+            ['gold_block', 0.25, -0.2, 0.25, sx - 0.5, 0.1, 0.1], ['gold_block', 0.25, -0.2, sz - 0.35, sx - 0.5, 0.1, 0.1],
+            ['white_concrete', 0.1, 0.4, -0.02, sx - 0.2, 0.1, 0.03], ['white_concrete', 0.1, 0.4, sz - 0.01, sx - 0.2, 0.1, 0.03]];
+    };
+}
+// the Yule log on its arms (the pivot at x y z, R down to the log's middle, hw: half its length)
+function yuleLog(tags, x, y, z, R, hw, pitch) {
+    const parts = [
+        ['spruce_log[axis=x]', -hw, -R - 0.45, -0.45, 2 * hw, 0.9, 0.9],
+        ['snow_block', -hw + 0.4, -R + 0.42, -0.3, 2 * hw - 0.8, 0.1, 0.6],
+        ['red_wool', -hw / 2 - 0.15, -R - 0.47, -0.47, 0.3, 0.94, 0.94], ['red_wool', hw / 2 - 0.15, -R - 0.47, -0.47, 0.3, 0.94, 0.94],
+        // holly with berries on top, in the middle
+        ['spruce_leaves[persistent=true]', -0.6, -R + 0.35, -0.3, 1.2, 0.3, 0.6],
+        ['red_concrete', -0.25, -R + 0.6, -0.05, 0.18, 0.18, 0.18], ['red_concrete', 0.05, -R + 0.62, 0.08, 0.18, 0.18, 0.18], ['red_concrete', -0.05, -R + 0.6, -0.22, 0.18, 0.18, 0.18],
+        // the axle at the top
+        ['gold_block', -hw - 0.4, -0.25, -0.25, 2 * hw + 0.8, 0.5, 0.5],
+    ];
+    // the arms: candy canes down from the axle to the log's ends
+    for (const ex of [-hw - 0.3, hw + 0.05]) for (let k = 0, yy = -R - 0.2; yy < -0.2; k++, yy += 0.75)
+        parts.push([k % 2 ? 'white_concrete' : 'red_concrete', ex, yy, -0.13, 0.25, Math.min(0.75, -0.2 - yy), 0.26]);
+    return model(tags, x, y, z, parts, { yaw: 0, pitch });
 }
 
 // ---------- level 100: the Great Tree ----------
@@ -739,7 +938,7 @@ function tower(ctx, z0) {
         const off = r.int(0, wait + out + 6 + back - 1);
         const gc = [cx + 0.5 + ux * rest - G2 / 2, y, cz + 0.5 + uz * rest - G2 / 2];
         o.spawn.push(...presentBox([id, gid], ...posAt(gc, st, off), G2, 'red_wool'), `scoreboard players set @e[tag=${gid}] xm_ph ${off}`);
-        o.tick.push(...moveLines(gid, st), hitBox(gid, G2, G2, G2, `tag=${gid},tag=xm_main`, 'hit {p:2}'));
+        o.tick.push(...moveLines(gid, st), hitBox(gid, G2, G2, G2, `tag=${gid},tag=xm_main`, 'hit {p:3}'));
     }
     for (let i = 0; i < T.floors; i++) {
         const arms = i === T.floors - 1 ? 2 : 1, deg = (4 + i * 1.2) * (i % 2 ? -1 : 1), len = T.ring - T.column;
@@ -889,8 +1088,14 @@ function stripes(x, y1, z, y2, deep) {
 // a moving block: a block display (its corner at x y z), sized sx sy sz
 function display(tags, x, y, z, block, sx, sy, sz, { tx = 0, ty = 0, tz = 0, yaw = 0, pitch = 0, glow = false } = {}) {
     const f = v => `${+(+v).toFixed(3)}f`;
-    return `summon minecraft:block_display ${(+x).toFixed(3)} ${(+y).toFixed(3)} ${(+z).toFixed(3)} {Tags:${J(['xm_mv', 'xm_new', ...tags])},Rotation:[${yaw}f,${pitch}f],teleport_duration:1,${glow ? 'brightness:{sky:15,block:15},' : ''}block_state:{Name:"${B(block)}"},`
+    return `summon minecraft:block_display ${(+x).toFixed(3)} ${(+y).toFixed(3)} ${(+z).toFixed(3)} {Tags:${J(['xm_mv', 'xm_new', ...tags])},Rotation:[${yaw}f,${pitch}f],teleport_duration:1,${glow ? 'brightness:{sky:15,block:15},' : ''}block_state:${blockState(block)},`
         + `transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[${f(tx)},${f(ty)},${f(tz)}],scale:[${f(sx)},${f(sy)},${f(sz)}]}}`;
+}
+// a display's block, with its properties ("spruce_log[axis=x]")
+function blockState(b) {
+    const m = /^([^[]+)(?:\[(.*)\])?$/.exec(b);
+    if (!m[2]) return `{Name:"${B(m[1])}"}`;
+    return `{Name:"${B(m[1])}",Properties:{${m[2].split(',').map(kv => { const [k, v] = kv.split('='); return `${k}:"${v}"`; }).join(',')}}}`;
 }
 // a model: several block displays at one spot moving together. parts: [block, x, y, z, sx, sy, sz]
 // (the first is the main one: the one that's checked for hits)
@@ -1047,42 +1252,68 @@ const NAMES = {
 };
 
 let designs = null;
+const SWING = 20;                   // how far the course winds out either side of the middle (x)
 function design() {
     if (designs) return designs;
     uid = 0;
     const out = [];
-    let z0 = ORIGIN_Z, prev = [];
+    let z0 = ORIGIN_Z, cx = ORIGIN_X, prev = [];
     for (let n = 1; n <= LEVELS; n++) {
         const r = rngFor(n * 7919 + 101), d = 0.12 + 0.88 * (n - 1) / (LEVELS - 1);
-        const zone = zoneOf(n), w = n <= 30 ? 5 : n <= 70 ? 4 : 3, x = ORIGIN_X;
+        const zone = zoneOf(n), w = n <= 30 ? 5 : n <= 70 ? 4 : 3, x = cx;
         const style = { pal: zone.floor, pattern: PATTERNS[(n - 1) % PATTERNS.length] };
-        const ctx = { n, d, r, x, w, style, zone, periods: new Set(), fnBase: `lvl/${n}` };
+        const ctx = { n, d, r, w, style, zone, periods: new Set(), fnBase: `lvl/${n}` };
         const name = NAMES[zone.key][(n - 1) % 10];
+        const edges = c => { const lo = c - Math.floor((w - 1) / 2); return [lo, lo + w - 1]; };
         if (n === LEVELS) {                                     // the Great Tree
-            const t = tower(ctx, z0);
-            out.push({ n, x, z0, w: 5, style, zone, parts: [{ ...t.o, z: z0 + 6 }], finish: null, tower: t, length: t.o.len + 1, secs: t.o.secs,
-                name, periods: [...ctx.periods], kinds: ['tower'], tall: t.o.tall });
+            const t = tower({ ...ctx, x }, z0);
+            out.push({ n, x, fx: x, z0, w: 5, style, zone, parts: [{ ...t.o, z: z0 + 6, x }], pads: [{ box: [x - 3, z0, x + 3, z0 + 5] }], finish: null, tower: t, length: t.o.len + 1, secs: t.o.secs,
+                name, periods: [...ctx.periods], kinds: ['tower'], tall: t.o.tall, x1: x - 30, x2: x + 30 });
             break;
         }
-        // every fifth level is all parkour
-        const parkour = n % 5 === 0;
-        const count = parkour ? (n >= 10 ? 3 : 2) : n <= 80 ? 2 : 3;
-        const pool = (parkour ? PARKOUR : Object.keys(FIRST)).filter(t => n >= FIRST[t]);
-        const fresh = Object.keys(FIRST).find(t => FIRST[t] === n && pool.includes(t));
+        // the plan: Wipeout toys along the course (wipe) and parkour across it from one corner to the
+        // next (side): so the course winds from one side to the other. Every fifth level is all parkour.
+        const plan = n % 5 === 0 ? (n >= 10 ? ['side', 'fwdp', 'side'] : ['side', 'fwdp'])
+            : n <= 12 ? (n % 2 === 0 && n >= 6 ? ['wipe', 'side', 'fwdp'] : ['wipe', 'side'])
+            : ['wipe', 'side', r.chance(0.3) ? 'fwdp' : 'wipe'];
         const weight = t => (zone.fav.includes(t) ? 3 : 1) * (prev.includes(t) ? 0.25 : 1);
         const pick = list => { const tot = list.reduce((a, t) => a + weight(t), 0); let k = r.next() * tot; for (const t of list) { k -= weight(t); if (k <= 0) return t; } return list[list.length - 1]; };
+        // the start pad (a step wider than the course), then the parts
+        const [slo, shi] = edges(cx), pads = [{ box: [slo - 1, z0, shi + 1, z0 + 5] }];
         let z = z0 + 6, secs = 1.5;
         const parts = [], used = [];
-        while (parts.length < count) {
+        for (const slot of plan) {
+            const pool = POOLS[slot].filter(t => n >= FIRST[t]);
             const left = pool.filter(t => !used.includes(t));
-            const t = fresh && !used.includes(fresh) ? fresh : pick(left.length ? left : pool);
-            const o = obstacle(t, { ...ctx, z });
-            parts.push({ ...o, z }); used.push(t);
-            z += o.len; secs += o.secs;
-            if (parts.length < count) { z += 3; secs += 0.6; }
+            const fresh = pool.find(t => FIRST[t] === n && !used.includes(t));
+            const t = fresh || pick(left.length ? left : pool);
+            const [lo, hi] = edges(cx);
+            if (slot === 'side') {
+                // a corner (5 deep), parkour across to the next corner, on along the course from there
+                const s = cx < ORIGIN_X ? 1 : cx > ORIGIN_X ? -1 : r.pick([-1, 1]);
+                const fr = { ox: s > 0 ? hi + 1 : lo - 1, oz: z + 2, ux: s, uz: 0 };
+                const room = s > 0 ? ORIGIN_X + SWING - fr.ox - Math.floor((w - 1) / 2) : fr.ox - (ORIGIN_X - SWING) - (w - 1 - Math.floor((w - 1) / 2));
+                const o = obstacle(t, { ...ctx, x: cx, z, fr, room });
+                const [bx1, , bx2] = legBox(fr, o.len, 0, o.len + w - 1, 0);
+                pads.push({ box: [lo, z, hi, z + 4], corner: true }, { box: [bx1, z, bx2, z + 4], corner: true });
+                parts.push({ ...o, z, x: cx, fr });
+                cx = bx1 + Math.floor((w - 1) / 2);
+                z += 5; secs += o.secs + 1.5;
+            } else {
+                // between two along the course: a short run
+                if (parts.length && !parts[parts.length - 1].fr) { pads.push({ box: [lo, z, hi, z + 2] }); z += 3; secs += 0.6; }
+                const o = obstacle(t, { ...ctx, x: cx, z });
+                parts.push({ ...o, z, x: cx });
+                z += o.len; secs += o.secs;
+            }
+            used.push(t);
         }
+        // after a corner, a short run to the finish
+        if (parts[parts.length - 1].fr) { const [lo, hi] = edges(cx); pads.push({ box: [lo, z, hi, z + 1] }); z += 2; secs += 0.4; }
         const finish = z, length = finish + 2 - z0;
-        out.push({ n, x, z0, w, style, zone, parts, finish, length, secs: Math.round(secs), name, periods: [...ctx.periods], kinds: used, tall: parts.flatMap(p => p.tall) });
+        const xs = pads.flatMap(p => [p.box[0], p.box[2]]);
+        out.push({ n, x, fx: cx, z0, w, style, zone, parts, pads, finish, length, secs: Math.round(secs), name, periods: [...ctx.periods], kinds: used,
+            tall: parts.flatMap(p => p.tall), x1: Math.min(...xs) - 12, x2: Math.max(...xs) + 12 });
         prev = used;
         z0 += length;
     }
@@ -1094,14 +1325,20 @@ const levelStart = L => [L.x, F, L.z0 + 2];
 
 // ---------- building a level: the course ----------
 function courseCommands(L) {
-    const { x, z0, w } = L, lo = x - Math.floor((w - 1) / 2), hi = lo + w - 1, end = L.z0 + L.length;
+    const { z0, w } = L, end = L.z0 + L.length;
     const c = [];
-    // the start pad (a step wider than the course), the obstacles with a short run of course between them
-    c.push(...floorFill(lo - 1, z0, hi + 1, z0 + 5, L.style));
-    L.parts.forEach((p, i) => { if (i) c.push(...floorFill(lo, p.z - 3, hi, p.z - 1, L.style)); c.push(...p.blocks); });
+    // the pads: the start (a step wider than the course), the corners (each on a candy cane post down to
+    // the ground) and the short runs between; then the obstacles
+    for (const p of L.pads) {
+        const [x1, z1, x2, z2] = p.box;
+        c.push(...floorFill(x1, z1, x2, z2, L.style));
+        if (p.corner) c.push(...stripes(Math.floor((x1 + x2) / 2), G, z1 + 2, F - 3, 1), `setblock ${Math.floor((x1 + x2) / 2)} ${F - 2} ${z1 + 2} ${B('gold_block')}`);
+    }
+    for (const p of L.parts) c.push(...p.blocks);
     if (!L.tower) {
         // the finish: the top of a giant wrapped present (red, a gold ribbon across), under a candy cane arch
-        const f = L.finish, a = lo - 2, b = hi + 2, mx = x;
+        const lo = L.fx - Math.floor((w - 1) / 2), hi = lo + w - 1;
+        const f = L.finish, a = lo - 2, b = hi + 2, mx = L.fx;
         c.push(`fill ${a} ${F - 5} ${f} ${b} ${F - 1} ${f + 1} ${B('red_wool')}`,
             `fill ${mx} ${F - 5} ${f} ${mx} ${F - 1} ${f + 1} ${B('yellow_wool')}`, `fill ${a} ${F - 1} ${f} ${b} ${F - 1} ${f} ${B('yellow_wool')}`,
             `fill ${a} ${F - 3} ${f} ${b} ${F - 3} ${f + 1} ${B('yellow_wool')}`,
@@ -1110,13 +1347,22 @@ function courseCommands(L) {
             `fill ${a} ${F + 5} ${f + 1} ${b} ${F + 5} ${f + 1} ${B('spruce_leaves[persistent=true]')}`,
             `fill ${mx - 1} ${F + 5} ${f + 1} ${mx + 1} ${F + 5} ${f + 1} ${B('red_wool')}`, `setblock ${mx - 2} ${F + 6} ${f + 1} ${B('red_wool')}`, `setblock ${mx + 2} ${F + 6} ${f + 1} ${B('red_wool')}`,
             `setblock ${mx} ${F + 6} ${f + 1} ${B('gold_block')}`, `setblock ${a + 1} ${F + 5} ${f + 1} ${B('ochre_froglight')}`, `setblock ${b - 1} ${F + 5} ${f + 1} ${B('verdant_froglight')}`,
-            `setblock ${mx} ${F + 3} ${f + 1} ${B('light[level=15]')}`);
+            `setblock ${mx} ${F + 3} ${f + 1} ${B('light[level=15]')}`,
+            // and a candy cane post under it
+            ...stripes(mx, G, f, F - 6, 1));
     }
-    // light over the course (invisible light blocks), so it's bright where you run on a dark night
-    for (let zz = z0 + 2; zz < end; zz += 4) c.push(`fill ${x} ${F + 2} ${zz} ${x} ${F + 2} ${zz} ${B('light[level=15]')} replace air`);
+    // light over the course (invisible light blocks), so it's bright where you run on a dark night: along
+    // each part, over each pad, and along the legs across (higher up, over the hops)
+    const light = (x, y, z) => c.push(`fill ${x} ${y} ${z} ${x} ${y} ${z} ${B('light[level=15]')} replace air`);
+    for (const p of L.pads) { const [x1, z1, x2, z2] = p.box; light(Math.floor((x1 + x2) / 2), F + 2, Math.floor((z1 + z2) / 2)); }
+    for (const p of L.parts) {
+        if (p.fr) for (let a = 1; a < p.len; a += 4) { const [lx, lz] = at(p.fr, a, 0); light(lx, F + 5, lz); }
+        else if (!L.tower) for (let zz = p.z + 1; zz < p.z + p.len; zz += 4) light(p.x, F + 2, zz);
+    }
+    if (L.tower) for (let zz = z0 + 2; zz < end; zz += 4) light(L.x, F + 2, zz);
     // the level's number over the start
-    c.push(`kill @e[type=minecraft:text_display,tag=xm_sign,x=${x},y=${F + 3},z=${z0 + 3},distance=..3]`,
-        `summon minecraft:text_display ${x + 0.5} ${F + 3.2} ${z0 + 3.5} {Tags:["xm_sign"],billboard:"vertical",scale:[2f,2f,2f],background:1711276032,brightness:{sky:15,block:15},text:[{text:"LEVEL ${L.n}",color:"white",bold:true},{text:${J('\n' + L.name)},color:"gold"}]}`);
+    c.push(`kill @e[type=minecraft:text_display,tag=xm_sign,x=${L.x},y=${F + 3},z=${z0 + 3},distance=..3]`,
+        `summon minecraft:text_display ${L.x + 0.5} ${F + 3.2} ${z0 + 3.5} {Tags:["xm_sign"],billboard:"vertical",scale:[2f,2f,2f],background:1711276032,brightness:{sky:15,block:15},text:[{text:"LEVEL ${L.n}",color:"white",bold:true},{text:${J('\n' + L.name)},color:"gold"}${(L.n - 1) % 10 === 0 ? `,{text:${J('\n' + L.zone.name)},color:"aqua",italic:true}` : ''}]}`);
     return c.filter(Boolean);
 }
 function levelCommands(L) {
@@ -1125,7 +1371,7 @@ function levelCommands(L) {
 }
 // the stretch of the world a level builds: x1 x2 z1 z2
 function levelArea(L) {
-    return [L.x - AREA_W, L.x + AREA_W - 1, L.n === 1 ? L.z0 - 110 : L.z0, L.n === LEVELS ? L.z0 + L.length + 110 : L.z0 + L.length - 1];
+    return [ORIGIN_X - AREA_W, ORIGIN_X + AREA_W - 1, L.n === 1 ? L.z0 - 110 : L.z0, L.n === LEVELS ? L.z0 + L.length + 110 : L.z0 + L.length - 1];
 }
 function extraCommands() {
     const [jx, jy, jz] = JAIL, [wx, wy, wz] = WIN;
@@ -1308,7 +1554,8 @@ export function packFiles() {
         `title ${who} times 3 30 8`, `title ${who} title ${J({ text, color, bold: true })}`, ...(sub ? [`title ${who} subtitle ${J({ text: sub, color: subColor })}`] : []),
     ];
     const periods = [...new Set([...levels.flatMap(L => L.periods), 2, 4, 10])];
-    const knock = knockFiles('xmas', 'xm_');
+    // (punches hit harder here than in Wipeout: they throw you right off)
+    const knock = knockFiles('xmas', 'xm_', { punch: 3, speed: 2.6, swordHits: 6 });
     Object.assign(f, knock.files);
     const slots = slotFiles('xmas', 'xm_');
     Object.assign(f, slots.files);
@@ -1344,13 +1591,12 @@ export function packFiles() {
         // teddies and jack-in-the-boxes: bounce
         'execute as @a[tag=xm_in,tag=!xm_ride] at @s if block ~ ~-0.2 ~ #xmas:bounce unless score @s xm_bn matches 1.. unless score @s xm_jail matches 1.. run function xmas:bounce',
         'execute as @a[scores={xm_bn=1..}] run function xmas:bounce_tick',
-        // knocked off: below the course, landed on something below it, or out past the sides
+        // knocked off: below the course, or landed on something below it (on the great tree: out past it)
         'execute as @a[tag=xm_in] store result score @s xm_y run data get entity @s Pos[1] 10',
         `execute as @a[tag=xm_in,tag=!xm_ride] at @s if predicate xmas:on_ground unless score @s xm_jail matches 1.. if score @s xm_y matches ..${F * 10 - 15} run function xmas:fail`,
         `execute as @a[tag=xm_in] unless score @s xm_jail matches 1.. if score @s xm_y matches ..${(F - 4) * 10} run function xmas:fail`,
         'execute as @a[tag=xm_in] store result score @s xm_px run data get entity @s Pos[0] 10',
-        `execute if score #lvl xm_v matches 1..${LEVELS - 1} as @a[tag=xm_in] unless score @s xm_jail matches 1.. unless score @s xm_px matches ${(ORIGIN_X - EDGE_X) * 10}..${(ORIGIN_X + 1 + EDGE_X) * 10} run function xmas:fail`,
-        `execute if score #lvl xm_v matches ${LEVELS} as @a[tag=xm_in] unless score @s xm_jail matches 1.. unless score @s xm_px matches ${(ORIGIN_X - 16) * 10}..${(ORIGIN_X + 17) * 10} run function xmas:fail`,
+        `execute if score #lvl xm_v matches ${LEVELS} as @a[tag=xm_in] unless score @s xm_jail matches 1.. unless score @s xm_px matches ${(levels[LEVELS - 1].x - 16) * 10}..${(levels[LEVELS - 1].x + 17) * 10} run function xmas:fail`,
         'execute as @a[scores={xm_jail=1..}] run function xmas:jail/tick',
         'execute as @e[tag=xm_alert] run function xmas:alert/tick',
         ...knock.tick,
@@ -1435,7 +1681,7 @@ export function packFiles() {
     for (const L of levels) {
         const [x, y, z] = levelStart(L);
         const N2 = levels[L.n] || L;
-        const lo = L.x - 16, hi = L.x + 16, zEnd = N2.z0 + N2.length;
+        const lo = Math.min(L.x1, N2.x1), hi = Math.max(L.x2, N2.x2), zEnd = N2.z0 + N2.length;
         const zoneStart = (L.n - 1) % 10 === 0;
         fn(`lvl/${L.n}`, [
             'scoreboard players set @s xm_lf 0',
@@ -1445,9 +1691,9 @@ export function packFiles() {
             'execute unless entity @s[tag=xm_done] run function xmas:respawn',
             'execute if entity @s[tag=xm_done] run function xmas:respawn_on',
             `title @s times 3 30 8`, `title @s title ${J({ text: `Level ${L.n}`, color: 'gold', bold: true })}`, `title @s subtitle ${J({ text: zoneStart ? `${L.name}  -  ${L.zone.name}` : L.name, color: 'white' })}`,
-            ...(L.n > 1 && (L.n - 1) % 10 === 0 ? [`title @s times 5 50 12`, `title @s title ${J({ text: `${L.n - 1} LEVELS DONE!`, color: 'gold', bold: true })}`, `title @s subtitle ${J({ text: `Welcome to ${L.zone.name}`, color: 'yellow', bold: true })}`].map(l => `execute if entity @s[tag=xm_done] run ${l}`) : []),
+            ...(L.n > 1 && (L.n - 1) % 10 === 0 ? [`title @s times 5 50 12`, `title @s title ${J({ text: `${L.n - 1} LEVELS DONE!`, color: 'gold', bold: true })}`, `title @s subtitle ${J({ text: `On into ${L.zone.name}`, color: 'yellow', bold: true })}`].map(l => `execute if entity @s[tag=xm_done] run ${l}`) : []),
         ]);
-        const glo = L.x - Math.floor((L.w - 1) / 2) - 1;
+        const glo = L.fx - Math.floor((L.w - 1) / 2) - 1;
         fn(`lvl/${L.n}/tick`, [
             ...L.parts.flatMap(p => p.tick),
             L.tower ? `execute positioned ${L.tower.cx - 3} ${L.tower.top + 0.5} ${L.tower.cz - 3} as @a[tag=xm_in,dx=6,dy=3,dz=10] unless score @s xm_jail matches 1.. unless score @s xm_level matches 101.. run function xmas:finish`

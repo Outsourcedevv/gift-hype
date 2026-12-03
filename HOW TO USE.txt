@@ -360,31 +360,39 @@ CHAT BLOCK DELETE (Minecraft -> Block Delete Survival)
 
 SANTA'S WORKSHOP (Minecraft -> Santa's Workshop)
   A Christmas obstacle course of 100 levels, in a world of its own that Unbound makes (the first time it
-  builds everything: about 5 minutes). The course runs high over a snowy Christmas village at night:
-  workshops with glowing windows and snowy roofs right and left, a frozen canal with little bridges
-  and lamp posts down below, decorated Christmas trees, strings of lights across over the course on
-  candy cane poles, pine forests and mountains all round, the northern lights ahead and snow falling.
+  builds everything: about 5 minutes). It's Wipeout and parkour in one: one long course, all joined
+  up (no teleporting from one part to the next), that winds from side to side high over a snowy
+  Christmas village at night: workshops with glowing windows and snowy roofs, a frozen canal with
+  little bridges and lamp posts far below, decorated Christmas trees, pine forests and mountains all
+  round, the northern lights ahead and snow falling.
   Ten parts of Santa's toy factory, ten levels each, each with its own buildings, colours, obstacles
   and landmarks: the Wrapping Room (buildings wrapped like presents), the Candy Factory (giant candy
   canes, lollipops), the Toy Soldier Hall (nutcracker guards), the Teddy Bear Plant, the Train Yard (a
   railway with a toy train at the station), the Ornament Glassworks (giant baubles), the Gingerbread
   Bakery (gingerbread houses with icing roofs, gumdrops), the Reindeer Stables (red barns, reindeer),
-  the Sleigh Loading Dock (cranes, sacks) and Santa's Office (a clock tower). A great arch with the
-  part's name over the course where each one starts.
-  HOW TO PLAY: run along the course from the start pad to the top of the big present at the end of the
-    level: that's the next level, right ahead. Fall off (there are no railings) and the level starts
-    again. Every 5th level is all parkour. Level 100 is the Great Tree: climb the spiral of presents
-    round it, past sweeping candy canes, disappearing steps and present punchers, to Santa's sleigh on
-    top to win ("YOU SAVED CHRISTMAS!").
-  THE OBSTACLES (new ones keep coming in as you go, and each part has its favourites): spinning candy
-    canes (jump them; on the ice rink they knock you), present punchers, giant mallets, toy trains out
-    of one tunnel and into the other, snowball cannons, gingerbread men waddling across, swinging
-    hammers and baubles, the zipline (go when the light's green), mystery gift doors (a wrong one drops
-    you), a ribbon bridge, bouncy teddy bears and jack-in-the-boxes, the nutcracker drum, laser-red
-    light beams, paper rolls, snow tiles, an avalanche (a snowplough down a corridor: duck into the
-    alcoves), conveyor belts with presents riding them, ornament balls, and parkour over presents,
-    chimneys, toy shelves, candy poles and baubles. Later levels are narrower, faster and have more of
-    them, but never too long and never impossible.
+  the Sleigh Loading Dock (cranes, sacks) and Santa's Office (a clock tower).
+  HOW TO PLAY: get from the start pad to the top of the big present at the end of the level: that's
+    the next level, right ahead. Each level goes along past a Wipeout toy or two, then turns at a
+    corner (on a candy cane post) and goes across with parkour to the next corner, and on again, so
+    the course zig-zags. Fall off (there are no railings) and the level starts again. Every 5th level
+    is all parkour. Level 100 is the Great Tree: climb the spiral of presents round it, past sweeping
+    candy canes, disappearing steps and present punchers, to Santa's sleigh on top to win ("YOU SAVED
+    CHRISTMAS!").
+  THE WIPEOUT TOYS (new ones keep coming in as you go, and each part has its favourites): the Yule log
+    (a great log with holly on it, on two candy cane arms, swinging back and forth: jump it at the
+    bottom or run under it when it's swung up), spinning candy canes (jump them; on the ice rink they
+    knock you), present punchers, giant mallets, toy trains out of one tunnel and into the other,
+    snowball cannons, gingerbread men waddling across, swinging hammers and baubles, the zipline (go
+    when the light's green), mystery gift doors (a wrong one drops you), a ribbon bridge, bouncy teddy
+    bears and jack-in-the-boxes, the nutcracker drum, laser-red light beams, paper rolls, snow tiles,
+    an avalanche (a snowplough down a corridor: duck into the alcoves) and conveyor belts.
+  THE PARKOUR: hops over presents, chimneys (out of a snowy rooftop), toy shelves, peppermint sticks
+    and giant baubles; giant Christmas lights that go out one after another (keep moving); a sleigh
+    ferry that takes you across (and comes back for you); and sleighs sliding from side to side across
+    the course, one after another, that you ride and hop between. The jumps get harder: longer gaps,
+    one-block tops, jumps up and round corners, but never more than you can jump. Levels never take
+    too long.
+  Punches hit harder here than in Wipeout (Punch III arrows): get hit mid-jump and you're off.
   The gifts are the Dropper's and Wipeout's: levels up and down, punches (on/off: arrows and swords
     knock you off the course), jail ("WRAPPED UP"), the reset countdown (back to level 1) and the save.
   THE LEVEL SLOT MACHINE is a real one in Minecraft, not on the overlay: it pops up in front of you
