@@ -578,7 +578,7 @@ function obstacle(type, ctx) {
         // swinging back and forth along the course from a beam on tall pylons. At the bottom it's right at
         // your feet: jump it. Swung up to either end it's over your head: run under it. It knocks you off ----
         case 'yulelog': {
-            const count = d > 0.5 ? 2 : 1, R = 6, A = 56, P = Math.round(84 - 16 * d), gapz = 11;
+            const count = d > 0.4 ? 2 : 1, R = 6, A = 56, P = Math.round(84 - 16 * d), gapz = 11;
             const L = count * gapz + 2;
             floorRow(lo, z, hi, z + L - 1);
             const cxw = (lo + hi + 1) / 2, hw = w / 2 + 0.5, py = F + 0.35 + R, beam = F + 7, px = Math.floor(cxw);
