@@ -124,7 +124,7 @@ public final class HudDraw {
 				return new Line(t(HudState.countLabel + " ", ChatFormatting.AQUA).append(t(String.valueOf(HudState.count), ChatFormatting.WHITE, ChatFormatting.BOLD)));
 			case "punches":
 				if (!ex && !HudState.active()) return null;
-				return new Line(t("Punches ", ChatFormatting.AQUA).append(t(HudState.punchesOn ? "ON" : "OFF", HudState.punchesOn ? ChatFormatting.RED : ChatFormatting.GREEN, ChatFormatting.BOLD)));
+				return new Line(t("Punches ", ChatFormatting.AQUA).append(t(HudState.punchesOn ? "ON" : "OFF", HudState.punchesOn ? ChatFormatting.GREEN : ChatFormatting.RED, ChatFormatting.BOLD)));
 			case "shield": {
 				int s = HudState.shield > 0 && (ex || HudState.active()) ? HudState.shield : ex ? 1 : 0;
 				return s <= 0 ? null : new Line(t("Shield x" + s, ChatFormatting.AQUA, ChatFormatting.BOLD));

@@ -29,7 +29,7 @@ import { sceneryCommands, AREA_W } from './xmas-scenery.js';
 
 export const XMAS_WORLD = 'Unbound Santas Workshop 1';
 export const XMAS_MC = '26.2';
-export const XMAS_BUILD = 2;                     // bump when the levels change, to rebuild them
+export const XMAS_BUILD = 3;                     // bump when the levels change, to rebuild them
 export const LEVELS = 100;
 
 // Settings for making the world the first time: nothing but what Unbound builds, in a snowy biome
@@ -554,7 +554,7 @@ function obstacle(type, ctx) {
             const count = 2 + Math.round(d * 2), pv = v * 1.6, pt = Math.round((L - 1) / pv), tot = pt + 1 + 6;
             for (let j = 0; j < count; j++) {
                 const pid = `${id}p${j}`, low = j % 2 === 0, half = Math.ceil(w / 2), px = low ? lo : (r.chance(0.5) ? lo : hi - half + 1);
-                const size = low ? [w, 0.7, 0.9] : [half, 1.5, 1.2];
+                const size = low ? [w, 0.6, 0.9] : [half, 1.5, 1.2];
                 const steps = [{ d: [0, 0, -pv], t: pt }, { d: [0, 0, pt * pv], t: 1, snap: true }, { d: [0, 0, 0], t: 6 }];
                 const off = Math.round(j * tot / count) % tot;
                 o.spawn.push(...presentBox([id, pid], ...posAt([px, F, zb + L - 1.5], steps, off), size, PRESENT_COLS[(j + n) % PRESENT_COLS.length]), `scoreboard players set @e[tag=${pid}] xm_ph ${off}`);
@@ -578,17 +578,17 @@ function obstacle(type, ctx) {
         // swinging back and forth along the course from a beam on tall pylons. At the bottom it's right at
         // your feet: jump it. Swung up to either end it's over your head: run under it. It knocks you off ----
         case 'yulelog': {
-            const count = d > 0.4 ? 2 : 1, R = 6, A = d > 0.7 ? 56 : 50, P = Math.round(66 - 18 * d), gapz = 11;
+            const count = d > 0.4 ? 2 : 1, R = 6, A = 56, P = Math.round(84 - 16 * d), gapz = 11;
             const L = count * gapz + 2;
             floorRow(lo, z, hi, z + L - 1);
-            const cxw = (lo + hi + 1) / 2, hw = w / 2 + 0.5, py = F + 0.5 + R, beam = F + 7, px = Math.floor(cxw);
+            const cxw = (lo + hi + 1) / 2, hw = w / 2 + 0.5, py = F + 0.35 + R, beam = F + 7, px = Math.floor(cxw);
             for (let i = 0; i < count; i++) {
                 const pz = z + 1 + Math.floor(gapz / 2) + i * gapz, lid = `${id}y${i}`;
                 const off = (i ? Math.round(P / 2) + r.int(-5, 5) + P : r.int(0, P - 1)) % P;
                 const pitch = +(A * Math.sin(2 * Math.PI * off / P)).toFixed(2);
                 o.spawn.push(...yuleLog([id, lid], cxw, py, pz + 0.5, R, hw, pitch), `scoreboard players set @e[tag=${lid}] xm_ph ${off}`);
                 o.tick.push(...swingLines(lid, P, A),
-                    `execute as @e[tag=${lid},tag=xm_main] at @s rotated as @s positioned ^ ^-${R} ^ positioned ~-${hw} ~-0.5 ~-0.5 if entity @a[tag=xm_in,dx=${2 * hw - 1},dy=0,dz=0] positioned ~${hw} ~0.5 ~0.5 as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:hit {p:3}`,
+                    `execute as @e[tag=${lid},tag=xm_main] at @s rotated as @s positioned ^ ^-${R} ^ positioned ~-${hw} ~-0.65 ~-0.5 if entity @a[tag=xm_in,dx=${2 * hw - 1},dy=0,dz=0] positioned ~${hw} ~0.65 ~0.5 as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:hit {p:3}`,
                     ...[0, Math.round(P / 2)].map(k => `execute if entity @e[tag=${lid},tag=xm_main,scores={xm_ph=${k}}] run playsound minecraft:entity.player.attack.sweep master @a ${cxw} ${F + 1} ${pz} 0.8 0.5`));
                 // the beam: across between two candy cane pylons, lights along it
                 o.blocks.push(...stripes(px - 9, G, pz, beam, 1), ...stripes(px + 9, G, pz, beam, 1),
@@ -841,131 +841,311 @@ function slideLook(zone, i) {
 // the Yule log on its arms (the pivot at x y z, R down to the log's middle, hw: half its length)
 function yuleLog(tags, x, y, z, R, hw, pitch) {
     const parts = [
-        ['spruce_log[axis=x]', -hw, -R - 0.45, -0.45, 2 * hw, 0.9, 0.9],
-        ['snow_block', -hw + 0.4, -R + 0.42, -0.3, 2 * hw - 0.8, 0.1, 0.6],
-        ['red_wool', -hw / 2 - 0.15, -R - 0.47, -0.47, 0.3, 0.94, 0.94], ['red_wool', hw / 2 - 0.15, -R - 0.47, -0.47, 0.3, 0.94, 0.94],
+        ['spruce_log[axis=x]', -hw, -R - 0.35, -0.35, 2 * hw, 0.7, 0.7],
+        ['snow_block', -hw + 0.4, -R + 0.32, -0.24, 2 * hw - 0.8, 0.08, 0.48],
+        ['red_wool', -hw / 2 - 0.15, -R - 0.37, -0.37, 0.3, 0.74, 0.74], ['red_wool', hw / 2 - 0.15, -R - 0.37, -0.37, 0.3, 0.74, 0.74],
         // holly with berries on top, in the middle
-        ['spruce_leaves[persistent=true]', -0.6, -R + 0.35, -0.3, 1.2, 0.3, 0.6],
-        ['red_concrete', -0.25, -R + 0.6, -0.05, 0.18, 0.18, 0.18], ['red_concrete', 0.05, -R + 0.62, 0.08, 0.18, 0.18, 0.18], ['red_concrete', -0.05, -R + 0.6, -0.22, 0.18, 0.18, 0.18],
+        ['spruce_leaves[persistent=true]', -0.6, -R + 0.28, -0.25, 1.2, 0.14, 0.5],
+        ['red_concrete', -0.25, -R + 0.4, -0.05, 0.12, 0.12, 0.12], ['red_concrete', 0.05, -R + 0.4, 0.08, 0.12, 0.12, 0.12], ['red_concrete', -0.05, -R + 0.4, -0.18, 0.12, 0.12, 0.12],
         // the axle at the top
         ['gold_block', -hw - 0.4, -0.25, -0.25, 2 * hw + 0.8, 0.5, 0.5],
     ];
     // the arms: candy canes down from the axle to the log's ends
-    for (const ex of [-hw - 0.3, hw + 0.05]) for (let k = 0, yy = -R - 0.2; yy < -0.2; k++, yy += 0.75)
+    for (const ex of [-hw - 0.3, hw + 0.05]) for (let k = 0, yy = -R - 0.1; yy < -0.2; k++, yy += 0.75)
         parts.push([k % 2 ? 'white_concrete' : 'red_concrete', ex, yy, -0.13, 0.25, Math.min(0.75, -0.2 - yy), 0.26]);
     return model(tags, x, y, z, parts, { yaw: 0, pitch });
 }
 
 // ---------- level 100: the Great Tree ----------
-// A giant Christmas tree: a trunk in the middle, round landings stacked up it (its branches) and a
-// spiral of presents on the outside from each landing to the next (three quarters of the way round,
-// one block up a step). A candy cane sweeps round every landing: jump it, then walk round to the next
-// steps. Some presents come and go, and present punchers shoot out of the trunk. Santa's sleigh is on
-// the very top: get to it and you've won.
-const TOWER = { floors: 4, rise: 12, ring: 6.5, outer: 9.5, column: 2.5, a0: 315 };
+// A giant Christmas tree in the middle of the valley: eight tiers of snowy branches, covered in lights,
+// glowing baubles and icicles, a star on top. The way up is a garland wound round the outside of it,
+// two and a bit times round: candy-striped tinsel stairs, and between them hops across hanging baubles,
+// giant light bulbs (some flicker out: red, then gone) and candy canes. Presents pop out of the branches
+// across the garland and big glass baubles swing along it. The branches are prickly: land in them and
+// you're off. Santa's sleigh is parked on a balcony near the top, under the star: get to it and you've won.
+const TREE = { R: 18, H: 66, tiers: 8, flare: 2.0, plaza: 23 };
+// the tree's blocks you can't stand on (the branches, the snow on them, its lights and baubles)
+const TREE_LIGHTS = ['redstone_lamp[lit=true]', 'shroomlight', 'sea_lantern', 'glowstone'];
+const TREE_GLASS = ['red', 'blue', 'purple', 'light_blue', 'orange', 'magenta', 'yellow', 'white'];
+const TREE_TAG = ['spruce_leaves', 'spruce_log', 'snow', 'end_rod', 'redstone_lamp', 'shroomlight', 'sea_lantern', 'glowstone', ...TREE_GLASS.map(c => `${c}_stained_glass`)];
 function tower(ctx, z0) {
-    const { n, x, r } = ctx, T = TOWER;
-    const id = `o${n}_tower`, cx = x, cz = z0 + 18;
-    const o = { id, type: 'tower', blocks: [], spawn: [], tick: [], reroll: [], fns: {}, len: 0, secs: 45, tall: [[z0, z0 + 40]] };
-    const H = i => F - 1 + i * T.rise;
-    const top = H(T.floors);
-    const cells = [];
-    for (let dx = -12; dx <= 12; dx++) for (let dz = -12; dz <= 12; dz++) {
-        const rr = Math.hypot(dx, dz), deg = ((Math.atan2(dz, dx) * 180 / Math.PI) + 360) % 360;
-        cells.push({ x: cx + dx, z: cz + dz, rr, deg });
-    }
-    const GIFTS = ['red_wool', 'green_wool', 'blue_wool', 'white_wool', 'yellow_wool'];
-    const col = (c, k) => B(GIFTS[(k + Math.floor(c.deg / 40)) % GIFTS.length]);
-    o.blocks.push(...floorFill(x - 2, z0 + 6, x + 2, cz - 3, ctx.style));
-    // the trunk up to the course, then the tree's leafy middle (with lights) between the landings
-    for (const c of cells.filter(c => c.rr < T.column)) o.blocks.push(`fill ${c.x} ${G - 1} ${c.z} ${c.x} ${F - 2} ${c.z} ${B('spruce_log')}`,
-        `fill ${c.x} ${F - 1} ${c.z} ${c.x} ${top} ${c.z} ${B('spruce_leaves[persistent=true]')}`);
-    for (let y = F; y < top; y += 3) for (const c of cells.filter(c => c.rr < T.column && c.rr >= T.column - 1)) if ((c.x * 3 + c.z * 5 + y) % 4 === 0)
-        o.blocks.push(`setblock ${c.x} ${y} ${c.z} ${B(['ochre_froglight', 'redstone_lamp[lit=true]', 'pearlescent_froglight', 'verdant_froglight'][(c.x + c.z + y) & 3])}`);
-    // the bottom of the tree, below the course: wide snowy branches, lights and baubles, down to the ground
-    // (nothing round the part you climb: if you're knocked off, you fall)
-    for (let y = G + 1; y <= F - 3; y++) {
-        const t = (y - G - 1) / (F - 4 - G), R = 16 - 6 * t + ((y - G) % 3 === 0 ? 0 : -1.5);
-        for (let dz = -Math.floor(R); dz <= Math.floor(R); dz++) {
-            const half = Math.floor(Math.sqrt(Math.max(0, R * R - dz * dz)));
-            o.blocks.push(`fill ${cx - half} ${y} ${cz + dz} ${cx + half} ${y} ${cz + dz} ${B('spruce_leaves[persistent=true]')}`);
-            if ((y - G) % 3 === 0) {
-                const lx = (dz * 7 + y) % 3 === 0 ? -half : half, bc = ['redstone_lamp[lit=true]', 'ochre_froglight', 'pearlescent_froglight', 'verdant_froglight', 'red_stained_glass', 'gold_block'][Math.abs(dz * 5 + y) % 6];
-                o.blocks.push(`setblock ${cx + lx} ${y} ${cz + dz} ${B(bc)}`);
-                if (Math.abs(dz) === Math.floor(R)) o.blocks.push(`setblock ${cx} ${y} ${cz + dz} ${B('ochre_froglight')}`);
+    const { n, x, r } = ctx, T = TREE;
+    const id = `o${n}_tower`, cx = ORIGIN_X, cz = z0 + 4 + T.plaza, ax = cx + 0.5, az = cz + 0.5;
+    const o = { id, type: 'tower', blocks: [], spawn: [], tick: [], reroll: [], fns: {}, len: 0, secs: 90, tall: [] };
+    const hash = (a, b, c) => { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const LEAF = 'spruce_leaves[persistent=true]';
+    const put = (px, py, pz, b) => o.blocks.push(`setblock ${px} ${py} ${pz} ${B(b)}`);
+    const Y = h => F - 1 + h;                       // the block you stand on, at height h (the plaza: 0)
+    const Rc = h => T.R * (1 - h / T.H);             // the cone
+    const tierH = T.H / T.tiers;
+    // the branches: each tier flares out at the bottom (its branch tips), in lobes round the tree
+    const leafR = (h, th) => {
+        const t = Math.floor(h / tierH), u = (h - t * tierH) / tierH;
+        return Rc(h) + T.flare * (1 - u) ** 2 - 0.5 + 0.8 * (1 - u) * Math.max(0, Math.cos(10 * th + t * 1.9));
+    };
+    const Rm = h => Rc(h) + 3;                       // the middle of the garland, out past the branch tips
+    const cell = (rad, th) => [Math.floor(ax + rad * Math.cos(th)), Math.floor(az + rad * Math.sin(th))];
+
+    // ---- the way up first (the tree's dressing keeps clear of it) ----
+    const route = new Map();                          // "x,z" -> heights the way passes over it at
+    const near = (px, py, pz, m = 2) => {
+        for (let dx = -m; dx <= m; dx++) for (let dz = -m; dz <= m; dz++)
+            for (const h of route.get(`${px + dx},${pz + dz}`) || []) if (py >= Y(h) - 3 && py <= Y(h) + 6) return true;
+        return false;
+    };
+    const clear = new Map(), ways = [], tops = [];    // the air over the way; the way's blocks; its tops (for checks)
+    const claim = (px, pz, h) => {
+        const k = `${px},${pz}`, a = route.get(k) || [];
+        if (a.some(v => Math.abs(v - h) < 6)) return false;
+        a.push(h); route.set(k, a); clear.set(`${k},${h}`, [px, pz, h]);
+        return true;
+    };
+    const corridor = (th, h) => {
+        for (let off = 1.4; off <= 4.61; off += 0.4) {
+            const [px, pz] = cell(Rc(h) + off, th), k = `${px},${pz},${h}`;
+            if (!clear.has(k)) clear.set(k, [px, pz, h]);
+        }
+    };
+    // walking the way: the angle goes round as you go along (by the garland's radius where you are)
+    const startAt = [x + 0.5, cz - Math.sqrt(Math.max(0, T.plaza ** 2 - (x - cx) ** 2)) + 2];
+    let th = Math.atan2(startAt[1] - az, startAt[0] - ax) + 3 / Rm(0), hc = 0;
+    const along = (len, hOf) => {
+        const out = [];
+        for (let t = 0; t < len; t += 0.25) { const h = hOf(t); out.push({ t, th, h }); th += 0.25 / Rm(h); }
+        return out;
+    };
+    const at = (samples, t) => samples[Math.min(samples.length - 1, Math.round(t / 0.25))].th;
+    const BP = 60, GIFT_COLS = ['red', 'blue', 'purple', 'lime', 'cyan', 'yellow'];
+    let bulbN = 0, hazards = 0;
+    const lights = [];
+    const segs = [
+        { k: 'garland', len: 14, rise: 3 },
+        { k: 'baubles', n: 4 },
+        { k: 'garland', len: 12, rise: 3, punch: 1 },
+        { k: 'bulbs', n: 5, blink: [1, 3] },
+        { k: 'garland', len: 12, rise: 2, swing: 1 },
+        { k: 'canes', n: 6 },
+        { k: 'garland', len: 9, rise: 2 },
+        { k: 'baubles', n: 5 },
+        { k: 'garland', len: 12, rise: 3, punch: 2 },
+        { k: 'bulbs', n: 5, blink: [0, 2, 4] },
+        { k: 'garland', len: 13, rise: 2, swing: 2 },
+        { k: 'canes', n: 6 },
+        { k: 'garland', len: 10, rise: 3 },
+    ];
+    // the gap between two lots of blocks ([x, z] each), edge to edge
+    const gapOf = (A, C) => Math.min(...A.flatMap(([x1, z1]) => C.map(([x2, z2]) => Math.hypot(Math.max(0, Math.abs(x1 - x2) - 1), Math.max(0, Math.abs(z1 - z2) - 1)))));
+    const OFFS = [1.8, 2.4, 3.0, 3.6, 4.2];
+    let lastCells = null;                             // where the bit before ended (after hops: the last piece)
+    segs.forEach((sg, si) => {
+        const h0 = si === 0 ? 0 : hc + 1;
+        if (sg.k === 'garland') {
+            // after hops: start two blocks on from the last one
+            if (lastCells) for (let k = 0; k < 40 && gapOf(lastCells, OFFS.map(off => cell(Rc(h0) + off, th))) < 1.9; k++) th += 0.25 / Rm(h0);
+            // tinsel stairs: candy-striped, a gold edge, a step up every few blocks
+            const per = sg.len / (sg.rise + 1), smp = along(sg.len, t => h0 + Math.min(sg.rise, Math.floor(t / per)));
+            for (const p of smp) {
+                corridor(p.th, p.h);
+                for (const off of OFFS) {
+                    const [px, pz] = cell(Rc(p.h) + off, p.th);
+                    if (claim(px, pz, p.h)) { ways.push([px, Y(p.h), pz, off > 4 ? 'gold_block' : p.h % 2 ? 'red_concrete' : 'white_concrete']); tops.push([px, Y(p.h), pz, si]); }
+                }
+                if (p.t % 3 === 0) lights.push([...cell(Rm(p.h), p.th), Y(p.h) + 3]);
             }
-            if ((y - G) % 3 === 0) o.blocks.push(`fill ${cx - half} ${y + 1} ${cz + dz} ${cx + half} ${y + 1} ${cz + dz} ${B('snow[layers=1]')} replace air`);
+            // present punchers out of the branches, right across it
+            for (let k = 1; k <= (sg.punch || 0); k++) {
+                const p = smp[Math.floor(smp.length * k / (sg.punch + 1))], ux = Math.cos(p.th), uz = Math.sin(p.th);
+                const gid = `${id}g${hazards++}`, G2 = 1.4, rest = Rc(p.h) + 0.3, reach = 4.7, y = F + p.h + 0.15;
+                const out = 5, back = Math.round(reach / 0.15), wait = 24 + r.int(0, 10);
+                const st = [{ d: [0, 0, 0], t: wait }, { d: [ux * reach / out, 0, uz * reach / out], t: out }, { d: [0, 0, 0], t: 6 }, { d: [-ux * reach / back, 0, -uz * reach / back], t: back }];
+                const off = r.int(0, wait + out + 6 + back - 1);
+                const gc = [ax + ux * rest - G2 / 2, y, az + uz * rest - G2 / 2];
+                o.spawn.push(...presentBox([id, gid], ...posAt(gc, st, off), G2, PRESENT_COLS[hazards % PRESENT_COLS.length]), `scoreboard players set @e[tag=${gid}] xm_ph ${off}`);
+                o.tick.push(...moveLines(gid, st), hitBox(gid, G2, G2, G2, `tag=${gid},tag=xm_main`, 'hit {p:3}'));
+            }
+            // big glass baubles swinging along it, from branches over it
+            for (let k = 1; k <= (sg.swing || 0); k++) {
+                const p = smp[Math.floor(smp.length * k / (sg.swing + 1))], rm = Rm(p.h);
+                const bid = `${id}b${hazards++}`, arm = 6, P = 66 - 6 * k, A = 50, py = F + p.h + 0.9 + arm;
+                const phase = r.int(0, P - 1), pitch = +(A * Math.sin(2 * Math.PI * phase / P)).toFixed(2);
+                const yaw = +(p.th * 180 / Math.PI).toFixed(2), bx = ax + rm * Math.cos(p.th), bz = az + rm * Math.sin(p.th);
+                o.spawn.push(...bauble([id, bid], bx, py, bz, arm, pitch, GIFT_COLS[hazards % GIFT_COLS.length], yaw), `scoreboard players set @e[tag=${bid}] xm_ph ${phase}`);
+                o.tick.push(...swingLines(bid, P, A),
+                    `execute as @e[tag=${bid},tag=xm_main] at @s rotated as @s positioned ^ ^-${arm} ^ positioned ~-0.95 ~-0.95 ~-0.95 if entity @a[tag=xm_in,dx=0.9,dy=0.9,dz=0.9] positioned ~0.95 ~0.95 ~0.95 as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:hit {p:3}`,
+                    `execute if entity @e[tag=${bid},tag=xm_main,scores={xm_ph=${Math.round(P / 2)}}] run playsound minecraft:entity.player.attack.sweep master @a ${bx.toFixed(1)} ${F + p.h + 1} ${bz.toFixed(1)} 0.7 0.6`);
+                // the branch it hangs from: a log out of the tree, a lamp on the end
+                const yb = Math.floor(py) + 1;
+                for (let rr = Rc(yb - F) - 1.5; rr <= rm + 0.5; rr += 0.4) { const [px, pz] = cell(rr, p.th); put(px, yb, pz, 'spruce_log'); }
+                const [ex, ez] = cell(rm + 0.9, p.th);
+                put(ex, yb, ez, 'shroomlight');
+            }
+            hc = h0 + sg.rise;
+            lastCells = smp.filter(p => p.t >= sg.len - 1).flatMap(p => OFFS.map(off => cell(Rc(p.h) + off, p.th)));
+            return;
         }
-    }
-    // the landings: green branches, the outer edge leafy, with baubles and lights (the top: the sleigh's pad)
-    for (let i = 0; i <= T.floors; i++) for (const c of cells.filter(c => c.rr < T.ring && (i === T.floors || c.rr >= T.column))) {
-        let b = c.rr >= T.ring - 1 ? 'spruce_leaves[persistent=true]' : (c.x * 7 + c.z * 3 + i) % 11 === 0 ? 'ochre_froglight' : 'green_concrete';
-        if (i === T.floors && Math.abs(c.x - cx) <= 2 && Math.abs(c.z - cz) <= 2) b = (c.x + c.z) % 2 ? 'gold_block' : 'red_concrete';
-        o.blocks.push(`setblock ${c.x} ${H(i)} ${c.z} ${B(b)}`);
-    }
-    const steps = T.rise - 1, per = 270 / steps, BP = 60;
-    for (let i = 0; i < T.floors; i++) {
-        const a = (T.a0 + 90 * i) % 360;
-        const vanish = new Set([3, 7, ...(i >= 2 ? [5] : []), ...(i >= 3 ? [9] : [])]);
-        const byStep = {};
-        for (const c of cells.filter(c => c.rr >= T.ring && c.rr < T.outer)) {
-            const rel = (c.deg - a + 360) % 360;
-            if (rel >= 270) continue;
-            const k = Math.floor(rel / per) + 1;
-            o.blocks.push(`setblock ${c.x} ${H(i) + k} ${c.z} ${col(c, k)}`);
-            (byStep[k] ??= []).push(c);
+        // the hops: pieces round the garland's middle, two blocks apart, a block up each (canes: every other)
+        const one = sg.k === 'canes', sp = one ? 3 : 4.2, first = one ? 3 : 3.75, len = first * 2 + (sg.n - 1) * (sp + 1);
+        const hOf = i => one ? h0 + Math.floor(i / 2) : h0 + i;
+        const iOf = t => Math.max(0, Math.min(sg.n - 1, Math.round((t - first) / sp)));
+        const smp = along(len, t => hOf(iOf(t)));
+        for (const p of smp) { corridor(p.th, p.h); if (p.t % 3 === 0) lights.push([...cell(Rm(p.h), p.th), Y(p.h) + 3]); }
+        // each piece's blocks (a square round the garland's middle), and the gap between two
+        const piece = (t, h) => {
+            const a = at(smp, t), px = ax + Rm(h) * Math.cos(a), pz = az + Rm(h) * Math.sin(a);
+            const xs = one ? [Math.floor(px)] : [Math.round(px) - 1, Math.round(px)], zs = one ? [Math.floor(pz)] : [Math.round(pz) - 1, Math.round(pz)];
+            return xs.flatMap(qx => zs.map(qz => [qx, qz]));
+        };
+        let tPrev = one ? -0.5 : -1, prev = lastCells;
+        for (let i = 0; i < sg.n; i++) {
+            const h = hOf(i), y = Y(h);
+            // two blocks from the last one (the squares are lined up with the world, not the garland: so
+            // it's found by moving along till the gap's right)
+            let t = first;
+            if (prev) {
+                let best = null;
+                for (let c = tPrev + (one ? 1.5 : 2.5); c < tPrev + sp + 3; c += 0.25) {
+                    const gp = gapOf(prev, piece(c, h)), score = gp >= 1.9 && gp <= 2.4 ? 0 : gp < 1.4 ? 99 : Math.abs(gp - 2.1);
+                    if (!best || score < best[0]) best = [score, c];
+                    if (!score) break;
+                }
+                t = best[1];
+            }
+            const cs = piece(t, h);
+            tPrev = t; prev = cs;
+            for (const [qx, qz] of cs) { claim(qx, qz, h); tops.push([qx, y, qz, si, i]); }
+            if (sg.k === 'baubles') {
+                // a hanging bauble: a gold cap (you stand on that), a colourful ball under it
+                const col = GIFT_COLS[(i + si) % GIFT_COLS.length];
+                for (const [qx, qz] of cs) ways.push([qx, y, qz, 'gold_block'], [qx, y - 1, qz, `${col}_concrete`], [qx, y - 2, qz, `${col}_concrete`], [qx, y - 3, qz, `${col}_concrete_powder`]);
+            } else if (sg.k === 'canes') {
+                for (const [qx, qz] of cs) for (let k = 0; k < 5; k++) ways.push([qx, y - k, qz, k % 2 ? 'white_concrete' : 'red_concrete']);
+            } else {
+                // a giant fairy light: a glowing bulb on a dark socket
+                const bulb = ['ochre_froglight', 'verdant_froglight', 'pearlescent_froglight'][(bulbN++) % 3];
+                const back = [];
+                for (const [qx, qz] of cs) { back.push([qx, y, qz, bulb], [qx, y - 1, qz, bulb], [qx, y - 2, qz, 'black_concrete']); }
+                if ((sg.blink || []).includes(i)) {
+                    // this one flickers out: red, then gone, then back
+                    const nm = `l${si}_${i}`, when = (si * 17 + i * 23) % BP;
+                    const set = b => `function xmas:${ctx.fnBase}/${id}_${nm}_${b}`;
+                    o.fns[`${nm}_red`] = back.map(([qx, qy, qz]) => `setblock ${qx} ${qy} ${qz} ${B('red_concrete')}`);
+                    o.fns[`${nm}_air`] = back.map(([qx, qy, qz]) => `setblock ${qx} ${qy} ${qz} ${B('air')}`);
+                    o.fns[`${nm}_back`] = back.map(([qx, qy, qz, b]) => `setblock ${qx} ${qy} ${qz} ${B(b)}`);
+                    o.tick.push(`execute if score #m${BP} xm_v matches ${when} run ${set('red')}`,
+                        `execute if score #m${BP} xm_v matches ${(when + 15) % BP} run ${set('air')}`,
+                        `execute if score #m${BP} xm_v matches ${(when + 37) % BP} run ${set('back')}`);
+                    o.spawn.push(set('back'));
+                    ctx.periods.add(BP);
+                }
+                ways.push(...back);
+            }
         }
-        for (const k of vanish) {
-            const at = (i * 23 + k * 11) % BP, cs = byStep[k], y = H(i) + k;
-            const set = b => `function xmas:${ctx.fnBase}/${id}_s${i}_${k}_${b}`;
-            o.fns[`s${i}_${k}_red`] = cs.map(c => `setblock ${c.x} ${y} ${c.z} ${B('red_concrete')}`);
-            o.fns[`s${i}_${k}_air`] = cs.map(c => `setblock ${c.x} ${y} ${c.z} ${B('air')}`);
-            o.fns[`s${i}_${k}_back`] = cs.map(c => `setblock ${c.x} ${y} ${c.z} ${col(c, k)}`);
-            o.tick.push(`execute if score #m${BP} xm_v matches ${at} run ${set('red')}`,
-                `execute if score #m${BP} xm_v matches ${(at + 15) % BP} run ${set('air')}`,
-                `execute if score #m${BP} xm_v matches ${(at + 37) % BP} run ${set('back')}`);
-            o.spawn.push(set('back'));
-        }
-        ctx.periods.add(BP);
-    }
-    // present punchers out of the trunk across landings 1 to 3
-    for (let i = 1; i < T.floors; i++) {
-        const mid = (T.a0 + 90 * (i - 1) + (i % 2 ? 45 : -45) + 360) % 360, ang = Math.round(mid / 90) * 90 % 360;
-        const ux = Math.round(Math.cos(ang * Math.PI / 180)), uz = Math.round(Math.sin(ang * Math.PI / 180));
-        const gid = `${id}g${i}`, G2 = 1.4, rest = 1.0, reach = 4.6, y = H(i) + 1.2;
-        const out = 5, back = Math.round(reach / 0.15), wait = 28 - i * 4 + r.int(0, 8);
-        const st = [{ d: [0, 0, 0], t: wait }, { d: [ux * reach / out, 0, uz * reach / out], t: out }, { d: [0, 0, 0], t: 6 }, { d: [-ux * reach / back, 0, -uz * reach / back], t: back }];
-        const off = r.int(0, wait + out + 6 + back - 1);
-        const gc = [cx + 0.5 + ux * rest - G2 / 2, y, cz + 0.5 + uz * rest - G2 / 2];
-        o.spawn.push(...presentBox([id, gid], ...posAt(gc, st, off), G2, 'red_wool'), `scoreboard players set @e[tag=${gid}] xm_ph ${off}`);
-        o.tick.push(...moveLines(gid, st), hitBox(gid, G2, G2, G2, `tag=${gid},tag=xm_main`, 'hit {p:3}'));
-    }
-    for (let i = 0; i < T.floors; i++) {
-        const arms = i === T.floors - 1 ? 2 : 1, deg = (4 + i * 1.2) * (i % 2 ? -1 : 1), len = T.ring - T.column;
-        for (let a = 0; a < arms; a++) {
-            const aid = `${id}a${i}`;
-            o.spawn.push(...caneArm([id, aid], cx + 0.5, H(i) + 1, cz + 0.5, len, a * 180 + r.int(0, 89), `${aid}m`, undefined, 0.55, T.column));
-            if (a === 0) {
-                o.tick.push(`execute as @e[tag=${aid}] at @s run tp @s ~ ~ ~ ~${deg} ~`);
-                for (let k = T.column + 0.4; k <= T.ring - 0.4; k += 0.75)
-                    o.tick.push(`execute as @e[tag=${aid}m] at @s rotated as @s positioned ^ ^ ^${k.toFixed(2)} positioned ~-0.5 ~-0.3 ~-0.5 if entity @a[tag=xm_in,dx=0,dy=0,dz=0] as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:zap`);
+        // the next bit starts two blocks on from the last piece
+        th = at(smp, tPrev); lastCells = prev;
+        hc = hOf(sg.n - 1);
+    });
+    // where the way ends: the balcony with Santa's sleigh on it, out from the tree on a big branch
+    const hTop = hc, yTop = Y(hTop), dth = th + 2 / Rm(hTop), drad = Rc(hTop) + 5.5;
+    const [dcx, dcz] = [ax + drad * Math.cos(dth), az + drad * Math.sin(dth)].map(Math.floor);
+    for (let t = 0; t < 3; t += 0.25) corridor(th + t / Rm(hTop), hTop);
+
+    // ---- the tree ----
+    const RMAX = Math.ceil(T.R + T.flare + 1), surf = [];
+    for (let dx = -RMAX; dx <= RMAX; dx++) for (let dz = -RMAX; dz <= RMAX; dz++) {
+        const d = Math.hypot(dx, dz), a = Math.atan2(dz, dx), px = cx + dx, pz = cz + dz;
+        let run = null;
+        for (let h = 0; h <= T.H + 1; h++) {
+            const inside = h <= T.H && d <= leafR(h, a);
+            if (inside) { if (run === null) run = h; if (d > leafR(h, a) - 1.2) surf.push([px, F + h, pz, h, a]); }
+            else if (run !== null) {
+                o.blocks.push(`fill ${px} ${F + run} ${pz} ${px} ${F + h - 1} ${pz} ${B(LEAF)}`);
+                // snow on the branches
+                if (d > Rc(h) - 1.5 && hash(px, h, pz) < 0.4) put(px, F + h, pz, `snow[layers=${1 + Math.floor(hash(pz, h, px) * 3)}]`);
+                run = null;
             }
         }
     }
-    // the star and Santa's sleigh on top
-    // the tree's tip (a cone in the middle of the top, lights on it) and the star; the sleigh beside it
-    for (let k = 0; k < 8; k++) {
-        const rad = Math.round(2.6 * (1 - k / 8));
-        o.blocks.push(...[[0, 0]].flatMap(() => rad ? [`fill ${cx - rad} ${top + 1 + k} ${cz - rad + 1} ${cx + rad} ${top + 1 + k} ${cz + rad - 1} ${B('spruce_leaves[persistent=true]')}`, `fill ${cx - rad + 1} ${top + 1 + k} ${cz - rad} ${cx + rad - 1} ${top + 1 + k} ${cz + rad} ${B('spruce_leaves[persistent=true]')}`] : [`setblock ${cx} ${top + 1 + k} ${cz} ${B('spruce_leaves[persistent=true]')}`]));
-        if (rad && k % 2 === 0) o.blocks.push(`setblock ${cx + rad} ${top + 1 + k} ${cz} ${B('redstone_lamp[lit=true]')}`, `setblock ${cx - rad} ${top + 1 + k} ${cz} ${B('ochre_froglight')}`, `setblock ${cx} ${top + 1 + k} ${cz - rad} ${B('pearlescent_froglight')}`);
+    // the trunk, down through the plaza to the ground, in a big red tree stand
+    for (let dx = -10; dx <= 10; dx++) for (let dz = -10; dz <= 10; dz++) {
+        const d = Math.hypot(dx, dz), px = cx + dx, pz = cz + dz;
+        if (d < 3) o.blocks.push(`fill ${px} ${G - 1} ${pz} ${px} ${F - 8} ${pz} ${B('spruce_log')}`);
+        if (d < 10) o.blocks.push(`fill ${px} ${F - 7} ${pz} ${px} ${F - 2} ${pz} ${B(d > 8.6 ? (dz + dx) % 3 ? 'red_concrete' : 'gold_block' : 'red_concrete')}`);
     }
-    o.blocks.push(...sleigh(cx - 1, top + 1, cz + 3),
-        `fill ${cx} ${top + 9} ${cz} ${cx} ${top + 11} ${cz} ${B('gold_block')}`, `fill ${cx - 1} ${top + 10} ${cz} ${cx + 1} ${top + 10} ${cz} ${B('gold_block')}`,
-        `setblock ${cx} ${top + 12} ${cz} ${B('glowstone')}`,
-        `kill @e[type=minecraft:text_display,tag=xm_sign,x=${cx},y=${top + 5},z=${cz + 5},distance=..6]`,
-        `summon minecraft:text_display ${cx + 0.5} ${top + 5.2} ${cz + 6.5} {Tags:["xm_sign"],billboard:"vertical",scale:[3f,3f,3f],background:1711276032,brightness:{sky:15,block:15},text:{text:"SANTA'S SLEIGH",color:"gold",bold:true}}`);
-    o.len = cz + 12 - z0;
-    return { o, cx, cz, top };
+    for (let a = 0; a < 360; a += 6) { const [px, pz] = cell(10, a * Math.PI / 180); o.blocks.push(`fill ${px} ${F - 5} ${pz} ${px} ${F - 4} ${pz} ${B('gold_block')}`); }
+    // the plaza round its foot: a red tree skirt, a white furry edge, icicles under it
+    for (let dx = -T.plaza; dx <= T.plaza; dx++) {
+        const half = Math.floor(Math.sqrt(T.plaza ** 2 - dx * dx));
+        o.blocks.push(`fill ${cx + dx} ${F - 1} ${cz - half} ${cx + dx} ${F - 1} ${cz + half} ${B('white_wool')}`);
+        const inner = Math.floor(Math.sqrt(Math.max(0, (T.plaza - 2.5) ** 2 - dx * dx)));
+        if (Math.abs(dx) <= T.plaza - 2.5) o.blocks.push(`fill ${cx + dx} ${F - 1} ${cz - inner} ${cx + dx} ${F - 1} ${cz + inner} ${B('red_wool')}`);
+    }
+    for (let a = 0; a < 360; a += 4) {
+        const [px, pz] = cell(T.plaza - 0.3, a * Math.PI / 180);
+        put(px, F - 2, pz, a % 12 ? 'white_wool' : 'end_rod[facing=down]');
+        if (a % 12 === 0) put(px, F - 3, pz, 'end_rod[facing=down]');
+    }
+    // the dressing: lights in rings round every tier's branch tips, more scattered all over, glowing glass
+    // baubles, icicles under the tips (all of it clear of the way up)
+    for (const [px, py, pz, h, a] of surf) {
+        const t = Math.floor(h / tierH), rim = h === Math.ceil(t * tierH);
+        const hv = hash(px, py, pz);
+        if (rim && (px + pz) % 2 === 0) put(px, py, pz, TREE_LIGHTS[(px * 3 + pz + t) & 3]);
+        else if (hv < 0.09) put(px, py, pz, TREE_LIGHTS[Math.floor(hash(pz, py, px) * 4)]);
+        if (rim && h > 0 && hv > 0.6 && !near(px, py - 1, pz, 1) && Math.hypot(px - cx, pz - cz) > leafR(h - 1, a)) put(px, py - 1, pz, 'end_rod[facing=down]');
+    }
+    let orn = 0;
+    for (const [px, py, pz, h, a] of surf) {
+        if (h < 3 || h > T.H - 8 || hash(px * 7, py, pz) > 0.03) continue;
+        const ox = Math.floor(ax + (leafR(h, a) + 0.6) * Math.cos(a)), oz = Math.floor(az + (leafR(h, a) + 0.6) * Math.sin(a));
+        if (near(ox, py, oz, 3)) continue;
+        const glass = `${TREE_GLASS[orn++ % TREE_GLASS.length]}_stained_glass`;
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++)
+            if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 3) put(ox + dx, py + dy, oz + dz, glass);
+        put(ox, py, oz, 'redstone_lamp[lit=true]');
+        put(ox, py + 2, oz, 'yellow_stained_glass');
+    }
+    // the tip and the star: two crossed five-pointed stars of gold round a glowing middle, with rays
+    const sy = F + T.H + 4;
+    const star = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 1], [-1, 1], [1, 0], [-1, 0], [2, 0], [-2, 0], [3, 0], [-3, 0], [2, 1], [-2, 1], [1, -1], [-1, -1], [2, -2], [-2, -2], [1, -2], [-1, -2], [0, -1]];
+    o.blocks.push(`fill ${cx} ${F + T.H - 2} ${cz} ${cx} ${sy - 1} ${cz} ${B('gold_block')}`);
+    for (const [a, b] of star) { const blk = Math.abs(a) + Math.abs(b) <= 1 ? 'glowstone' : 'gold_block'; put(cx + a, sy + b, cz, blk); put(cx, sy + b, cz + a, blk); }
+    for (const [a, b] of [[4, 0], [-4, 0], [0, 4], [3, 3], [-3, 3], [3, -3], [-3, -3]]) { put(cx + a, sy + b, cz, 'end_rod'); put(cx, sy + b, cz + a, 'end_rod'); }
+    for (const [a, b] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) put(cx + a, sy, cz + b, 'light[level=15]');
+
+    // ---- the way: clear the air over it, then its blocks, then light over it ----
+    for (const [px, pz, h] of clear.values()) o.blocks.push(`fill ${px} ${Y(h) + (route.has(`${px},${pz}`) ? 1 : 0)} ${pz} ${px} ${Y(h) + 4} ${pz} ${B('air')}`);
+    for (const [px, py, pz, b] of ways) put(px, py, pz, b);
+    // the balcony: a round floor (red and white, a gold rim), on a branch out of the tree
+    for (let dx = -5; dx <= 5; dx++) for (let dz = -5; dz <= 5; dz++) {
+        const d = Math.hypot(dx, dz);
+        if (d > 4.6) continue;
+        o.blocks.push(`fill ${dcx + dx} ${yTop + 1} ${dcz + dz} ${dcx + dx} ${yTop + 6} ${dcz + dz} ${B('air')}`);
+        put(dcx + dx, yTop, dcz + dz, d > 3.7 ? 'gold_block' : (dx + dz) % 2 ? 'red_wool' : 'white_wool');
+    }
+    for (let rr = Rc(hTop) - 1; rr < drad; rr += 0.4) { const [px, pz] = cell(rr, dth); put(px, yTop - 1, pz, 'spruce_log'); put(px, yTop - 2, pz, 'spruce_log'); }
+    o.blocks.push(...sleigh(dcx - 1, yTop + 1, dcz - 3),
+        `kill @e[type=minecraft:text_display,tag=xm_sign,x=${dcx},y=${yTop + 5},z=${dcz},distance=..6]`,
+        `summon minecraft:text_display ${dcx + 0.5} ${yTop + 5.2} ${dcz + 0.5} {Tags:["xm_sign"],billboard:"vertical",scale:[3f,3f,3f],background:1711276032,brightness:{sky:15,block:15},text:{text:"SANTA'S SLEIGH",color:"gold",bold:true}}`);
+    for (const [a, b] of [[-4, -4], [4, -4], [-4, 4], [4, 4], [0, 0]]) o.blocks.push(`fill ${dcx + a} ${yTop + 3} ${dcz + b} ${dcx + a} ${yTop + 3} ${dcz + b} ${B('light[level=15]')} replace air`);
+    for (const [px, pz, py] of lights) o.blocks.push(`fill ${px} ${py} ${pz} ${px} ${py} ${pz} ${B('light[level=15]')} replace air`);
+    // the plaza: wrapped presents round the tree (not under the way up), and lights
+    for (let k = 0; k < 18; k++) {
+        const a = k * 20 * Math.PI / 180 + 0.15, s = 2 + (k % 2), hgt = 2 + (k % 3 === 0 ? 1 : 0);
+        const [px, pz] = cell(T.R + 2.8, a), col = PRESENT_COLS[k % PRESENT_COLS.length];
+        if (Math.hypot(px - startAt[0], pz - startAt[1]) < 8) continue;
+        let ok = true;
+        for (let dx = -2; dx <= s + 1; dx++) for (let dz = -2; dz <= s + 1; dz++) for (const h of route.get(`${px + dx},${pz + dz}`) || []) if (h < hgt + 7) ok = false;
+        if (!ok) continue;
+        o.blocks.push(`fill ${px} ${F} ${pz} ${px + s - 1} ${F + hgt - 1} ${pz + s - 1} ${B(col)}`,
+            `fill ${px} ${F} ${pz + (s >> 1)} ${px + s - 1} ${F + hgt - 1} ${pz + (s >> 1)} ${B('yellow_wool')}`,
+            `fill ${px + (s >> 1)} ${F + hgt - 1} ${pz} ${px + (s >> 1)} ${F + hgt - 1} ${pz + s - 1} ${B('yellow_wool')}`);
+    }
+    for (let a = 0; a < 360; a += 30) { const [px, pz] = cell(T.R + 3.5, a * Math.PI / 180); o.blocks.push(`fill ${px} ${F + 3} ${pz} ${px} ${F + 3} ${pz} ${B('light[level=15]')} replace air`); }
+    // the way to it from the start
+    o.blocks.unshift(...floorFill(x - 2, z0 + 6, x + 2, cz, ctx.style));
+    if (Math.abs(x - cx) > T.plaza - 3) o.blocks.unshift(...floorFill(Math.min(x, cx), cz - 2, Math.max(x, cx), cz + 2, ctx.style));
+    o.len = cz + T.plaza + 2 - z0;
+    return { o, cx, cz, top: yTop, tops, fin: [dcx - 4, yTop + 1, dcz - 4, 8, 3, 8], bounds: [cx - T.plaza - 3, cx + T.plaza + 4], x1: Math.min(cx - 30, x - 6), x2: Math.max(cx + 30, x + 6) };
 }
 // Santa's sleigh (blocks): red with gold runners, a sack of presents in the back
 function sleigh(x, y, z) {
@@ -1187,8 +1367,8 @@ function hammer(tags, x, y, z, arm, pitch) {
         ['gold_block', -0.3, -0.3, -0.3, 0.6, 0.6, 0.6],
     ], o);
 }
-function bauble(tags, x, y, z, arm, pitch, col) {
-    const o = { yaw: 90, pitch }, c = arm;
+function bauble(tags, x, y, z, arm, pitch, col, yaw = 90) {
+    const o = { yaw, pitch }, c = arm;
     return model(tags, x, y, z, [
         ['iron_chain', -0.15, -c + 0.9, -0.15, 0.3, c - 0.9, 0.3],
         [`${col}_stained_glass`, -0.95, -c - 0.65, -0.65, 1.9, 1.3, 1.3], [`${col}_stained_glass`, -0.65, -c - 0.95, -0.65, 1.3, 1.9, 1.3], [`${col}_stained_glass`, -0.65, -c - 0.65, -0.95, 1.3, 1.3, 1.9],
@@ -1230,11 +1410,16 @@ function swingLines(tag, P, A, seg = 8) {
     }
     return out;
 }
-// touching a box (corner at the mover, sized sx sy sz): zap (dead) or a knock (hit)
+// touching a box (corner at the mover, sized sx sy sz): zap (dead) or a knock (hit). A selector's box is
+// never less than a block each way, so for something smaller the box is a block: level with its top
+// (so you can jump a low one when your feet are over it) and round its middle across.
 function hitBox(tag, sx, sy, sz, sel = `tag=${tag}`, what = 'zap') {
     const e = 0.1;
-    return `execute as @e[${sel}] at @s positioned ~${e} ~${e} ~${e} if entity @a[tag=xm_in,dx=${+(sx - 1 - 2 * e).toFixed(2)},dy=${+(sy - 1 - 2 * e).toFixed(2)},dz=${+(sz - 1 - 2 * e).toFixed(2)}] `
-        + `positioned ~${+(sx / 2 - e).toFixed(2)} ~${+(sy / 2 - e).toFixed(2)} ~${+(sz / 2 - e).toFixed(2)} as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:${what}`;
+    const ax = (s, top) => s - 2 * e >= 1 ? [e, s - 1 - 2 * e] : [top ? s - e - 1 : s / 2 - 0.5, 0];
+    const [x0, dx] = ax(sx), [y0, dy] = ax(sy, true), [z0, dz] = ax(sz);
+    const f = v => +v.toFixed(2);
+    return `execute as @e[${sel}] at @s positioned ~${f(x0)} ~${f(y0)} ~${f(z0)} if entity @a[tag=xm_in,dx=${f(dx)},dy=${f(dy)},dz=${f(dz)}] `
+        + `positioned ~${f(sx / 2 - x0)} ~${f(sy / 2 - y0)} ~${f(sz / 2 - z0)} as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:${what}`;
 }
 
 // ---------- the levels ----------
@@ -1268,7 +1453,7 @@ function design() {
         if (n === LEVELS) {                                     // the Great Tree
             const t = tower({ ...ctx, x }, z0);
             out.push({ n, x, fx: x, z0, w: 5, style, zone, parts: [{ ...t.o, z: z0 + 6, x }], pads: [{ box: [x - 3, z0, x + 3, z0 + 5] }], finish: null, tower: t, length: t.o.len + 1, secs: t.o.secs,
-                name, periods: [...ctx.periods], kinds: ['tower'], tall: t.o.tall, x1: x - 30, x2: x + 30 });
+                name, periods: [...ctx.periods], kinds: ['tower'], tall: t.o.tall, x1: t.x1, x2: t.x2 });
             break;
         }
         // the plan: Wipeout toys along the course (wipe) and parkour across it from one corner to the
@@ -1359,7 +1544,7 @@ function courseCommands(L) {
         if (p.fr) for (let a = 1; a < p.len; a += 4) { const [lx, lz] = at(p.fr, a, 0); light(lx, F + 5, lz); }
         else if (!L.tower) for (let zz = p.z + 1; zz < p.z + p.len; zz += 4) light(p.x, F + 2, zz);
     }
-    if (L.tower) for (let zz = z0 + 2; zz < end; zz += 4) light(L.x, F + 2, zz);
+    if (L.tower) for (let zz = z0 + 2; zz < L.tower.cz - TREE.plaza; zz += 3) light(L.x, F + 2, zz);
     // the level's number over the start
     c.push(`kill @e[type=minecraft:text_display,tag=xm_sign,x=${L.x},y=${F + 3},z=${z0 + 3},distance=..3]`,
         `summon minecraft:text_display ${L.x + 0.5} ${F + 3.2} ${z0 + 3.5} {Tags:["xm_sign"],billboard:"vertical",scale:[2f,2f,2f],background:1711276032,brightness:{sky:15,block:15},text:[{text:"LEVEL ${L.n}",color:"white",bold:true},{text:${J('\n' + L.name)},color:"gold"}${(L.n - 1) % 10 === 0 ? `,{text:${J('\n' + L.zone.name)},color:"aqua",italic:true}` : ''}]}`);
@@ -1546,6 +1731,7 @@ export function packFiles() {
         'pack.mcmeta': JSON.stringify({ pack: { description: "Unbound Santa's Workshop: 100 levels", min_format: 94, max_format: 999 } }, null, 2),
         'data/minecraft/tags/function/load.json': J({ values: ['xmas:load'] }),
         'data/minecraft/tags/function/tick.json': J({ values: ['xmas:tick'] }),
+        'data/xmas/tags/block/tree.json': J({ values: TREE_TAG.map(b => `minecraft:${b}`) }),
         'data/xmas/tags/block/bounce.json': J({ values: ['minecraft:brown_wool', 'minecraft:pink_wool', 'minecraft:black_wool', 'minecraft:purple_wool', 'minecraft:magenta_wool'] }),
         'data/xmas/predicate/on_ground.json': J({ condition: 'minecraft:entity_properties', entity: 'this', predicate: { flags: { is_on_ground: true } } }),
     };
@@ -1596,7 +1782,9 @@ export function packFiles() {
         `execute as @a[tag=xm_in,tag=!xm_ride] at @s if predicate xmas:on_ground unless score @s xm_jail matches 1.. if score @s xm_y matches ..${F * 10 - 15} run function xmas:fail`,
         `execute as @a[tag=xm_in] unless score @s xm_jail matches 1.. if score @s xm_y matches ..${(F - 4) * 10} run function xmas:fail`,
         'execute as @a[tag=xm_in] store result score @s xm_px run data get entity @s Pos[0] 10',
-        `execute if score #lvl xm_v matches ${LEVELS} as @a[tag=xm_in] unless score @s xm_jail matches 1.. unless score @s xm_px matches ${(levels[LEVELS - 1].x - 16) * 10}..${(levels[LEVELS - 1].x + 17) * 10} run function xmas:fail`,
+        `execute if score #lvl xm_v matches ${LEVELS} as @a[tag=xm_in] unless score @s xm_jail matches 1.. unless score @s xm_px matches ${levels[LEVELS - 1].tower.bounds[0] * 10}..${levels[LEVELS - 1].tower.bounds[1] * 10} run function xmas:fail`,
+        // (and the great tree's branches are prickly: land in them and you're off)
+        `execute if score #lvl xm_v matches ${LEVELS} as @a[tag=xm_in,tag=!xm_ride] at @s if predicate xmas:on_ground unless score @s xm_jail matches 1.. if block ~ ~-0.2 ~ #xmas:tree run function xmas:fail`,
         'execute as @a[scores={xm_jail=1..}] run function xmas:jail/tick',
         'execute as @e[tag=xm_alert] run function xmas:alert/tick',
         ...knock.tick,
@@ -1645,7 +1833,7 @@ export function packFiles() {
         'execute store result storage xmas:h shield int 1 run scoreboard players get #shield xm_v',
         'execute store result storage xmas:h fails int 1 run scoreboard players get @s xm_fails',
         'data modify storage xmas:h punch set value "ON"', 'execute if score #punch xm_v matches 0 run data modify storage xmas:h punch set value "OFF"',
-        'data modify storage xmas:h pc set value "red"', 'execute if score #punch xm_v matches 0 run data modify storage xmas:h pc set value "green"',
+        'data modify storage xmas:h pc set value "green"', 'execute if score #punch xm_v matches 0 run data modify storage xmas:h pc set value "red"',
         'execute if score #shield xm_v matches 1.. run return run function xmas:hud_shield with storage xmas:h',
         'function xmas:hud_line with storage xmas:h',
     ]);
@@ -1696,7 +1884,7 @@ export function packFiles() {
         const glo = L.fx - Math.floor((L.w - 1) / 2) - 1;
         fn(`lvl/${L.n}/tick`, [
             ...L.parts.flatMap(p => p.tick),
-            L.tower ? `execute positioned ${L.tower.cx - 3} ${L.tower.top + 0.5} ${L.tower.cz - 3} as @a[tag=xm_in,dx=6,dy=3,dz=10] unless score @s xm_jail matches 1.. unless score @s xm_level matches 101.. run function xmas:finish`
+            L.tower ? `execute positioned ${L.tower.fin.slice(0, 3).join(' ')} as @a[tag=xm_in,dx=${L.tower.fin[3]},dy=${L.tower.fin[4]},dz=${L.tower.fin[5]}] unless score @s xm_jail matches 1.. unless score @s xm_level matches 101.. run function xmas:finish`
                 : `execute positioned ${glo - 1} ${F - 0.5} ${L.finish} as @a[tag=xm_in,dx=${L.w + 3},dy=2,dz=1] unless score @s xm_jail matches 1.. unless score @s xm_level matches 101.. run function xmas:finish`,
         ]);
         fn(`lvl/${L.n}/ready`, [`execute if loaded ${lo} 0 ${L.z0} if loaded ${hi} 0 ${zEnd} if loaded ${lo} 0 ${zEnd} if loaded ${hi} 0 ${L.z0} run function xmas:lvl/${L.n}/spawn`]);
@@ -1858,8 +2046,8 @@ export function packFiles() {
         'execute store success score #was xm_v if score #punch xm_v matches 1',
         'execute if score #was xm_v matches 1 run scoreboard players set #punch xm_v 0',
         'execute if score #was xm_v matches 0 run scoreboard players set #punch xm_v 1',
-        ...title('@a', 'PUNCHES ON', 'Arrows and swords can knock you off', 'red').map(l => `execute if score #punch xm_v matches 1 run ${l}`),
-        ...title('@a', 'PUNCHES OFF', 'No more arrows or swords', 'green').map(l => `execute if score #punch xm_v matches 0 run ${l}`),
+        ...title('@a', 'PUNCHES ON', 'Arrows and swords can knock you off', 'green').map(l => `execute if score #punch xm_v matches 1 run ${l}`),
+        ...title('@a', 'PUNCHES OFF', 'No more arrows or swords', 'red').map(l => `execute if score #punch xm_v matches 0 run ${l}`),
         'execute as @a at @s run playsound minecraft:block.lever.click master @s ~ ~ ~ 1 1',
     ]);
     fn('reset/start', [
