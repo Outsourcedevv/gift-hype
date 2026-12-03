@@ -1916,7 +1916,7 @@ const coverHtml = g => g.cover
   ? `<img src="/cover/${encodeURIComponent(g.id)}?v=${g.cover}" alt="" onerror="this.outerHTML='<div class=blank>'+this.dataset.name+'</div>'" data-name="${esc(esc(g.name))}">`
   : `<div class="blank">${esc(g.name)}</div>`;
 // A type's cover: its own picture, or the built-in one for Dropper / Block Delete / Parkour
-const TYPE_ART = [[/dropper/i, '/img/type-dropper.jpg'], [/wipe ?out/i, '/img/type-wipeout.jpg'], [/elytra/i, '/img/type-elytra.jpg'], [/block delete/i, '/img/type-blockdelete.jpg'], [/chunk chat/i, '/img/type-chunkchat.jpg'], [/chat teleport/i, '/img/type-chatteleport.jpg'], [/parkour/i, '/img/type-parkour.jpg']];
+const TYPE_ART = [[/dropper/i, '/img/type-dropper.jpg'], [/wipe ?out/i, '/img/type-wipeout.jpg'], [/elytra/i, '/img/type-elytra.jpg'], [/santa|workshop/i, '/img/type-xmas.jpg'], [/block delete/i, '/img/type-blockdelete.jpg'], [/chunk chat/i, '/img/type-chunkchat.jpg'], [/chat teleport/i, '/img/type-chatteleport.jpg'], [/parkour/i, '/img/type-parkour.jpg']];
 const typeCoverHtml = m => {
   if (m.cover) return `<img src="/cover/${encodeURIComponent(game.id)}?mode=${encodeURIComponent(m.id)}&v=${encodeURIComponent(m.cover)}" alt="">`;
   const art = TYPE_ART.find(([re]) => re.test(m.name || ''));
@@ -2001,10 +2001,11 @@ $('nCreate').onclick = async () => {
 const curMode = () => game.modes.find(m => m.id === game.mode) || game.modes[0];
 const R = () => curMode().rules;
 // a level game: the Dropper or Wipeout (100 levels in a world of their own; the same gifts)
-const isDropperMode = () => game?.connector === 'minecraft' && /dropper|wipe ?out|elytra/i.test(curMode().name || '');
+const isDropperMode = () => game?.connector === 'minecraft' && /dropper|wipe ?out|elytra|santa|workshop/i.test(curMode().name || '');
+const isXmasMode = () => game?.connector === 'minecraft' && /santa|workshop/i.test(curMode().name || '');
 const isWipeoutMode = () => game?.connector === 'minecraft' && /wipe ?out/i.test(curMode().name || '');
 const isElytraMode = () => game?.connector === 'minecraft' && /elytra/i.test(curMode().name || '');
-const courseName = () => isElytraMode() ? 'Elytra Rings' : isWipeoutMode() ? 'Wipeout' : 'the Dropper';
+const courseName = () => isXmasMode() ? "Santa's Workshop" : isElytraMode() ? 'Elytra Rings' : isWipeoutMode() ? 'Wipeout' : 'the Dropper';
 const isParkourMode = () => game?.connector === 'minecraft' && !isDropperMode() && /parkour/i.test(curMode().name || '');
 function renderTypes() {
   const box = $('typeBox'), many = game.modes.length > 1;
@@ -2231,13 +2232,14 @@ async function renderMinecraftBox() {
   const m = game.minecraft;
   if (isDropperMode()) {
     box.innerHTML = `<div class="conn-box">
-        ${isElytraMode() ? `<p class="wide clamp" id="typeDesc" style="margin:0"><b>Elytra Rings has its own world</b>, made by Unbound: 100 levels, each a huge canyon with its own theme (a jungle, cherry blossom with torii gates, giant mushrooms, a snowy gorge, a lava cavern, a library, Candy Land, a coral reef, a haunted graveyard, a terracotta town, a castle, a desert with pyramids, autumn woods, an ice palace, downtown, white cliffs with houses, an alien planet, a crystal cave, the End, sky islands), round and round with new layouts. You start on the emerald pad at the top: jump off, open your elytra (press jump in the air) and fly down the canyon through the rings, in order (the next one glows). Through the last one and you're on the next level. Hit anything, land, or miss a ring and you crash: back to the start of the level. Later levels have more rings, smaller ones, and twistier paths. Level-down gifts can take you below level 1 into the minus levels: ten easy ones with big rings, round and round for ever.</p>`
+        ${isXmasMode() ? `<p class="wide clamp" id="typeDesc" style="margin:0"><b>Santa's Workshop has its own world</b>, made by Unbound: 100 levels of Wipeout and parkour in one long course that zig-zags high over a snowy Christmas village at night, in ten parts of Santa's toy factory (the Wrapping Room, the Candy Factory, the Toy Soldier Hall, the Teddy Bear Plant, the Train Yard, the Ornament Glassworks, the Gingerbread Bakery, the Reindeer Stables, the Sleigh Loading Dock and Santa's Office), with the northern lights in the sky. A swinging Yule log (jump it or run under it), spinning candy canes, present punchers, toy trains, snowball cannons, waddling gingerbread men, swinging hammers and baubles, crushers, conveyor belts, a zipline, mystery gift doors, jack-in-the-boxes, an avalanche, and parkour across from corner to corner: chimneys, shelves, baubles, giant Christmas lights that go out, and sleighs you ride across. There are no railings, and punches hit hard: they knock you off. Reach the top of the big present at the end of a level and you're on the next one. Level 100 is the Great Tree: climb it to Santa's sleigh. The level slots gift is a real slot machine that pops up in front of you in Minecraft: the + or − and the two numbers spin and stop one by one, then you go up or down that many levels.</p>`
+          : isElytraMode() ? `<p class="wide clamp" id="typeDesc" style="margin:0"><b>Elytra Rings has its own world</b>, made by Unbound: 100 levels, each a huge canyon with its own theme (a jungle, cherry blossom with torii gates, giant mushrooms, a snowy gorge, a lava cavern, a library, Candy Land, a coral reef, a haunted graveyard, a terracotta town, a castle, a desert with pyramids, autumn woods, an ice palace, downtown, white cliffs with houses, an alien planet, a crystal cave, the End, sky islands), round and round with new layouts. You start on the emerald pad at the top: jump off, open your elytra (press jump in the air) and fly down the canyon through the rings, in order (the next one glows). Through the last one and you're on the next level. Hit anything, land, or miss a ring and you crash: back to the start of the level. Later levels have more rings, smaller ones, and twistier paths. Level-down gifts can take you below level 1 into the minus levels: ten easy ones with big rings, round and round for ever.</p>`
           : isWipeoutMode() ? `<p class="wide clamp" id="typeDesc" style="margin:0"><b>Wipeout has its own world</b>, made by Unbound: 100 levels in one straight line just above warm sea water, between low walls with a crowd and floodlights. Each level is two obstacles (three after level 80): spinners, sliding cubes, waves of red walls (duck into the holes in the sides), bridges that keep going yellow, red and vanishing (time your run), punching gloves, crushers, the zipline (go when its light is green), the doors, laser gates, rolling bars, big bouncy balls, stepping stones, and arms to jump and duck. Reach the emerald pad and you're on the next level, right ahead. Touch anything red and you're dead; punching gloves knock you into the sea; red and white boxing gloves bounce you up. No checkpoints: die or fall and the level starts again. Level 100 is a black and yellow tower: climb the spiral steps round it, past disappearing steps, red arms and punching gloves, to the emerald on top to win.</p>`
           : `<p class="wide" style="margin:0"><b>The Dropper has its own world</b>, made by Unbound: 100 levels that get harder as you go. Fall through the gaps and land in the water to go to the next level. Hit anything else and you start that level again.</p>`}
         <div class="wide"><label class="check"><input type="checkbox" id="mcEula" ${settings.mcEula ? 'checked' : ''}> I agree to the <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener" style="color:var(--main-text)">Minecraft EULA</a> (needed to open the world for gifts)</label></div>
         <div class="wide row"><button class="small" id="mcRestart" title="Close the world and open it again (if something seems stuck)">Reopen world</button><button class="small ghost danger" id="mcResetMap" title="If something in the map breaks: the world is made again and the levels built fresh">Reset the map</button><span class="pill" id="mcState"></span></div>
       </div>
-      <p class="hint"><b>How to play:</b> press <b>Play Minecraft</b>. The first time, Unbound makes the world and builds the levels (${isElytraMode() ? 'about 15 minutes' : isWipeoutMode() ? 'under a minute' : 'about a minute'}). Your level, ${isWipeoutMode() ? 'wipeouts' : 'fails'}, punches on/off and any shield are shown at the bottom of your screen, and the reset countdown at the top.</p>`;
+      <p class="hint"><b>How to play:</b> press <b>Play Minecraft</b>. The first time, Unbound makes the world and builds the levels (${isElytraMode() ? 'about 15 minutes' : isXmasMode() ? 'about 5 minutes' : isWipeoutMode() ? 'under a minute' : 'about a minute'}). Your level, ${isWipeoutMode() ? 'wipeouts' : 'fails'}, punches on/off and any shield are shown at the bottom of your screen, and the reset countdown at the top.</p>`;
     $('mcEula').onchange = () => { settings.mcEula = $('mcEula').checked; api('/api/settings', { mcEula: settings.mcEula }); };
     // the long description: two lines, More for the rest
     const desc = $('typeDesc');
@@ -2245,7 +2247,7 @@ async function renderMinecraftBox() {
     $('mcRestart').onclick = async () => { try { await api('/api/minecraft/restart-world', {}); toast(`Reopening ${courseName()}…`); } catch (e) { toast(e.message, true); } };
     // if something in the map breaks: back to how it was at the start (levels built fresh, level 1, 0 ${isWipeoutMode() ? 'wipeouts' : 'fails'})
     $('mcResetMap').onclick = async () => {
-      if (!confirm(`Reset the map of ${courseName()}?\n\nThe world is made again and every level built fresh (${isElytraMode() ? 'about 15 minutes' : 'under a minute'}), and you start again on level 1 with 0 ${isWipeoutMode() ? 'wipeouts' : 'fails'}.\nIf you're in it in Minecraft, you'll be sent out: join again once it's built.`)) return;
+      if (!confirm(`Reset the map of ${courseName()}?\n\nThe world is made again and every level built fresh (${isElytraMode() ? 'about 15 minutes' : isXmasMode() ? 'about 5 minutes' : 'under a minute'}), and you start again on level 1 with 0 ${isWipeoutMode() ? 'wipeouts' : 'fails'}.\nIf you're in it in Minecraft, you'll be sent out: join again once it's built.`)) return;
       try { await api('/api/minecraft/reset-map', {}); toast(`Resetting ${courseName()}: building the levels again…`); } catch (e) { toast(e.message, true); }
     };
     renderStatus();
@@ -2358,7 +2360,7 @@ const ACTION_TYPES = {
   levelUp: { label: 'Level up', conn: 'minecraft', desc: 'Skips you ahead to the start of a later level', fields: { amount: { label: 'levels', def: 1, min: 1, max: 99 } } },
   levelDown: { label: 'Level down', conn: 'minecraft', desc: 'Sends you back to the start of an earlier level', fields: { amount: { label: 'levels', def: 1, min: 1, max: 99 } } },
   resetTimer: { label: 'Reset countdown', conn: 'minecraft', desc: 'A countdown starts on screen. At 0 you go back to level 1, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
-  levelWheel: { label: 'Level slot machine', conn: 'minecraft', desc: 'A slot machine spins on the stream overlay and stops on one of these amounts: you go up (green) or down (red) that many levels', fields: { amounts: { text: 'amounts on the reel, e.g. -10, -5, -1, 1, 5, 10', def: '-10, -5, -3, -1, 1, 3, 5, 10' } } },
+  levelWheel: { label: 'Level slot machine', conn: 'minecraft', desc: 'A slot machine spins (on the stream overlay; in Santa\'s Workshop, a real one in the Minecraft world in front of you) and stops on one of these amounts: you go up (green) or down (red) that many levels', fields: { amounts: { text: 'amounts on the reel, e.g. -10, -5, -1, 1, 5, 10', def: '-10, -5, -3, -1, 1, 3, 5, 10' } } },
   saveReset: { label: 'Save from the reset', conn: 'minecraft', desc: 'Stops the reset countdown. With no countdown running, you get a shield that blocks the next one' },
   cobwebChunk: { label: 'Cobweb chunk', conn: 'minecraft', desc: 'Your whole chunk turns to cobwebs, down to the void' },
   lavaChunk: { label: 'Lava chunk', conn: 'minecraft', desc: 'Your whole chunk turns to lava' },
@@ -2447,7 +2449,7 @@ function addActionOptions() {
   const DROPPER = ['punch', 'punchToggle', 'levelUp', 'levelDown', 'levelWheel', 'jail', 'resetTimer', 'saveReset'];
   const mcOpts = blockDelete ? usable.filter(([k, t]) => t.conn === 'minecraft' && k !== 'command' && (k === 'jail' || !DROPPER.includes(k)))
     : dropper ? DROPPER.map(k => [k, ACTION_TYPES[k]]) : [];
-  return `${mcOpts.length ? `<optgroup label="${dropper ? (isElytraMode() ? 'Elytra Rings' : isWipeoutMode() ? 'Wipeout' : 'Dropper') : 'Block Delete'}">${mcOpts.map(([k, t]) => `<option value="${k}">${t.label}</option>`).join('')}</optgroup>` : ''}
+  return `${mcOpts.length ? `<optgroup label="${dropper ? (isXmasMode() ? "Santa's Workshop" : isElytraMode() ? 'Elytra Rings' : isWipeoutMode() ? 'Wipeout' : 'Dropper') : 'Block Delete'}">${mcOpts.map(([k, t]) => `<option value="${k}">${t.label}</option>`).join('')}</optgroup>` : ''}
     <optgroup label="Other"><option value="command">Custom command (type your own)</option><option value="wait">Wait</option></optgroup>`;
 }
 

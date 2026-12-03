@@ -1,4 +1,4 @@
-// Gift punches for the level games (the Dropper and Wipeout): an arrow with Punch II, or a sword hit,
+// Gift punches for the level games (the Dropper, Wipeout, Santa's Workshop): an arrow with Punch II (or more), or a sword hit,
 // from a random side. They queue up and come one at a time, and every one lands:
 //  - an arrow is summoned a block away from you and flies through you (summoned any closer, it starts
 //    inside your hitbox and Minecraft doesn't count it as a hit);
@@ -14,7 +14,7 @@ const J = o => JSON.stringify(o);
 const MAX_QUEUE = 2000;
 export const MAX_PUNCHES_PER_GIFT = 500;
 
-export function knockFiles(ns, p) {
+export function knockFiles(ns, p, { punch = 2, speed = 2.2, swordHits = 4 } = {}) {
     const f = {
         // every arrow and sword hit counts, even straight after another
         'data/minecraft/tags/damage_type/bypasses_cooldown.json': J({ values: ['minecraft:arrow', `${ns}:sword`] }),
@@ -45,8 +45,8 @@ export function knockFiles(ns, p) {
         `execute store result score #r ${p}v run random value 0..7`,
         ...Array.from({ length: 8 }, (_, i) => `execute if score #r ${p}v matches ${i} run return run function ${ns}:knock/arrow/d${i} with storage ${ns}:k`),
     ]);
-    const arrow = (mx, mz, vy = '$(vy)d') => `summon minecraft:arrow ~ ~ ~ {Motion:[${mx.toFixed(3)}d,${vy},${mz.toFixed(3)}d],PierceLevel:1b,damage:2.0d,crit:1b,pickup:2b,weapon:{id:"minecraft:bow",count:1,components:{"minecraft:enchantments":{"minecraft:punch":2}}}}`;
-    const R = 1.05, SPEED = 2.2;
+    const arrow = (mx, mz, vy = '$(vy)d') => `summon minecraft:arrow ~ ~ ~ {Motion:[${mx.toFixed(3)}d,${vy},${mz.toFixed(3)}d],PierceLevel:1b,damage:2.0d,crit:1b,pickup:2b,weapon:{id:"minecraft:bow",count:1,components:{"minecraft:enchantments":{"minecraft:punch":${punch}}}}}`;
+    const R = 1.05, SPEED = speed;
     for (let i = 0; i < 8; i++) {
         const a = i * Math.PI / 4, dx = Math.sin(a), dz = Math.cos(a);
         fn(`knock/arrow/d${i}`, [
@@ -76,7 +76,7 @@ export function knockFiles(ns, p) {
             `particle minecraft:sweep_attack ~${(dx * 0.6).toFixed(3)} ~1.1 ~${(dz * 0.6).toFixed(3)} 0 0 0 0 1 force`,
             'particle minecraft:crit ~ ~1 ~ 0.3 0.4 0.3 0.2 10 force',
             // knocked away from the sword's side (a few times over: about as hard as Knockback II)
-            ...Array(4).fill(`damage @s 0.01 ${ns}:sword at ~${(dx * 2).toFixed(3)} ~ ~${(dz * 2).toFixed(3)}`),
+            ...Array(swordHits).fill(`damage @s 0.01 ${ns}:sword at ~${(dx * 2).toFixed(3)} ~ ~${(dz * 2).toFixed(3)}`),
         ]);
     }
     // the sword: swings through, then it's gone
