@@ -375,9 +375,12 @@ SANTA'S WORKSHOP (Minecraft -> Santa's Workshop)
     the next level, right ahead. Each level goes along past a Wipeout toy or two, then turns at a
     corner (on a candy cane post) and goes across with parkour to the next corner, and on again, so
     the course zig-zags. Fall off (there are no railings) and the level starts again. Every 5th level
-    is all parkour. Level 100 is the Great Tree: climb the spiral of presents round it, past sweeping
-    candy canes, disappearing steps and present punchers, to Santa's sleigh on top to win ("YOU SAVED
-    CHRISTMAS!").
+    is all parkour. Level 100 is the Great Tree: a giant Christmas tree, 66 blocks tall and covered in
+    lights, with a garland wound round the outside of it two and a bit times. Climb the garland's
+    tinsel stairs and hop across hanging baubles, giant light bulbs (some go red, then out) and candy
+    canes, past presents that pop out of the branches and big baubles swinging along the garland, to
+    Santa's sleigh on a balcony under the star to win ("YOU SAVED CHRISTMAS!"). The branches are
+    prickly: land in them and the level starts again.
   THE WIPEOUT TOYS (new ones keep coming in as you go, and each part has its favourites): the Yule log
     (a great log with holly on it, on two candy cane arms, swinging back and forth: jump it at the
     bottom or run under it when it's swung up), spinning candy canes (jump them; on the ice rink they
