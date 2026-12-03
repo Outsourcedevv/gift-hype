@@ -578,17 +578,17 @@ function obstacle(type, ctx) {
         // swinging back and forth along the course from a beam on tall pylons. At the bottom it's right at
         // your feet: jump it. Swung up to either end it's over your head: run under it. It knocks you off ----
         case 'yulelog': {
-            const count = d > 0.4 ? 2 : 1, R = 6, A = d > 0.7 ? 56 : 50, P = Math.round(66 - 18 * d), gapz = 11;
+            const count = d > 0.5 ? 2 : 1, R = 6, A = 56, P = Math.round(84 - 16 * d), gapz = 11;
             const L = count * gapz + 2;
             floorRow(lo, z, hi, z + L - 1);
-            const cxw = (lo + hi + 1) / 2, hw = w / 2 + 0.5, py = F + 0.5 + R, beam = F + 7, px = Math.floor(cxw);
+            const cxw = (lo + hi + 1) / 2, hw = w / 2 + 0.5, py = F + 0.35 + R, beam = F + 7, px = Math.floor(cxw);
             for (let i = 0; i < count; i++) {
                 const pz = z + 1 + Math.floor(gapz / 2) + i * gapz, lid = `${id}y${i}`;
                 const off = (i ? Math.round(P / 2) + r.int(-5, 5) + P : r.int(0, P - 1)) % P;
                 const pitch = +(A * Math.sin(2 * Math.PI * off / P)).toFixed(2);
                 o.spawn.push(...yuleLog([id, lid], cxw, py, pz + 0.5, R, hw, pitch), `scoreboard players set @e[tag=${lid}] xm_ph ${off}`);
                 o.tick.push(...swingLines(lid, P, A),
-                    `execute as @e[tag=${lid},tag=xm_main] at @s rotated as @s positioned ^ ^-${R} ^ positioned ~-${hw} ~-0.5 ~-0.5 if entity @a[tag=xm_in,dx=${2 * hw - 1},dy=0,dz=0] positioned ~${hw} ~0.5 ~0.5 as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:hit {p:3}`,
+                    `execute as @e[tag=${lid},tag=xm_main] at @s rotated as @s positioned ^ ^-${R} ^ positioned ~-${hw} ~-0.65 ~-0.5 if entity @a[tag=xm_in,dx=${2 * hw - 1},dy=0,dz=0] positioned ~${hw} ~0.65 ~0.5 as @a[tag=xm_in,sort=nearest,limit=1] run function xmas:hit {p:3}`,
                     ...[0, Math.round(P / 2)].map(k => `execute if entity @e[tag=${lid},tag=xm_main,scores={xm_ph=${k}}] run playsound minecraft:entity.player.attack.sweep master @a ${cxw} ${F + 1} ${pz} 0.8 0.5`));
                 // the beam: across between two candy cane pylons, lights along it
                 o.blocks.push(...stripes(px - 9, G, pz, beam, 1), ...stripes(px + 9, G, pz, beam, 1),
@@ -841,17 +841,17 @@ function slideLook(zone, i) {
 // the Yule log on its arms (the pivot at x y z, R down to the log's middle, hw: half its length)
 function yuleLog(tags, x, y, z, R, hw, pitch) {
     const parts = [
-        ['spruce_log[axis=x]', -hw, -R - 0.45, -0.45, 2 * hw, 0.9, 0.9],
-        ['snow_block', -hw + 0.4, -R + 0.42, -0.3, 2 * hw - 0.8, 0.1, 0.6],
-        ['red_wool', -hw / 2 - 0.15, -R - 0.47, -0.47, 0.3, 0.94, 0.94], ['red_wool', hw / 2 - 0.15, -R - 0.47, -0.47, 0.3, 0.94, 0.94],
+        ['spruce_log[axis=x]', -hw, -R - 0.35, -0.35, 2 * hw, 0.7, 0.7],
+        ['snow_block', -hw + 0.4, -R + 0.32, -0.24, 2 * hw - 0.8, 0.08, 0.48],
+        ['red_wool', -hw / 2 - 0.15, -R - 0.37, -0.37, 0.3, 0.74, 0.74], ['red_wool', hw / 2 - 0.15, -R - 0.37, -0.37, 0.3, 0.74, 0.74],
         // holly with berries on top, in the middle
-        ['spruce_leaves[persistent=true]', -0.6, -R + 0.35, -0.3, 1.2, 0.3, 0.6],
-        ['red_concrete', -0.25, -R + 0.6, -0.05, 0.18, 0.18, 0.18], ['red_concrete', 0.05, -R + 0.62, 0.08, 0.18, 0.18, 0.18], ['red_concrete', -0.05, -R + 0.6, -0.22, 0.18, 0.18, 0.18],
+        ['spruce_leaves[persistent=true]', -0.6, -R + 0.28, -0.25, 1.2, 0.14, 0.5],
+        ['red_concrete', -0.25, -R + 0.4, -0.05, 0.12, 0.12, 0.12], ['red_concrete', 0.05, -R + 0.4, 0.08, 0.12, 0.12, 0.12], ['red_concrete', -0.05, -R + 0.4, -0.18, 0.12, 0.12, 0.12],
         // the axle at the top
         ['gold_block', -hw - 0.4, -0.25, -0.25, 2 * hw + 0.8, 0.5, 0.5],
     ];
     // the arms: candy canes down from the axle to the log's ends
-    for (const ex of [-hw - 0.3, hw + 0.05]) for (let k = 0, yy = -R - 0.2; yy < -0.2; k++, yy += 0.75)
+    for (const ex of [-hw - 0.3, hw + 0.05]) for (let k = 0, yy = -R - 0.1; yy < -0.2; k++, yy += 0.75)
         parts.push([k % 2 ? 'white_concrete' : 'red_concrete', ex, yy, -0.13, 0.25, Math.min(0.75, -0.2 - yy), 0.26]);
     return model(tags, x, y, z, parts, { yaw: 0, pitch });
 }
