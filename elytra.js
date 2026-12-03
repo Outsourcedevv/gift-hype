@@ -1392,7 +1392,7 @@ export function packFiles() {
         'execute store result storage elytra:h shield int 1 run scoreboard players get #shield el_v',
         'execute store result storage elytra:h fails int 1 run scoreboard players get @s el_fails',
         'data modify storage elytra:h punch set value "ON"', 'execute if score #punch el_v matches 0 run data modify storage elytra:h punch set value "OFF"',
-        'data modify storage elytra:h pc set value "red"', 'execute if score #punch el_v matches 0 run data modify storage elytra:h pc set value "green"',
+        'data modify storage elytra:h pc set value "green"', 'execute if score #punch el_v matches 0 run data modify storage elytra:h pc set value "red"',
         'execute if score #shield el_v matches 1.. run return run function elytra:hud_shield with storage elytra:h',
         'function elytra:hud_line with storage elytra:h',
     ]);
@@ -1570,8 +1570,8 @@ export function packFiles() {
         'execute store success score #was el_v if score #punch el_v matches 1',
         'execute if score #was el_v matches 1 run scoreboard players set #punch el_v 0',
         'execute if score #was el_v matches 0 run scoreboard players set #punch el_v 1',
-        ...title('@a', 'PUNCHES ON', 'Arrows and swords can knock you off course', 'red').map(l => `execute if score #punch el_v matches 1 run ${l}`),
-        ...title('@a', 'PUNCHES OFF', 'No more arrows or swords', 'green').map(l => `execute if score #punch el_v matches 0 run ${l}`),
+        ...title('@a', 'PUNCHES ON', 'Arrows and swords can knock you off course', 'green').map(l => `execute if score #punch el_v matches 1 run ${l}`),
+        ...title('@a', 'PUNCHES OFF', 'No more arrows or swords', 'red').map(l => `execute if score #punch el_v matches 0 run ${l}`),
         'execute as @a at @s run playsound minecraft:block.lever.click master @s ~ ~ ~ 1 1',
     ]);
     // the reset countdown and the save

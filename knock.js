@@ -21,7 +21,7 @@ export function knockFiles(ns, p, { punch = 2, speed = 2.2, swordHits = 4 } = {}
         [`data/${ns}/damage_type/sword.json`]: J({ message_id: 'player', scaling: 'never', exhaustion: 0.0 }),
     };
     const fn = (name, lines) => { f[`data/${ns}/function/${name}.mcfunction`] = lines.join('\n') + '\n'; };
-    const off = `title @s actionbar ${J({ text: 'Punches are OFF', color: 'green', bold: true })}`;
+    const off = `title @s actionbar ${J({ text: 'Punches are OFF', color: 'red', bold: true })}`;
 
     // a gift: n more to come. They wait their turn and keep coming (through wipeouts, respawns and
     // deaths) until they're all done: up to 2000 at once

@@ -1145,7 +1145,7 @@ export function packFiles() {
         'execute store result storage dropper:h shield int 1 run scoreboard players get #shield dr_v',
         'execute store result storage dropper:h fails int 1 run scoreboard players get @s dr_fails',
         'data modify storage dropper:h punch set value "ON"', 'execute if score #punch dr_v matches 0 run data modify storage dropper:h punch set value "OFF"',
-        'data modify storage dropper:h pc set value "red"', 'execute if score #punch dr_v matches 0 run data modify storage dropper:h pc set value "green"',
+        'data modify storage dropper:h pc set value "green"', 'execute if score #punch dr_v matches 0 run data modify storage dropper:h pc set value "red"',
         'execute if score #shield dr_v matches 1.. run return run function dropper:hud_shield with storage dropper:h',
         'function dropper:hud_line with storage dropper:h',
     ]);
@@ -1300,8 +1300,8 @@ export function packFiles() {
         'execute store success score #was dr_v if score #punch dr_v matches 1',
         'execute if score #was dr_v matches 1 run scoreboard players set #punch dr_v 0',
         'execute if score #was dr_v matches 0 run scoreboard players set #punch dr_v 1',
-        ...title('@a', 'PUNCHES ON', 'Arrows and swords can knock you around', 'red').map(l => `execute if score #punch dr_v matches 1 run ${l}`),
-        ...title('@a', 'PUNCHES OFF', 'No more arrows or swords', 'green').map(l => `execute if score #punch dr_v matches 0 run ${l}`),
+        ...title('@a', 'PUNCHES ON', 'Arrows and swords can knock you around', 'green').map(l => `execute if score #punch dr_v matches 1 run ${l}`),
+        ...title('@a', 'PUNCHES OFF', 'No more arrows or swords', 'red').map(l => `execute if score #punch dr_v matches 0 run ${l}`),
         'execute as @a at @s run playsound minecraft:block.lever.click master @s ~ ~ ~ 1 1',
     ]);
 
