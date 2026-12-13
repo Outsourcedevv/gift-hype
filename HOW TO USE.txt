@@ -116,6 +116,46 @@ DRINK THE OCEAN (Unbound's own game)
   Your level, water, coins, straws and upgrades are saved. "Back to level 1" on its page in Unbound starts
   again from scratch.
 
+ROOFTOP RUNNER (Unbound's own free-runner)
+  Run up a skyscraper, floor by floor, in first person. Press Play Rooftop Runner: it opens in a window of
+  its own (capture it in TikTok LIVE Studio / OBS: Window capture, "Rooftop Runner · Unbound"). On its
+  title screen pick 50 FLOOR MODE or 100 FLOOR MODE (Enter carries on your run, N starts a new 50, H a new
+  100). The top shows REACH FLOOR 50 and FLOOR 24/50; the clock and your deaths are top left.
+  Controls: W A S D run, mouse look, Space jump, Ctrl or C slide, and jump next to a grey wall panel (it
+  has a cyan light strip) to WALL RUN along it over a long gap. A glowing YELLOW edge means jump it, a
+  RED edge means slide under it. M turns the sound off, Esc opens the menu and pauses the game (Resume,
+  Back to floor 1, Sound, View bobbing, Graphics, Mouse speed, Field of view, Run clock, Floors, Gift
+  pictures).
+  FLOORS: each floor is a long glass hall high over a city at sunset. You come up a stairwell (red rails,
+  a green exit sign), run the hall, and go through the door at the end and up to the next floor. Halfway
+  is a green CHECKPOINT: die and you go back to it (or to the start of the floor before it). Floors look
+  different and have their own obstacles: LOBBY (marble), OFFICES (desks), RESTAURANT (white tiles, hot
+  floors, fire jets), STORAGE (crates, spikes, a forklift, crushers), GALLERY (wood), GYM (purple,
+  swinging balls, a wrecking ball), UNDER CONSTRUCTION (bricks, saw blades), PARKING (cars driving at
+  you), POOL & SPA (water gaps), LIBRARY, HOTEL and SERVER ROOM. Obstacles: gaps, spike beds, laser
+  walls (low: jump, high: slide, blinking: time it), a laser sweeping along the floor, fire jets, red hot
+  floors, swinging axes and balls, a wrecking ball, crushers, saw blades, black sliding blocks, crates,
+  desks and barriers. Later floors are longer and harder.
+  THE FINAL STAND: the last floor is out on the rooftops (jump the gaps between buildings), then a ramp up
+  a tower to the helipad. Hold on for 15 seconds on the helipad while the cannon fires at you (fall off
+  and the 15 seconds start again). Then the helicopter takes you up over the city, and TOP OF THE CITY!
+  shows your time, deaths, floors lost, the TOP TROLL and the TOP SAVER. PLAY AGAIN (Enter).
+  GIFTS: Up floors / Down floors (the floor number rolls up or down, with who sent it), Push (shoved in a
+  random direction), Slap (a giant hand, and you spin round), Jail (a cage drops round you, seconds),
+  Back to the start of the floor, Cannon (shots fired at you: each follow is a shot to start with),
+  Spin the wheel (its slices: Up floors, Down floors, Jail, Cannon, Push, Slap, Back to start, Reset
+  countdown, Back to floor 1, or Just words), Back to floor 1 countdown (SAVE? with the save gift's
+  picture; at 0 the floor gives way and you fall all the way down to floor 1; the save gift stops it
+  with a golden SAVED!) and Save from the countdown. The gifts that push, slap, jail or spin the wheel
+  show down the left of the game ("Gift pictures" in the menu hides them).
+  Starting gifts: Follow = cannon shot, Rose = slap, Finger Heart = up 1 floor, Tiny Dino = push, Doughnut
+  = jail 5s, Paper Crane = down 1 floor, Corgi = spin the wheel (up 5, down 5, up 3, down 3, jail 5s),
+  Money Gun = up 5 floors, Prince = down 5 floors, Flying Jets = back to the start of the floor, Galaxy =
+  back to floor 1 in 60s, Glowing Jellyfish = saves you, Interstellar = up 10 floors.
+  Your floor, checkpoint, clock and deaths are saved. Gifts sent while the game is closed (up to 15
+  minutes) or while you're in its menu wait, and happen when you carry on. "Back to floor 1" on its page
+  in Unbound starts the floor count again; Floors there sets how many floors a new run has (30, 50, 100).
+
 KEEP QUIET (Unbound's own horror runner)
   Run down long orange corridors that curve gently left and right (red carpet with gold edges, a high
   cream ceiling, hotel room doors)

@@ -7,6 +7,7 @@
 //   bubblewrap - Bubble Wrap, Unbound's own game (public/bubblewrap.html, in a window of its own)
 //   keepquiet  - Keep Quiet, Unbound's own runner: a spider chases you, louder = faster (public/keepquiet.html)
 //   ocean      - Drink the Ocean, Unbound's own game: drink a lagoon dry with a straw (public/ocean.html)
+//   rooftop    - Rooftop Runner, Unbound's own free-runner: run up a skyscraper floor by floor (public/rooftop.html)
 //   keys      - key presses sent to whatever window is in front (works in many PC games)
 //   none      - sounds and overlay only
 //
@@ -152,7 +153,7 @@ function normalizeGame(g) {
         // Cover picture on the games screen: '' (none), 'file:<name>' (uploaded, in data/covers)
         // or a link to an official store picture (downloaded once, then kept in data/covers).
         cover: typeof g.cover === 'string' && (/^file:[\w.-]+$/.test(g.cover) || isCoverUrl(g.cover)) ? g.cover : '',
-        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean'].includes(g.connector) ? g.connector : 'none',
+        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean', 'rooftop'].includes(g.connector) ? g.connector : 'none',
         // serverFolder: a server found on this PC; its RCON port and password are read from its
         // server.properties. Without one, host/port/password are used as typed.
         // single: a singleplayer world (world = its folder name in .minecraft/saves) instead of a server
@@ -429,6 +430,55 @@ function oceanCover() {
     } catch { return ''; }
 }
 const makeOceanGame = (name = 'Drink the Ocean') => normalizeGame({ id: newId(), name, connector: 'ocean', cover: oceanCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(OCEAN_RULES) }] });
+// ---------- Rooftop Runner: free-run up a skyscraper (Unbound's own game, public/rooftop.html) ----------
+// 50 (or 100) floors, each a long glass hall of obstacles. Gifts pull you up floors or drag you down, push
+// you, slap you, jail you, send you back to the start of the floor, fire the cannon at you, spin the wheel,
+// blow you about with a helicopter, fill the screen with pigeons, reverse your controls, or start the reset
+// (back to floor 1).
+const RR_RULES = [
+    { gift: 'Follow', sound: 'builtin/bonk.mp3', label: 'Cannon: 1 shot', actions: [{ type: 'rrCannon', amount: 1 }] },
+    { gift: 'Rose', sound: 'builtin/bonk.mp3', label: 'Slap', actions: [{ type: 'rrSlap', amount: 1 }] },
+    { gift: 'Finger Heart', sound: 'builtin/boing.mp3', label: 'Up 1 floor', actions: [{ type: 'rrUp', amount: 1 }] },
+    { gift: 'Tiny Dino', sound: 'builtin/whoosh.mp3', label: 'Push', actions: [{ type: 'rrPush', amount: 1 }] },
+    { gift: 'Doughnut', sound: 'builtin/wrong-buzzer.mp3', label: 'Jail for 5s', actions: [{ type: 'rrJail', seconds: 5 }] },
+    { gift: 'Paper Crane', sound: 'builtin/oh-no.mp3', label: 'Down 1 floor', actions: [{ type: 'rrDown', amount: 1 }] },
+    { gift: 'Corgi', sound: 'builtin/boing.mp3', label: 'Spin the wheel', perCount: false, actions: [{ type: 'rrWheel', slices: null }] },
+    { gift: 'Money Gun', sound: 'builtin/level-up.mp3', label: 'Up 5 floors', actions: [{ type: 'rrUp', amount: 5 }] },
+    { gift: 'Prince', sound: 'builtin/fahh.mp3', label: 'Down 5 floors', actions: [{ type: 'rrDown', amount: 5 }] },
+    { gift: 'Flying Jets', sound: 'builtin/nooo.mp3', label: 'Back to the start of the floor', actions: [{ type: 'rrBack' }] },
+    { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'Back to floor 1 in 60s', perCount: false, actions: [{ type: 'rrReset', seconds: 60 }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you', perCount: false, actions: [{ type: 'rrSave' }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Up 10 floors', actions: [{ type: 'rrUp', amount: 10 }] },
+];
+// the wheel's slices, each { kind, amount }: floors, seconds (jail, reset) or shots
+const RR_SLICE_KINDS = {
+    up: { amount: 5, min: 1, max: 99 }, down: { amount: 5, min: 1, max: 99 }, jail: { amount: 5, min: 1, max: 600 },
+    cannon: { amount: 3, min: 1, max: 50 }, reset: { amount: 60, min: 5, max: 600 }, back: {}, push: {}, slap: {}, instant: {}, text: {},
+    wind: { amount: 6, min: 1, max: 120 }, pigeons: { amount: 5, min: 1, max: 120 }, reverse: { amount: 8, min: 1, max: 120 },
+};
+const RR_WHEEL_DEFAULT = [
+    { kind: 'up', amount: 5 }, { kind: 'down', amount: 5 }, { kind: 'up', amount: 3 }, { kind: 'down', amount: 3 }, { kind: 'jail', amount: 5 },
+];
+RR_RULES.find(r => r.gift === 'Corgi').actions[0].slices = RR_WHEEL_DEFAULT;
+function rrSlices(a) {
+    if (!Array.isArray(a.slices)) return RR_WHEEL_DEFAULT.map(x => ({ ...x }));
+    return a.slices.filter(x => x && RR_SLICE_KINDS[x.kind]).slice(0, 16).map(x => {
+        const k = RR_SLICE_KINDS[x.kind], out = { kind: x.kind };
+        if (k.min != null) out.amount = Math.max(k.min, Math.min(k.max, Math.round(+x.amount || k.amount)));
+        if (x.kind === 'text') out.text = String(x.text || '').slice(0, 40) || 'Nothing';
+        return out;
+    });
+}
+const RR_FILE = path.join(DATA, 'rooftop.json');
+function rrCover() {
+    try {
+        fs.mkdirSync(COVERS_DIR, { recursive: true });
+        const to = path.join(COVERS_DIR, 'rooftop.jpg'), from = path.join(ROOT, 'public', 'img', 'game-rooftop.jpg');
+        if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+        return fs.existsSync(to) ? 'file:rooftop.jpg' : '';
+    } catch { return ''; }
+}
+const makeRrGame = (name = 'Rooftop Runner') => normalizeGame({ id: newId(), name, connector: 'rooftop', cover: rrCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(RR_RULES) }] });
 const KQ_FILE = path.join(DATA, 'keepquiet.json');
 function kqCover() {
     try {
@@ -690,6 +740,11 @@ if (!settings.oceanRemoveCoins) {
         if (changed) saveGame(g);
     }
     settings.oceanRemoveCoins = true; saveSettings();
+}
+// Rooftop Runner is added once (2.66)
+if (!settings.rrGame) {
+    if (!Object.values(games).some(g => g.connector === 'rooftop')) { const r = makeRrGame(); games[r.id] = r; saveGame(r); }
+    settings.rrGame = true; saveSettings();
 }
 // Keep Quiet is added once too
 if (!settings.kqGame) {
@@ -1479,6 +1534,7 @@ async function runAction(game, a, ctx) {
     if (game.connector === 'bubblewrap' && /^bubble/.test(a.type)) return bubbleAction(a, ctx);
     if (game.connector === 'keepquiet' && /^kq/.test(a.type)) return kqAction(a, ctx);
     if (game.connector === 'ocean' && /^ocean/.test(a.type)) return oceanAction(a, ctx);
+    if (game.connector === 'rooftop' && /^rr/.test(a.type)) return rrAction(a, ctx);
     if (a.type === 'command') {
         if (game.connector !== 'minecraft') return;
         for (let i = 0; i < times; i++) await mc(fill(a.command || '', ctx)).catch(e => log(`Command failed: ${e.message}`));
@@ -1594,6 +1650,75 @@ function openOceanWindow() {
     spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760'],
         { stdio: 'ignore', detached: true }).on('error', e => log(`Drink the Ocean's window couldn't open: ${e.message}`)).unref();
 }
+// A Rooftop Runner gift action, sent to the game's window. Like Drink the Ocean's, every gift gets a number
+// and is kept for 15 minutes, so a game that was closed or reloading catches up (and never does one twice).
+let rrSeq = Date.now();
+const rrLog = [];
+function rrSend(ev) {
+    const e = { ...ev, seq: ++rrSeq, at: Date.now() };
+    rrLog.push(e);
+    while (rrLog.length > 3000 || (rrLog.length && Date.now() - rrLog[0].at > 15 * 60e3)) rrLog.shift();
+    broadcast('rr', e);
+}
+function rrAction(a, ctx) {
+    const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
+    const base = { from: ctx.from, avatar: ctx.avatar || null, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
+    if (!status.rr?.open) log('Rooftop Runner is not open: the gift waits (up to 15 minutes) and happens when you open it (Play Rooftop Runner in Unbound).');
+    const amt = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v || d)));
+    if (a.type === 'rrUp' || a.type === 'rrDown') { const k = Math.min(200, amt(a.amount, 1, 200, 1) * n); rrSend({ ...base, kind: 'floors', amount: a.type === 'rrUp' ? k : -k }); }
+    else if (a.type === 'rrPush') rrSend({ ...base, kind: 'push', times: Math.min(10, amt(a.amount, 1, 10, 1) * n) });
+    else if (a.type === 'rrSlap') rrSend({ ...base, kind: 'slap', times: Math.min(10, amt(a.amount, 1, 10, 1) * n) });
+    else if (a.type === 'rrJail') rrSend({ ...base, kind: 'jail', seconds: Math.min(600, amt(a.seconds, 1, 600, 5) * n) });
+    else if (a.type === 'rrBack') rrSend({ ...base, kind: 'back' });
+    else if (a.type === 'rrCannon') rrSend({ ...base, kind: 'cannon', shots: Math.min(50, amt(a.amount, 1, 50, 1) * n) });
+    else if (a.type === 'rrWheel') { const slices = rrSlices(a); for (let k = 0; k < Math.min(n, 5); k++) rrSend({ ...base, kind: 'wheel', slices }); }
+    else if (a.type === 'rrWind') rrSend({ ...base, kind: 'wind', seconds: Math.min(120, amt(a.seconds, 1, 120, 6) * n) });
+    else if (a.type === 'rrPigeons') rrSend({ ...base, kind: 'pigeons', seconds: Math.min(120, amt(a.seconds, 1, 120, 5) * n) });
+    else if (a.type === 'rrReverse') rrSend({ ...base, kind: 'reverse', seconds: Math.min(120, amt(a.seconds, 1, 120, 8) * n) });
+    // (rrReset / rrSave: the reset countdown does those)
+}
+// back to floor 1 (a reset nobody saved, the wheel, or the button)
+function rrFloor1(why, by = null, avatar = null) {
+    try { const st = readJson(RR_FILE, {}); writeJson(RR_FILE, { ...st, floor: 1, cp: false, at: Date.now() }); } catch { }
+    rrSend({ kind: 'floor1', why: why || null, by, avatar });
+    log(`Rooftop Runner: back to floor 1${why ? ` (${why})` : ''}.`);
+}
+// the wheel landed on the reset countdown, or straight back to floor 1
+function rrWheelLanded(b) {
+    const game = Object.values(games).find(g => g.connector === 'rooftop'); if (!game) return { ok: false };
+    const from = String(b.from || 'Someone').slice(0, 60), secs = Math.max(5, Math.min(600, Math.round(+b.amount || 60)));
+    if (b.kind === 'reset') {
+        const ev = dropperResetGift(game, { actions: [{ type: 'rrReset', seconds: secs }] }, from, b.avatar || null);
+        const rr = rulesOf(game).find(r => r.actions.some(x => x.type === 'rrReset')), f = rr && pickSound(rr.sound);
+        if (ev === 'started' && f) broadcast('play', { file: f, volume: rr.volume * settings.masterVolume, id: 'reset', loopFor: dropperReset.total });
+        log(`Rooftop Runner wheel (${from}): back to floor 1 in ${secs}s${ev && ev !== 'started' ? ` (${ev})` : ''}`);
+        return { ok: true, event: ev };
+    }
+    if (b.kind === 'instant') { rrFloor1(`${from}'s wheel`, from, b.avatar || null); return { ok: true }; }
+    return { ok: false };
+}
+// the gifts shown down the left of the game: the ones that push, slap, spin, jail or fire the cannon
+function rrLegend() {
+    const game = Object.values(games).find(g => g.id === settings.activeGame && g.connector === 'rooftop') || Object.values(games).find(g => g.connector === 'rooftop');
+    if (!game) return [];
+    const LABEL = { rrPush: 'PUSH', rrSlap: 'SLAP', rrWheel: 'SPIN WHEEL', rrJail: 'JAIL', rrBack: 'BACK', rrSave: 'SAVE', rrWind: 'WIND', rrPigeons: 'PIGEONS', rrReverse: 'REVERSE' };
+    const out = [];
+    for (const r of rulesOf(game)) {
+        const a = r.actions.find(x => LABEL[x.type]); if (!a || r.gift === 'Follow' || r.gift === '*') continue;
+        out.push({ label: LABEL[a.type], image: findGift(r.gift)?.image || r.image || null, gift: r.gift });
+    }
+    return out.slice(0, 6);
+}
+const rrOptions = () => ({ bob: settings.rrBob !== false, clock: settings.rrClock !== false, legend: settings.rrLegend !== false, fov: Number.isFinite(settings.rrFov) ? settings.rrFov : 105, floors: Number.isFinite(settings.rrFloors) ? settings.rrFloors : 50 });
+let rrSeen = 0;
+setInterval(() => { if (status.rr?.open && Date.now() - rrSeen > 9000) setStatus({ rr: { ...status.rr, open: false } }); }, 3000);
+function openRrWindow() {
+    const url = `http://localhost:${settings.port}/rooftop`;
+    if (NO_OPEN) return;
+    if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
+    spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
+        { stdio: 'ignore', detached: true }).on('error', e => log(`Rooftop Runner's window couldn't open: ${e.message}`)).unref();
+}
 function kqLevel1(why) {
     try { const st = readJson(KQ_FILE, {}); writeJson(KQ_FILE, { ...st, level: 1, at: Date.now() }); } catch { }
     broadcast('kq', { kind: 'level1', why: why || null });
@@ -1667,7 +1792,7 @@ function resetPublic() {
     return { active: true, secondsLeft: Math.min(dropperReset.total, left), warn: left > dropperReset.total, total: dropperReset.total, saveGift: dropperReset.save, by: dropperReset.by, avatar: dropperReset.avatar || null };
 }
 // the reset and the save: the Dropper's / Wipeout's, and Bubble Wrap's (there a reset brings the whole sheet back)
-const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave']);
+const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'rrReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'rrSave']);
 function saveGiftOf(game) {
     const r = rulesOf(game).find(x => x.actions.some(a => SAVE_TYPES.has(a.type)));
     return r ? { name: r.gift, image: findGift(r.gift)?.image || r.image || null } : null;
@@ -1680,17 +1805,18 @@ function dropperResetGift(game, rule, from, avatar = null) {
         const secs = Math.max(5, Math.min(600, Math.round(+reset.seconds || 60)));
         // (Drink the Ocean: "THE KRAKEN IS COMING!" for 5 seconds first, then the countdown starts)
         const warn = game.connector === 'ocean' ? 5 : 0;
-        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean' };
+        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean', rr: game.connector === 'rooftop' };
         clearInterval(resetTicker);
         resetTicker = setInterval(() => {
             if (!dropperReset) return clearInterval(resetTicker);
             if (Date.now() >= dropperReset.endsAt) {
-                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean; dropperReset = null; clearInterval(resetTicker);
+                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean, rr = dropperReset.rr; dropperReset = null; clearInterval(resetTicker);
                 broadcast('stopSound', { id: 'reset' });
                 broadcast('reset', { active: false, event: 'done', by, avatar: av });
                 if (bubble) bubbleNewSheet(`${by}'s reset ran out`);
                 if (kq) kqLevel1(`${by}'s reset ran out`);
                 if (ocean) oceanLevel1(`${by}'s reset ran out`, by, av);
+                if (rr) rrFloor1(`${by}'s reset ran out`, by, av);
                 return;
             }
             broadcast('reset', resetPublic());
@@ -1729,7 +1855,7 @@ async function handleGift(giftName, count, from, image, coins, avatar = null) {
     log(`${from} ${entry.event === 'follow' ? 'followed you' : `sent ${count > 1 ? count + ' x ' : ''}${giftName}`}${rule ? ` -> ${entry.did}` : ' (nothing set up for it)'}`);
     if (!rule) return;
 
-    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' ? dropperResetGift(game, rule, from, avatar) : null;
+    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' ? dropperResetGift(game, rule, from, avatar) : null;
     // a reset's sound plays on (looping) for the whole countdown, until it's saved or runs out
     const soundFile = pickSound(rule.sound);
     // the part that plays: the gift's own cut (not for random sounds: each is a different file), and the
@@ -2121,6 +2247,38 @@ const routes = {
     'POST /api/ocean/level1': () => { oceanLevel1(); return { ok: true }; },
     'GET /api/ocean/options': () => oceanOptions(),
     'POST /api/ocean/options': b => { if (typeof b.bob === 'boolean') settings.oceanBob = b.bob; if (b.hud && typeof b.hud === 'object') settings.oceanHud = cleanOceanHud(b.hud); if (b.vol && typeof b.vol === 'object') settings.oceanVol = cleanOceanVol(b.vol); if (Number.isFinite(+b.money) && b.money !== null) settings.oceanMoney = Math.max(25, Math.min(2000, Math.round(+b.money))); saveSettings(); const o = oceanOptions(); broadcast('ocean', { kind: 'options', ...o }); return o; },
+    // Rooftop Runner: the run (floor, checkpoint, clock, deaths, who trolled and who saved), its window, its options
+    'GET /api/rr/state': () => ({ ...readJson(RR_FILE, { floor: 1, target: 50 }), nextTarget: rrOptions().floors }),
+    'POST /api/rr/save': b => {
+        const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
+        const names = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 20).map(([k, v]) => [String(k).slice(0, 60), Math.round(n(v, 0, 1e9, 0))]));
+        const avs = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 40).filter(([, v]) => typeof v === 'string' && /^https?:\/\//.test(v)).map(([k, v]) => [String(k).slice(0, 60), v.slice(0, 600)]));
+        const target = Math.round(n(b.target, 5, 200, 50));
+        writeJson(RR_FILE, { floor: Math.round(n(b.floor, -99, target, 1)), target, cp: !!b.cp, time: n(b.time, 0, 1e7, 0), deaths: Math.round(n(b.deaths, 0, 1e7, 0)), floorsLost: Math.round(n(b.floorsLost, 0, 1e7, 0)),
+            running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), avatars: avs(b.avatars), at: Date.now() });
+        return { ok: true };
+    },
+    'POST /api/rr/hello': b => {
+        rrSeen = Date.now();
+        const next = { open: true, floor: Number.isFinite(+b.floor) ? Math.max(-99, Math.round(+b.floor)) : 1, target: Math.max(1, Math.round(+b.target || 50)), deaths: Math.max(0, Math.round(+b.deaths || 0)) };
+        if (!status.rr?.open || status.rr.floor !== next.floor || status.rr.target !== next.target || status.rr.deaths !== next.deaths) setStatus({ rr: next });
+        return { ok: true };
+    },
+    'POST /api/rr/missed': b => { const after = +b.after || 0; return { seq: rrSeq, events: after > 0 ? rrLog.filter(e => e.seq > after) : [] }; },
+    'POST /api/rr/open': () => { openRrWindow(); return { ok: true }; },
+    'POST /api/rr/floor1': () => { rrFloor1(); return { ok: true }; },
+    'POST /api/rr/wheel': b => rrWheelLanded(b || {}),
+    'GET /api/rr/legend': () => rrLegend(),
+    'GET /api/rr/options': () => rrOptions(),
+    'POST /api/rr/options': b => {
+        for (const [k, s2] of [['bob', 'rrBob'], ['clock', 'rrClock'], ['legend', 'rrLegend']]) if (typeof b[k] === 'boolean') settings[s2] = b[k];
+        if (b.fov !== undefined && Number.isFinite(+b.fov)) settings.rrFov = Math.max(70, Math.min(130, Math.round(+b.fov)));
+        if (b.floors !== undefined && Number.isFinite(+b.floors)) settings.rrFloors = Math.max(5, Math.min(200, Math.round(+b.floors)));
+        saveSettings();
+        const o = rrOptions();
+        broadcast('rr', { kind: 'options', ...o });
+        return o;
+    },
     'POST /api/kq/level1': () => { kqLevel1(); return { ok: true }; },
     'POST /api/kq/wheel': b => kqWheelLanded(b || {}),
     'GET /api/kq/options': () => kqOptions(),
@@ -2149,6 +2307,7 @@ const routes = {
     'POST /api/games/new': b => {
         if (b.connector === 'bubblewrap') { const bg = makeBubbleGame(String(b.name || 'Bubble Wrap').slice(0, 60)); games[bg.id] = bg; saveGame(bg); setActive(bg.id); return { ok: true, id: bg.id }; }
         if (b.connector === 'keepquiet') { const kg = makeKqGame(String(b.name || 'Keep Quiet').slice(0, 60)); games[kg.id] = kg; saveGame(kg); setActive(kg.id); return { ok: true, id: kg.id }; }
+        if (b.connector === 'rooftop') { const rg = makeRrGame(String(b.name || 'Rooftop Runner').slice(0, 60)); games[rg.id] = rg; saveGame(rg); setActive(rg.id); return { ok: true, id: rg.id }; }
         if (b.connector === 'ocean') { const og = makeOceanGame(String(b.name || 'Drink the Ocean').slice(0, 60)); games[og.id] = og; saveGame(og); setActive(og.id); return { ok: true, id: og.id }; }
         const g = normalizeGame({ id: newId(), name: b.name || 'New game', connector: b.connector || 'none', cover: /minecraft/i.test(b.name || '') && b.connector === 'minecraft' ? MINECRAFT_COVER : '', rules: [] });
         if (g.connector === 'minecraft') g.minecraft.serverFolder = findServers().find(f => f.rcon)?.folder || '';
@@ -2328,7 +2487,7 @@ function allowed(req) {
     return true;
 }
 
-const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html' };
+const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html', '/rooftop': 'rooftop.html' };
 
 // ---------- Covers ----------
 const coverVersion = g => g.cover ? crypto.createHash('md5').update(g.cover).digest('hex').slice(0, 8) : '';
