@@ -1153,7 +1153,7 @@ function buildObstacles() {
     } else if (o.kind === 'axes') {
       for (const it of o.items) {
         const piv = new THREE.Group(); piv.position.set(0, HT - 0.05, it.z); world.add(piv);
-        const Lr = HT - 1.0; it.L = Lr;
+        const Lr = HT - 1.0; it.L = Lr; it.hammer = L.th === 'build' || L.th === 'storage'; it.pts = swingPts(it.hammer, Lr);
         const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, Lr), darkSteel); arm.position.y = -Lr / 2; piv.add(arm);
         if (L.th === 'build' || L.th === 'storage') {
           // a sledgehammer: a red steel head on a black handle
@@ -1172,7 +1172,8 @@ function buildObstacles() {
       for (const it of o.items) {
         const piv = new THREE.Group(); piv.position.set(it.x, HT - 0.05, it.z); world.add(piv);
         it.L = HT - 1.3; const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, it.L), darkSteel); ch.position.y = -it.L / 2; piv.add(ch);
-        if (L.th === 'gym') {
+        it.bag = L.th === 'gym';
+        if (it.bag) {
           // a punching bag
           const b = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 20), mat({ color: '#a8202a', roughness: .55 })); b.position.y = -it.L; piv.add(b);
           for (const y of [-.38, .38]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.08, 20), blackMat); band.position.y = -it.L + y; piv.add(band); }
@@ -1286,8 +1287,8 @@ function buildObstacles() {
       const r = rng(o.seed), cols = ['#b81e1e', '#1f4fa8', '#eef0f2', '#d8a417', '#2a7a4a', '#18191c', '#8a8f96', '#6a1a2a'];
       o.list = [];
       for (let i = 0; i < 5; i++) {
-        const lane = o.lanes[i % 3], g = makeCar(cols[Math.floor(r() * cols.length)], r() < .4); world.add(g);
-        o.list.push({ g, x: lane, z: o.z1 - i * 9 - r() * 5, on: false });
+        const lane = o.lanes[i % 3], hatch = r() < .4, g = makeCar(cols[Math.floor(r() * cols.length)], hatch); world.add(g);
+        o.list.push({ g, x: lane, z: o.z1 - i * 9 - r() * 5, hatch });
         g.position.set(lane, 0, o.list[i].z);
       }
     }
@@ -1581,17 +1582,54 @@ function move(dt, now) {
 // ---------- the moving obstacles, and what kills you ----------
 const cycle = (t, period, ph) => ((t / period + ph / 6.283) % 1 + 1) % 1;
 function crusherY(o, t) { const c = cycle(t, o.period, o.ph); if (c < 0.45) return HT - 0.45; if (c < 0.52) { const u = (c - 0.45) / 0.07; return HT - 0.45 - u * u * (HT - 0.8); } if (c < 0.7) return 0.35; return 0.35 + (c - 0.7) / 0.3 * (HT - 0.8); }
-function updateObstacles(dt, t) {
+// Every hitbox below is the obstacle's real shape where it's drawn: your body is an upright cylinder (RAD round,
+// from your feet py0 to the top of your head py1), and a thing only gets you if it actually touches that.
+// a ball (or anything round) at bx, by, bz
+function hitBall(bx, by, bz, r, py0, py1) { const h = Math.max(0, Math.hypot(P.x - bx, P.z - bz) - RAD), v = Math.max(0, py0 - by, by - py1); return h * h + v * v < r * r; }
+// a flat thing swinging across the hall (an axe, a hammer): points on it, turned by its swing, against your body
+function hitSwing(pts, cx, cy, a, z, zHalf, py0, py1) {
+  const dz = Math.max(0, Math.abs(P.z - z) - zHalf); if (dz >= RAD) return false;
+  const c = Math.cos(a), s = Math.sin(a), reach = Math.sqrt(RAD * RAD - dz * dz);
+  for (const [lx, ly] of pts) { const wx = cx + lx * c - ly * s, wy = cy + lx * s + ly * c; if (Math.abs(wx - P.x) < reach && wy > py0 && wy < py1) return true; }
+  return false;
+}
+// the outline of an axe blade (a half disc) or a hammer head (a block), and the arm it hangs on
+function armPts(Lr) { const pts = []; for (let y = 0.1; y < Lr; y += 0.1) pts.push([0, -y]); return pts; }
+function swingPts(hammer, Lr) {
+  const pts = [];
+  if (hammer) { for (let x = -0.79; x <= 0.8; x += 0.0790) for (let y = -0.3; y <= 0.31; y += 0.075) pts.push([x, -Lr + y]); }
+  else { for (let r = 0; r <= 0.851; r += 0.085) for (let k = 0; k <= 20; k++) { const th = -Math.PI / 2 + k / 20 * Math.PI; pts.push([Math.sin(th) * r, -Lr - Math.cos(th) * r]); } }
+  return pts;
+}
+// the forklift and the hotel trolley as boxes [from, to along its length, from, to across it, bottom, top]
+// forklift: forks, mast, body, cab under its roof, counterweight, wheels
+const FORK_BOX = [[-1.93, -1.07, -0.4, 0.4, 0, 0.23], [-1.07, -0.95, -0.5, 0.5, 0, 2.7], [-0.95, -0.45, -0.66, 0.66, 0, 1.13], [-0.45, 0.81, -0.66, 0.66, 0, 2.31], [0.81, 1.36, -0.66, 0.66, 0, 1.13], [-0.92, 1.01, -0.81, 0.81, 0, 0.64]];
+// trolley: the base and the bags, the four brass poles, the rails along the top, the bars across the ends
+const TROLLEY_BOX = [[-0.95, 0.95, -0.57, 0.57, 0, 1.12], ...[-0.9, 0.9].flatMap(a => [-0.5, 0.5].map(c => [a - .04, a + .04, c - .04, c + .04, 0, 2.05])),
+  ...[-0.5, 0.5].map(c => [-0.95, 0.95, c - .05, c + .05, 2.0, 2.3]), ...[-0.9, 0.9].map(a => [a - .04, a + .04, -0.55, 0.55, 2.0, 2.06])];
+// points on a punching bag (0.42 round, 1 m long), hanging L below its pivot
+const BAG_PTS = L => { const pts = []; for (let s = -0.5; s <= 0.501; s += 0.125) for (let k = 0; k < 14; k++) { const f = k / 14 * Math.PI * 2; pts.push([Math.cos(f) * .42, -L + s, Math.sin(f) * .42]); if (Math.abs(s) > .49) for (const rr of [0.14, 0.28]) pts.push([Math.cos(f) * rr, -L + s, Math.sin(f) * rr]); } return pts; };
+// the height of a car along its length (front at +z): bonnet, windscreen, roof, back window, boot
+const CAR_H = { s: [[2.16, .85], [1.9, .9], [.98, .99], [.2, 1.46], [-.3, 1.5], [-.84, 1.47], [-1.5, 1.0], [-2.16, .9]],
+  h: [[2.16, .85], [1.9, .9], [.98, .99], [.2, 1.46], [-1.55, 1.44], [-1.95, 1.04], [-2.16, .9]] };
+function carHeight(prof, zl) {
+  if (zl > prof[0][0] || zl < prof[prof.length - 1][0]) return 0;
+  for (let i = 1; i < prof.length; i++) if (zl >= prof[i][0]) { const [z0, h0] = prof[i - 1], [z1, h1] = prof[i]; return h1 + (h0 - h1) * (zl - z1) / (z0 - z1); }
+  return 0;
+}
+// LL: the floor to move (the next floor, waiting up the stairs, moves too, it just can't hurt you); pz: where you
+// are along that floor
+function updateObstacles(dt, t, LL = L, live = true, pz = P.z) {
   const top = P.slide ? 1.0 : 1.78, py0 = P.y, py1 = P.y + top, near = z => Math.abs(P.z - z) < 40;
   let kill = null;
-  for (const o of L.obs) {
+  for (const o of LL.obs) {
     if (o.kind === 'lasers') {
       const on = o.mode !== 'blink' || Math.sin(t * 2.4 + o.ph) > 0;
       o.mesh.visible = on;
       if (on && Math.abs(P.z - o.z) < RAD + 0.04 && o.beams.some(y => y > py0 + 0.05 && y < py1 - 0.02)) kill = kill || ['ZAPPED!', 'zap'];
     } else if (o.kind === 'sweep') {
       const bz = o.z1 + (o.z0 - o.z1) * (0.5 + 0.5 * Math.sin(t * o.sp + o.ph)); o.mesh.position.z = bz; o.bz = bz;
-      if (Math.abs(P.z - bz) < RAD && py0 < 0.45) kill = kill || ['ZAPPED!', 'zap'];
+      if (Math.abs(P.z - bz) < RAD + 0.04 && py0 < 0.5) kill = kill || ['ZAPPED!', 'zap'];
     } else if (o.kind === 'spikes') {
       if (P.ground && P.z <= o.z0 + 0.05 && P.z >= o.z1 - 0.05 && py0 < 0.3) kill = kill || ['SPIKED!', 'die'];
     } else if (o.kind === 'lava') {
@@ -1599,46 +1637,69 @@ function updateObstacles(dt, t) {
     } else if (o.kind === 'fire') {
       for (const v of o.vents) {
         const s = Math.sin(t * 6.283 / o.period + v.ph + o.ph), on = s > 0.1, k = on ? Math.min(1, (s - 0.1) * 5) : 0;
-        v.g.scale.set(0.6 + k * 0.5 + Math.random() * .08 * k, Math.max(0.02, k) * (0.9 + Math.random() * .2), 0.6 + k * 0.5);
-        v.g.visible = k > 0.03; v.on = k > 0.35;
-        if (v.on && Math.abs(P.x - v.x) < 0.75 && Math.abs(P.z - v.z) < 0.75 && py0 < 2.4) kill = kill || (o.steam ? ['SCALDED!', 'burn'] : ['BURNT!', 'burn']);
+        const sxz = 0.6 + k * 0.5 + Math.random() * .08 * k, sy = Math.max(0.02, k) * (0.9 + Math.random() * .2);
+        v.g.scale.set(sxz, sy, 0.6 + k * 0.5);
+        v.g.visible = k > 0.03; v.on = k > 0.1;
+        if (!v.on) continue;
+        // the flame: a cone (wide at the bottom) or a column of steam, as tall as it's drawn right now
+        const H = 2.8 * sy, h = Math.hypot(P.x - v.x, P.z - v.z) - RAD;
+        if (py0 < H && h < (o.steam ? 0.55 * sxz : 0.55 * sxz * (1 - Math.max(0, py0) / H))) kill = kill || (o.steam ? ['SCALDED!', 'burn'] : ['BURNT!', 'burn']);
       }
     } else if (o.kind === 'axes') {
       for (const it of o.items) {
         const a = Math.sin(t * it.sp + it.ph) * 1.05; it.piv.rotation.z = a;
-        const bx = Math.sin(a) * it.L, by = HT - 0.05 - Math.cos(a) * it.L;
-        if (Math.abs(P.z - it.z) < 0.5 && Math.abs(P.x + bx) < 0.95 && by - 0.8 < py1 && by + 0.3 > py0) kill = kill || ['CHOPPED!', 'die'];
+        it.pts ||= swingPts(it.hammer, it.L); it.arm ||= armPts(it.L);
+        if (hitSwing(it.pts, 0, HT - 0.05, a, it.z, it.hammer ? 0.3 : 0.06, py0, py1) || hitSwing(it.arm, 0, HT - 0.05, a, it.z, 0.06, py0, py1)) kill = kill || ['CHOPPED!', 'die'];
       }
     } else if (o.kind === 'balls') {
       for (const it of o.items) {
         const a = Math.sin(t * it.sp + it.ph) * 0.9; it.piv.rotation.x = a;
         const bz = it.z - Math.sin(a) * it.L, by = HT - 0.05 - Math.cos(a) * it.L;
-        if (Math.hypot(P.x - it.x, P.z - bz) < 0.5 + RAD && by - 0.5 < py1 && by + 0.5 > py0) kill = kill || ['SMASHED!', 'die'];
+        // a spiked ball (the ball and half its spikes), or a punching bag (two balls along its length)
+        let hit;
+        if (it.bag) {
+          it.bagPts ||= BAG_PTS(it.L); const c = Math.cos(a), s = Math.sin(a); hit = false;
+          for (const [lx, ly, lz] of it.bagPts) { const wy = HT - 0.05 + ly * c - lz * s, wz = it.z + ly * s + lz * c; if (wy > py0 && wy < py1 && Math.hypot(it.x + lx - P.x, wz - P.z) < RAD) { hit = true; break; } }
+        } else hit = hitBall(it.x, by, bz, 0.55, py0, py1);
+        if (hit) kill = kill || ['SMASHED!', 'die'];
       }
     } else if (o.kind === 'bigball') {
       const a = Math.sin(t * o.sp + o.ph) * 1.0; o.piv.rotation.z = a;
-      const bx = -Math.sin(a) * (o.L + 0.6), by = HT + 0.3 - Math.cos(a) * (o.L + 0.6);
-      if (Math.hypot(P.x - bx, P.z - o.z) < 1.35 + RAD && by - 1.35 < py1 && by + 1.35 > py0) kill = kill || ['WRECKED!', 'die'];
+      const bx = Math.sin(a) * (o.L + 0.6), by = HT + 0.3 - Math.cos(a) * (o.L + 0.6);
+      if (hitBall(bx, by, o.z, 1.35, py0, py1)) kill = kill || ['WRECKED!', 'die'];
     } else if (o.kind === 'crusher') {
       const y = crusherY(o, t); o.mesh.position.y = y + 0.35; const prev = o.lastY ?? y; o.lastY = y;
       o.shadow.material.opacity = 0.15 + (1 - y / HT) * 0.45;
-      if (prev > 1 && y <= 0.36 && near(o.z)) { SND.crush(); if (Math.abs(P.z - o.z) < 8) shake = Math.max(shake, .25); }
-      if (Math.abs(P.z - o.z) < 1.1 + RAD * .5 && y < py1 && Math.abs(P.x) < W / 2 - 0.4) kill = kill || ['CRUSHED!', 'die'];
+      if (live && prev > 1 && y <= 0.36 && near(o.z)) { SND.crush(); if (Math.abs(P.z - o.z) < 8) shake = Math.max(shake, .25); }
+      if (Math.abs(P.z - o.z) < 1.1 + RAD && y < py1 && y + 0.7 > py0) kill = kill || ['CRUSHED!', 'die'];
+      // its three steel rods, from the top of the slab up to the ceiling
+      if (py1 > y + 0.7 && [-2.4, 0, 2.4].some(rx => Math.hypot(P.x - rx, P.z - o.z) < 0.13 + RAD)) kill = kill || ['CRUSHED!', 'die'];
     } else if (o.kind === 'saw') {
-      for (const it of o.items) { const x = Math.sin(t * it.sp + it.ph) * (W / 2 - 0.9); it.g.position.x = x; it.g.rotation.z -= dt * 18; if (Math.abs(P.z - it.z) < 0.35 && Math.abs(P.x - x) < 0.75 && py0 < 0.85) kill = kill || ['SAWED!', 'die']; }
+      for (const it of o.items) {
+        const x = Math.sin(t * it.sp + it.ph) * (W / 2 - 0.9); it.g.position.x = x; it.g.rotation.z -= dt * 18;
+        // the blade: a disc (with its teeth) standing up across the hall, its middle 0.25 above the floor
+        const v = Math.max(0, py0 - 0.25);
+        if (v < 0.7) { const hw = Math.sqrt(0.49 - v * v), dx = Math.max(0, Math.abs(P.x - x) - hw), dz = Math.max(0, Math.abs(P.z - it.z) - 0.03); if (Math.hypot(dx, dz) < RAD) kill = kill || ['SAWED!', 'die']; }
+      }
     } else if (o.kind === 'spin') {
       const a = t * o.sp + o.ph; o.g.rotation.y = a;
       const dx = P.x, dz = P.z - o.z, ux = Math.cos(a), uz = -Math.sin(a);
-      if (Math.abs(dx * uz - dz * ux) < RAD + 0.05 && Math.abs(dx * ux + dz * uz) < o.Lb + RAD && py0 < 0.54) kill = kill || ['ZAPPED!', 'zap'];
+      if (Math.abs(dx * uz - dz * ux) < RAD + 0.05 && Math.abs(dx * ux + dz * uz) < o.Lb + RAD && py0 < 0.56) kill = kill || ['ZAPPED!', 'zap'];
     } else if (o.kind === 'pipe') {
-      const half = (o.z0 - o.z1) / 2 - 0.5, pz = (o.z0 + o.z1) / 2 + Math.sin(t * o.sp + o.ph) * half;
-      o.g.position.set(0, 0.42, pz); o.g.rotation.x = -(pz / 0.42);
-      if (Math.abs(P.z - pz) < 0.42 + RAD && py0 < 0.8) kill = kill || ['FLATTENED!', 'die'];
+      const half = (o.z0 - o.z1) / 2 - 0.5, zp = (o.z0 + o.z1) / 2 + Math.sin(t * o.sp + o.ph) * half;
+      o.g.position.set(0, 0.42, zp); o.g.rotation.x = -(zp / 0.42);
+      // the pipe: a circle (side on) 0.42 round, its rings a little more
+      const dz = Math.max(0, Math.abs(P.z - zp) - RAD), dy = Math.max(0, py0 - 0.42);
+      if (dz * dz + dy * dy < 0.46 * 0.46) kill = kill || ['FLATTENED!', 'die'];
     } else if (o.kind === 'boom') {
       const c = cycle(t, o.period, o.ph), a = c < 0.4 ? 0 : c < 0.5 ? (c - 0.4) / 0.1 : c < 0.85 ? 1 : c < 0.95 ? 1 - (c - 0.85) / 0.1 : 0, ang = (1 - Math.cos(a * Math.PI)) / 2 * 1.45;
       o.piv.rotation.z = -o.side * ang;
-      const d = Math.abs(P.x - o.px), y = 1.15 + d * Math.sin(ang);
-      if (Math.abs(P.z - o.z) < RAD + 0.06 && d < o.len && py0 < y + 0.07 && py1 > y - 0.07) kill = kill || ['BONKED!', 'die'];
+      // the arm, from the post out across the hall, at its angle: is any of it inside you?
+      const bdz = Math.max(0, Math.abs(P.z - o.z) - 0.05);
+      if (bdz < RAD) {
+        const u = (P.x - o.px) * -o.side, ca = Math.cos(ang), sa = Math.sin(ang), reach = Math.sqrt(RAD * RAD - bdz * bdz);
+        for (let q = 0; q <= o.len; q += 0.05) { const au = q * ca, ay = 1.15 + q * sa; if (Math.abs(au - u) < reach && ay > py0 - 0.065 && ay < py1 + 0.065) { kill = kill || ['BONKED!', 'die']; break; } }
+      }
     } else if (o.kind === 'hot') {
       const s = Math.sin(t * 6.283 / o.period + o.ph), hA = clamp((s - 0.1) / 0.45, 0, 1), hB = clamp((-s - 0.1) / 0.45, 0, 1);
       const col = (m, h) => m.color.setRGB(0.08 + h * 2.1, 0.08 + h * h * 0.35 + (h > 0 && h < 0.9 ? 0.25 : 0), 0.09);
@@ -1648,17 +1709,25 @@ function updateObstacles(dt, t) {
       for (const it of o.items) { it.mx = Math.sin(t * it.sp + it.ph) * (W / 2 - it.w / 2 - 0.05); it.mesh.position.x = it.mx; }
     } else if (o.kind === 'forklift') {
       const x = Math.sin(t * o.sp + o.ph) * (W / 2 - 1.1), dir = Math.cos(t * o.sp + o.ph); o.mesh.position.x = x; o.mesh.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-      if (Math.abs(P.z - o.z) < 0.7 + RAD && Math.abs(P.x - x) < 1.3 + RAD && py0 < 1.4) kill = kill || ['RUN OVER!', 'die'];
+      const along = (P.x - x) * (dir > 0 ? 1 : -1), across = P.z - o.z;
+      for (const [a, b, c0, c1, y0, y1] of o.style === 'trolley' ? TROLLEY_BOX : FORK_BOX) {
+        if (y1 <= py0 || y0 >= py1) continue;
+        if (Math.hypot(Math.max(0, a - along, along - b), Math.max(0, c0 - across, across - c1)) < RAD) { kill = kill || ['RUN OVER!', 'die']; break; }
+      }
     } else if (o.kind === 'cars') {
       for (const c of o.list) {
-        if (!c.on && P.z - c.z < 42 && P.z < o.z0 + 30) c.on = true;
-        if (c.on) { c.z += o.sp * dt; if (c.z > Math.max(o.z0 + 4, P.z + 12)) carRespawn(o, c); }
+        // always driving (they don't wait for you to come near)
+        c.z += o.sp * dt; if (c.z > Math.max(o.z0 + 4, pz + 12)) carRespawn(o, c);
         c.g.position.set(c.x, 0, c.z); c.g.visible = c.z <= o.z0 + 4.5 && c.z >= o.z1 - 30;
-        if (c.g.visible && Math.abs(P.x - c.x) < 0.95 + RAD && Math.abs(P.z - c.z) < 2.1 + RAD && py0 < 1.3) kill = kill || ['RUN OVER!', 'die'];
+        const dx = Math.max(0, Math.abs(P.x - c.x) - 0.93);
+        if (!c.g.visible || dx >= RAD || Math.abs(P.z - c.z) > 2.16 + RAD) continue;
+        // the car's height along its length (low bonnet and boot, high roof): is any bit taller than your feet close enough?
+        const prof = CAR_H[c.hatch ? 'h' : 's'], reach = Math.sqrt(RAD * RAD - dx * dx);
+        for (let zl = Math.max(-2.16, P.z - c.z - reach); zl <= Math.min(2.16, P.z - c.z + reach); zl += 0.04) if (carHeight(prof, zl) > py0) { kill = kill || ['RUN OVER!', 'die']; break; }
       }
     }
   }
-  if (kill && state === 'play') die(kill[0], kill[1]);
+  if (live && kill && state === 'play') die(kill[0], kill[1]);
 }
 let lavaT = 0;
 // a car that has gone past comes round again at the far end, in a lane that always leaves one lane clear
@@ -2028,7 +2097,7 @@ function updateCannon(dt) {
   for (let k = balls.length - 1; k >= 0; k--) {
     const b = balls[k]; b.life -= dt; b.m.position.addScaledVector(b.v, dt); b.v.y -= 2 * dt; b.m.rotation.x += dt * 9; b.m.rotation.y += dt * 5;
     const px = b.m.position.x - P.x, py = b.m.position.y - (P.y + (P.slide ? .5 : 1.0)), pz = b.m.position.z - P.z;
-    if (state === 'play' && Math.hypot(px, pz) < .3 + RAD + .1 && Math.abs(py) < (P.slide ? .7 : 1.1)) {
+    if (state === 'play' && hitBall(b.m.position.x, b.m.position.y, b.m.position.z, .42, P.y, P.y + (P.slide ? 1.0 : 1.78))) {
       const h = new THREE.Vector3(b.v.x, 0, b.v.z).normalize();
       P.vx += h.x * b.power; P.vz += h.z * b.power; P.vy = Math.max(P.vy, b.power * .45); P.ground = false; P.knock = .8; P.slide = 0;
       SND.boom(); shake = Math.max(shake, .6); hitFlash(); flash('BOOM!', '', '#ff4a3d');
@@ -2339,6 +2408,7 @@ function frame(now) {
     const t = gt / 1000;
     lavaMat.uniforms.t.value = t;
     updateObstacles(dt, t);
+    if (nextUp && nextUp.g.visible) updateObstacles(dt, t, nextUp.L, false, P.z + L.len + ST_BACK);   // the next floor, up the stairs, keeps moving too
     if (state === 'play') {
       runTime += dt;
       if (P.spin) { const s = Math.sign(P.spin) * Math.min(Math.abs(P.spin), dt * 9); P.yaw += s; P.spin -= s; if (Math.abs(P.spin) < .01) P.spin = 0; }
