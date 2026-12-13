@@ -188,14 +188,12 @@ body.sucked #papers i { animation: suck 1.6s cubic-bezier(.5,0,.9,.5) forwards; 
 @keyframes fly { from { transform: translate(var(--x0), var(--y0)) rotate(var(--r0)); } to { transform: translate(var(--x1), var(--y1)) rotate(var(--r1)); } }
 @keyframes bob { to { transform: translateY(-6px) rotate(6deg); } }
 
-/* slap: a giant hand swipes across */
-#slap { inset: 0; overflow: hidden; z-index: 5; }
-#slap svg { position: absolute; top: 12%; width: 70vh; height: 70vh; filter: drop-shadow(0 20px 30px rgba(0,0,0,.5)); }
-#slap.l svg { animation: slapL .45s cubic-bezier(.5,0,.6,1) forwards; }
-#slap.r svg { animation: slapR .45s cubic-bezier(.5,0,.6,1) forwards; transform: scaleX(-1); }
-@keyframes slapL { from { left: -75vh; transform: rotate(-30deg); } 45% { left: 30%; transform: rotate(5deg); } to { left: 120%; transform: rotate(25deg); } }
-@keyframes slapR { from { left: 120%; transform: scaleX(-1) rotate(-30deg); } 45% { left: 20%; transform: scaleX(-1) rotate(5deg); } to { left: -75vh; transform: scaleX(-1) rotate(25deg); } }
-#slapWord { left: 0; right: 0; top: 30%; text-align: center; --sw: 12px; --fill: #ff8ad8; font-size: 110px; text-shadow: 0 6px 0 #000; animation: msgIn .4s cubic-bezier(.2,1.6,.4,1); }
+/* slap: a giant hand flies at you out of the distance and smacks you in the face (lots at once when chat spams it) */
+#slaps { inset: 0; overflow: hidden; z-index: 5; }
+#slaps .pow { position: absolute; width: 34vh; height: 34vh; margin: -17vh 0 0 -17vh; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.95) 0 18%, rgba(255,138,216,.7) 30%, rgba(255,138,216,0) 66%); animation: slapPow .32s ease-out forwards; }
+@keyframes slapPow { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+.slapWord { position: absolute; --sw: 10px; --fill: #ff8ad8; font-size: 84px; text-shadow: 0 6px 0 #000; white-space: nowrap; transform: translate(-50%, -50%) rotate(var(--rot)); animation: slapWord .7s cubic-bezier(.2,1.6,.4,1) forwards; }
+@keyframes slapWord { 0% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(.3); opacity: 1; } 25% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); } 75% { opacity: 1; } 100% { transform: translate(-50%, -80%) rotate(var(--rot)) scale(1); opacity: 0; } }
 
 /* jail */
 #jail { left: 0; right: 0; top: 62%; text-align: center; }
@@ -319,7 +317,7 @@ body.ending #top, body.ending #legend, body.ending #clock, body.ending #cross, b
 <div class="hud" id="msg"></div>
 <div class="hud" id="jail" hidden><div class="big ol">JAILED <span id="jailN">5</span></div><div class="small ol" id="jailBy"></div></div>
 <div class="hud ol" id="paused" hidden>PAUSED<small>click the game to carry on</small></div>
-<div class="hud" id="slap" hidden><svg viewBox="0 0 200 220"><g stroke="#000" stroke-width="6" stroke-linejoin="round" fill="#f1c19a"><path d="M60 210 L52 120 Q30 92 14 70 Q6 56 18 50 Q30 46 40 60 L58 84 L50 24 Q48 8 62 8 Q74 8 76 22 L84 78 L88 14 Q90 0 104 2 Q116 4 114 18 L110 80 L122 22 Q126 8 138 12 Q150 16 146 30 L134 90 L150 48 Q156 36 168 40 Q180 46 174 60 L150 130 Q140 170 130 210 Z"/></g><path d="M86 120 q20 8 40 0" fill="none" stroke="#c48a64" stroke-width="5" stroke-linecap="round"/></svg></div>
+<div class="hud" id="slaps"></div>
 <div class="hud" id="redflash"></div>
 <div class="hud" id="roll" hidden><div class="door l"><i></i></div><div class="door r"><i></i></div><div class="ring"></div><div class="panel"><div class="lab ol" id="rollLab">UP 5 FLOORS</div><div class="disp"><div class="arr"><b>&#9650;</b><b>&#9650;</b><b>&#9650;</b></div><div class="reel"><div class="num" id="rollNum">24</div></div></div><div class="who ol" id="rollWho"></div></div></div>
 <div class="hud" id="vortex" hidden><div class="sw"></div><div class="sw sw2"></div><div class="hole"></div><div class="lab ol">RESET!<small class="ol" id="vortexBy"></small></div></div>
@@ -1603,6 +1601,7 @@ const SND = {
   burn: () => { burst(.7, 600, .4, .4, 'lowpass', 200); },
   cp: () => { [784, 988, 1175, 1568].forEach((f, k) => tone(f, .25, 'triangle', .1, null, k * .07)); },
   floor: () => { [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, 'triangle', .1, null, k * .06)); burst(.5, 1500, .5, .1, 'bandpass', 4000); },
+  swish: () => { burst(.32, 500, .9, .22, 'bandpass', 3800); },
   whooshUp: () => { burst(1.2, 300, .6, .35, 'bandpass', 5000); for (let k = 0; k < 8; k++) tone(400 + k * 120, .12, 'square', .03, null, k * .1); },
   whooshDown: () => { burst(1.2, 4000, .6, .35, 'bandpass', 200); for (let k = 0; k < 8; k++) tone(1300 - k * 120, .12, 'square', .03, null, k * .1); },
   slap: () => { burst(.12, 2500, .8, .9, 'bandpass'); burst(.06, 900, .5, .6, 'lowpass'); tone(180, .1, 'sine', .3, 80); },
@@ -2320,7 +2319,7 @@ function onEvent(m) {
     if (d > 0) tally(savers, from, d, av); else tally(trolls, from, -d, av);
     queueFloors(d, from, av);
   } else if (m.kind === 'push') { tally(trolls, from, 1, av); for (let k = 0; k < Math.min(10, m.times || 1); k++) setTimeout(() => push(from, av), k * 650); }
-  else if (m.kind === 'slap') { tally(trolls, from, 1, av); for (let k = 0; k < Math.min(10, m.times || 1); k++) setTimeout(() => slap(from, av), k * 700); }
+  else if (m.kind === 'slap') { tally(trolls, from, 1, av); for (let k = 0; k < Math.min(10, m.times || 1); k++) slap(from, av, m.power); feed(m.times > 1 ? `SLAP x${Math.min(10, m.times)}!` : 'SLAP!', '#ff8ad8', from, av, 3000); }
   else if (m.kind === 'jail') { tally(trolls, from, Math.max(1, Math.round((+m.seconds || 5) / 5)), av); jail(Math.max(1, Math.min(600, +m.seconds || 5)), from, av); }
   else if (m.kind === 'back') { tally(trolls, from, 3, av); backToStart(from, av); }
   else if (m.kind === 'cannon') { tally(trolls, from, Math.max(1, m.shots || 1), av); addShots(Math.max(1, Math.min(50, m.shots || 1)), from, av); }
@@ -2382,18 +2381,91 @@ function push(from, av) {
   SND.push(); shake = Math.max(shake, .35); hitFlash();
   feed('PUSH!', '#ffd23a', from, av, 3000);
 }
-function slap(from, av) {
-  if (state !== 'play') return;
-  const side = Math.random() < .5 ? -1 : 1, el = $('slap');
-  el.className = 'hud ' + (side < 0 ? 'l' : 'r'); el.hidden = false; void el.offsetWidth;
-  setTimeout(() => {
-    SND.slap(); shake = Math.max(shake, .5); hitFlash();
-    P.spin = side * (2.6 + Math.random() * 1.4);
-    P.vx += Math.cos(P.yaw) * side * 7; P.vz += -Math.sin(P.yaw) * side * 7; P.vy = Math.max(P.vy, 3); P.ground = false; P.knock = 0.6;
-    const w = document.createElement('div'); w.className = 'hud ol'; w.id = 'slapWord'; w.textContent = 'SLAP!'; document.body.append(w); setTimeout(() => w.remove(), 800);
-  }, 190);
-  setTimeout(() => el.hidden = true, 470);
-  feed('SLAP!', '#ff8ad8', from, av, 3000);
+// a slap: a giant 3D hand (the same hand as yours, made huge) flies at you out of the distance and smacks you back.
+// Slaps queue up and come one after another; if you die, the rest wait and carry on once you're back.
+// The gift sets how hard (power 1-10): 5 knocks you back a few metres, 10 sends you flying.
+let lastFlash = 0, recoil = 0, slapQ = [], slapGap = 0;
+const slapHands = [];
+let slapGeo = null, slapMat = null;
+function slapHandMesh() {
+  if (!slapGeo) {
+    const src = scene.getObjectByName('ArmR_Open');
+    if (!src) return null;
+    slapGeo = src.geometry;
+    // its own skin (not your arms', which are drawn in front of everything); the forearm is cut off at the wrist
+    slapMat = track(new THREE.MeshStandardMaterial({ color: '#f4c4a0', roughness: .55, metalness: 0, emissive: new THREE.Color('#5a3424'), emissiveIntensity: .7 }));
+    slapMat.onBeforeCompile = sh => {
+      sh.vertexShader = 'varying float vSz;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSz = position.z;');
+      sh.fragmentShader = 'varying float vSz;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n if (vSz > -0.205) discard;');
+    };
+    slapMat.side = THREE.DoubleSide;
+  }
+  const g = new THREE.Group(), m = new THREE.Mesh(slapGeo, slapMat); m.frustumCulled = false;
+  // the hand points along -z with its palm flat: stand it up, fingers to the sky, palm at you
+  // (8 times the size of yours: about 1.7 m from the wrist to the fingertips, centred on the group)
+  m.rotation.set(Math.PI / 2, 0, 0); m.scale.setScalar(8); m.position.y = -2.75;
+  // a cuff over the cut at the wrist: black, with a white band
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.4, 0.42, 20), blackMat); cuff.position.y = -1.02; cuff.frustumCulled = false;
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.372, 0.385, 0.12, 20), mat({ color: '#f2f2f2', roughness: .6 })); band.position.y = -0.95; band.frustumCulled = false;
+  g.add(m, cuff, band); g.visible = false; camera.add(g);
+  return g;
+}
+function slap(from, av, power = 5) { slapQ.push({ from, av, power: clamp(Math.round(+power || 5), 1, 10) }); }
+const SLAP_FLY = 0.3, SLAP_OUT = 0.28;
+function updateSlaps(dt) {
+  // hands that were still flying when you died go back in the queue (they'll come again once you're back)
+  if (state !== 'play') {
+    for (const h of slapHands) if (h.on && !h.hit) { h.on = false; h.g.visible = false; slapQ.unshift(h.q); }
+    if (state === 'dead' || state === 'menu' || state === 'title') return;
+  }
+  slapGap = Math.max(0, slapGap - dt);
+  if (state === 'play' && slapQ.length && slapGap <= 0) {
+    let h = slapHands.find(x => !x.on);
+    if (!h && slapHands.length < 8) { const g = slapHandMesh(); if (g) { h = { g }; slapHands.push(h); } }
+    if (h) {
+      const q = slapQ.shift(), side = Math.random() < .5 ? -1 : 1;
+      Object.assign(h, { on: true, hit: false, t: 0, q, side, dx: side * (0.6 + Math.random() * 2.2), dy: -0.4 + Math.random() * 1.4 });
+      h.g.visible = true; SND.swish();
+      slapGap = 0.3;
+    }
+  }
+  for (const h of slapHands) {
+    if (!h.on) continue;
+    h.t += dt; const g = h.g;
+    if (h.t < SLAP_FLY) {
+      // flying in: from far off, speeding up, winding up (tilted back), turning to face you
+      const u = h.t / SLAP_FLY, e = u * u * u;
+      g.position.set(h.dx * (1 - e * .88), h.dy * (1 - e * .85) - 0.1 * e, -22 + 21.45 * e);
+      g.rotation.set(-0.5 * (1 - e) + 0.15, h.side * 0.5 * (1 - e), h.side * (0.7 - 0.85 * e));
+      const sc = 1 + 0.1 * Math.sin(u * 20); g.scale.setScalar(sc);
+    } else {
+      if (!h.hit) { h.hit = true; slapHit(h); }
+      // and away again: off to the side and up, spinning, shrinking into the distance
+      const u = Math.min(1, (h.t - SLAP_FLY) / SLAP_OUT), e = 1 - (1 - u) * (1 - u);
+      g.position.set(h.dx * .12 + h.side * 3.2 * e, h.dy * .15 - 0.1 + 2.2 * e, -0.55 - 5 * e);
+      g.rotation.set(0.15 - 0.9 * e, 0, h.side * (-0.15 - 1.6 * e));
+      g.scale.setScalar(Math.max(0.001, 1 - 0.6 * e));
+      if (u >= 1) { h.on = false; g.visible = false; }
+    }
+  }
+}
+function slapHit(h) {
+  const pw = h.q.power, k = pw / 5;
+  SND.slap(); shake = Math.max(shake, .25 + .07 * pw); recoil = Math.min(1.6, recoil + .5 + .1 * pw);
+  const now = performance.now(); if (now - lastFlash > 300) { lastFlash = now; hitFlash(); }
+  // the smack: a flash where it hit, and the word
+  const box = $('slaps'), sx = 50 + h.dx * 9, sy = 50 - h.dy * 9;
+  const f = document.createElement('div'); f.className = 'pow'; f.style.left = sx + '%'; f.style.top = sy + '%'; box.append(f); setTimeout(() => f.remove(), 340);
+  const w = document.createElement('div'); w.className = 'hud ol slapWord'; w.textContent = 'SLAP!';
+  w.style.left = `${50 + h.dx * 7}%`; w.style.top = `${24 + Math.random() * 10}%`; w.style.setProperty('--rot', `${(Math.random() - .5) * 24}deg`);
+  document.body.append(w); setTimeout(() => w.remove(), 720);
+  if (P.wall) return;                                          // on a wall run it only stings (it'd throw you in the gap)
+  // knocked back: your run stops and you fly backwards (a bit less in the air), stacking up to a limit
+  const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), fwd = P.vx * fx + P.vz * fz;
+  if (fwd > 0) { P.vx -= fx * fwd; P.vz -= fz * fwd; }
+  const cap = 5 + 2.4 * pw, back = -(P.vx * fx + P.vz * fz), add = Math.max(0, Math.min((P.ground ? 4 : 2) + 1.8 * pw, cap - back));
+  P.vx -= fx * add; P.vz -= fz * add; P.knock = Math.max(P.knock || 0, .3 + .05 * pw); P.slide = 0;
+  P.vy = Math.max(P.vy, P.ground ? 1.4 + .45 * pw : 0.8 + .2 * pw); P.ground = false;
 }
 function hitFlash() { const h = $('hit'); h.style.transition = 'none'; h.style.opacity = '1'; setTimeout(() => { h.style.transition = 'opacity .5s'; h.style.opacity = '0'; }, 80); }
 // jail: a cage drops round you
@@ -2796,7 +2868,7 @@ function openMenu() { if (document.pointerLockElement) document.exitPointerLock?
 function resume() { if (!running) return; menuEl.hidden = true; audio(); lockMouse(); if (state === 'menu' || state === 'title') state = 'play'; runPending(); }
 function newRun(n) {
   target = n; nextTarget = n; running = true; runTime = 0; deaths = 0; floorsLost = 0; trolls = {}; savers = {}; avatars = {};
-  shotQueue = []; floorDelta = 0; $('end').hidden = true; document.body.classList.remove('ending'); endCam = 0; heliT = -1; if (heli3) heli3.visible = false; if (robber) { robber.removeFromParent(); robber = null; }
+  shotQueue = []; slapQ = []; slapHands.forEach(h => { h.on = false; h.g.visible = false; }); floorDelta = 0; $('end').hidden = true; document.body.classList.remove('ending'); endCam = 0; heliT = -1; if (heli3) heli3.visible = false; if (robber) { robber.removeFromParent(); robber = null; }
   if (heli && ac) heli.g.gain.setTargetAtTime(0, ac.currentTime, .2);
   makeCity(target); startFloor(1, 'new');
   menuEl.hidden = true; audio(); lockMouse(); state = 'play'; runPending();
@@ -2866,6 +2938,7 @@ function frame(now) {
       }
     }
     updateCannon(dt);
+    updateSlaps(dt);
     updateFx(dt);
     if (state === 'win' || state === 'end') updateWin(dt);
   }
@@ -2896,6 +2969,7 @@ function frame(now) {
     camera.position.set(P.x, P.y + camera.userData.eye + bob - bump * 0.06, P.z);
     camera.rotation.set(P.pitch, P.yaw, camera.userData.roll, 'YXZ');
     if (vortexT) { const u = Math.min(1, (now - vortexT) / 2200); camera.rotation.z += u * u * u * 7; camera.position.y -= u * u * .6; }
+    if (recoil > 0) { camera.rotation.x += Math.min(1, recoil) * .13; recoil = Math.max(0, recoil - dt * 4.5); }
     if (shake > 0) { camera.position.x += (Math.random() - .5) * shake * .25; camera.position.y += (Math.random() - .5) * shake * .25; camera.rotation.z += (Math.random() - .5) * shake * .05; shake = Math.max(0, shake - dt * 1.6); }
     if (state === 'title' && !running) { const a = now / 9000; camera.position.set(Math.sin(a) * 1.5, 1.7, -6 - (now / 400) % 30); camera.rotation.set(-0.05, Math.sin(a * .7) * .3, 0, 'YXZ'); }
   }
@@ -2924,7 +2998,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-window.__rr = { P, onEvent, get L() { return L; }, get state() { return state; }, set state(v) { state = v; }, get floor() { return floor; }, startFloor, newRun, die, keys, camera, scene, renderer, onReset, get gt() { return gt; }, win, floor1, savedFx, get holdT() { return holdT; }, move, updateObstacles, jump, slide, spec, wallX, floorAt, overPit, get target() { return target; }, set target(v) { target = v; }, get heliT() { return heliT; }, set heliT(v) { heliT = v; }, updateWin, get board() { return { trolls, savers }; } };
+window.__rr = { P, onEvent, updateSlaps, slapHands, get slapQ() { return slapQ; }, get L() { return L; }, get state() { return state; }, set state(v) { state = v; }, get floor() { return floor; }, startFloor, newRun, die, keys, camera, scene, renderer, onReset, get gt() { return gt; }, win, floor1, savedFx, get holdT() { return holdT; }, move, updateObstacles, jump, slide, spec, wallX, floorAt, overPit, get target() { return target; }, set target(v) { target = v; }, get heliT() { return heliT; }, set heliT(v) { heliT = v; }, updateWin, get board() { return { trolls, savers }; } };
 
 Promise.all([load(), glb('arms'), glb('props')]).then(([, armScn, props]) => {
   if (props) for (const n of ['Desk', 'Boxes', 'Crate', 'BookPiles']) { const o = props.getObjectByName(n); if (o) { o.removeFromParent(); o.position.set(0, 0, 0); M[n] = o; } }
