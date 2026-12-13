@@ -149,9 +149,11 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #saved .sp i { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: radial-gradient(circle, #fff, #ffd84a 50%, rgba(255,160,40,0) 70%); animation: spark 1.4s ease-out forwards; }
 
 /* the reset countdown: alarm in the building, SAVE? box on the right */
-#alarm { inset: 0; opacity: 0; box-shadow: inset 0 0 160px 40px rgba(255,0,0,.55); }
-#alarm.on { animation: alarm 1s ease-in-out infinite; }
-@keyframes alarm { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+#alarm { inset: 0; opacity: 0; }
+#alarm.on { opacity: 1; animation: alarm .56s steps(1) infinite; }
+@keyframes alarm { 0% { box-shadow: inset 0 0 160px 40px rgba(255,20,20,.5); } 50% { box-shadow: inset 0 0 160px 40px rgba(30,80,255,.55); } }
+#fade { inset: 0; background: #000; opacity: 0; transition: opacity .35s; z-index: 9; }
+#fade.on { opacity: 1; } #fade.white { background: #fff; transition: opacity .2s; }
 #reset { left: 50%; top: 27%; transform: translateX(-50%); width: 340px; text-align: center; animation: rin .5s cubic-bezier(.2,1.5,.4,1); z-index: 6; }
 @keyframes rin { from { transform: translateX(-50%) scale(.3); opacity: 0; } }
 #reset .rby { --sw: 5px; font-size: 22px; --fill: #ff6a7a; white-space: normal; }
@@ -321,7 +323,7 @@ body.ending #top, body.ending #legend, body.ending #clock, body.ending #cross, b
 <div class="hud" id="redflash"></div>
 <div class="hud" id="roll" hidden><div class="door l"><i></i></div><div class="door r"><i></i></div><div class="ring"></div><div class="panel"><div class="lab ol" id="rollLab">UP 5 FLOORS</div><div class="disp"><div class="arr"><b>&#9650;</b><b>&#9650;</b><b>&#9650;</b></div><div class="reel"><div class="num" id="rollNum">24</div></div></div><div class="who ol" id="rollWho"></div></div></div>
 <div class="hud" id="vortex" hidden><div class="sw"></div><div class="sw sw2"></div><div class="hole"></div><div class="lab ol">RESET!<small class="ol" id="vortexBy"></small></div></div>
-<div class="hud" id="papers" hidden></div>
+<div class="hud" id="papers" hidden></div><div class="hud" id="fade"></div>
 <div class="hud" id="wind" hidden><div class="st"></div><div class="lab ol">HELICOPTER WIND<small class="ol" id="windN"></small></div></div>
 <div class="hud" id="pigeons"></div>
 <div class="hud ol" id="rev" hidden>CONTROLS REVERSED<small class="ol" id="revN"></small></div>
@@ -1556,6 +1558,7 @@ function poseArm(a, t, now) {
     px = s > 0 ? clamp(px, -0.15, 0.55) : clamp(px, -0.55, 0.15);
   }
   if (P.jailUntil > gt) { open = true; py = -0.12; pz = -0.3; px = s * 0.22; rx = 1.1; ry = 0; rz = -s * 1.4; }
+  if (cuffK > 0) { const c = CUFF_POSE; open = c.open; px = s * c.px; py = c.py; pz = c.pz; rx = c.rx; ry = s * c.ry; rz = s * c.rz; }
   const k = Math.min(1, t * 14);
   a.g.position.x += (px - a.g.position.x) * k; a.g.position.y += (py - a.g.position.y) * k; a.g.position.z += (pz - a.g.position.z) * k;
   a.g.rotation.x += (rx - a.g.rotation.x) * k; a.g.rotation.y += (ry - a.g.rotation.y) * k; a.g.rotation.z += (rz - a.g.rotation.z) * k;
@@ -1601,6 +1604,13 @@ const SND = {
   burn: () => { burst(.7, 600, .4, .4, 'lowpass', 200); },
   cp: () => { [784, 988, 1175, 1568].forEach((f, k) => tone(f, .25, 'triangle', .1, null, k * .07)); },
   floor: () => { [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, 'triangle', .1, null, k * .06)); burst(.5, 1500, .5, .1, 'bandpass', 4000); },
+  mega: () => { tone(560, .16, 'square', .05, 620); tone(660, .2, 'square', .05, 520, .18); tone(600, .26, 'square', .045, 420, .4); burst(.7, 1400, 2.5, .06, 'bandpass'); },
+  cuff: () => { burst(.04, 5200, 3, .5, 'highpass'); tone(3100, .05, 'square', .06); burst(.04, 4400, 3, .45, 'highpass', null); tone(2500, .06, 'square', .05, null, .09); burst(.05, 6000, 2, .3, 'highpass'); },
+  horn: () => { tone(392, .55, 'sawtooth', .08); tone(494, .55, 'sawtooth', .065); tone(392, .3, 'sawtooth', .07, null, .62); tone(494, .3, 'sawtooth', .06, null, .62); },
+  engine: () => { tone(62, 1.1, 'sawtooth', .13, 150); burst(1.0, 260, .7, .35, 'lowpass', 900); },
+  crash: () => { burst(1.0, 160, .7, 1, 'lowpass'); burst(.8, 5200, 1.2, .6, 'bandpass', 1800); burst(.5, 9000, 1, .35, 'highpass'); tone(50, .6, 'sine', .55, 28); },
+  skid: () => { burst(.85, 1700, 7, .3, 'bandpass', 950); },
+  door: () => { burst(.32, 650, 2, .35, 'bandpass', 260); },
   swish: () => { burst(.32, 500, .9, .22, 'bandpass', 3800); },
   whooshUp: () => { burst(1.2, 300, .6, .35, 'bandpass', 5000); for (let k = 0; k < 8; k++) tone(400 + k * 120, .12, 'square', .03, null, k * .1); },
   whooshDown: () => { burst(1.2, 4000, .6, .35, 'bandpass', 200); for (let k = 0; k < 8; k++) tone(1300 - k * 120, .12, 'square', .03, null, k * .1); },
@@ -2531,16 +2541,7 @@ function updateFx(dt) {
   // reversed controls
   const revOn = gfx.revUntil > gt && state !== 'title';
   $('rev').hidden = !revOn; if (revOn) $('revN').textContent = Math.ceil((gfx.revUntil - gt) / 1000);
-  // trapped by a reset: the purple bars drop round you; let go, they blow apart
-  if (trapped) {
-    const u = Math.min(1, (performance.now() - trapT) / 450);
-    trapCage.visible = true; trapCage.position.set(P.x, P.y + (1 - u * u) * 4, P.z); trapCage.rotation.y = 0;
-    trapCage.children.forEach(b => { b.position.set(Math.sin(b.userData.a) * .95, 0, Math.cos(b.userData.a) * .95); b.rotation.set(0, 0, 0); b.scale.setScalar(1); });
-  } else if (trapBurst) {
-    const u = (performance.now() - trapBurst) / 900;
-    if (u >= 1) { trapBurst = 0; trapCage.visible = false; }
-    else trapCage.children.forEach(b => { const r = .95 + u * 7; b.position.set(Math.sin(b.userData.a) * r, u * 3 - u * u * 4, Math.cos(b.userData.a) * r); b.rotation.set(Math.cos(b.userData.a) * u * 4, 0, -Math.sin(b.userData.a) * u * 4); b.scale.setScalar(1 - u * .6); });
-  } else trapCage.visible = false;
+  trapCage.visible = false;
 }
 function backToStart(from, av) {
   if (state !== 'play') { setTimeout(() => backToStart(from, av), 400); return; }
@@ -2604,12 +2605,446 @@ function updateCannon(dt) {
   }
 }
 
+// ---------- the police (a reset) and your crew's getaway van (a save) ----------
+// While a reset counts down, the police come for you: a ring of officers, red and blue lights, closing in as it
+// counts down. At zero they grab you and cuff you, and you're back in the lobby. Saved: your crew's van smashes in
+// through the wall, skids up beside you, the door slides open, you get in, and they drive you out of there.
+const COPS_N = 6;
+const POL = { list: [], mode: '', t: 0, total: 0, left: 0, ring: 0, by: '', av: null, side: 1, bits: [], van: null, cuffs: null, red: null, blue: null, done: null, megaT: 0 };
+let cineCam = null, cuffK = 0;
+// your arms in cuffs: wrists together, low in front of you (the right arm; the left is its mirror)
+const CUFF_POSE = { px: 0.05, py: -0.27, pz: -0.26, rx: 0.75, ry: -0.32, rz: -0.9, open: false };
+function makeCop(k) {
+  const g = new THREE.Group(), add = (geo, m, x, y, z, parent = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
+  const M = POL.mats || (POL.mats = {
+    skin: [mat({ color: '#e8a57c', roughness: .6 }), mat({ color: '#b97a52', roughness: .6 }), mat({ color: '#7a4a2e', roughness: .6 })],
+    navy: mat({ color: '#18233f', roughness: .7 }), shirt: mat({ color: '#28467f', roughness: .65 }), dark: mat({ color: '#0d1120', roughness: .6 }),
+    black: mat({ color: '#0b0b0d', roughness: .4 }), gold: metal({ color: '#f0c040', roughness: .25, metalness: .85 }), steel: metal({ color: '#d8dde4', roughness: .2, metalness: .95 }),
+    white: mat({ color: '#f4f4f0', roughness: .4 }), lens: mat({ color: '#0a0d12', roughness: .08, metalness: .7 }), hair: mat({ color: '#2a1d14', roughness: .8 }),
+    mega: mat({ color: '#f2f2ee', roughness: .35 }), red: mat({ color: '#d42a2a', roughness: .45 }), star: glow(2.4, 2.0, .3)
+  });
+  const skin = M.skin[k % 3], parts = {};
+  for (const side of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(side * .12, .95, 0); g.add(hip);
+    add(new THREE.CylinderGeometry(.1, .09, .47, 12), M.navy, 0, -.235, 0, hip);
+    const knee = new THREE.Group(); knee.position.y = -.47; hip.add(knee);
+    add(new THREE.CylinderGeometry(.088, .078, .42, 12), M.navy, 0, -.21, 0, knee);
+    add(new THREE.BoxGeometry(.14, .1, .28), M.black, 0, -.44, .05, knee);
+    parts[side < 0 ? 'hipL' : 'hipR'] = hip; parts[side < 0 ? 'kneeL' : 'kneeR'] = knee;
+  }
+  // the uniform: a blue shirt with a tie and a gold badge, a black duty belt with a holster, a radio and cuffs
+  add(new THREE.CylinderGeometry(.25, .23, .6, 18), M.shirt, 0, 1.27, 0);
+  add(new THREE.SphereGeometry(.25, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.shirt, 0, 1.56, 0).scale.y = .45;
+  add(new THREE.BoxGeometry(.06, .32, .02), M.dark, 0, 1.36, .236);
+  add(new THREE.CylinderGeometry(.05, .05, .014, 6), M.gold, -.12, 1.42, .226).rotation.x = Math.PI / 2;
+  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(.09, .1, .015), M.shirt, sx * .12, 1.3, .232);
+  add(new THREE.CylinderGeometry(.238, .238, .09, 18), M.black, 0, 1.0, 0);
+  add(new THREE.BoxGeometry(.08, .055, .02), M.steel, 0, 1.0, .24);
+  add(new THREE.BoxGeometry(.09, .17, .13), M.black, .25, .92, .02);
+  add(new THREE.BoxGeometry(.06, .1, .04), M.black, -.2, 1.06, .16);
+  const bc = add(new THREE.TorusGeometry(.035, .009, 6, 14), M.steel, -.16, .95, .2); bc.rotation.y = .5;
+  // arms: a shoulder with a patch, an upper arm, an elbow, a forearm, a hand
+  for (const side of [-1, 1]) {
+    const sh = new THREE.Group(); sh.position.set(side * .31, 1.52, 0); g.add(sh);
+    add(new THREE.CylinderGeometry(.075, .07, .3, 10), M.shirt, 0, -.15, 0, sh);
+    add(new THREE.CylinderGeometry(.078, .078, .07, 10), M.gold, 0, -.05, 0, sh);
+    const el = new THREE.Group(); el.position.y = -.3; sh.add(el);
+    add(new THREE.CylinderGeometry(.068, .06, .27, 10), M.shirt, 0, -.135, 0, el);
+    add(new THREE.SphereGeometry(.072, 12, 10), skin, 0, -.31, 0, el);
+    parts[side < 0 ? 'shL' : 'shR'] = sh; parts[side < 0 ? 'elL' : 'elR'] = el;
+  }
+  // the head: a peaked police cap with a badge; some wear shades, some have a moustache
+  const head = new THREE.Group(); head.position.y = 1.64; g.add(head); parts.head = head;
+  add(new THREE.CylinderGeometry(.065, .07, .1, 10), skin, 0, .03, 0, head);
+  add(new THREE.SphereGeometry(.165, 20, 16), skin, 0, .2, 0, head);
+  add(new THREE.SphereGeometry(.168, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.4), M.hair, 0, .215, -.01, head);
+  add(new THREE.CylinderGeometry(.205, .172, .13, 24), M.navy, 0, .34, 0, head);
+  add(new THREE.CylinderGeometry(.205, .205, .02, 24), M.navy, 0, .41, 0, head);
+  add(new THREE.CylinderGeometry(.176, .176, .055, 24), M.black, 0, .29, 0, head);
+  const peak = add(new THREE.CylinderGeometry(.15, .15, .018, 20, 1, false, -Math.PI / 2, Math.PI), M.black, 0, .275, .08, head); peak.rotation.x = .22; peak.scale.set(1, 1, .8);
+  add(new THREE.BoxGeometry(.06, .07, .02), M.gold, 0, .34, .196, head);
+  if (k % 2) add(new THREE.BoxGeometry(.25, .055, .025), M.lens, 0, .205, .158, head);
+  else for (const sx of [-1, 1]) { add(new THREE.SphereGeometry(.03, 10, 8), M.white, sx * .058, .205, .15, head); add(new THREE.SphereGeometry(.015, 8, 6), M.black, sx * .058, .205, .177, head); add(new THREE.BoxGeometry(.06, .014, .02), M.hair, sx * .058, .245, .157, head).rotation.z = -sx * .25; }
+  add(new THREE.SphereGeometry(.03, 8, 6), skin, 0, .15, .165, head);
+  if (k % 3 === 0) add(new THREE.BoxGeometry(.11, .028, .025), M.hair, 0, .12, .16, head);
+  add(new THREE.BoxGeometry(.07, .014, .02), mat({ color: '#5a1a1a' }), 0, .095, .152, head);
+  // the first one has a megaphone
+  if (k === 0) {
+    const mg = new THREE.Group(); mg.position.set(0, -.33, .06); parts.elR.add(mg);
+    const cone = add(new THREE.CylinderGeometry(.16, .06, .34, 18, 1, true), M.mega, 0, 0, .2, mg); cone.rotation.x = Math.PI / 2; cone.material = M.mega; M.mega.side = THREE.DoubleSide;
+    add(new THREE.TorusGeometry(.16, .018, 8, 20), M.red, 0, 0, .37, mg);
+    add(new THREE.BoxGeometry(.05, .12, .06), M.black, 0, -.07, .06, mg);
+  }
+  // stars over its head when it's knocked silly
+  const stars = new THREE.Group(); stars.position.y = 2.0; stars.visible = false; g.add(stars);
+  for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(.06), M.star); s.position.set(Math.cos(i / 4 * Math.PI * 2) * .26, 0, Math.sin(i / 4 * Math.PI * 2) * .26); stars.add(s); }
+  parts.stars = stars;
+  g.userData.parts = parts; g.visible = false;
+  g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  scene.add(g);
+  return g;
+}
+function poseCop(c, mode, t) {
+  const p = c.userData.parts, s = Math.sin(t * 7);
+  const set = (o, x = 0, y = 0, z = 0) => o.rotation.set(x, y, z);
+  set(p.hipL); set(p.hipR); set(p.kneeL); set(p.kneeR); set(p.head);
+  if (mode === 'walk' || mode === 'rush') {
+    const a = mode === 'rush' ? .85 : .5, q = mode === 'rush' ? Math.sin(t * 12) : s;
+    set(p.hipL, q * a); set(p.hipR, -q * a); set(p.kneeL, Math.max(0, -q) * a * 1.4 + .05); set(p.kneeR, Math.max(0, q) * a * 1.4 + .05);
+    set(p.shL, -q * a * .9, 0, -.1); set(p.shR, q * a * .9, 0, .1); set(p.elL, -.5); set(p.elR, -.5);
+    if (p.elR.children.length > 2) { set(p.shR, -1.25, 0, .1); set(p.elR, -1.05); }               // still holding the megaphone up
+  } else if (mode === 'reach') {
+    set(p.shL, -1.45, 0, .18); set(p.shR, -1.45, 0, -.18); set(p.elL, -.15); set(p.elR, -.15); set(p.head, .15);
+  } else if (mode === 'sit') {
+    const w = Math.sin(t * 6) * .22;
+    set(p.hipL, -1.5, 0, -.15); set(p.hipR, -1.5, 0, .15); set(p.kneeL, .1); set(p.kneeR, .1);
+    set(p.shL, .5, 0, -.35); set(p.shR, .5, 0, .35); set(p.elL, -.2); set(p.elR, -.2); set(p.head, .1, 0, w);
+  } else if (mode === 'fly') {
+    set(p.hipL, -.4, 0, -.5); set(p.hipR, .3, 0, .5); set(p.kneeL, .6); set(p.kneeR, .3);
+    set(p.shL, -.2, 0, -2.2 + s * .3); set(p.shR, .2, 0, 2.2 - s * .3); set(p.elL, -.4); set(p.elR, -.4);
+  } else {
+    // standing: one points at you, the rest have a hand on the belt; the one with the megaphone holds it up
+    const b = Math.sin(t * 2.2 + c.id) * .04;
+    set(p.shL, -.05, 0, -.25 - b); set(p.elL, -.9);
+    if (p.elR.children.length > 2) { set(p.shR, -1.3, 0, .1); set(p.elR, -1.1); }
+    else if (c.id % 2) { set(p.shR, -1.5 + b, 0, .05); set(p.elR, -.05); }
+    else { set(p.shR, -.05, 0, .25 + b); set(p.elR, -.9); }
+    set(p.head, -.05 + b);
+  }
+}
+// the officers stand round you, on the floor, out of the gaps and the obstacles, inside the glass
+function copFree(x, z) {
+  if (!L || L.roof) return true;
+  if (z > -0.4) return false;
+  for (const o of L.obs) {
+    const hi = Math.max(o.z0, o.z1), lo = Math.min(o.z0, o.z1);
+    if (o.kind === 'gap') { if (z < hi + .35 && z > lo - .35) { const b = o.bridge; if (!b || Math.abs(x - b.x) > b.w / 2 - .25) return false; } continue; }
+    if (z < hi + .5 && z > lo - .5) return false;
+  }
+  return z > -L.len + .8;
+}
+function copSpot(k, R) {
+  const a = POL.ring + k / COPS_N * Math.PI * 2, rx = Math.min(R * .85, W / 2 - .5);
+  const x = clamp(P.x + Math.sin(a) * rx, -W / 2 + .45, W / 2 - .45);
+  let z = P.z + Math.cos(a) * R;
+  if (!copFree(x, z)) {
+    // closer in (towards you), then further out, until it's somewhere it can stand
+    let best = null;
+    for (let d = .3; d < 9 && best === null; d += .3) for (const zz of [z + Math.sign(P.z - z || 1) * d, z - Math.sign(P.z - z || 1) * d]) if (Math.abs(zz - P.z) > .55 && copFree(x, zz)) { best = zz; break; }
+    if (best !== null) z = best;
+  }
+  return [x, z];
+}
+function copsOn(R, fast) {
+  if (!POL.list.length) for (let k = 0; k < COPS_N; k++) { const g = makeCop(k); POL.list.push({ g, id: k, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mode: 'stand', fly: 0, rot: 0 }); }
+  if (!POL.red) {
+    POL.red = new THREE.PointLight('#ff2a2a', 0, 14, 1.4); POL.blue = new THREE.PointLight('#2a5aff', 0, 14, 1.4); scene.add(POL.red, POL.blue);
+  }
+  POL.ring = P.yaw + Math.PI / COPS_N;     // so one of them is straight in front of you
+  POL.list.forEach((c, k) => {
+    const [x, z] = copSpot(k, R + (fast ? 0 : 4));
+    Object.assign(c, { x, z, y: L && !L.roof ? 0 : P.y, vx: 0, vy: 0, vz: 0, mode: 'walk', fly: 0 });
+    c.g.visible = true; c.g.rotation.set(0, 0, 0); c.g.userData.parts.stars.visible = false;
+  });
+}
+function copsOff() {
+  POL.list.forEach(c => c.g.visible = false); POL.mode = ''; POL.base = L && !L.roof ? 0 : P.y; cuffK = 0; if (POL.cuffs) POL.cuffs.show(false);
+  if (POL.red) POL.red.intensity = POL.blue.intensity = 0;
+  if (POL.van) POL.van.visible = false;
+  cineCam = null; arms.visible = true;
+}
+function policeStart() {
+  POL.mode = 'ring'; POL.t = 0; POL.total = 0; POL.left = 0; POL.megaT = 0;
+  copsOn(7, false);
+  setTimeout(() => { if (POL.mode === 'ring') { SND.mega(); flash('HANDS UP!', 'the police have you surrounded', '#5aa0ff'); } }, 700);
+}
+function policeCount(sec) { POL.left = sec; POL.total = Math.max(POL.total, sec, 1); }
+function policeLeave() { if (POL.mode === 'ring') { POL.mode = 'leave'; POL.t = 0; } }
+// the arrest: they rush you, one cuffs you, black, the lobby
+function policeArrest(label, done) {
+  if (POL.mode !== 'ring') copsOn(4, true);
+  POL.mode = 'arrest'; POL.t = 0; POL.label = label || ''; POL.done = done; POL.cuffed = false;
+}
+// the getaway van: your crew busts you out
+function policeVan(by, av, done) {
+  if (POL.mode !== 'ring') copsOn(3, true);
+  POL.mode = 'van'; POL.t = 0; POL.by = by || ''; POL.av = av; POL.done = done; POL.hit = false; POL.shut = false;
+  POL.side = P.x > 0 ? -1 : 1;
+  POL.xs = clamp(P.x + POL.side * 2.25, -W / 2 + 1.12, W / 2 - 1.12);
+  POL.z0 = L && !L.roof ? Math.min(P.z, -3.2) : P.z; POL.base = L && !L.roof ? 0 : P.y;
+  const v = POL.van || (POL.van = makeVan());
+  vanName(v, by);
+  v.visible = true; v.userData.door.position.z = v.userData.doorZ; v.userData.head.intensity = 45;
+  SND.horn(); setTimeout(() => SND.engine(), 150);
+}
+function makeVan() {
+  const g = new THREE.Group(), add = (geo, m, x, y, z, parent = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
+  const paint = metal({ color: '#14161b', roughness: .26, metalness: .55, envMapIntensity: 1.1 }), trim = metal({ color: '#cfd3d9', roughness: .18, metalness: .95 });
+  const glass = mat({ color: '#0d1720', roughness: .05, metalness: .5, transparent: true, opacity: .8 }), inner = mat({ color: '#3a3530', roughness: .9 }), floorM = mat({ color: '#2a2622', roughness: .95 });
+  const tyre = mat({ color: '#101012', roughness: .9 }), stripe = mat({ color: '#e0302a', roughness: .4 }), dark = mat({ color: '#08090b', roughness: .6 });
+  const Wd = 2.0, H0 = .45, H1 = 2.3, z0 = -2.5, zc = -1.4, z1 = 2.5, t = .06, d0 = -.62, d1 = .82, DH = 2.0;
+  // the cab, the windscreen, the grille, the lights, the bumpers
+  add(new THREE.BoxGeometry(Wd, H1 - H0, zc - z0), paint, 0, (H0 + H1) / 2, (z0 + zc) / 2);
+  add(new THREE.BoxGeometry(Wd, .14, z1 - z0), paint, 0, H0 - .02, 0);
+  const ws = add(new THREE.PlaneGeometry(1.8, .72), glass, 0, 1.82, z0 - .006); ws.rotation.y = Math.PI;
+  for (const sx of [-1, 1]) { const sw = add(new THREE.PlaneGeometry(.85, .55), glass, sx * (Wd / 2 + .006), 1.82, (z0 + zc) / 2 - .05); sw.rotation.y = sx * Math.PI / 2; add(new THREE.BoxGeometry(.06, .12, .2), paint, sx * (Wd / 2 + .08), 1.68, z0 + .35); }
+  add(new THREE.BoxGeometry(1.25, .36, .04), dark, 0, .95, z0 - .02);
+  for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(1.2, .025, .05), trim, 0, .82 + i * .085, z0 - .03);
+  for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(.34, .2, .04), glow(3.2, 3.1, 2.7), sx * .8, 1.0, z0 - .025); add(new THREE.BoxGeometry(.18, .32, .04), glow(2.4, .08, .06), sx * .86, 1.15, z1 + .025); }
+  for (const z of [z0 - .07, z1 + .07]) add(new THREE.BoxGeometry(Wd + .06, .2, .16), trim, 0, .55, z);
+  // the cargo box: walls with a doorway on the right, lined inside, a bench, a light
+  add(new THREE.BoxGeometry(Wd, t, z1 - zc), paint, 0, H1 - t / 2, (zc + z1) / 2);
+  add(new THREE.BoxGeometry(t, H1 - H0, z1 - zc), paint, -Wd / 2 + t / 2, (H0 + H1) / 2, (zc + z1) / 2);
+  add(new THREE.BoxGeometry(Wd, H1 - H0, t), paint, 0, (H0 + H1) / 2, z1 - t / 2);
+  add(new THREE.BoxGeometry(t, H1 - H0, d0 - zc), paint, Wd / 2 - t / 2, (H0 + H1) / 2, (zc + d0) / 2);
+  add(new THREE.BoxGeometry(t, H1 - H0, z1 - d1), paint, Wd / 2 - t / 2, (H0 + H1) / 2, (d1 + z1) / 2);
+  add(new THREE.BoxGeometry(t, H1 - DH, d1 - d0), paint, Wd / 2 - t / 2, (DH + H1) / 2, (d0 + d1) / 2);
+  add(new THREE.BoxGeometry(Wd - 2 * t, .02, z1 - zc - t), floorM, 0, H0 + .06, (zc + z1) / 2);
+  add(new THREE.BoxGeometry(.02, H1 - H0 - .1, z1 - zc - .1), inner, -Wd / 2 + t + .01, (H0 + H1) / 2, (zc + z1) / 2);
+  add(new THREE.BoxGeometry(Wd - .14, .02, z1 - zc - .1), inner, 0, H1 - t - .01, (zc + z1) / 2);
+  add(new THREE.BoxGeometry(Wd - .14, H1 - H0 - .1, .02), inner, 0, (H0 + H1) / 2, zc + .01);
+  add(new THREE.BoxGeometry(.5, .42, 3.0), dark, -Wd / 2 + .31, H0 + .27, (zc + z1) / 2 + .1);
+  add(new THREE.BoxGeometry(.3, .05, .3), glow(2.6, 2.1, 1.4), 0, H1 - .09, .2);
+  const il = new THREE.PointLight('#ffc98a', 5, 4.5, 1.2); il.position.set(0, H1 - .35, .2); g.add(il);
+  // the red stripe down each side (and on the door)
+  add(new THREE.BoxGeometry(.02, .16, z1 - z0), stripe, -Wd / 2 - .011, 1.3, 0);
+  add(new THREE.BoxGeometry(.02, .16, d0 - z0), stripe, Wd / 2 + .011, 1.3, (z0 + d0) / 2);
+  add(new THREE.BoxGeometry(.02, .16, z1 - d1), stripe, Wd / 2 + .011, 1.3, (d1 + z1) / 2);
+  // the wheels
+  for (const sx of [-1, 1]) for (const z of [-1.75, 1.75]) {
+    const w = add(new THREE.CylinderGeometry(.4, .4, .28, 22), tyre, sx * (Wd / 2 - .1), .4, z); w.rotation.z = Math.PI / 2;
+    const h = add(new THREE.CylinderGeometry(.22, .22, .3, 16), trim, sx * (Wd / 2 - .1), .4, z); h.rotation.z = Math.PI / 2;
+  }
+  // the sliding door, with your saver's name on it
+  const door = new THREE.Group(); door.position.set(Wd / 2 + .045, 0, (d0 + d1) / 2); g.add(door);
+  add(new THREE.BoxGeometry(.05, DH - H0, d1 - d0), paint, 0, (H0 + DH) / 2, 0, door);
+  add(new THREE.BoxGeometry(.02, .16, d1 - d0), stripe, .03, 1.3, 0, door);
+  add(new THREE.BoxGeometry(.04, .04, .22), trim, .04, 1.15, -.5, door);
+  const nameM = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false });
+  const np = add(new THREE.PlaneGeometry(1.32, .5), nameM, .028, 1.68, 0, door); np.rotation.y = Math.PI / 2;
+  // the crew: two of your lot on the bench, cheering
+  const crew = [];
+  for (const z of [-.45, .95]) { const r = makeRobber(); r.position.set(-Wd / 2 + .38, H0 + .03 - .1, z); r.rotation.y = Math.PI / 2; g.add(r); crew.push(r); }
+  // its headlights light up the hall as it comes
+  const head = new THREE.PointLight('#fff4dc', 0, 18, 1.2); head.position.set(0, 1.1, z0 - 1.4); g.add(head);
+  g.userData = { door, doorZ: (d0 + d1) / 2, nameM, crew, head, H0 };
+  g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  g.visible = false; scene.add(g);
+  return g;
+}
+function vanName(v, by) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 192; const x = c.getContext('2d');
+  x.fillStyle = '#f2c21b'; x.font = '900 64px Arial'; x.textAlign = 'center'; x.fillText('GETAWAY', 256, 70);
+  x.fillStyle = '#ffffff'; x.font = 'bold 50px Arial'; let n = String(by || 'THE CREW').toUpperCase(); while (x.measureText(n).width > 490 && n.length > 3) n = n.slice(0, -1);
+  x.fillText(n, 256, 150);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = v.userData.nameM; if (m.map) m.map.dispose(); m.map = t; m.needsUpdate = true;
+}
+// bits: glass (or concrete in the basement) and tyre smoke
+function bitBurst(x, y, z, dir) {
+  const conc = L && THEMES[L.th]?.red;
+  POL.bitM ||= { glass: new THREE.MeshStandardMaterial({ color: '#d6ecff', roughness: .05, metalness: .3, transparent: true, opacity: .75, side: THREE.DoubleSide }), conc: new THREE.MeshStandardMaterial({ color: '#7a7270', roughness: .95 }), smoke: new THREE.MeshBasicMaterial({ color: '#c8c8c8', transparent: true, opacity: .32, depthWrite: false }) };
+  POL.bitG ||= { glass: new THREE.PlaneGeometry(.22, .15), conc: new THREE.BoxGeometry(.16, .12, .14), smoke: new THREE.SphereGeometry(.3, 10, 8) };
+  for (let i = 0; i < 70; i++) {
+    const m = new THREE.Mesh(conc ? POL.bitG.conc : POL.bitG.glass, conc ? POL.bitM.conc : POL.bitM.glass);
+    m.position.set(x, y + (Math.random() - .5) * 2, z + (Math.random() - .5) * 2.6); m.scale.setScalar(.5 + Math.random() * 1.2); m.frustumCulled = false; scene.add(m);
+    POL.bits.push({ m, vx: dir * (4 + Math.random() * 9), vy: 1 + Math.random() * 5, vz: (Math.random() - .5) * 7, sx: Math.random() * 12, sz: Math.random() * 12, life: 2.2 + Math.random(), smoke: false });
+  }
+}
+function smokePuff(x, y, z) {
+  const m = new THREE.Mesh(POL.bitG.smoke, POL.bitM.smoke); m.position.set(x, y, z); m.frustumCulled = false; scene.add(m);
+  m.scale.setScalar(.6); POL.bits.push({ m, vx: (Math.random() - .5), vy: .6, vz: (Math.random() - .5), sx: 0, sz: 0, life: .6, smoke: true });
+}
+function updateBits(dt) {
+  for (let i = POL.bits.length - 1; i >= 0; i--) {
+    const b = POL.bits[i]; b.life -= dt;
+    if (b.smoke) { b.m.scale.multiplyScalar(1 + dt * 2.2); b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt; }
+    else {
+      b.vy -= 16 * dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt; b.m.rotation.x += b.sx * dt; b.m.rotation.z += b.sz * dt;
+      const fl = POL.base ?? 0; if (b.m.position.y < fl + .03) { b.m.position.y = fl + .03; b.vy *= -.25; b.vx *= .5; b.vz *= .5; b.sx *= .5; b.sz *= .5; }
+      if (Math.abs(b.m.position.x) > W / 2 - .05 && Math.sign(b.m.position.x) === Math.sign(b.vx) && Math.abs(b.m.position.x) < W / 2 + .5) b.vx *= -.3;
+    }
+    if (b.life <= 0) { scene.remove(b.m); POL.bits.splice(i, 1); }
+  }
+}
+// the handcuffs, on your own wrists, and the chain between them
+function makeCuffs() {
+  const root = { visible: false, show(v) { this.visible = v; this.userData.rings.forEach(r => r.c.visible = v); this.userData.chain.visible = v; } }, steel = new THREE.MeshStandardMaterial({ color: '#dfe3e8', roughness: .2, metalness: .95, envMap: ENV, envMapIntensity: 1 });
+  const rings = [];
+  for (const s of ['R', 'L']) {
+    const a = ARM[s]; if (!a) continue;
+    const c = new THREE.Group(); c.position.set(0, -.008, -.232);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.06, .012, 8, 24), steel); c.add(ring);
+    const lug = new THREE.Mesh(new THREE.BoxGeometry(.03, .024, .03), steel); lug.position.set(-a.side * .066, 0, 0); c.add(lug);
+    a.g.add(c); rings.push({ c, a });
+  }
+  const chain = new THREE.Group();
+  for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.TorusGeometry(.012, .004, 6, 10), steel); l.position.y = (i - 1.5) * .02; l.rotation.y = i % 2 ? Math.PI / 2 : 0; chain.add(l); }
+  arms.add(chain);
+  root.userData = { rings, chain }; root.show(false);
+  for (const r of rings) inFront(r.c);
+  inFront(chain);
+  [...rings.map(r => r.c), chain].forEach(o => o.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.renderOrder = 6; } }));
+  return root;
+}
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+function placeChain() {
+  const cu = POL.cuffs; if (!cu || !cu.visible) return;
+  const [r1, r2] = cu.userData.rings; if (!r1 || !r2) return;
+  r1.c.updateMatrixWorld(); r2.c.updateMatrixWorld();
+  _v1.set(0, 0, 0); r1.c.localToWorld(_v1); arms.worldToLocal(_v1);
+  _v2.set(0, 0, 0); r2.c.localToWorld(_v2); arms.worldToLocal(_v2);
+  const ch = cu.userData.chain, d = _v2.clone().sub(_v1), len = d.length();
+  ch.position.copy(_v1).add(_v2).multiplyScalar(.5);
+  ch.quaternion.setFromUnitVectors(_up, d.normalize());
+  ch.scale.set(1, Math.max(.2, (len - .12) / .08), 1);
+}
+const easeOut = u => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
+function updatePolice(dt) {
+  if (POL.mode === 'hold') return;                 // (the tests stop it here to look at it)
+  updateBits(dt);
+  if (!POL.mode) return;
+  POL.t += dt; const t = POL.t, now = performance.now();
+  // the lights: red, blue, red, blue
+  const ph = Math.floor(now / 140) % 4, ly = (L && !L.roof ? HT - .4 : P.y + 3.2);
+  POL.red.position.set(P.x - 1.8, ly, P.z - 1.2); POL.blue.position.set(P.x + 1.8, ly, P.z + 1.2);
+  const lit = POL.mode === 'ring' || POL.mode === 'arrest' || (POL.mode === 'van' && t < .6) || (POL.mode === 'leave' && t < 1);
+  POL.red.intensity = lit ? (ph < 2 ? 22 : 1) : 0; POL.blue.intensity = lit ? (ph >= 2 ? 22 : 1) : 0;
+  // how far away they are: far at the start of the countdown, right up close at the end
+  const frac = POL.total > 0 ? clamp(POL.left / POL.total, 0, 1) : 1;
+  let R = POL.left <= 3 && POL.total > 0 ? 1.45 : 1.75 + 5.2 * frac;
+  if (POL.mode === 'leave') R = 2 + t * 6;
+  if (POL.mode === 'arrest') R = .95;
+  const front = POL.list.reduce((b, c) => { const a = Math.abs(Math.atan2(Math.sin(Math.atan2(-(c.x - P.x), -(c.z - P.z)) - P.yaw), Math.cos(Math.atan2(-(c.x - P.x), -(c.z - P.z)) - P.yaw))); return a < b[0] ? [a, c] : b; }, [9, null])[1];
+  for (const c of POL.list) {
+    if (!c.g.visible) continue;
+    const g = c.g;
+    if (c.mode === 'fly') {
+      c.vy -= 16 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+      if (Math.abs(c.x) > W / 2 - .3) { c.x = Math.sign(c.x) * (W / 2 - .3); c.vx *= -.35; }
+      g.rotation.z += c.spin * dt; g.rotation.x += c.spin * .4 * dt;
+      if (c.y <= POL.base && c.vy < 0) { c.y = POL.base; if (c.vy < -3) { c.vy *= -.3; c.vx *= .5; c.vz *= .5; } else { c.mode = 'down'; c.vx = c.vz = 0; g.rotation.set(-Math.PI / 2 + .1, g.rotation.y, 0); g.userData.parts.stars.visible = true; } }
+      poseCop(g, 'fly', t);
+      g.position.set(c.x, c.y, c.z);
+      continue;
+    }
+    if (c.mode === 'down' || c.mode === 'sit') {
+      const st = g.userData.parts.stars; st.rotation.y += dt * 5;
+      poseCop(g, c.mode === 'sit' ? 'sit' : 'fly', t);
+      g.position.set(c.x, c.y + (c.mode === 'sit' ? -.47 : .12), c.z);
+      continue;
+    }
+    // walking to their spot round you
+    let tx, tz;
+    if (POL.mode === 'arrest' && c === front) { tx = P.x - Math.sin(P.yaw) * .78; tz = P.z - Math.cos(P.yaw) * .78; }
+    else [tx, tz] = copSpot(c.id, R);
+    const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz), sp = POL.mode === 'arrest' ? 6 : POL.mode === 'leave' ? 4 : 2.4;
+    if (d > .04) { const k = Math.min(1, sp * dt / d); c.x += dx * k; c.z += dz * k; }
+    c.y = L && !L.roof ? 0 : P.y;
+    g.position.set(c.x, c.y, c.z);
+    const face = POL.mode === 'leave' ? Math.atan2(dx, dz) : Math.atan2(P.x - c.x, P.z - c.z);
+    g.rotation.set(0, face, 0);
+    const moving = d > .12;
+    poseCop(g, POL.mode === 'arrest' ? (moving ? 'rush' : 'reach') : moving ? (POL.mode === 'leave' ? 'rush' : 'walk') : 'stand', t + c.id);
+  }
+  // the megaphone, now and then
+  if (POL.mode === 'ring') { POL.megaT += dt; if (POL.megaT > 9) { POL.megaT = 0; SND.mega(); } }
+  if (POL.mode === 'leave' && t > 1.6) copsOff();
+  // ---- the arrest ----
+  if (POL.mode === 'arrest') {
+    if (t > .55 && !POL.cuffed) {
+      POL.cuffed = true; POL.cuffs ||= makeCuffs(); POL.cuffs.show(true); cuffK = 1;
+      SND.cuff(); shake = Math.max(shake, .35); flash('BUSTED!', POL.label || 'back to the lobby', '#5aa0ff');
+    }
+    if (t > 1.7 && !POL.dark) { POL.dark = true; $('fade').className = 'hud on'; }
+    if (t > 2.15) {
+      const done = POL.done; POL.done = null; POL.dark = false;
+      copsOff(); if (done) done();
+      setTimeout(() => $('fade').className = 'hud', 80);
+    }
+  }
+  // ---- the getaway van ----
+  if (POL.mode === 'van') updateVan(dt, t);
+}
+function updateVan(dt, t) {
+  const v = POL.van, s = POL.side, ud = v.userData, edge = s * (W / 2 + 2.6);
+  const yawIn = s * Math.PI / 2, yawStop = s > 0 ? Math.PI : 0;
+  const zStop = POL.z0 + (s > 0 ? .1 : -.1);
+  if (t < .5) {
+    // flying in from outside, off the next building
+    const u = t / .5;
+    v.position.set(edge + s * 18 * (1 - u), POL.base + .9 * (1 - u) * (1 - u), POL.z0); v.rotation.set(0, yawIn, 0);
+  } else if (t < 1.25) {
+    if (!POL.hit) {
+      POL.hit = true; SND.crash(); shake = Math.max(shake, 1); hitFlash();
+      bitBurst(s * W / 2, POL.base + 1.3, POL.z0, -s);
+      // the officers on its side go flying, the rest are knocked off their feet
+      for (const c of POL.list) {
+        if (!c.g.visible) continue;
+        if ((c.x - P.x) * s > -.6 || Math.abs(c.z - POL.z0) < 2.6 && (c.x - P.x) * s > -1.5) { c.mode = 'fly'; c.vx = -s * (6 + Math.random() * 4); c.vy = 4.5 + Math.random() * 2.5; c.vz = (c.z - POL.z0) * 1.4 + (Math.random() - .5) * 2; c.spin = (Math.random() < .5 ? -1 : 1) * (6 + Math.random() * 5); }
+        else setTimeout(() => { if (c.mode !== 'fly') { c.mode = 'sit'; c.g.rotation.set(0, Math.atan2(P.x - c.x, P.z - c.z), 0); c.g.userData.parts.stars.visible = true; } }, 250 + Math.random() * 250);
+      }
+      SND.skid();
+    }
+    // the skid: it slews round side-on and stops right next to you, door first
+    const u = (t - .5) / .75, e = easeOut(u);
+    v.position.set(edge + (POL.xs - edge) * e, POL.base, POL.z0 + (zStop - POL.z0) * e);
+    v.rotation.set(0, yawIn + (yawStop - yawIn) * e + Math.sin(u * Math.PI) * .25 * (s > 0 ? 1 : -1) * 0, Math.sin(u * Math.PI) * .05 * s);
+    if (Math.random() < .3) for (const zz of [1.75]) { const w = new THREE.Vector3(s > 0 ? .9 : -.9, .2, zz); v.localToWorld(w); smokePuff(w.x, w.y, w.z); }
+    ud.head.intensity = 45 * (1 - e) + 8;
+  } else if (t <= 2.6) {
+    v.rotation.set(0, yawStop, 0); v.position.set(POL.xs, POL.base, zStop);
+  } else {
+    // and away: it backs out through the hole and drops off the building
+    const u = (t - 2.6) / .85, e = u * u;
+    if (!POL.gone) { POL.gone = true; SND.engine(); }
+    v.position.set(POL.xs + (edge + s * 10 - POL.xs) * e, POL.base - Math.max(0, u - .55) * 3, zStop);
+    v.rotation.set(0, yawStop + (yawIn - yawStop) * Math.min(1, u * 1.6), 0);
+  }
+  // the door slides open, the crew cheer
+  const dOpen = clamp((t - 1.25) / .3, 0, 1) - clamp((t - 2.3) / .18, 0, 1);
+  ud.door.position.z = ud.doorZ + easeOut(dOpen) * 1.42 * (dOpen > 0 ? 1 : 0);
+  if (t > 1.25 && !POL.opened) { POL.opened = true; SND.door(); }
+  if (t > 1.4 && !POL.getIn) { POL.getIn = true; flash('GET IN!', POL.by ? `${POL.by} sent the van` : 'your crew came for you', '#f2c21b'); }
+  ud.crew.forEach((r, i) => poseRobber(r, 'sit', t + i * .7));
+  // you get in: the camera goes from your eyes, through the door, onto the bench next to them
+  if (t > 1.55 && t < 3.45) {
+    const u = easeOut((t - 1.55) / .7), eyeW = new THREE.Vector3(P.x, P.y + EYE, P.z);
+    const seatL = new THREE.Vector3(.86, ud.H0 + 1.0, .25), seatW = seatL.clone(); v.localToWorld(seatW);
+    const doorW = new THREE.Vector3(1.4, ud.H0 + 1.15, .1); v.localToWorld(doorW);
+    // a curve: out to the doorway, then in
+    const a = eyeW.clone().lerp(doorW, u), b = doorW.clone().lerp(seatW, u), p = a.lerp(b, u);
+    p.y += Math.sin(u * Math.PI) * .25;
+    const look = new THREE.Vector3(-1, -.04, 0).normalize().applyQuaternion(v.quaternion);
+    const m4 = new THREE.Matrix4().lookAt(p, p.clone().add(look), _up), qEnd = new THREE.Quaternion().setFromRotationMatrix(m4);
+    const qStart = new THREE.Quaternion().setFromEuler(new THREE.Euler(P.pitch, P.yaw, 0, 'YXZ'));
+    cineCam = { p, q: qStart.slerp(qEnd, easeOut((t - 1.55) / .55)) };
+    arms.visible = false;
+  }
+  if (t > 2.45 && !POL.shut) { POL.shut = true; SND.slam(); shake = Math.max(shake, .5); }
+  if (t > 3.2 && !POL.white) { POL.white = true; $('fade').className = 'hud on white'; }
+  if (t > 3.5) {
+    const done = POL.done; POL.done = null;
+    Object.assign(POL, { opened: false, getIn: false, gone: false, white: false });
+    copsOff(); if (done) done();
+    setTimeout(() => $('fade').className = 'hud', 60);
+  }
+}
+
 // back to floor 1 (a reset nobody saved, or the wheel): a vortex opens, sucks you in, and you come out in the lobby
 let fallBusy = false, vortexT = 0;
 function floor1(why, by, av) {
   if (fallBusy) return;
   fallBusy = true; state = 'move';
   const from = floor; floorsLost += Math.max(0, from - 1);
+  if (L && !L.roof) {
+    if (by) tally(trolls, by, 15, av);
+    policeArrest(why || (by ? `${by}'s reset` : ''), () => {
+      trapped = false; $('papers').hidden = true;
+      startFloor(1, 'reset'); state = 'play'; fallBusy = false; shake = .4; flash('RESET!', 'back to the lobby', '#ff4a5e');
+    });
+    return;
+  }
   const el = $('vortex'); el.hidden = false; el.className = 'hud'; void el.offsetWidth; el.className = 'hud go';
   $('vortexBy').innerHTML = why ? esc(why) : by ? `${esc(by)}'s reset` : 'back to the lobby';
   document.body.classList.add('sucked'); vortexT = performance.now();
@@ -2652,8 +3087,9 @@ function onReset(r) {
   if (r.active) {
     if (box.hidden) { box.hidden = false; }
     resetUp = true; $('alarm').classList.add('on');
-    if (!trapped && running && !L?.roof) { trapped = true; trapT = performance.now(); trapBurst = 0; P.vx = P.vz = 0; P.slide = 0; P.wall = 0; papersOn(); SND.clank(); shake = Math.max(shake, .35); }
+    if (!trapped && running && !L?.roof && !fallBusy) { trapped = true; trapT = performance.now(); trapBurst = 0; P.vx = P.vz = 0; P.slide = 0; P.wall = 0; policeStart(); }
     const sec = Math.max(0, r.secondsLeft | 0);
+    if (trapped) policeCount(sec);
     $('resetSecs').textContent = sec >= 100 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : String(sec);
     $('resetBy').innerHTML = `${trapped ? 'TRAPPED' : 'RESET'} BY ${esc(String(r.by || 'someone').toUpperCase())}`;
     const sg = r.saveGift, key = sg ? sg.name + '|' + (sg.image || '') : '', rs = $('resetSave');
@@ -2664,10 +3100,17 @@ function onReset(r) {
     return;
   }
   box.hidden = true; resetUp = false; $('alarm').classList.remove('on'); lastTick = -1;
-  // let go: the bars blow apart (if it's the vortex instead, that clears them)
-  if (trapped && r.event !== 'done' && !fallBusy) { trapped = false; trapBurst = performance.now(); $('papers').hidden = true; }
-  else if (trapped && r.event === 'done') setTimeout(() => { if (trapped && !fallBusy) { trapped = false; trapBurst = performance.now(); $('papers').hidden = true; } }, 6000);
   if (siren && ac) siren.g.gain.setTargetAtTime(0, ac.currentTime, .1);
+  // saved while the police have you: your crew's van comes for you (then SAVED!)
+  if (r.event === 'saved' && trapped && !fallBusy && state === 'play' && POL.mode === 'ring') {
+    fallBusy = true; state = 'move';
+    if (r.by) tally(savers, r.by, 10, r.avatar);
+    policeVan(r.by || '', r.avatar || null, () => { trapped = false; state = 'play'; fallBusy = false; savedFx(r.by || '', r.avatar || null); });
+    return;
+  }
+  // let go any other way: the police walk off (if it's the arrest instead, that clears them)
+  if (trapped && r.event !== 'done' && !fallBusy) { trapped = false; policeLeave(); }
+  else if (trapped && r.event === 'done') setTimeout(() => { if (trapped && !fallBusy) { trapped = false; policeLeave(); } }, 6000);
   if (r.event === 'saved') { savedFx(r.by || '', r.avatar || null); if (r.by) tally(savers, r.by, 10, r.avatar); }
   else if (r.event === 'shield') flash('SHIELD!', 'blocks the next reset', '#5ee6ff');
   else if (r.event === 'blocked') flash('BLOCKED!', 'the shield stopped the reset', '#5ee6ff');
@@ -2868,7 +3311,7 @@ function openMenu() { if (document.pointerLockElement) document.exitPointerLock?
 function resume() { if (!running) return; menuEl.hidden = true; audio(); lockMouse(); if (state === 'menu' || state === 'title') state = 'play'; runPending(); }
 function newRun(n) {
   target = n; nextTarget = n; running = true; runTime = 0; deaths = 0; floorsLost = 0; trolls = {}; savers = {}; avatars = {};
-  shotQueue = []; slapQ = []; slapHands.forEach(h => { h.on = false; h.g.visible = false; }); floorDelta = 0; $('end').hidden = true; document.body.classList.remove('ending'); endCam = 0; heliT = -1; if (heli3) heli3.visible = false; if (robber) { robber.removeFromParent(); robber = null; }
+  copsOff(); trapped = false; fallBusy = false; shotQueue = []; slapQ = []; slapHands.forEach(h => { h.on = false; h.g.visible = false; }); floorDelta = 0; $('end').hidden = true; document.body.classList.remove('ending'); endCam = 0; heliT = -1; if (heli3) heli3.visible = false; if (robber) { robber.removeFromParent(); robber = null; }
   if (heli && ac) heli.g.gain.setTargetAtTime(0, ac.currentTime, .2);
   makeCity(target); startFloor(1, 'new');
   menuEl.hidden = true; audio(); lockMouse(); state = 'play'; runPending();
@@ -2939,6 +3382,7 @@ function frame(now) {
     }
     updateCannon(dt);
     updateSlaps(dt);
+    updatePolice(dt);
     updateFx(dt);
     if (state === 'win' || state === 'end') updateWin(dt);
   }
@@ -2971,6 +3415,7 @@ function frame(now) {
     if (vortexT) { const u = Math.min(1, (now - vortexT) / 2200); camera.rotation.z += u * u * u * 7; camera.position.y -= u * u * .6; }
     if (recoil > 0) { camera.rotation.x += Math.min(1, recoil) * .13; recoil = Math.max(0, recoil - dt * 4.5); }
     if (shake > 0) { camera.position.x += (Math.random() - .5) * shake * .25; camera.position.y += (Math.random() - .5) * shake * .25; camera.rotation.z += (Math.random() - .5) * shake * .05; shake = Math.max(0, shake - dt * 1.6); }
+    if (cineCam) { camera.position.copy(cineCam.p); camera.quaternion.copy(cineCam.q); }
     if (state === 'title' && !running) { const a = now / 9000; camera.position.set(Math.sin(a) * 1.5, 1.7, -6 - (now / 400) % 30); camera.rotation.set(-0.05, Math.sin(a * .7) * .3, 0, 'YXZ'); }
   }
   const spd = Math.hypot(P.vx, P.vz);
@@ -2979,8 +3424,8 @@ function frame(now) {
   if (Math.abs(camera.fov - fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   FIRE_T.value = now / 1000;
   if (L && L.tick) L.tick(now / 1000);
-  poseArm(ARM.R, dt, now); poseArm(ARM.L, dt, now);
-  arms.visible = state !== 'dead' && endCam !== 2 && !(state === 'title' && !running);
+  poseArm(ARM.R, dt, now); poseArm(ARM.L, dt, now); placeChain();
+  arms.visible = state !== 'dead' && endCam !== 2 && !(state === 'title' && !running) && !cineCam;
   // wind on the roof, fire nearby, the city round you
   if (ac && wind) {
     wind.g.gain.setTargetAtTime(muted ? 0 : (L?.roof ? .12 : .025) + Math.min(.12, spd * .01), ac.currentTime, .3);
@@ -2989,8 +3434,8 @@ function frame(now) {
     if (resetUp && siren) siren.o.frequency.setTargetAtTime(600 + Math.sin(now / 300) * 250, ac.currentTime, .05);
   }
   grade.uniforms.red.value += ((resetUp ? 0.25 + 0.25 * Math.sin(now / 160) : 0) - grade.uniforms.red.value) * Math.min(1, dt * 6);
-  // the whole picture goes red in the basement, purple while you're trapped by a reset
-  { const tt = resetUp ? [0.9, 0.62, 1.3] : L && THEMES[L.th]?.red ? [1.35, 0.42, 0.38] : [1, 1, 1], tv = grade.uniforms.tint.value, k = Math.min(1, dt * 3); tv.x += (tt[0] - tv.x) * k; tv.y += (tt[1] - tv.y) * k; tv.z += (tt[2] - tv.z) * k; }
+  // the whole picture goes red in the basement
+  { const tt = L && THEMES[L.th]?.red ? [1.35, 0.42, 0.38] : [1, 1, 1], tv = grade.uniforms.tint.value, k = Math.min(1, dt * 3); tv.x += (tt[0] - tv.x) * k; tv.y += (tt[1] - tv.y) * k; tv.z += (tt[2] - tv.z) * k; }
   cityMat.uniforms.camPos.value.copy(camera.position);
   sky.position.copy(camera.position);
   if (quality.high) composer.render(); else renderer.render(scene, camera);
@@ -2998,7 +3443,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-window.__rr = { P, onEvent, updateSlaps, slapHands, get slapQ() { return slapQ; }, get L() { return L; }, get state() { return state; }, set state(v) { state = v; }, get floor() { return floor; }, startFloor, newRun, die, keys, camera, scene, renderer, onReset, get gt() { return gt; }, win, floor1, savedFx, get holdT() { return holdT; }, move, updateObstacles, jump, slide, spec, wallX, floorAt, overPit, get target() { return target; }, set target(v) { target = v; }, get heliT() { return heliT; }, set heliT(v) { heliT = v; }, updateWin, get board() { return { trolls, savers }; } };
+window.__rr = { P, onEvent, POL, CUFF_POSE, get cuffK() { return cuffK; }, set cuffK(v) { cuffK = v; }, policeStart, policeCount, policeArrest, policeVan, copsOff, floor1, get trapped() { return trapped; }, set trapped(v) { trapped = v; }, get fallBusy() { return fallBusy; }, updateSlaps, slapHands, get slapQ() { return slapQ; }, get L() { return L; }, get state() { return state; }, set state(v) { state = v; }, get floor() { return floor; }, startFloor, newRun, die, keys, camera, scene, renderer, onReset, get gt() { return gt; }, win, floor1, savedFx, get holdT() { return holdT; }, move, updateObstacles, jump, slide, spec, wallX, floorAt, overPit, get target() { return target; }, set target(v) { target = v; }, get heliT() { return heliT; }, set heliT(v) { heliT = v; }, updateWin, get board() { return { trolls, savers }; } };
 
 Promise.all([load(), glb('arms'), glb('props')]).then(([, armScn, props]) => {
   if (props) for (const n of ['Desk', 'Boxes', 'Crate', 'BookPiles']) { const o = props.getObjectByName(n); if (o) { o.removeFromParent(); o.position.set(0, 0, 0); M[n] = o; } }
