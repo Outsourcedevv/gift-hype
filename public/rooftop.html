@@ -1558,6 +1558,7 @@ function poseArm(a, t, now) {
     px = s > 0 ? clamp(px, -0.15, 0.55) : clamp(px, -0.55, 0.15);
   }
   if (P.jailUntil > gt) { open = true; py = -0.12; pz = -0.3; px = s * 0.22; rx = 1.1; ry = 0; rz = -s * 1.4; }
+  if (grabK > 0 && s > 0) { const c = GRAB_POSE, k = grabK; open = c.open && !POL.grabbed; px += (c.px - px) * k; py += (c.py - py) * k; pz += (c.pz - pz) * k; rx += (c.rx - rx) * k; ry += (c.ry - ry) * k; rz += (c.rz - rz) * k; }
   if (cuffK > 0) { const c = CUFF_POSE; open = c.open; px = s * c.px; py = c.py; pz = c.pz; rx = c.rx; ry = s * c.ry; rz = s * c.rz; }
   const k = Math.min(1, t * 14);
   a.g.position.x += (px - a.g.position.x) * k; a.g.position.y += (py - a.g.position.y) * k; a.g.position.z += (pz - a.g.position.z) * k;
@@ -2143,75 +2144,369 @@ function makeHeli() {
 
 // the robber (you, seen from outside at the end): striped shirt, black trousers, a beanie and an eye mask,
 // and a sack of money
-function makeRobber() {
-  const g = new THREE.Group(), add = (geo, m, x, y, z, parent = g) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); parent.add(k); return k; };
-  const skin = mat({ color: '#e8a57c', roughness: .6 }), black = mat({ color: '#161618', roughness: .85 }), white = mat({ color: '#f4f4f0', roughness: .4 });
-  const stripes = rep => { const t = canvasTex(32, 64, (c, w, h) => { for (let y = 0; y < h; y += 32) { c.fillStyle = '#f0f0ea'; c.fillRect(0, y, w, 16); c.fillStyle = '#141416'; c.fillRect(0, y + 16, w, 16); } }); t.repeat.set(1, rep); return mat({ map: t, roughness: .9 }); };
-  const parts = {};
-  // legs: a hip, a thigh, a knee, a shin, a shoe
+// ---------- people: the police and your crew ----------
+// Built from lots of small parts: a real face (eyes with lids, brows, a nose, ears, lips), hands with fingers and
+// a thumb, shoes with soles and laces; a uniform with its collar, tie, pockets, star badge, shoulder patches and a
+// duty belt (holster, radio, cuffs, baton); a striped top, jeans, gloves, a beanie and a mask. Each joint's parts are
+// merged by material afterwards, so a whole person is only a few dozen draws.
+const PPL = { m: null, geo: null, caps: {} };
+function capG(r, l) { const k = r + ':' + l; return PPL.caps[k] ||= new THREE.CapsuleGeometry(r, l, 4, 14); }
+function pAdd(par, geo, m, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) {
+  const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); par.add(o); return o;
+}
+function pplMats() {
+  if (PPL.m) return PPL.m;
+  const S = o => new THREE.MeshStandardMaterial({ roughness: .6, ...o });
+  const SH = o => new THREE.MeshStandardMaterial({ roughness: .3, metalness: .8, envMap: ENV, envMapIntensity: 1, ...o });
+  const cloth = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); speckle(c, w, h, .18, 2600); for (let y = 0; y < h; y += 2) { c.fillStyle = `rgba(0,0,0,${.03 + Math.random() * .04})`; c.fillRect(0, y, w, 1); } });
+  cloth.repeat.set(3, 3);
+  const denimT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(0,0,0,.2)'; for (let i = -h; i < w; i += 4) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); } speckle(c, w, h, .25, 1800); });
+  denimT.repeat.set(3, 3);
+  const stripeT = canvasTex(64, 64, (c, w, h) => { c.fillStyle = '#efefe8'; c.fillRect(0, 0, w, h / 2); c.fillStyle = '#131315'; c.fillRect(0, h / 2, w, h / 2); speckle(c, w, h, .14, 700); });
+  const stripe = rep => { const t = stripeT.clone(); t.needsUpdate = true; t.repeat.set(4, rep); return S({ map: t, roughness: .88 }); };
+  const ribT = canvasTex(64, 16, (c, w, h) => { for (let x = 0; x < w; x += 4) { c.fillStyle = '#fff'; c.fillRect(x, 0, 2, h); c.fillStyle = '#9a9a9a'; c.fillRect(x + 2, 0, 2, h); } });
+  ribT.repeat.set(12, 1);
+  const patchT = canvasTex(128, 160, (c, w, h) => {
+    const sh = (i) => { c.beginPath(); c.moveTo(8 + i, 8 + i); c.lineTo(w - 8 - i, 8 + i); c.lineTo(w - 8 - i, h * .55); c.quadraticCurveTo(w - 8 - i, h * .8, w / 2, h - 6 - i); c.quadraticCurveTo(8 + i, h * .8, 8 + i, h * .55); c.closePath(); };
+    sh(0); c.fillStyle = '#d6ae3e'; c.fill(); sh(7); c.fillStyle = '#16224c'; c.fill();
+    c.fillStyle = '#ffffff'; c.font = 'bold 27px Arial'; c.textAlign = 'center'; c.fillText('POLICE', w / 2, 52);
+    c.fillStyle = '#d6ae3e'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 11 : 27, a = i / 10 * Math.PI * 2 - Math.PI / 2; c.lineTo(w / 2 + Math.cos(a) * r, 100 + Math.sin(a) * r); } c.fill();
+  });
+  const m = PPL.m = {
+    skin: ['#f1c4a2', '#d9a07a', '#a86e4b', '#6b4530'].map(c => S({ color: c, roughness: .55 })),
+    lip: ['#c97f72', '#b16a5a', '#8a4a3c', '#5e3428'].map(c => S({ color: c, roughness: .4 })),
+    hair: ['#2a1d14', '#121010', '#5a3a20', '#3a3a3a'].map(c => S({ color: c, roughness: .8 })),
+    iris: ['#4a2e1a', '#2e5a8a', '#3d5f2c', '#2a1a10'].map(c => S({ color: c, roughness: .2 })),
+    sclera: S({ color: '#f4f2ea', roughness: .25 }), pupil: S({ color: '#050505', roughness: .2 }),
+    shine: new THREE.MeshBasicMaterial({ color: '#ffffff' }), mouth: S({ color: '#3a0e0e', roughness: .8 }), teeth: S({ color: '#f2efe2', roughness: .3 }),
+    // the police uniform
+    shirt: S({ color: '#2d4c86', map: cloth, roughness: .82 }), trousers: S({ color: '#121a33', map: cloth, roughness: .85 }),
+    capM: S({ color: '#121a31', map: cloth, roughness: .75 }), tie: S({ color: '#0a0c14', roughness: .5 }),
+    leather: SH({ color: '#0d0d0f', roughness: .28, metalness: .25 }), sole: S({ color: '#060606', roughness: .8 }),
+    gold: SH({ color: '#e7b947', roughness: .22, metalness: .95 }), silver: SH({ color: '#dfe3ea', roughness: .16, metalness: 1 }),
+    gun: SH({ color: '#25272b', roughness: .4, metalness: .6 }), lens: SH({ color: '#0a0e14', roughness: .04, metalness: .95, envMapIntensity: 1.6 }),
+    peak: SH({ color: '#040406', roughness: .1, metalness: .35, envMapIntensity: 1.2 }), btn: S({ color: '#0f1830', roughness: .3 }),
+    patch: S({ map: patchT, roughness: .7 }), mega: S({ color: '#f2f2ee', roughness: .35, side: THREE.DoubleSide }), red: S({ color: '#d42a2a', roughness: .45 }),
+    star: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.0, .3), toneMapped: false }),
+    // the robbers
+    stripe5: stripe(5), stripeArm: stripe(2.2), denim: S({ color: '#262a34', map: denimT, roughness: .92 }), denimDark: S({ color: '#1a1d25', roughness: .9 }),
+    glove: S({ color: '#141416', roughness: .5 }), rib: S({ color: '#141416', map: ribT, roughness: .9 }),
+    beanie: ['#141416', '#5c1616', '#1a2a4c'].map(c => S({ color: c, map: ribT, roughness: .95 })),
+    mask: S({ color: '#0a0a0c', roughness: .55, side: THREE.DoubleSide }), soleW: S({ color: '#f1f0ea', roughness: .5 }), sneaker: S({ color: '#1b1b20', roughness: .55 }),
+    lace: S({ color: '#e8e8e2', roughness: .6 }), stubble: S({ color: '#20160f', roughness: 1, transparent: true, opacity: .3, depthWrite: false }),
+    sack: S({ map: canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#c8b48a'; c.fillRect(0, 0, w, h); speckle(c, w, h, .1, 900); c.fillStyle = '#1e6a2e'; c.font = 'bold 80px Arial'; c.textAlign = 'center'; c.fillText('$', w / 2, h * .74); }), roughness: .95 }),
+    rope: S({ color: '#6a4a2a', roughness: .9 }), sackTop: S({ color: '#a8946a', roughness: .95 }),
+  };
+  PPL.geo = {
+    sph: new THREE.SphereGeometry(1, 20, 14), sphS: new THREE.SphereGeometry(1, 10, 8), hemi: new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2),
+    cyl: new THREE.CylinderGeometry(1, 1, 1, 18), cylS: new THREE.CylinderGeometry(1, 1, 1, 8), box: new THREE.BoxGeometry(1, 1, 1), circ: new THREE.CircleGeometry(1, 16),
+    plane: new THREE.PlaneGeometry(1, 1),
+    // the torso: a chest, a waist, shoulders, up to the neck (an ellipse across, flattened front to back)
+    torso: new THREE.LatheGeometry([[0.0, -.04], [.182, -.035], [.186, .05], [.19, .15], [.2, .25], [.213, .35], [.222, .44], [.219, .5], [.203, .55], [.165, .59], [.105, .62], [.06, .635], [0, .64]].map(([r, y]) => new THREE.Vector2(r, y)), 30),
+    // hair at the back and sides, and over the top (not over the face)
+    hairBack: new THREE.SphereGeometry(1, 18, 10, Math.PI * 5 / 6, Math.PI * 4 / 3, 0, Math.PI * .64), hairTop: new THREE.SphereGeometry(1, 18, 6, 0, Math.PI * 2, 0, Math.PI * .3),
+    capCrown: new THREE.LatheGeometry([[.131, .262], [.133, .3], [.15, .36], [.156, .385], [.148, .404], [.09, .412], [0, .414]].map(([r, y]) => new THREE.Vector2(r, y)), 28),
+    peak: new THREE.CylinderGeometry(1, 1, 1, 20, 1, false, -Math.PI / 2, Math.PI),
+    beanie: new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    torus: new THREE.TorusGeometry(1, .2, 8, 22),
+    star: new THREE.ExtrudeGeometry((() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .45 : 1, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } return s; })(), { depth: .12, bevelEnabled: true, bevelThickness: .06, bevelSize: .06, bevelSegments: 1 }),
+    shield: new THREE.ExtrudeGeometry((() => { const s = new THREE.Shape(); s.moveTo(-.8, 1); s.lineTo(.8, 1); s.lineTo(.8, .1); s.quadraticCurveTo(.8, -.6, 0, -1); s.quadraticCurveTo(-.8, -.6, -.8, .1); s.closePath(); return s; })(), { depth: .12, bevelEnabled: true, bevelThickness: .06, bevelSize: .06, bevelSegments: 1 }),
+    // the robber's mask: a band across the eyes with two holes, bent round the head
+    mask: (() => {
+      const s = new THREE.Shape(); s.moveTo(-.115, -.032); s.lineTo(.115, -.032); s.lineTo(.12, .03); s.quadraticCurveTo(0, .046, -.12, .03); s.closePath();
+      for (const sx of [-1, 1]) { const hl = new THREE.Path(); hl.absellipse(sx * .041, .002, .022, .015, 0, Math.PI * 2, false, 0); s.holes.push(hl); }
+      const geo = new THREE.ExtrudeGeometry(s, { depth: .006, bevelEnabled: false, curveSegments: 12 }), p = geo.attributes.position, R = .131;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = x / R, r = R + z; p.setXYZ(i, Math.sin(a) * r, p.getY(i), Math.cos(a) * r); }
+      geo.computeVertexNormals(); return geo;
+    })(),
+    maskBand: new THREE.CylinderGeometry(1, 1, 1, 24, 1, true, Math.PI * .36, Math.PI * 1.28),
+    oct: new THREE.OctahedronGeometry(.06),
+  };
+  return m;
+}
+// the front of the chest: where it is, and which way it faces, at (x, y)
+function chestAt(x, y) {
+  const pr = [[-.04, .182], [.05, .186], [.15, .19], [.25, .2], [.35, .213], [.44, .222], [.5, .219], [.55, .203], [.59, .165], [.62, .105]];
+  let r = pr[0][1]; for (let i = 1; i < pr.length; i++) if (y <= pr[i][0]) { const [y0, r0] = pr[i - 1], [y1, r1] = pr[i]; r = r0 + (r1 - r0) * (y - y0) / (y1 - y0); break; } else r = pr[i][1];
+  const zz = .64 * Math.sqrt(Math.max(1e-4, r * r - x * x));
+  return { z: zz, ry: Math.atan2(x / (r * r), zz / (.64 * .64 * r * r)) };
+}
+// a hand: a palm, four fingers and a thumb (curl: 0 open, 1.4 a fist)
+function pHand(m, side, curl = .35) {
+  const G = PPL.geo, h = new THREE.Group();
+  pAdd(h, G.sph, m, 0, -.045, 0, .042, .052, .02);
+  pAdd(h, G.sph, m, side * .026, -.03, .006, .018, .026, .016);                     // the ball of the thumb
+  [.036, .043, .041, .032].forEach((len, i) => {
+    const x = (i - 1.5) * .0172, a = curl * (1 + i * .06), r = .0098 - i * .0006;
+    const dy = -Math.cos(a), dz = Math.sin(a);
+    pAdd(h, capG(r, len), m, x, -.09 + dy * (len / 2 + .004), .004 + dz * (len / 2 + .004), 1, 1, 1, -a);
+    if (curl > .9) pAdd(h, capG(r, len * .7), m, x, -.09 + dy * (len + .006) + .012, .004 + dz * (len + .006) + .012, 1, 1, 1, -a - 1.1);
+  });
+  pAdd(h, capG(.0115, .032), m, side * .036, -.062, .018, 1, 1, 1, -.5 - curl * .3, 0, side * .45);
+  h.rotation.y = -side * Math.PI / 2;                                                // palm in, thumb forward
+  return h;
+}
+// the face (and the hair, cap, glasses, mask...) on a head group
+function pHead(head, o, M, G) {
+  const cop = o.kind === 'cop', k = o.k || 0, skin = M.skin[o.skin], hairM = M.hair[(k + 1) % 4];
+  pAdd(head, G.cyl, skin, 0, .045, -.008, .062, .11, .062);                         // the neck
+  pAdd(head, G.sph, skin, 0, .205, 0, .118, .133, .128);                           // the skull
+  pAdd(head, G.sph, skin, 0, .125, .022, .097, .075, .1);                          // the jaw
+  pAdd(head, G.sph, skin, 0, .09, .088, .04, .03, .034);                           // the chin
+  for (const sx of [-1, 1]) {
+    pAdd(head, G.sph, skin, sx * .064, .165, .082, .04, .032, .034);               // cheekbones
+    pAdd(head, G.sph, skin, sx * .117, .19, -.006, .016, .038, .027);              // ears
+    pAdd(head, G.sphS, M.mouth, sx * .121, .19, -.002, .006, .018, .012);
+    // the eyes: white, a coloured iris, a black pupil, a glint; a lid over the top; a brow
+    const ex = sx * .041, ey = .205, ez = .102;
+    pAdd(head, G.sphS, M.sclera, ex, ey, ez, .02);
+    pAdd(head, G.circ, M.iris[k % 4], ex, ey, ez + .0198, .0105);
+    pAdd(head, G.circ, M.pupil, ex, ey, ez + .0202, .0055);
+    pAdd(head, G.circ, M.shine, ex + .004, ey + .004, ez + .0205, .0022);
+    pAdd(head, G.hemi, skin, ex, ey + .001, ez, .0215, .0215, .0215, cop ? .3 : .05);
+    pAdd(head, G.box, hairM, ex, .236, .113, .046, cop ? .012 : .01, .014, 0, 0, sx * (cop ? .2 : -.12));
+  }
+  // the nose, the lips
+  pAdd(head, G.box, skin, 0, .182, .118, .022, .055, .03, -.32);
+  pAdd(head, G.sphS, skin, 0, .157, .127, .021, .018, .02);
+  for (const sx of [-1, 1]) pAdd(head, G.sphS, skin, sx * .016, .152, .12, .012);
+  const open = o.cheer;
+  if (open) {
+    pAdd(head, G.sph, M.mouth, 0, .108, .113, .027, .018, .012);
+    pAdd(head, G.box, M.teeth, 0, .119, .118, .034, .008, .006);
+    pAdd(head, G.sphS, M.lip[o.skin], 0, .124, .114, .028, .006, .01);
+  } else {
+    pAdd(head, G.sphS, M.lip[o.skin], 0, .119, .114, .026, .0065, .01);
+    pAdd(head, G.sphS, M.lip[o.skin], 0, .108, .112, .024, .0085, .011);
+    pAdd(head, G.box, M.mouth, 0, .1135, .1205, .04, .0025, .004);
+  }
+  if (cop) {
+    pAdd(head, G.hairBack, hairM, 0, .205, -.004, .122, .137, .132);
+    if (k === 4) pAdd(head, G.sph, hairM, 0, .2, -.14, .055, .05, .045);           // a bun
+    if (k % 3 === 0 && k !== 4) { pAdd(head, G.sph, hairM, 0, .129, .117, .046, .012, .016); for (const sx of [-1, 1]) pAdd(head, G.sph, hairM, sx * .041, .118, .11, .012, .02, .01); }
+    if (k % 2) {
+      // aviators
+      for (const sx of [-1, 1]) { pAdd(head, G.sph, M.lens, sx * .041, .201, .127, .028, .022, .006); pAdd(head, G.box, M.gold, sx * .1, .212, .07, .004, .004, .11, 0, sx * .16); }
+      pAdd(head, G.box, M.gold, 0, .222, .129, .12, .004, .004); pAdd(head, G.box, M.gold, 0, .207, .131, .016, .004, .004);
+    }
+    // the cap: a crown, a black band with a gold cord, a shiny peak, a badge
+    pAdd(head, G.capCrown, M.capM, 0, 0, -.004);
+    pAdd(head, G.cyl, M.leather, 0, .288, -.004, .134, .048, .134);
+    pAdd(head, G.peak, M.peak, 0, .268, .058, .132, .012, .1, .32);
+    pAdd(head, G.box, M.gold, 0, .285, .133, .16, .007, .007);
+    for (const sx of [-1, 1]) pAdd(head, G.sphS, M.gold, sx * .08, .285, .112, .008);
+    pAdd(head, G.shield, M.gold, 0, .345, .14, .022, .026, .03, -.32);
+  } else {
+    // a beanie with a turned-up rib, a mask with eye holes tied at the back, stubble
+    pAdd(head, G.beanie, M.beanie[k % 3], 0, .232, -.004, .129, .135, .134);
+    pAdd(head, G.cyl, M.beanie[k % 3], 0, .255, -.004, .134, .06, .139);
+    pAdd(head, G.mask, M.mask, 0, .204, -.006);
+    pAdd(head, G.maskBand, M.mask, 0, .206, -.006, .126, .04, .126);
+    for (const sx of [-1, 1]) pAdd(head, G.box, M.mask, sx * .028, .17, -.13, .028, .085, .012, .2, 0, sx * .35);
+    pAdd(head, G.sphS, M.mask, 0, .2, -.13, .02);
+    if (k !== 1) pAdd(head, G.sph, M.stubble, 0, .124, .024, .1, .078, .103);
+  }
+}
+// everyone: legs (hips, knees, shoes), a spine that leans, arms (shoulders, elbows, wrists, hands) and a head;
+// the joints have the same names for the police and the robbers, so they share their poses
+function makePerson(o) {
+  const M = pplMats(), G = PPL.geo, cop = o.kind === 'cop', k = o.k || 0;
+  o.skin ??= k % 4;
+  const g = new THREE.Group(), parts = {};
+  const skin = M.skin[o.skin], top = cop ? M.shirt : M.stripe5, sleeve = cop ? M.shirt : M.stripeArm, legM = cop ? M.trousers : M.denim, handM = cop ? skin : M.glove;
+  // ---- the legs ----
   for (const side of [-1, 1]) {
-    const hip = new THREE.Group(); hip.position.set(side * .12, .95, 0); g.add(hip);
-    add(new THREE.CylinderGeometry(.1, .09, .47, 12), black, 0, -.235, 0, hip);
+    const hip = new THREE.Group(); hip.position.set(side * .1, .95, 0); g.add(hip);
+    pAdd(hip, capG(.083, .3), legM, 0, -.22, 0);
     const knee = new THREE.Group(); knee.position.y = -.47; hip.add(knee);
-    add(new THREE.CylinderGeometry(.088, .075, .42, 12), black, 0, -.21, 0, knee);
-    add(new THREE.BoxGeometry(.14, .1, .27), mat({ color: '#0c0c0e', roughness: .5 }), 0, -.44, .05, knee);
+    pAdd(knee, capG(.068, .3), legM, 0, -.2, 0);
+    pAdd(knee, G.cyl, legM, 0, -.382, .004, .075, .05, .079);
+    if (cop) {
+      pAdd(hip, G.box, M.tie, side * .083, -.22, 0, .006, .42, .02);
+      pAdd(knee, G.box, M.tie, side * .069, -.19, 0, .006, .38, .018);
+      pAdd(knee, G.box, M.sole, 0, -.458, .045, .102, .024, .27);
+      pAdd(knee, G.sph, M.leather, 0, -.425, .04, .053, .042, .126);
+      pAdd(knee, G.sph, M.leather, 0, -.432, .118, .047, .033, .062);
+    } else {
+      pAdd(knee, G.box, M.soleW, 0, -.454, .045, .11, .034, .28);
+      pAdd(knee, G.sph, M.sneaker, 0, -.42, .04, .055, .048, .128);
+      pAdd(knee, G.sph, M.soleW, 0, -.43, .125, .05, .034, .055);
+      pAdd(knee, G.box, M.soleW, side * .054, -.42, .035, .004, .022, .13, 0, 0, 0);
+    }
+    for (let i = 0; i < 3; i++) pAdd(knee, G.box, cop ? M.sole : M.lace, 0, -.386 - i * .012, .07 + i * .022, .05, .006, .008, -.5);
     parts[side < 0 ? 'hipL' : 'hipR'] = hip; parts[side < 0 ? 'kneeL' : 'kneeR'] = knee;
   }
-  // the body: a striped top, a black belt
-  add(new THREE.CylinderGeometry(.25, .22, .6, 18), stripes(2.4), 0, 1.27, 0);
-  add(new THREE.CylinderGeometry(.226, .226, .07, 18), black, 0, .99, 0);
-  add(new THREE.SphereGeometry(.25, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), stripes(.6), 0, 1.56, 0).scale.y = .45;
-  // arms: a shoulder, an upper arm, an elbow, a forearm, a hand
-  for (const side of [-1, 1]) {
-    const sh = new THREE.Group(); sh.position.set(side * .31, 1.52, 0); g.add(sh);
-    add(new THREE.CylinderGeometry(.075, .07, .3, 10), stripes(1.2), 0, -.15, 0, sh);
-    const el = new THREE.Group(); el.position.y = -.3; sh.add(el);
-    add(new THREE.CylinderGeometry(.068, .06, .27, 10), stripes(1.1), 0, -.135, 0, el);
-    add(new THREE.SphereGeometry(.072, 12, 10), skin, 0, -.31, 0, el);
-    parts[side < 0 ? 'shL' : 'shR'] = sh; parts[side < 0 ? 'elL' : 'elR'] = el;
+  pAdd(g, G.sph, legM, 0, .905, -.005, .19, .13, .132);
+  pAdd(g, G.sph, legM, 0, .83, 0, .12, .08, .1);
+  if (!cop) for (const sx of [-1, 1]) pAdd(g, G.box, M.denimDark, sx * .08, .905, -.13, .075, .075, .008, -.25);
+  // ---- the body ----
+  const spine = new THREE.Group(); spine.position.y = .95; g.add(spine); parts.spine = spine;
+  pAdd(spine, G.torso, top, 0, 0, 0, 1, 1, .64);
+  pAdd(spine, G.cyl, M.leather, 0, .012, 0, .197, cop ? .075 : .045, .136);
+  pAdd(spine, G.box, M.silver, 0, .012, .134, .055, cop ? .05 : .034, .012);
+  if (cop) {
+    for (const side of [-1, 1]) {
+      pAdd(spine, G.box, M.shirt, side * .042, .615, .085, .066, .044, .012, -.55, -side * .4, side * .5);    // the collar
+      const pk = chestAt(side * .09, .4);
+      pAdd(spine, G.box, M.shirt, side * .09, .39, pk.z + .004, .082, .088, .01, 0, pk.ry);                 // the pockets
+      pAdd(spine, G.box, M.shirt, side * .09, .438, pk.z + .009, .088, .03, .012, -.1, pk.ry);
+      pAdd(spine, G.sphS, M.btn, side * .09, .43, pk.z + .017, .007);
+      pAdd(spine, G.box, M.shirt, side * .158, .585, 0, .075, .014, .13, 0, 0, -side * .38);                // the epaulettes
+      pAdd(spine, G.sphS, M.gold, side * .12, .6, .045, .008);
+    }
+    const tz = chestAt(0, .45).z;
+    pAdd(spine, G.box, M.tie, 0, .45, tz + .008, .036, .24, .01, -.14);
+    pAdd(spine, G.sph, M.tie, 0, .585, chestAt(0, .58).z + .006, .022, .02, .013);
+    pAdd(spine, G.box, M.gold, 0, .44, tz + .016, .03, .006, .006);                                        // a tie bar
+    pAdd(spine, G.box, M.btn, 0, .17, chestAt(0, .17).z + .002, .024, .3, .004);
+    for (const y of [.05, .15, .25]) pAdd(spine, G.cylS, M.btn, 0, y, chestAt(0, y).z + .005, .008, .004, .008, Math.PI / 2);
+    const b = chestAt(.09, .475); pAdd(spine, G.star, M.gold, .09, .478, b.z + .012, .028, .028, .04, 0, b.ry);  // the badge
+    const n = chestAt(-.09, .475); pAdd(spine, G.box, M.silver, -.09, .475, n.z + .012, .066, .016, .005, 0, n.ry);
+    const r = chestAt(.12, .53); pAdd(spine, G.box, M.leather, .12, .53, r.z + .016, .032, .05, .022, 0, r.ry);   // the radio mic
+    pAdd(spine, G.cylS, M.leather, .135, .44, r.z - .005, .005, .2, .005, .2, 0, .15);
+    // the duty belt: a holster and a gun, mag pouches, a cuff case, a radio, a baton, a torch
+    pAdd(spine, G.box, M.leather, -.206, -.07, .03, .055, .17, .1);
+    pAdd(spine, G.box, M.gun, -.206, .045, .0, .032, .085, .048, .35);
+    pAdd(spine, G.box, M.leather, -.206, .03, .04, .06, .03, .06);
+    for (const x of [.055, .095]) pAdd(spine, G.box, M.leather, x, -.015, .132, .034, .078, .032);
+    pAdd(spine, G.box, M.leather, .158, -.01, .1, .06, .062, .036, 0, .7);
+    pAdd(spine, G.box, M.leather, .125, .0, -.122, .06, .115, .036, 0, -.4);
+    pAdd(spine, G.cylS, M.leather, .14, .12, -.12, .007, .1, .007);
+    pAdd(spine, G.cylS, M.leather, -.17, -.14, -.1, .015, .56, .015, .1, 0, -.08);
+    pAdd(spine, G.cylS, M.gun, .2, -.05, -.03, .018, .16, .018);
+    for (const a of [.9, 2.2, -2.2, -.9]) pAdd(spine, G.box, M.leather, Math.sin(a) * .199, .012, Math.cos(a) * .137, .02, .085, .012, 0, a);
+  } else {
+    pAdd(spine, G.torus, M.rib, 0, .622, .004, .068, .068, .068, Math.PI / 2);
+    for (const a of [-2.4, -.9, .9, 2.4]) pAdd(spine, G.box, M.denim, Math.sin(a) * .19, .012, Math.cos(a) * .132, .02, .06, .01, 0, a);
   }
-  // the head: a beanie, a black eye mask with eyes looking out, a grin
-  const head = new THREE.Group(); head.position.y = 1.64; g.add(head); parts.head = head;
-  add(new THREE.CylinderGeometry(.065, .07, .1, 10), skin, 0, .03, 0, head);
-  add(new THREE.SphereGeometry(.165, 20, 16), skin, 0, .2, 0, head);
-  add(new THREE.SphereGeometry(.172, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), black, 0, .24, 0, head);
-  const brim = add(new THREE.TorusGeometry(.168, .03, 8, 24), black, 0, .245, 0, head); brim.rotation.x = Math.PI / 2;
-  add(new THREE.CylinderGeometry(.174, .174, .095, 24, 1, true), mat({ color: '#0a0a0c', roughness: .7, side: THREE.DoubleSide }), 0, .205, 0, head);
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(.03, .1, .025), mat({ color: '#0a0a0c', roughness: .7 }), sx * .03, .16, -.18, head).rotation.z = sx * .35;   // the knot's ends, at the back
-  for (const sx of [-1, 1]) { add(new THREE.SphereGeometry(.034, 10, 8), white, sx * .058, .205, .152, head); add(new THREE.SphereGeometry(.016, 8, 6), black, sx * .058, .205, .182, head); }
-  add(new THREE.SphereGeometry(.03, 8, 6), skin, 0, .15, .165, head);
-  add(new THREE.BoxGeometry(.09, .018, .02), mat({ color: '#5a1a1a' }), 0, .1, .152, head);
-  // the money: a sack with a $ on it, in his left hand
-  const sackTex = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#c8b48a'; c.fillRect(0, 0, w, h); speckle(c, w, h, .08, 800); c.fillStyle = '#1e6a2e'; c.font = 'bold 80px Arial'; c.textAlign = 'center'; c.fillText('$', w / 2, h * .74); });
-  const sack = new THREE.Group(); sack.position.set(0, -.5, .02); parts.elL.add(sack);
-  const bag = add(new THREE.SphereGeometry(.2, 16, 12), mat({ map: sackTex, roughness: .95 }), 0, -.05, 0, sack); bag.scale.set(1, 1.1, .9); bag.rotation.y = -Math.PI / 2;
-  add(new THREE.CylinderGeometry(.05, .09, .1, 10), mat({ color: '#a8946a', roughness: .95 }), 0, .17, 0, sack);
-  add(new THREE.TorusGeometry(.055, .015, 6, 12), mat({ color: '#6a4a2a' }), 0, .14, 0, sack).rotation.x = Math.PI / 2;
-  g.userData.parts = parts;
-  g.traverse(o => { if (o.isMesh) o.castShadow = false; });
+  // ---- the arms ----
+  for (const side of [-1, 1]) {
+    const sh = new THREE.Group(); sh.position.set(side * .235, .55, 0); spine.add(sh);
+    pAdd(sh, G.sph, sleeve, 0, -.025, 0, .074, .07, .074);
+    pAdd(sh, capG(.056, .19), sleeve, 0, -.145, 0);
+    if (cop) pAdd(sh, G.plane, M.patch, side * .0585, -.09, 0, .066, .082, 1, 0, side * Math.PI / 2);
+    const el = new THREE.Group(); el.position.y = -.29; sh.add(el);
+    pAdd(el, capG(.049, .17), sleeve, 0, -.125, 0);
+    pAdd(el, G.cyl, cop ? M.shirt : M.rib, 0, -.224, 0, .053, .04, .053);
+    if (cop) pAdd(el, G.sphS, M.btn, side * .045, -.224, .025, .006);
+    const wr = new THREE.Group(); wr.position.y = -.252; el.add(wr);
+    wr.add(pHand(handM, side, cop ? .35 : .5));
+    parts[side < 0 ? 'shL' : 'shR'] = sh; parts[side < 0 ? 'elL' : 'elR'] = el; parts[side < 0 ? 'wrL' : 'wrR'] = wr;
+  }
+  // ---- the head ----
+  const head = new THREE.Group(); head.position.y = .655; spine.add(head); parts.head = head;
+  pHead(head, o, M, G);
+  g.userData.parts = parts; g.userData.kind = o.kind;
   return g;
 }
-// how he stands, runs, sits and waves (t: seconds)
-function poseRobber(rb, mode, t) {
-  const p = rb.userData.parts, s = Math.sin(t * 9);
+// merge each joint's parts that share a material (indexed geometry only), so a person is cheap to draw
+function bakeParts(root) {
+  const groups = []; root.traverse(o => { if (!o.isMesh) groups.push(o); });
+  for (const p of groups) {
+    const by = new Map();
+    for (const c of p.children) if (c.isMesh && c.geometry.index && !c.userData.keep) { const key = c.material.uuid; if (!by.has(key)) by.set(key, []); by.get(key).push(c); }
+    for (const [, list] of by) {
+      if (list.length < 2) continue;
+      const geos = list.map(m => {
+        m.updateMatrix(); const g = m.geometry.clone(); g.applyMatrix4(m.matrix);
+        for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal' && a !== 'uv') g.deleteAttribute(a);
+        g.morphAttributes = {}; g.clearGroups(); return g;
+      });
+      const merged = mergeGeometries(geos, false); geos.forEach(g => g.dispose());
+      if (!merged) continue;
+      list.forEach(m => p.remove(m));
+      p.add(new THREE.Mesh(merged, list[0].material));
+    }
+  }
+  root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+  return root;
+}
+// a robber: one of your crew (o.sack: holding the money)
+function makeRobber(o = {}) {
+  const g = makePerson({ kind: 'robber', k: o.k ?? 0, skin: o.skin, cheer: o.cheer });
+  const p = g.userData.parts;
+  if (o.sack !== false) {
+    const M = PPL.m, G = PPL.geo, sack = new THREE.Group(); sack.position.set(0, -.2, .02); p.wrL.add(sack); p.sack = sack;
+    pAdd(sack, G.sph, M.sack, 0, -.05, 0, .2, .22, .18, 0, -Math.PI / 2);
+    pAdd(sack, G.cyl, M.sackTop, 0, .17, 0, .07, .1, .07);
+    pAdd(sack, G.torus, M.rope, 0, .14, 0, .06, .06, .06, Math.PI / 2);
+  }
+  return bakeParts(g);
+}
+// poses, for everyone (t: seconds). Every joint is set each time, so nothing is left over from the last pose.
+function poseBody(b, mode, t, id = 0) {
+  const p = b.userData.parts, s = Math.sin(t * 9);
   const set = (o, x = 0, y = 0, z = 0) => o.rotation.set(x, y, z);
-  if (mode === 'run') {
-    set(p.hipL, s * .7); set(p.hipR, -s * .7); set(p.kneeL, Math.max(0, -s) * 1.1 + .1); set(p.kneeR, Math.max(0, s) * 1.1 + .1);
-    set(p.shL, -s * .8, 0, -.12); set(p.shR, s * .8, 0, .12); set(p.elL, -.9); set(p.elR, -.9); set(p.head, .05);
-  } else if (mode === 'sit') {
-    const d = Math.sin(t * 3);
-    set(p.hipL, -1.5); set(p.hipR, -1.5); set(p.kneeL, 1.45 + d * .25); set(p.kneeR, 1.45 - d * .25);
-    set(p.shL, -.5, 0, -.2); set(p.elL, -.9);                                         // the money on his lap
-    set(p.shR, 0, 0, 2.5 + Math.sin(t * 2.2) * .15); set(p.elR, 0, 0, .5 + Math.sin(t * 9) * .45);   // waving
-    set(p.head, -.05, Math.sin(t * .7) * .3);
-  } else {
-    const b = Math.sin(t * 2) * .03;
-    set(p.hipL); set(p.hipR); set(p.kneeL); set(p.kneeR);
-    set(p.shL, -.1, 0, -.18 - b); set(p.elL, -.3);
-    set(p.shR, 0, 0, 2.6 + Math.sin(t * 8) * .25); set(p.elR, 0, 0, .3);           // waving the helicopter down
-    set(p.head, -.45 + b);
+  for (const j of ['hipL', 'hipR', 'kneeL', 'kneeR', 'spine', 'head', 'wrL', 'wrR']) set(p[j]);
+  set(p.shL, 0, 0, -.06); set(p.shR, 0, 0, .06); set(p.elL, -.15); set(p.elR, -.15);
+  switch (mode) {
+    case 'run': {
+      set(p.hipL, s * .7); set(p.hipR, -s * .7); set(p.kneeL, Math.max(0, -s) * 1.1 + .1); set(p.kneeR, Math.max(0, s) * 1.1 + .1);
+      set(p.shL, -s * .8, 0, -.12); set(p.shR, s * .8, 0, .12); set(p.elL, -.9); set(p.elR, -.9); set(p.spine, .12); set(p.head, -.07);
+      break;
+    }
+    case 'walk': case 'rush': {
+      const a = mode === 'rush' ? .85 : .5, q = Math.sin(t * (mode === 'rush' ? 12 : 7));
+      set(p.hipL, q * a); set(p.hipR, -q * a); set(p.kneeL, Math.max(0, -q) * a * 1.4 + .05); set(p.kneeR, Math.max(0, q) * a * 1.4 + .05);
+      set(p.shL, -q * a * .9, 0, -.1); set(p.shR, q * a * .9, 0, .1); set(p.elL, -.5); set(p.elR, -.5); set(p.spine, mode === 'rush' ? .18 : .04);
+      if (p.mega) { set(p.shR, -1.25, 0, .1); set(p.elR, -1.05); }
+      break;
+    }
+    case 'reach': {      // grabbing you (the arrest)
+      set(p.spine, .2); set(p.shL, -1.35, 0, .2); set(p.shR, -1.35, 0, -.2); set(p.elL, -.2); set(p.elR, -.2); set(p.head, -.05);
+      set(p.hipL, -.25); set(p.kneeL, .3); set(p.hipR, .15); set(p.kneeR, .1);
+      break;
+    }
+    case 'sitFloor': {   // knocked down, sat on the floor, dazed
+      const w = Math.sin(t * 6) * .22;
+      set(p.hipL, -1.5, 0, -.15); set(p.hipR, -1.5, 0, .15); set(p.kneeL, .1); set(p.kneeR, .1); set(p.spine, -.15);
+      set(p.shL, .5, 0, -.35); set(p.shR, .5, 0, .35); set(p.elL, -.2); set(p.elR, -.2); set(p.head, .1, 0, w);
+      break;
+    }
+    case 'fly': {
+      set(p.hipL, -.4, 0, -.5); set(p.hipR, .3, 0, .5); set(p.kneeL, .6); set(p.kneeR, .3); set(p.spine, -.2);
+      set(p.shL, -.2, 0, -2.2 + s * .3); set(p.shR, .2, 0, 2.2 - s * .3); set(p.elL, -.4); set(p.elR, -.4);
+      break;
+    }
+    case 'sit': {        // in the helicopter's door: the money on his lap, waving
+      const d = Math.sin(t * 3);
+      set(p.hipL, -1.5); set(p.hipR, -1.5); set(p.kneeL, 1.45 + d * .25); set(p.kneeR, 1.45 - d * .25);
+      set(p.shL, -.5, 0, -.2); set(p.elL, -.9);
+      set(p.shR, 0, 0, 2.5 + Math.sin(t * 2.2) * .15); set(p.elR, 0, 0, .5 + Math.sin(t * 9) * .45);
+      set(p.head, -.05, Math.sin(t * .7) * .3);
+      break;
+    }
+    case 'cheer': {      // sat on the bench in the van, both arms up, bouncing
+      const w = Math.sin(t * 8 + id), b = Math.sin(t * 5 + id);
+      set(p.hipL, -1.5, 0, -.08); set(p.hipR, -1.5, 0, .08); set(p.kneeL, 1.5); set(p.kneeR, 1.5); set(p.spine, -.05 + b * .06);
+      set(p.shL, -.25, 0, -2.55 - w * .2); set(p.shR, -.25, 0, 2.55 + w * .2); set(p.elL, 0, 0, -.45 - w * .3); set(p.elR, 0, 0, .45 + w * .3);
+      set(p.wrL, 0, 0, -.3); set(p.wrR, 0, 0, .3); set(p.head, -.18 + b * .08, Math.sin(t * 1.7 + id) * .35);
+      break;
+    }
+    case 'kneel': case 'lean': case 'pull': {
+      // kneeling in the van's doorway: one knee down, one foot forward; leaning out to grab you, then hauling you in
+      set(p.hipR, -1.45); set(p.kneeR, 1.45); set(p.hipL, .12); set(p.kneeL, 1.6);
+      if (mode === 'kneel') { set(p.spine, .2); set(p.shL, -.7, 0, .05); set(p.elL, -.7); set(p.shR, -.3, 0, .1); set(p.elR, -.9); set(p.head, .05); }
+      else if (mode === 'lean') { set(p.spine, .62); set(p.shL, -1.85, 0, .42); set(p.elL, -.05); set(p.shR, -.2, 0, .5); set(p.elR, -.5); set(p.head, -.42); }
+      else { set(p.hipR, -.2); set(p.kneeR, 1.6); set(p.spine, -.3); set(p.shL, -1.05, 0, .35); set(p.elL, -.7); set(p.shR, .3, 0, .4); set(p.elR, -.3); set(p.head, .2); }
+      break;
+    }
+    default: {           // standing (the robber waves the helicopter down; the police stand, hand on belt / pointing / megaphone)
+      const bb = Math.sin(t * 2.2 + id) * .04;
+      if (b.userData.kind === 'robber') {
+        set(p.shL, -.1, 0, -.18 - bb); set(p.elL, -.3);
+        set(p.shR, 0, 0, 2.6 + Math.sin(t * 8) * .25); set(p.elR, 0, 0, .3); set(p.head, -.45 + bb);
+      } else {
+        set(p.shL, -.05, 0, -.25 - bb); set(p.elL, -.9);
+        if (p.mega) { set(p.shR, -1.3, 0, .1); set(p.elR, -1.1); }
+        else if (id % 2) { set(p.shR, -1.5 + bb, 0, .05); set(p.elR, -.05); }
+        else { set(p.shR, -.05, 0, .25 + bb); set(p.elR, -.9); }
+        set(p.head, -.05 + bb);
+      }
+    }
   }
 }
+function poseRobber(rb, mode, t) { poseBody(rb, mode, t); }
 
 // The getaway. You win: the camera pulls right out over the helipad, the robber stands on it waving, the
 // helicopter comes down and lands, he runs to it and jumps in (sat in the open door, legs out, waving, with the
@@ -2608,120 +2903,55 @@ function updateCannon(dt) {
 // ---------- the police (a reset) and your crew's getaway van (a save) ----------
 // While a reset counts down, the police come for you: a ring of officers, red and blue lights, closing in as it
 // counts down. At zero they grab you and cuff you, and you're back in the lobby. Saved: your crew's van smashes in
-// through the wall, skids up beside you, the door slides open, you get in, and they drive you out of there.
+// through the wall and skids up beside you, the door slides open, one of them leans out, grabs your arm and hauls
+// you in, the door slams, and they drive you out of there.
 const COPS_N = 6;
 const POL = { list: [], mode: '', t: 0, total: 0, left: 0, ring: 0, by: '', av: null, side: 1, bits: [], van: null, cuffs: null, red: null, blue: null, done: null, megaT: 0 };
-let cineCam = null, cuffK = 0;
+let cineCam = null, cuffK = 0, grabK = 0;
 // your arms in cuffs: wrists together, low in front of you (the right arm; the left is its mirror)
 const CUFF_POSE = { px: 0.05, py: -0.27, pz: -0.26, rx: 0.75, ry: -0.32, rz: -0.9, open: false };
+// your right arm held out to be grabbed
+const GRAB_POSE = { px: 0.17, py: -0.26, pz: -0.27, rx: 0.12, ry: -0.05, rz: -0.6, open: true };
 function makeCop(k) {
-  const g = new THREE.Group(), add = (geo, m, x, y, z, parent = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
-  const M = POL.mats || (POL.mats = {
-    skin: [mat({ color: '#e8a57c', roughness: .6 }), mat({ color: '#b97a52', roughness: .6 }), mat({ color: '#7a4a2e', roughness: .6 })],
-    navy: mat({ color: '#18233f', roughness: .7 }), shirt: mat({ color: '#28467f', roughness: .65 }), dark: mat({ color: '#0d1120', roughness: .6 }),
-    black: mat({ color: '#0b0b0d', roughness: .4 }), gold: metal({ color: '#f0c040', roughness: .25, metalness: .85 }), steel: metal({ color: '#d8dde4', roughness: .2, metalness: .95 }),
-    white: mat({ color: '#f4f4f0', roughness: .4 }), lens: mat({ color: '#0a0d12', roughness: .08, metalness: .7 }), hair: mat({ color: '#2a1d14', roughness: .8 }),
-    mega: mat({ color: '#f2f2ee', roughness: .35 }), red: mat({ color: '#d42a2a', roughness: .45 }), star: glow(2.4, 2.0, .3)
-  });
-  const skin = M.skin[k % 3], parts = {};
-  for (const side of [-1, 1]) {
-    const hip = new THREE.Group(); hip.position.set(side * .12, .95, 0); g.add(hip);
-    add(new THREE.CylinderGeometry(.1, .09, .47, 12), M.navy, 0, -.235, 0, hip);
-    const knee = new THREE.Group(); knee.position.y = -.47; hip.add(knee);
-    add(new THREE.CylinderGeometry(.088, .078, .42, 12), M.navy, 0, -.21, 0, knee);
-    add(new THREE.BoxGeometry(.14, .1, .28), M.black, 0, -.44, .05, knee);
-    parts[side < 0 ? 'hipL' : 'hipR'] = hip; parts[side < 0 ? 'kneeL' : 'kneeR'] = knee;
-  }
-  // the uniform: a blue shirt with a tie and a gold badge, a black duty belt with a holster, a radio and cuffs
-  add(new THREE.CylinderGeometry(.25, .23, .6, 18), M.shirt, 0, 1.27, 0);
-  add(new THREE.SphereGeometry(.25, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.shirt, 0, 1.56, 0).scale.y = .45;
-  add(new THREE.BoxGeometry(.06, .32, .02), M.dark, 0, 1.36, .236);
-  add(new THREE.CylinderGeometry(.05, .05, .014, 6), M.gold, -.12, 1.42, .226).rotation.x = Math.PI / 2;
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(.09, .1, .015), M.shirt, sx * .12, 1.3, .232);
-  add(new THREE.CylinderGeometry(.238, .238, .09, 18), M.black, 0, 1.0, 0);
-  add(new THREE.BoxGeometry(.08, .055, .02), M.steel, 0, 1.0, .24);
-  add(new THREE.BoxGeometry(.09, .17, .13), M.black, .25, .92, .02);
-  add(new THREE.BoxGeometry(.06, .1, .04), M.black, -.2, 1.06, .16);
-  const bc = add(new THREE.TorusGeometry(.035, .009, 6, 14), M.steel, -.16, .95, .2); bc.rotation.y = .5;
-  // arms: a shoulder with a patch, an upper arm, an elbow, a forearm, a hand
-  for (const side of [-1, 1]) {
-    const sh = new THREE.Group(); sh.position.set(side * .31, 1.52, 0); g.add(sh);
-    add(new THREE.CylinderGeometry(.075, .07, .3, 10), M.shirt, 0, -.15, 0, sh);
-    add(new THREE.CylinderGeometry(.078, .078, .07, 10), M.gold, 0, -.05, 0, sh);
-    const el = new THREE.Group(); el.position.y = -.3; sh.add(el);
-    add(new THREE.CylinderGeometry(.068, .06, .27, 10), M.shirt, 0, -.135, 0, el);
-    add(new THREE.SphereGeometry(.072, 12, 10), skin, 0, -.31, 0, el);
-    parts[side < 0 ? 'shL' : 'shR'] = sh; parts[side < 0 ? 'elL' : 'elR'] = el;
-  }
-  // the head: a peaked police cap with a badge; some wear shades, some have a moustache
-  const head = new THREE.Group(); head.position.y = 1.64; g.add(head); parts.head = head;
-  add(new THREE.CylinderGeometry(.065, .07, .1, 10), skin, 0, .03, 0, head);
-  add(new THREE.SphereGeometry(.165, 20, 16), skin, 0, .2, 0, head);
-  add(new THREE.SphereGeometry(.168, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.4), M.hair, 0, .215, -.01, head);
-  add(new THREE.CylinderGeometry(.205, .172, .13, 24), M.navy, 0, .34, 0, head);
-  add(new THREE.CylinderGeometry(.205, .205, .02, 24), M.navy, 0, .41, 0, head);
-  add(new THREE.CylinderGeometry(.176, .176, .055, 24), M.black, 0, .29, 0, head);
-  const peak = add(new THREE.CylinderGeometry(.15, .15, .018, 20, 1, false, -Math.PI / 2, Math.PI), M.black, 0, .275, .08, head); peak.rotation.x = .22; peak.scale.set(1, 1, .8);
-  add(new THREE.BoxGeometry(.06, .07, .02), M.gold, 0, .34, .196, head);
-  if (k % 2) add(new THREE.BoxGeometry(.25, .055, .025), M.lens, 0, .205, .158, head);
-  else for (const sx of [-1, 1]) { add(new THREE.SphereGeometry(.03, 10, 8), M.white, sx * .058, .205, .15, head); add(new THREE.SphereGeometry(.015, 8, 6), M.black, sx * .058, .205, .177, head); add(new THREE.BoxGeometry(.06, .014, .02), M.hair, sx * .058, .245, .157, head).rotation.z = -sx * .25; }
-  add(new THREE.SphereGeometry(.03, 8, 6), skin, 0, .15, .165, head);
-  if (k % 3 === 0) add(new THREE.BoxGeometry(.11, .028, .025), M.hair, 0, .12, .16, head);
-  add(new THREE.BoxGeometry(.07, .014, .02), mat({ color: '#5a1a1a' }), 0, .095, .152, head);
+  const g = makePerson({ kind: 'cop', k });
+  const p = g.userData.parts, M = PPL.m, G = PPL.geo;
   // the first one has a megaphone
   if (k === 0) {
-    const mg = new THREE.Group(); mg.position.set(0, -.33, .06); parts.elR.add(mg);
-    const cone = add(new THREE.CylinderGeometry(.16, .06, .34, 18, 1, true), M.mega, 0, 0, .2, mg); cone.rotation.x = Math.PI / 2; cone.material = M.mega; M.mega.side = THREE.DoubleSide;
-    add(new THREE.TorusGeometry(.16, .018, 8, 20), M.red, 0, 0, .37, mg);
-    add(new THREE.BoxGeometry(.05, .12, .06), M.black, 0, -.07, .06, mg);
+    const mg = new THREE.Group(); mg.position.set(0, -.33, .06); p.elR.add(mg); p.mega = mg;
+    pAdd(mg, G.cyl, M.mega, 0, 0, .2, .1, .34, .1, Math.PI / 2).geometry = new THREE.CylinderGeometry(1.6, .6, 1, 20, 1, true);
+    pAdd(mg, G.torus, M.red, 0, 0, .37, .16, .16, .16);
+    pAdd(mg, G.box, M.leather, 0, -.07, .06, .05, .12, .06);
+    pAdd(mg, G.cyl, M.leather, 0, 0, .02, .065, .06, .065, Math.PI / 2);
   }
   // stars over its head when it's knocked silly
-  const stars = new THREE.Group(); stars.position.y = 2.0; stars.visible = false; g.add(stars);
-  for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(.06), M.star); s.position.set(Math.cos(i / 4 * Math.PI * 2) * .26, 0, Math.sin(i / 4 * Math.PI * 2) * .26); stars.add(s); }
-  parts.stars = stars;
-  g.userData.parts = parts; g.visible = false;
-  g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  const stars = new THREE.Group(); stars.position.y = 2.05; stars.visible = false; g.add(stars);
+  for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(G.oct, M.star); s.position.set(Math.cos(i / 5 * Math.PI * 2) * .26, Math.sin(i * 2.1) * .03, Math.sin(i / 5 * Math.PI * 2) * .26); stars.add(s); }
+  p.stars = stars;
+  bakeParts(g); g.visible = false;
   scene.add(g);
   return g;
 }
-function poseCop(c, mode, t) {
-  const p = c.userData.parts, s = Math.sin(t * 7);
-  const set = (o, x = 0, y = 0, z = 0) => o.rotation.set(x, y, z);
-  set(p.hipL); set(p.hipR); set(p.kneeL); set(p.kneeR); set(p.head);
-  if (mode === 'walk' || mode === 'rush') {
-    const a = mode === 'rush' ? .85 : .5, q = mode === 'rush' ? Math.sin(t * 12) : s;
-    set(p.hipL, q * a); set(p.hipR, -q * a); set(p.kneeL, Math.max(0, -q) * a * 1.4 + .05); set(p.kneeR, Math.max(0, q) * a * 1.4 + .05);
-    set(p.shL, -q * a * .9, 0, -.1); set(p.shR, q * a * .9, 0, .1); set(p.elL, -.5); set(p.elR, -.5);
-    if (p.elR.children.length > 2) { set(p.shR, -1.25, 0, .1); set(p.elR, -1.05); }               // still holding the megaphone up
-  } else if (mode === 'reach') {
-    set(p.shL, -1.45, 0, .18); set(p.shR, -1.45, 0, -.18); set(p.elL, -.15); set(p.elR, -.15); set(p.head, .15);
-  } else if (mode === 'sit') {
-    const w = Math.sin(t * 6) * .22;
-    set(p.hipL, -1.5, 0, -.15); set(p.hipR, -1.5, 0, .15); set(p.kneeL, .1); set(p.kneeR, .1);
-    set(p.shL, .5, 0, -.35); set(p.shR, .5, 0, .35); set(p.elL, -.2); set(p.elR, -.2); set(p.head, .1, 0, w);
-  } else if (mode === 'fly') {
-    set(p.hipL, -.4, 0, -.5); set(p.hipR, .3, 0, .5); set(p.kneeL, .6); set(p.kneeR, .3);
-    set(p.shL, -.2, 0, -2.2 + s * .3); set(p.shR, .2, 0, 2.2 - s * .3); set(p.elL, -.4); set(p.elR, -.4);
-  } else {
-    // standing: one points at you, the rest have a hand on the belt; the one with the megaphone holds it up
-    const b = Math.sin(t * 2.2 + c.id) * .04;
-    set(p.shL, -.05, 0, -.25 - b); set(p.elL, -.9);
-    if (p.elR.children.length > 2) { set(p.shR, -1.3, 0, .1); set(p.elR, -1.1); }
-    else if (c.id % 2) { set(p.shR, -1.5 + b, 0, .05); set(p.elR, -.05); }
-    else { set(p.shR, -.05, 0, .25 + b); set(p.elR, -.9); }
-    set(p.head, -.05 + b);
-  }
-}
-// the officers stand round you, on the floor, out of the gaps and the obstacles, inside the glass
-function copFree(x, z) {
-  if (!L || L.roof) return true;
-  if (z > -0.4) return false;
+function poseCop(c, mode, t) { poseBody(c, mode, t, c.userData.id || 0); }
+// where an officer can stand: on the floor, never over a gap (a bridge is fine), never past the glass, clear of
+// the obstacles, inside the hall; the floor's height there, or null
+function copStand(x, z) {
+  if (!L) return null;
+  if (L.roof) return overPit(x, z) ? null : floorAt(x, z);
+  if (z > -0.4 || z < -L.len + .7) return null;
+  if (Math.abs(x) > Math.abs(wallX(x < 0 ? -1 : 1, z)) - .34) return null;
   for (const o of L.obs) {
     const hi = Math.max(o.z0, o.z1), lo = Math.min(o.z0, o.z1);
-    if (o.kind === 'gap') { if (z < hi + .35 && z > lo - .35) { const b = o.bridge; if (!b || Math.abs(x - b.x) > b.w / 2 - .25) return false; } continue; }
-    if (z < hi + .5 && z > lo - .5) return false;
+    if (o.kind === 'gap') { if (z < hi + .3 && z > lo - .3) { const b = o.bridge; if (!b || Math.abs(x - b.x) > b.w / 2 - .18) return null; } continue; }
+    if (z < hi + .45 && z > lo - .45) return null;
   }
-  return z > -L.len + .8;
+  return floorAt(x, z);
+}
+const copFree = (x, z) => copStand(x, z) !== null;
+// can it walk straight from here to there (on the floor all the way)?
+function copPath(x0, z0, x1, z1) {
+  const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .25);
+  for (let i = 1; i <= n; i++) if (!copFree(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n)) return false;
+  return true;
 }
 function copSpot(k, R) {
   const a = POL.ring + k / COPS_N * Math.PI * 2, rx = Math.min(R * .85, W / 2 - .5);
@@ -2736,23 +2966,60 @@ function copSpot(k, R) {
   return [x, z];
 }
 function copsOn(R, fast) {
-  if (!POL.list.length) for (let k = 0; k < COPS_N; k++) { const g = makeCop(k); POL.list.push({ g, id: k, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mode: 'stand', fly: 0, rot: 0 }); }
+  if (!POL.list.length) for (let k = 0; k < COPS_N; k++) { const g = makeCop(k); g.userData.id = k; POL.list.push({ g, id: k, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mode: 'stand', fly: 0, rot: 0 }); }
   if (!POL.red) {
     POL.red = new THREE.PointLight('#ff2a2a', 0, 14, 1.4); POL.blue = new THREE.PointLight('#2a5aff', 0, 14, 1.4); scene.add(POL.red, POL.blue);
   }
   POL.ring = P.yaw + Math.PI / COPS_N;     // so one of them is straight in front of you
   POL.list.forEach((c, k) => {
-    const [x, z] = copSpot(k, R + (fast ? 0 : 4));
-    Object.assign(c, { x, z, y: L && !L.roof ? 0 : P.y, vx: 0, vy: 0, vz: 0, mode: 'walk', fly: 0 });
+    // they walk in from further out, if there's floor all the way; otherwise they start nearer
+    const [tx, tz] = copSpot(k, R);
+    let x = tx, z = tz;
+    if (!fast) for (const extra of [4, 2.5, 1.2]) { const [sx, sz] = copSpot(k, R + extra); if (copFree(sx, sz) && copPath(sx, sz, tx, tz)) { x = sx; z = sz; break; } }
+    Object.assign(c, { x, z, y: copStand(x, z) ?? (L && !L.roof ? 0 : P.y), vx: 0, vy: 0, vz: 0, mode: 'walk', fly: 0 });
     c.g.visible = true; c.g.rotation.set(0, 0, 0); c.g.userData.parts.stars.visible = false;
   });
 }
 function copsOff() {
-  POL.list.forEach(c => c.g.visible = false); POL.mode = ''; POL.base = L && !L.roof ? 0 : P.y; cuffK = 0; if (POL.cuffs) POL.cuffs.show(false);
+  POL.list.forEach(c => c.g.visible = false); POL.mode = ''; POL.base = L && !L.roof ? 0 : P.y; cuffK = 0; grabK = 0; if (POL.cuffs) POL.cuffs.show(false); if (POL.grip) POL.grip.visible = false;
   if (POL.red) POL.red.intensity = POL.blue.intensity = 0;
-  if (POL.van) POL.van.visible = false;
+  if (POL.van) POL.van.visible = false; if (POL.hole) POL.hole.visible = false;
   cineCam = null; arms.visible = true;
 }
+// the hole the van made in the side of the building: jagged teeth of glass left in the frame round it (in the
+// basement, a dark hole in the concrete with a broken edge)
+function vanHole(s, z) {
+  const conc = L && THEMES[L.th]?.red;
+  if (POL.hole) { scene.remove(POL.hole); POL.hole.traverse(o => o.geometry?.dispose()); }
+  const g = new THREE.Group(); g.position.set(s * (W / 2 - .02), POL.base, z); g.rotation.y = -s * Math.PI / 2; scene.add(g); POL.hole = g;
+  const hw = 1.45, hh = 2.45;
+  if (conc) {
+    const pts = [], outer = [];
+    for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, j = .82 + Math.random() * .3; pts.push(new THREE.Vector2(Math.cos(a) * hw * j, 1.2 + Math.sin(a) * hh / 2 * j)); outer.push(new THREE.Vector2(Math.cos(a) * hw * j * 1.18, 1.2 + Math.sin(a) * hh / 2 * j * 1.12)); }
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts)), new THREE.MeshBasicMaterial({ color: '#050506' })); m.position.z = .03; g.add(m);
+    const rim = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(outer)), new THREE.MeshStandardMaterial({ color: '#4a4040', roughness: 1 })); rim.position.z = .02; g.add(rim);
+  } else {
+    // glass teeth: thin triangles from the frame inwards
+    const gm = new THREE.MeshStandardMaterial({ color: '#cfe6ff', roughness: .05, metalness: .2, envMap: ENV, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false });
+    const pos = [];
+    for (let i = 0; i < 26; i++) {
+      const a = i / 26 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), w = .1 + Math.random() * .18, len = .25 + Math.random() * .45;
+      const ex = ca * hw * 1.25, ey = 1.2 + sa * hh * .62, tx = ex - ca * len * hw / 1.45, ty = ey - sa * len, nx = -sa * w, ny = ca * w;
+      pos.push(ex + nx, ey + ny, 0, ex - nx, ey - ny, 0, tx, ty, 0);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, gm));
+  }
+  g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+}
+// build them all a few seconds after the page loads (it takes a moment), so a reset doesn't stutter
+function policeWarm() {
+  try {
+    if (!POL.list.length) for (let k = 0; k < COPS_N; k++) { const g = makeCop(k); g.userData.id = k; POL.list.push({ g, id: k, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mode: 'stand', fly: 0, rot: 0 }); }
+    POL.van ||= makeVan();
+  } catch (e) { console.warn('police', e); }
+}
+setTimeout(policeWarm, 3500);
 function policeStart() {
   POL.mode = 'ring'; POL.t = 0; POL.total = 0; POL.left = 0; POL.megaT = 0;
   copsOn(7, false);
@@ -2765,80 +3032,205 @@ function policeArrest(label, done) {
   if (POL.mode !== 'ring') copsOn(4, true);
   POL.mode = 'arrest'; POL.t = 0; POL.label = label || ''; POL.done = done; POL.cuffed = false;
 }
+// where the van can stop: side-on next to you, all four wheels on the floor (not over a gap), as near you as it can
+function vanSpot(xs, z) {
+  const ok = zz => zz < -3.1 && zz > -L.len + 3 && [-1.68, 1.68].every(dz => [-.85, .85].every(dx => !overPit(xs + dx, zz + dz) && Math.abs(xs + dx) < W / 2 - .2));
+  if (!L || L.roof) return z;
+  for (let d = 0; d < 6; d += .25) for (const zz of [z - d, z + d]) if (ok(zz)) return zz;
+  return Math.min(z, -3.2);
+}
 // the getaway van: your crew busts you out
 function policeVan(by, av, done) {
   if (POL.mode !== 'ring') copsOn(3, true);
-  POL.mode = 'van'; POL.t = 0; POL.by = by || ''; POL.av = av; POL.done = done; POL.hit = false; POL.shut = false;
+  POL.mode = 'van'; POL.t = 0; POL.by = by || ''; POL.av = av; POL.done = done;
+  Object.assign(POL, { hit: false, shut: false, opened: false, getIn: false, gone: false, white: false, grabbed: false, landed: false, honk: false, rev: false, out: false, spin: 0 });
   POL.side = P.x > 0 ? -1 : 1;
-  POL.xs = clamp(P.x + POL.side * 2.25, -W / 2 + 1.12, W / 2 - 1.12);
-  POL.z0 = L && !L.roof ? Math.min(P.z, -3.2) : P.z; POL.base = L && !L.roof ? 0 : P.y;
+  POL.xs = clamp(P.x + POL.side * 2.0, -W / 2 + 1.15, W / 2 - 1.15);
+  POL.z0 = L && !L.roof ? vanSpot(POL.xs, P.z) : P.z; POL.base = L && !L.roof ? (floorAt(POL.xs, POL.z0) || 0) : P.y;
+  POL.eye = new THREE.Vector3(P.x, P.y + EYE, P.z); POL.q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(P.pitch, P.yaw, 0, 'YXZ'));
   const v = POL.van || (POL.van = makeVan());
   vanName(v, by);
-  v.visible = true; v.userData.door.position.z = v.userData.doorZ; v.userData.head.intensity = 45;
+  const ud = v.userData;
+  v.visible = true; ud.door.position.set(ud.doorX, 0, ud.doorZ); ud.head.intensity = 45; ud.puller.visible = true; ud.inLight.intensity = 6;
   SND.horn(); setTimeout(() => SND.engine(), 150);
 }
+
+// ---- the van ----
+// A panel van: a rounded body (a side profile with wheel arches, bevelled all round), clear-coated black paint,
+// a raked windscreen and cab windows, chrome grille, headlights, indicators, bumpers and plates, mirrors, door
+// seams and handles, roof rails, tall tail lights and rear doors, alloy wheels that turn; a red stripe down each
+// side. Inside (through the sliding door): plywood lining, a ribbed floor, a light, a bench with two of your crew,
+// a bag of money, and one more of them kneeling at the door.
+const VAN = { Wd: 2.0, FL: .55, H1: 2.28, zc: -1.0, z1: 2.42, d0: -.85, d1: .75, DH: 2.04, wz: 1.68, wr: .4 };
 function makeVan() {
-  const g = new THREE.Group(), add = (geo, m, x, y, z, parent = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
-  const paint = metal({ color: '#14161b', roughness: .26, metalness: .55, envMapIntensity: 1.1 }), trim = metal({ color: '#cfd3d9', roughness: .18, metalness: .95 });
-  const glass = mat({ color: '#0d1720', roughness: .05, metalness: .5, transparent: true, opacity: .8 }), inner = mat({ color: '#3a3530', roughness: .9 }), floorM = mat({ color: '#2a2622', roughness: .95 });
-  const tyre = mat({ color: '#101012', roughness: .9 }), stripe = mat({ color: '#e0302a', roughness: .4 }), dark = mat({ color: '#08090b', roughness: .6 });
-  const Wd = 2.0, H0 = .45, H1 = 2.3, z0 = -2.5, zc = -1.4, z1 = 2.5, t = .06, d0 = -.62, d1 = .82, DH = 2.0;
-  // the cab, the windscreen, the grille, the lights, the bumpers
-  add(new THREE.BoxGeometry(Wd, H1 - H0, zc - z0), paint, 0, (H0 + H1) / 2, (z0 + zc) / 2);
-  add(new THREE.BoxGeometry(Wd, .14, z1 - z0), paint, 0, H0 - .02, 0);
-  const ws = add(new THREE.PlaneGeometry(1.8, .72), glass, 0, 1.82, z0 - .006); ws.rotation.y = Math.PI;
-  for (const sx of [-1, 1]) { const sw = add(new THREE.PlaneGeometry(.85, .55), glass, sx * (Wd / 2 + .006), 1.82, (z0 + zc) / 2 - .05); sw.rotation.y = sx * Math.PI / 2; add(new THREE.BoxGeometry(.06, .12, .2), paint, sx * (Wd / 2 + .08), 1.68, z0 + .35); }
-  add(new THREE.BoxGeometry(1.25, .36, .04), dark, 0, .95, z0 - .02);
-  for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(1.2, .025, .05), trim, 0, .82 + i * .085, z0 - .03);
-  for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(.34, .2, .04), glow(3.2, 3.1, 2.7), sx * .8, 1.0, z0 - .025); add(new THREE.BoxGeometry(.18, .32, .04), glow(2.4, .08, .06), sx * .86, 1.15, z1 + .025); }
-  for (const z of [z0 - .07, z1 + .07]) add(new THREE.BoxGeometry(Wd + .06, .2, .16), trim, 0, .55, z);
-  // the cargo box: walls with a doorway on the right, lined inside, a bench, a light
-  add(new THREE.BoxGeometry(Wd, t, z1 - zc), paint, 0, H1 - t / 2, (zc + z1) / 2);
-  add(new THREE.BoxGeometry(t, H1 - H0, z1 - zc), paint, -Wd / 2 + t / 2, (H0 + H1) / 2, (zc + z1) / 2);
-  add(new THREE.BoxGeometry(Wd, H1 - H0, t), paint, 0, (H0 + H1) / 2, z1 - t / 2);
-  add(new THREE.BoxGeometry(t, H1 - H0, d0 - zc), paint, Wd / 2 - t / 2, (H0 + H1) / 2, (zc + d0) / 2);
-  add(new THREE.BoxGeometry(t, H1 - H0, z1 - d1), paint, Wd / 2 - t / 2, (H0 + H1) / 2, (d1 + z1) / 2);
-  add(new THREE.BoxGeometry(t, H1 - DH, d1 - d0), paint, Wd / 2 - t / 2, (DH + H1) / 2, (d0 + d1) / 2);
-  add(new THREE.BoxGeometry(Wd - 2 * t, .02, z1 - zc - t), floorM, 0, H0 + .06, (zc + z1) / 2);
-  add(new THREE.BoxGeometry(.02, H1 - H0 - .1, z1 - zc - .1), inner, -Wd / 2 + t + .01, (H0 + H1) / 2, (zc + z1) / 2);
-  add(new THREE.BoxGeometry(Wd - .14, .02, z1 - zc - .1), inner, 0, H1 - t - .01, (zc + z1) / 2);
-  add(new THREE.BoxGeometry(Wd - .14, H1 - H0 - .1, .02), inner, 0, (H0 + H1) / 2, zc + .01);
-  add(new THREE.BoxGeometry(.5, .42, 3.0), dark, -Wd / 2 + .31, H0 + .27, (zc + z1) / 2 + .1);
-  add(new THREE.BoxGeometry(.3, .05, .3), glow(2.6, 2.1, 1.4), 0, H1 - .09, .2);
-  const il = new THREE.PointLight('#ffc98a', 5, 4.5, 1.2); il.position.set(0, H1 - .35, .2); g.add(il);
-  // the red stripe down each side (and on the door)
-  add(new THREE.BoxGeometry(.02, .16, z1 - z0), stripe, -Wd / 2 - .011, 1.3, 0);
-  add(new THREE.BoxGeometry(.02, .16, d0 - z0), stripe, Wd / 2 + .011, 1.3, (z0 + d0) / 2);
-  add(new THREE.BoxGeometry(.02, .16, z1 - d1), stripe, Wd / 2 + .011, 1.3, (d1 + z1) / 2);
-  // the wheels
-  for (const sx of [-1, 1]) for (const z of [-1.75, 1.75]) {
-    const w = add(new THREE.CylinderGeometry(.4, .4, .28, 22), tyre, sx * (Wd / 2 - .1), .4, z); w.rotation.z = Math.PI / 2;
-    const h = add(new THREE.CylinderGeometry(.22, .22, .3, 16), trim, sx * (Wd / 2 - .1), .4, z); h.rotation.z = Math.PI / 2;
+  const { Wd, FL, H1, zc, z1, d0, d1, DH, wz, wr } = VAN, g = new THREE.Group();
+  const add = (geo, m, x, y, z, par = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); par.add(o); return o; };
+  const bx = (w, h, d, m, x, y, z, par) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z, par);
+  const SM = o => new THREE.MeshStandardMaterial({ envMap: ENV, ...o });
+  const paintO = { color: '#101217', roughness: .24, metalness: .55, envMap: ENV, envMapIntensity: 1.3, clearcoat: 1, clearcoatRoughness: .06 };
+  const body = new THREE.MeshPhysicalMaterial(paintO), paint = new THREE.MeshPhysicalMaterial(paintO);
+  // the sliding door's opening is cut out of the body
+  body.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec3 vVan;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vVan = position;');
+    sh.fragmentShader = 'varying vec3 vVan;\n' + sh.fragmentShader.replace('void main() {', `void main() {\n if (vVan.x > 0.6 && vVan.z > ${d0.toFixed(3)} && vVan.z < ${d1.toFixed(3)} && vVan.y > ${FL.toFixed(3)} && vVan.y < ${DH.toFixed(3)}) discard;`);
+  };
+  body.customProgramCacheKey = () => 'rr-van-body';
+  const chrome = SM({ color: '#eef1f4', roughness: .07, metalness: 1, envMapIntensity: 1.5 }), plastic = SM({ color: '#17181b', roughness: .55, metalness: .1, envMapIntensity: .4 });
+  const rubber = new THREE.MeshStandardMaterial({ color: '#0b0b0c', roughness: .95 }), seam = new THREE.MeshStandardMaterial({ color: '#030304', roughness: .8 });
+  const glass = SM({ color: '#0b141c', roughness: .03, metalness: .9, envMapIntensity: 1.7 }), red = SM({ color: '#d0241e', roughness: .28, metalness: .35 }), gold = SM({ color: '#e7b947', roughness: .2, metalness: .95 });
+  const headM = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.1, 2.8), toneMapped: false }), tailM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, .1, .08), toneMapped: false });
+  const amber = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.1, .1), toneMapped: false }), revM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.4, 1.3), toneMapped: false });
+  const wood = new THREE.MeshStandardMaterial({ roughness: .85, map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#b08a5c'; c.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { c.strokeStyle = `rgba(${Math.random() < .5 ? '90,60,30' : '220,190,140'},${.1 + Math.random() * .15})`; c.lineWidth = 1 + Math.random() * 2; c.beginPath(); const y = Math.random() * h; c.moveTo(0, y); c.bezierCurveTo(w * .3, y + (Math.random() - .5) * 20, w * .7, y + (Math.random() - .5) * 20, w, y + (Math.random() - .5) * 10); c.stroke(); } c.fillStyle = 'rgba(40,25,10,.5)'; for (let x = 0; x < w; x += 128) c.fillRect(x, 0, 2, h); speckle(c, w, h, .1, 900); }) });
+  const ribbed = new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(64, 64, (c, w, h) => { c.fillStyle = '#26262a'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { c.fillStyle = '#3a3a40'; c.fillRect(x, 0, 3, h); } }) });
+  ribbed.map.repeat.set(10, 10);
+  const leatherM = new THREE.MeshStandardMaterial({ color: '#5a1716', roughness: .45, envMap: ENV, envMapIntensity: .6 });
+  // ---- the body ----
+  const s = new THREE.Shape();
+  s.moveTo(-2.42, .46); s.lineTo(-2.49, .62); s.quadraticCurveTo(-2.53, .9, -2.5, 1.13); s.quadraticCurveTo(-2.46, 1.26, -2.24, 1.3);
+  s.lineTo(-1.93, 1.36); s.quadraticCurveTo(-1.84, 1.38, -1.8, 1.45); s.lineTo(-1.38, 2.17); s.quadraticCurveTo(-1.3, 2.28, -1.1, 2.3);
+  s.lineTo(2.3, 2.3); s.quadraticCurveTo(2.43, 2.3, 2.44, 2.17); s.lineTo(2.47, .62); s.lineTo(2.4, .46);
+  s.lineTo(wz + .5 * Math.cos(.12), .46); s.absarc(wz, wr, .5, .12, Math.PI - .12, false);
+  s.lineTo(-wz + .5 * Math.cos(.12), .46); s.absarc(-wz, wr, .5, .12, Math.PI - .12, false); s.lineTo(-2.42, .46);
+  const bodyG = new THREE.ExtrudeGeometry(s, { depth: Wd - .14, bevelEnabled: true, bevelThickness: .07, bevelSize: .06, bevelSegments: 4, curveSegments: 16 });
+  bodyG.rotateY(-Math.PI / 2); bodyG.computeBoundingBox(); bodyG.translate(-(bodyG.boundingBox.min.x + bodyG.boundingBox.max.x) / 2, 0, 0);
+  add(bodyG, body, 0, 0, 0);
+  bx(Wd - .3, .12, 4.4, rubber, 0, .4, 0);                                                          // underneath
+  // the windscreen (on the raked face, from the profile) and its wipers
+  { const a = [-1.8, 1.45], b = [-1.38, 2.17], dz = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dz, dy), nz = -dy / len, ny = dz / len;
+    const ws = add(new THREE.PlaneGeometry(1.74, len * .9), glass, 0, (a[1] + b[1]) / 2 + ny * .065, (a[0] + b[0]) / 2 + nz * .065); ws.rotation.set(Math.asin(ny), Math.PI, 0);
+    for (const sx of [-.4, .35]) { const wp = bx(.62, .015, .02, plastic, sx, 1.5, -1.86); wp.rotation.set(0, 0, .12); } }
+  // side windows (cab), door seams, handles, mirrors, on both sides
+  const sidePoly = (pts, m, side, off = .004) => {
+    const sh = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(side > 0 ? -z : z, y)));
+    const o = add(new THREE.ShapeGeometry(sh), m, side * (Wd / 2 + off), 0, 0); o.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2; return o;
+  };
+  for (const side of [-1, 1]) {
+    const X = side * (Wd / 2 + .004);
+    sidePoly([[-1.84, 1.5], [-1.43, 2.15], [-1.03, 2.15], [-1.03, 1.5]], glass, side, .006);
+    sidePoly([[-1.88, 1.46], [-1.43, 2.2], [-.99, 2.2], [-.99, 1.46]], seam, side, .004);
+    bx(.01, 1.45, .018, seam, X, 1.3, -.97); bx(.01, .9, .018, seam, X, 1.0, -1.92); bx(.01, .018, .95, seam, X, .6, -1.45);
+    bx(.03, .03, .16, chrome, side * (Wd / 2 + .02), 1.32, -1.2);
+    // the mirror: an arm, a housing, the glass
+    bx(.16, .04, .05, plastic, side * (Wd / 2 + .08), 1.58, -1.82);
+    bx(.08, .26, .16, paint, side * (Wd / 2 + .19), 1.66, -1.8); bx(.065, .22, .01, chrome, side * (Wd / 2 + .19), 1.66, -1.715);
+    // the red stripe with a gold line (on the door side it stops at the door, the rest is on the door)
+    const stripe = (za, zb) => { bx(.012, .14, zb - za, red, side * (Wd / 2 + .006), 1.2, (za + zb) / 2); bx(.012, .02, zb - za, gold, side * (Wd / 2 + .006), 1.32, (za + zb) / 2); };
+    if (side > 0) { stripe(-2.35, d0 - .02); stripe(d1 + .02, 2.38); } else stripe(-2.35, 2.38);
+    // the side marker, the fuel cap
+    bx(.012, .05, .12, amber, side * (Wd / 2 + .006), .72, -2.15);
+    if (side < 0) { const fc = add(new THREE.CylinderGeometry(.09, .09, .012, 20), seam, X, 1.05, 1.15); fc.rotation.z = Math.PI / 2; }
+    // the wheel arch liners
+    for (const zz of [-wz, wz]) { const ar = add(new THREE.CylinderGeometry(.47, .47, .32, 20, 1, true, 0, Math.PI), rubber, side * (Wd / 2 - .18), wr, zz); ar.rotation.z = Math.PI / 2; ar.material = rubber; }
+    // roof rails
+    const rail = add(new THREE.CylinderGeometry(.022, .022, 3.2, 10), chrome, side * (Wd / 2 - .12), 2.44, .65); rail.rotation.x = Math.PI / 2;
+    for (const zz of [-.9, 2.2]) bx(.05, .08, .08, plastic, side * (Wd / 2 - .12), 2.4, zz);
   }
-  // the sliding door, with your saver's name on it
-  const door = new THREE.Group(); door.position.set(Wd / 2 + .045, 0, (d0 + d1) / 2); g.add(door);
-  add(new THREE.BoxGeometry(.05, DH - H0, d1 - d0), paint, 0, (H0 + DH) / 2, 0, door);
-  add(new THREE.BoxGeometry(.02, .16, d1 - d0), stripe, .03, 1.3, 0, door);
-  add(new THREE.BoxGeometry(.04, .04, .22), trim, .04, 1.15, -.5, door);
+  rubber.side = THREE.DoubleSide;
+  // the sliding door's rail and the seams round the opening
+  bx(.01, .03, 2.38 - d1, seam, Wd / 2 + .006, 1.62, (d1 + 2.38) / 2);
+  // ---- the front: grille, headlights, indicators, badge, bumper, fog lights, plate ----
+  const FZ = -2.585;
+  bx(1.06, .38, .04, chrome, 0, .9, FZ); bx(.98, .3, .05, seam, 0, .9, FZ - .005);
+  for (let i = 0; i < 4; i++) bx(.96, .022, .03, chrome, 0, .79 + i * .07, FZ - .03);
+  const badge = add(new THREE.CylinderGeometry(.075, .075, .03, 24), chrome, 0, .9, FZ - .05); badge.rotation.x = Math.PI / 2;
+  const bin = add(new THREE.CylinderGeometry(.055, .055, .03, 24), red, 0, .9, FZ - .057); bin.rotation.x = Math.PI / 2;
+  for (const sx of [-1, 1]) {
+    bx(.42, .22, .05, chrome, sx * .76, 1.01, FZ + .01);
+    bx(.38, .17, .04, headM, sx * .76, 1.01, FZ - .02);
+    for (const dx of [-.09, .07]) { const pj = add(new THREE.CylinderGeometry(.055, .055, .03, 20), chrome, sx * .76 + dx, 1.02, FZ - .035); pj.rotation.x = Math.PI / 2; }
+    bx(.34, .022, .02, headM, sx * .76, .905, FZ - .02);
+    bx(.12, .14, .04, amber, sx * .96, .99, FZ + .03);
+    const fl = add(new THREE.CylinderGeometry(.055, .055, .03, 18), headM, sx * .7, .5, FZ - .12); fl.rotation.x = Math.PI / 2;
+  }
+  bx(Wd + .08, .26, .22, plastic, 0, .55, FZ + .02); bx(Wd - .3, .1, .05, seam, 0, .47, FZ - .1);
+  const plate = (z, rot) => { const pl = add(new THREE.PlaneGeometry(.52, .12), new THREE.MeshStandardMaterial({ roughness: .5, map: canvasTex(256, 60, (c, w, h) => { c.fillStyle = rot ? '#f2c21b' : '#f4f4f0'; c.fillRect(0, 0, w, h); c.strokeStyle = '#111'; c.lineWidth = 4; c.strokeRect(2, 2, w - 4, h - 4); c.fillStyle = '#111'; c.font = 'bold 44px Arial'; c.textAlign = 'center'; c.fillText('CR3W 1', w / 2, 46); }) }), 0, .58, z); pl.rotation.y = rot; };
+  plate(FZ - .095, Math.PI);
+  // ---- the back: tail lights, rear doors with windows and handles, bumper and step, plate, exhaust ----
+  const BZ = 2.535;
+  for (const sx of [-1, 1]) {
+    bx(.13, .78, .05, plastic, sx * .91, 1.2, BZ);
+    bx(.1, .44, .03, tailM, sx * .91, 1.38, BZ + .02); bx(.1, .12, .03, amber, sx * .91, 1.08, BZ + .02); bx(.1, .12, .03, revM, sx * .91, .93, BZ + .02);
+    bx(.74, .44, .02, glass, sx * .43, 1.88, BZ + .002);
+    bx(.03, .03, .14, chrome, sx * .1, 1.3, BZ + .02);
+  }
+  bx(.014, 1.65, .02, seam, 0, 1.42, BZ + .005); bx(1.62, .014, .02, seam, 0, .62, BZ + .005);
+  bx(Wd + .08, .24, .2, plastic, 0, .53, BZ + .03); bx(.8, .04, .16, chrome, 0, .66, BZ + .1);
+  plate(BZ + .135, 0);
+  const ex = add(new THREE.CylinderGeometry(.045, .045, .2, 14), chrome, -.6, .38, BZ + .02); ex.rotation.x = Math.PI / 2;
+  const ant = add(new THREE.CylinderGeometry(.006, .01, .45, 6), plastic, -.6, 2.55, -.7); ant.rotation.x = -.35;
+  // ---- the wheels: a tyre with tread, an alloy rim with spokes, nuts, a cap, a disc and a red caliper ----
+  const tread = new THREE.MeshStandardMaterial({ roughness: .92, map: canvasTex(128, 16, (c, w, h) => { c.fillStyle = '#121214'; c.fillRect(0, 0, w, h); c.fillStyle = '#060607'; for (let x = 0; x < w; x += 8) c.fillRect(x, 0, 3, h); }) });
+  tread.map.repeat.set(5, 1);
+  const tyreG = new THREE.LatheGeometry([[.25, -.14], [.33, -.148], [.38, -.14], [.4, -.115], [.405, -.07], [.405, .07], [.4, .115], [.38, .14], [.33, .148], [.25, .14]].map(([r, y]) => new THREE.Vector2(r, y)), 32);
+  const wheels = [];
+  for (const side of [-1, 1]) for (const zz of [-wz, wz]) {
+    const wg = new THREE.Group(); wg.position.set(side * (Wd / 2 - .17), wr, zz); wg.rotation.z = Math.PI / 2; g.add(wg);
+    const sp = new THREE.Group(); wg.add(sp); wheels.push(sp);
+    const out = -side;   // the wheel's outer face, along its axle
+    add(tyreG, tread, 0, 0, 0, sp);
+    add(new THREE.CylinderGeometry(.26, .26, .24, 28), new THREE.MeshStandardMaterial({ color: '#2a2c30', roughness: .4, metalness: .7, envMap: ENV }), 0, 0, 0, sp);
+    add(new THREE.CylinderGeometry(.255, .255, .02, 28), chrome, 0, out * .13, 0, sp);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, sk = bx(.05, .02, .2, chrome, Math.sin(a) * .12, out * .142, Math.cos(a) * .12, sp); sk.rotation.y = a; }
+    add(new THREE.CylinderGeometry(.065, .065, .03, 18), chrome, 0, out * .15, 0, sp);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; add(new THREE.CylinderGeometry(.012, .012, .02, 6), plastic, Math.sin(a) * .045, out * .168, Math.cos(a) * .045, sp); }
+    bx(.08, .1, .06, red, 0, out * .02, .17, wg);
+  }
+  // ---- inside ----
+  bx(Wd - .14, .04, z1 - zc - .1, ribbed, 0, FL - .02, (zc + z1) / 2);
+  bx(.03, H1 - FL, z1 - zc - .08, wood, -Wd / 2 + .1, (FL + H1) / 2, (zc + z1) / 2);
+  bx(.03, H1 - FL, d0 - zc - .04, wood, Wd / 2 - .1, (FL + H1) / 2, (zc + d0) / 2 - .02);
+  bx(.03, H1 - FL, z1 - d1 - .08, wood, Wd / 2 - .1, (FL + H1) / 2, (d1 + z1) / 2);
+  bx(.03, H1 - DH, d1 - d0, wood, Wd / 2 - .1, (DH + H1) / 2, (d0 + d1) / 2);
+  bx(Wd - .14, .03, z1 - zc - .08, wood, 0, H1 - .015, (zc + z1) / 2);
+  bx(Wd - .14, H1 - FL, .04, wood, 0, (FL + H1) / 2, zc + .02);
+  bx(Wd - .14, H1 - FL, .04, wood, 0, (FL + H1) / 2, z1 - .06);
+  bx(.9, .55, .02, new THREE.MeshStandardMaterial({ color: '#0a0a0c', roughness: .6, map: canvasTex(64, 64, (c, w, h) => { c.fillStyle = '#2a2a2e'; c.fillRect(0, 0, w, h); c.fillStyle = '#060608'; for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) c.fillRect(x + 2, y + 2, 5, 5); }) }), 0, 1.75, zc + .045);
+  // the door's frame: a rubber seal round the opening, a chrome sill, a grab handle
+  bx(.14, .05, d1 - d0 + .1, rubber, Wd / 2 - .05, DH + .02, (d0 + d1) / 2); bx(.14, .03, d1 - d0, chrome, Wd / 2 - .05, FL - .005, (d0 + d1) / 2);
+  for (const zz of [d0 - .025, d1 + .025]) bx(.14, DH - FL, .05, rubber, Wd / 2 - .05, (FL + DH) / 2, zz);
+  const gh = add(new THREE.CylinderGeometry(.018, .018, .5, 10), chrome, Wd / 2 - .16, DH + .08, (d0 + d1) / 2); gh.rotation.x = Math.PI / 2;
+  // the bench, the ceiling light, the money
+  bx(.48, .1, 3.0, leatherM, -Wd / 2 + .36, FL + .4, (zc + z1) / 2 + .05); bx(.08, .5, 3.0, leatherM, -Wd / 2 + .16, FL + .75, (zc + z1) / 2 + .05);
+  for (const zz of [-.6, 2.1]) bx(.4, .36, .05, chrome, -Wd / 2 + .36, FL + .18, zz);
+  bx(.08, .03, 2.6, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.2, 1.6), toneMapped: false }), 0, H1 - .04, .7);
+  const bag = add(new THREE.CapsuleGeometry(.2, .45, 4, 14), new THREE.MeshStandardMaterial({ color: '#2d3a24', roughness: .8 }), .45, FL + .2, 2.05); bag.rotation.x = Math.PI / 2;
+  const cashM = new THREE.MeshStandardMaterial({ roughness: .7, map: canvasTex(64, 32, (c, w, h) => { c.fillStyle = '#5c8a4a'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8e0c0'; c.fillRect(w * .4, 0, w * .2, h); c.fillStyle = '#2a4a22'; c.font = 'bold 18px Arial'; c.fillText('$', 6, 22); }) });
+  for (let i = 0; i < 7; i++) { const cs = bx(.16, .05, .08, cashM, .6 + (i % 3) * .17 - .17, FL + .03 + Math.floor(i / 3) * .05, 1.55 + (i % 2) * .1); cs.rotation.y = (i * 1.7) % .4; }
+  const inLight = new THREE.PointLight('#ffc98a', 6, 5, 1.2); inLight.position.set(0, H1 - .3, .5); g.add(inLight);
+  // ---- the sliding door, with your saver's name on it ----
+  const door = new THREE.Group(), doorX = Wd / 2 + .03; door.position.set(doorX, 0, (d0 + d1) / 2); g.add(door);
+  bx(.05, DH - FL - .01, d1 - d0 - .01, paint, 0, (FL + DH) / 2, 0, door);
+  bx(.02, DH - FL - .05, d1 - d0 - .05, wood, -.035, (FL + DH) / 2, 0, door);
+  bx(.012, .14, d1 - d0 - .01, red, .03, 1.2, 0, door); bx(.012, .02, d1 - d0 - .01, gold, .03, 1.32, 0, door);
+  bx(.03, .035, .2, chrome, .04, 1.08, -.55, door);
   const nameM = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false });
-  const np = add(new THREE.PlaneGeometry(1.32, .5), nameM, .028, 1.68, 0, door); np.rotation.y = Math.PI / 2;
-  // the crew: two of your lot on the bench, cheering
+  const np = add(new THREE.PlaneGeometry(1.42, .5), nameM, .028, 1.66, 0, door); np.rotation.y = Math.PI / 2;
+  // ---- the crew: two on the bench, one kneeling in the doorway (he's the one who grabs you) ----
   const crew = [];
-  for (const z of [-.45, .95]) { const r = makeRobber(); r.position.set(-Wd / 2 + .38, H0 + .03 - .1, z); r.rotation.y = Math.PI / 2; g.add(r); crew.push(r); }
+  for (const [zz, k] of [[-.35, 1], [1.3, 2]]) { const r = makeRobber({ k, sack: false, cheer: true }); r.position.set(-Wd / 2 + .42, FL + .45 + .085 - .95, zz); r.rotation.y = Math.PI / 2; g.add(r); crew.push(r); }
+  const puller = makeRobber({ k: 0, sack: false }); puller.position.set(.42, FL - .41, (d0 + d1) / 2 + .05); puller.rotation.y = Math.PI / 2; g.add(puller);
   // its headlights light up the hall as it comes
-  const head = new THREE.PointLight('#fff4dc', 0, 18, 1.2); head.position.set(0, 1.1, z0 - 1.4); g.add(head);
-  g.userData = { door, doorZ: (d0 + d1) / 2, nameM, crew, head, H0 };
-  g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  const head = new THREE.PointLight('#fff4dc', 0, 18, 1.2); head.position.set(0, 1.1, -4); g.add(head);
+  g.userData = { door, doorX, doorZ: (d0 + d1) / 2, nameM, crew, puller, head, inLight, wheels };
+  g.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
   g.visible = false; scene.add(g);
   return g;
 }
 function vanName(v, by) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 192; const x = c.getContext('2d');
-  x.fillStyle = '#f2c21b'; x.font = '900 64px Arial'; x.textAlign = 'center'; x.fillText('GETAWAY', 256, 70);
-  x.fillStyle = '#ffffff'; x.font = 'bold 50px Arial'; let n = String(by || 'THE CREW').toUpperCase(); while (x.measureText(n).width > 490 && n.length > 3) n = n.slice(0, -1);
-  x.fillText(n, 256, 150);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const c = document.createElement('canvas'); c.width = 640; c.height = 224; const x = c.getContext('2d');
+  x.font = 'italic 900 92px Arial'; x.textAlign = 'center'; x.lineJoin = 'round';
+  x.lineWidth = 14; x.strokeStyle = '#000'; x.strokeText('GETAWAY', 320, 96); x.fillStyle = '#f2c21b'; x.fillText('GETAWAY', 320, 96);
+  x.fillStyle = '#d0241e'; x.beginPath(); x.moveTo(70, 112); x.lineTo(580, 108); x.lineTo(560, 122); x.lineTo(90, 126); x.fill();
+  x.font = 'bold 54px Arial'; let n = String(by || 'THE CREW').toUpperCase(); while (x.measureText(n).width > 600 && n.length > 3) n = n.slice(0, -1);
+  x.lineWidth = 10; x.strokeText(n, 320, 190); x.fillStyle = '#ffffff'; x.fillText(n, 320, 190);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const m = v.userData.nameM; if (m.map) m.map.dispose(); m.map = t; m.needsUpdate = true;
+}
+// a marker in your open hand: the camera turns so his gloved hand is right there, behind yours (his real hand,
+// round the back of yours, with his arm going back to him)
+function makeGrip() {
+  const g = new THREE.Object3D(); g.visible = false; ARM.R.g.add(g); g.position.set(0, .01, -.2);
+  return g;
 }
 // bits: glass (or concrete in the basement) and tyre smoke
 function bitBurst(x, y, z, dir) {
@@ -2900,6 +3292,7 @@ function placeChain() {
   ch.scale.set(1, Math.max(.2, (len - .12) / .08), 1);
 }
 const easeOut = u => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
+const easeIO = u => { u = clamp(u, 0, 1); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
 function updatePolice(dt) {
   if (POL.mode === 'hold') return;                 // (the tests stop it here to look at it)
   updateBits(dt);
@@ -2920,27 +3313,38 @@ function updatePolice(dt) {
     if (!c.g.visible) continue;
     const g = c.g;
     if (c.mode === 'fly') {
+      // thrown by the van: through the air, off the glass, down on the floor (or down a gap, gone)
       c.vy -= 16 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
-      if (Math.abs(c.x) > W / 2 - .3) { c.x = Math.sign(c.x) * (W / 2 - .3); c.vx *= -.35; }
+      const wx = Math.abs(wallX(c.x < 0 ? -1 : 1, c.z)) - .3; if (Math.abs(c.x) > wx) { c.x = Math.sign(c.x) * wx; c.vx *= -.35; }
       g.rotation.z += c.spin * dt; g.rotation.x += c.spin * .4 * dt;
-      if (c.y <= POL.base && c.vy < 0) { c.y = POL.base; if (c.vy < -3) { c.vy *= -.3; c.vx *= .5; c.vz *= .5; } else { c.mode = 'down'; c.vx = c.vz = 0; g.rotation.set(-Math.PI / 2 + .1, g.rotation.y, 0); g.userData.parts.stars.visible = true; } }
+      const fl = copStand(c.x, c.z) ?? (L && !L.roof && !overPit(c.x, c.z) ? 0 : null);
+      if (fl !== null && c.y <= fl && c.vy < 0) { c.y = fl; if (c.vy < -3) { c.vy *= -.3; c.vx *= .5; c.vz *= .5; } else { c.mode = 'down'; c.vx = c.vz = 0; g.rotation.set(-Math.PI / 2, g.rotation.y, 0); g.userData.parts.stars.visible = true; } }
+      if (c.y < (POL.base ?? 0) - 8) g.visible = false;
       poseCop(g, 'fly', t);
       g.position.set(c.x, c.y, c.z);
       continue;
     }
     if (c.mode === 'down' || c.mode === 'sit') {
+      // flat on their back, or sat on the floor, seeing stars
       const st = g.userData.parts.stars; st.rotation.y += dt * 5;
-      poseCop(g, c.mode === 'sit' ? 'sit' : 'fly', t);
-      g.position.set(c.x, c.y + (c.mode === 'sit' ? -.47 : .12), c.z);
+      poseCop(g, c.mode === 'sit' ? 'sitFloor' : 'fly', t);
+      g.position.set(c.x, c.y + (c.mode === 'sit' ? -.86 : .15), c.z);
+      if (c.mode === 'down') st.position.set(0, 1.9, .35); else st.position.set(0, 2.05, 0);
       continue;
     }
-    // walking to their spot round you
+    // walking to their spot round you, on the floor: if the straight way is over a gap or into something,
+    // they go round (along whichever way is clear), or wait
     let tx, tz;
-    if (POL.mode === 'arrest' && c === front) { tx = P.x - Math.sin(P.yaw) * .78; tz = P.z - Math.cos(P.yaw) * .78; }
+    if (POL.mode === 'arrest' && c === front) { tx = P.x - Math.sin(P.yaw) * .78; tz = P.z - Math.cos(P.yaw) * .78; if (!copFree(tx, tz)) [tx, tz] = copSpot(c.id, R); }
     else [tx, tz] = copSpot(c.id, R);
     const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz), sp = POL.mode === 'arrest' ? 6 : POL.mode === 'leave' ? 4 : 2.4;
-    if (d > .04) { const k = Math.min(1, sp * dt / d); c.x += dx * k; c.z += dz * k; }
-    c.y = L && !L.roof ? 0 : P.y;
+    if (d > .04) {
+      const k = Math.min(1, sp * dt / d), here = copFree(c.x, c.z);
+      let nx = c.x + dx * k, nz = c.z + dz * k;
+      if (here && !copFree(nx, nz)) { if (copFree(nx, c.z)) nz = c.z; else if (copFree(c.x, nz)) nx = c.x; else { nx = c.x; nz = c.z; } }
+      c.x = nx; c.z = nz;
+    }
+    const gy = copStand(c.x, c.z); if (gy !== null) c.y += (gy - c.y) * Math.min(1, dt * 14);
     g.position.set(c.x, c.y, c.z);
     const face = POL.mode === 'leave' ? Math.atan2(dx, dz) : Math.atan2(P.x - c.x, P.z - c.z);
     g.rotation.set(0, face, 0);
@@ -2966,10 +3370,21 @@ function updatePolice(dt) {
   // ---- the getaway van ----
   if (POL.mode === 'van') updateVan(dt, t);
 }
+// The save, second by second:
+//   0-.5 the van flies in from outside, headlights on; .5 it smashes through the glass, the officers go flying;
+//   .5-1.25 it skids round side-on and stops next to you; 1.25 the sliding door opens; GET IN!
+//   1.35-1.85 one of your crew leans out of the doorway, reaching for you; you turn to him and reach back;
+//   1.85 he's got you (his glove round your wrist); 2.0-2.5 he hauls you in, through the door, onto the floor;
+//   2.6-2.9 the door slams; the crew cheer; 2.9-3.35 it pulls away (you feel it);
+//   3.35-4.5 outside: it spins round, floors it out through the hole it made and drops away; beep beep; SAVED!
+const VT = { reach: 1.35, grab: 1.85, yank: 2.0, land: 2.5, shut: 2.6, slam: 2.88, out: 3.35, honk: 4.2, white: 4.45, end: 4.75 };
+const _vq = new THREE.Quaternion(), _vm = new THREE.Matrix4(), _vp = new THREE.Vector3(), _vd = new THREE.Vector3();
+function lookQ(from, to, out = new THREE.Quaternion()) { _vm.lookAt(from, to, _up); return out.setFromRotationMatrix(_vm); }
 function updateVan(dt, t) {
-  const v = POL.van, s = POL.side, ud = v.userData, edge = s * (W / 2 + 2.6);
+  const v = POL.van, s = POL.side, ud = v.userData, edge = s * (W / 2 + 2.6), pu = ud.puller;
   const yawIn = s * Math.PI / 2, yawStop = s > 0 ? Math.PI : 0;
-  const zStop = POL.z0 + (s > 0 ? .1 : -.1);
+  const zStop = POL.z0 + (s > 0 ? .05 : -.05);
+  const was = v.position.clone();
   if (t < .5) {
     // flying in from outside, off the next building
     const u = t / .5;
@@ -2977,55 +3392,121 @@ function updateVan(dt, t) {
   } else if (t < 1.25) {
     if (!POL.hit) {
       POL.hit = true; SND.crash(); shake = Math.max(shake, 1); hitFlash();
-      bitBurst(s * W / 2, POL.base + 1.3, POL.z0, -s);
+      bitBurst(s * W / 2, POL.base + 1.3, POL.z0, -s); vanHole(s, POL.z0);
       // the officers on its side go flying, the rest are knocked off their feet
       for (const c of POL.list) {
         if (!c.g.visible) continue;
         if ((c.x - P.x) * s > -.6 || Math.abs(c.z - POL.z0) < 2.6 && (c.x - P.x) * s > -1.5) { c.mode = 'fly'; c.vx = -s * (6 + Math.random() * 4); c.vy = 4.5 + Math.random() * 2.5; c.vz = (c.z - POL.z0) * 1.4 + (Math.random() - .5) * 2; c.spin = (Math.random() < .5 ? -1 : 1) * (6 + Math.random() * 5); }
-        else setTimeout(() => { if (c.mode !== 'fly') { c.mode = 'sit'; c.g.rotation.set(0, Math.atan2(P.x - c.x, P.z - c.z), 0); c.g.userData.parts.stars.visible = true; } }, 250 + Math.random() * 250);
+        else setTimeout(() => { if (c.mode !== 'fly' && POL.mode === 'van') { c.mode = 'sit'; c.g.rotation.set(0, Math.atan2(P.x - c.x, P.z - c.z), 0); c.g.userData.parts.stars.visible = true; } }, 250 + Math.random() * 250);
       }
       SND.skid();
     }
     // the skid: it slews round side-on and stops right next to you, door first
     const u = (t - .5) / .75, e = easeOut(u);
     v.position.set(edge + (POL.xs - edge) * e, POL.base, POL.z0 + (zStop - POL.z0) * e);
-    v.rotation.set(0, yawIn + (yawStop - yawIn) * e + Math.sin(u * Math.PI) * .25 * (s > 0 ? 1 : -1) * 0, Math.sin(u * Math.PI) * .05 * s);
-    if (Math.random() < .3) for (const zz of [1.75]) { const w = new THREE.Vector3(s > 0 ? .9 : -.9, .2, zz); v.localToWorld(w); smokePuff(w.x, w.y, w.z); }
+    v.rotation.set(0, yawIn + (yawStop - yawIn) * e, Math.sin(u * Math.PI) * .05 * s);
+    if (Math.random() < .35) { const w = new THREE.Vector3(s > 0 ? .9 : -.9, .2, VAN.wz); v.localToWorld(w); smokePuff(w.x, w.y, w.z); }
     ud.head.intensity = 45 * (1 - e) + 8;
-  } else if (t <= 2.6) {
+  } else if (t < VT.out) {
     v.rotation.set(0, yawStop, 0); v.position.set(POL.xs, POL.base, zStop);
+    // pulling away (from inside, you feel it lurch)
+    if (t > VT.slam + .05) { const k = (t - VT.slam - .05); v.position.x += Math.sin(k * 40) * .004; v.rotation.x = -.012 * Math.min(1, k * 4); }
   } else {
-    // and away: it backs out through the hole and drops off the building
-    const u = (t - 2.6) / .85, e = u * u;
-    if (!POL.gone) { POL.gone = true; SND.engine(); }
-    v.position.set(POL.xs + (edge + s * 10 - POL.xs) * e, POL.base - Math.max(0, u - .55) * 3, zStop);
-    v.rotation.set(0, yawStop + (yawIn - yawStop) * Math.min(1, u * 1.6), 0);
+    // and away: it spins round to face the hole and floors it out, then drops off the building
+    const u = t - VT.out, turn = easeIO(u / .55);
+    if (!POL.rev) { POL.rev = true; SND.engine(); SND.skid(); }
+    const run = Math.max(0, u - .3), x = POL.xs + s * (run * run * 9);
+    const past = Math.max(0, Math.abs(x) - (W / 2 + 2.6));
+    v.position.set(x, POL.base - past * past * .35, zStop + Math.sin(turn * Math.PI) * .6);
+    v.rotation.set(-Math.min(.5, past * .12), yawStop + Math.PI / 2 * turn, 0);
+    if (u < .9 && Math.random() < .6) { const w = new THREE.Vector3((Math.random() - .5) * 1.6, .2, VAN.wz); v.localToWorld(w); smokePuff(w.x, w.y, w.z); }
+    if (t > VT.honk && !POL.honk) { POL.honk = true; SND.horn(); setTimeout(() => SND.horn(), 260); }
   }
-  // the door slides open, the crew cheer
-  const dOpen = clamp((t - 1.25) / .3, 0, 1) - clamp((t - 2.3) / .18, 0, 1);
-  ud.door.position.z = ud.doorZ + easeOut(dOpen) * 1.42 * (dOpen > 0 ? 1 : 0);
+  // the wheels turn as it moves
+  const mv = v.position.clone().sub(was), fw = new THREE.Vector3(0, 0, -1).applyQuaternion(v.quaternion);
+  POL.spin += (mv.dot(fw) + (t > VT.out && t < VT.out + .5 ? .12 : 0)) / VAN.wr;
+  ud.wheels.forEach(w => w.rotation.y = POL.spin);
+  // the door: pops out and slides back, then forward and shut
+  const dOpen = clamp((t - 1.25) / .3, 0, 1) * (1 - clamp((t - VT.shut) / .26, 0, 1));
+  const pop = Math.min(1, dOpen * 4) * .075, slide = easeOut(dOpen) * 1.52;
+  ud.door.position.set(ud.doorX + pop, 0, ud.doorZ + slide);
   if (t > 1.25 && !POL.opened) { POL.opened = true; SND.door(); }
-  if (t > 1.4 && !POL.getIn) { POL.getIn = true; flash('GET IN!', POL.by ? `${POL.by} sent the van` : 'your crew came for you', '#f2c21b'); }
-  ud.crew.forEach((r, i) => poseRobber(r, 'sit', t + i * .7));
-  // you get in: the camera goes from your eyes, through the door, onto the bench next to them
-  if (t > 1.55 && t < 3.45) {
-    const u = easeOut((t - 1.55) / .7), eyeW = new THREE.Vector3(P.x, P.y + EYE, P.z);
-    const seatL = new THREE.Vector3(.86, ud.H0 + 1.0, .25), seatW = seatL.clone(); v.localToWorld(seatW);
-    const doorW = new THREE.Vector3(1.4, ud.H0 + 1.15, .1); v.localToWorld(doorW);
-    // a curve: out to the doorway, then in
-    const a = eyeW.clone().lerp(doorW, u), b = doorW.clone().lerp(seatW, u), p = a.lerp(b, u);
-    p.y += Math.sin(u * Math.PI) * .25;
-    const look = new THREE.Vector3(-1, -.04, 0).normalize().applyQuaternion(v.quaternion);
-    const m4 = new THREE.Matrix4().lookAt(p, p.clone().add(look), _up), qEnd = new THREE.Quaternion().setFromRotationMatrix(m4);
-    const qStart = new THREE.Quaternion().setFromEuler(new THREE.Euler(P.pitch, P.yaw, 0, 'YXZ'));
-    cineCam = { p, q: qStart.slerp(qEnd, easeOut((t - 1.55) / .55)) };
-    arms.visible = false;
+  if (t > 1.3 && !POL.getIn) { POL.getIn = true; flash('GET IN!', POL.by ? `${POL.by} sent the van` : 'your crew came for you', '#f2c21b'); }
+  ud.crew.forEach((r, i) => poseBody(r, 'cheer', t + i * .7, i * 2));
+  // the one in the doorway: kneeling, leaning out to grab you, hauling you in, then sat down with the others
+  const pp = pu.userData.parts;
+  if (t < VT.reach) poseBody(pu, 'kneel', t);
+  else if (t < VT.yank) poseBody(pu, 'lean', t);
+  else if (t < VT.land + .1) poseBody(pu, 'pull', t);
+  else poseBody(pu, 'cheer', t, 5);
+  if (t > VT.land + .1) { pu.position.set(-VAN.Wd / 2 + .42, VAN.FL + .45 + .085 - .95, 2.15); }
+  else {
+    // he lunges out of the doorway to reach you, and falls back in with you
+    const out = t < VT.reach ? 0 : t < VT.yank ? easeOut((t - VT.reach) / .35) : 1 - easeIO((t - VT.yank) / .4);
+    pu.position.set(.45 + .5 * out, VAN.FL - .41 + .05 * out, ud.doorZ + .52 - .2 * out); pu.rotation.y = Math.PI / 2 + .45;
   }
-  if (t > 2.45 && !POL.shut) { POL.shut = true; SND.slam(); shake = Math.max(shake, .5); }
-  if (t > 3.2 && !POL.white) { POL.white = true; $('fade').className = 'hud on white'; }
-  if (t > 3.5) {
+  if (t > VT.land + .1) pu.rotation.y = Math.PI / 2;
+  // ---- you: turn to him, reach, get grabbed, get hauled in ----
+  if (t > VT.reach && t < VT.out) {
+    const eye = POL.eye, qa = POL.q0;
+    v.updateMatrixWorld(); pu.updateMatrixWorld(true);
+    const hand = pp.wrL.localToWorld(new THREE.Vector3(0, -.075, .01));
+    const seatL = new THREE.Vector3(.8, 1.66, -.22), seatW = seatL.clone(); v.localToWorld(seatW);
+    const doorW = new THREE.Vector3(1.45, 1.58, ud.doorZ); v.localToWorld(doorW);
+    const qSeat = lookQ(seatW, v.localToWorld(new THREE.Vector3(-1, 1.58, .3)));
+    let p, q;
+    // looking from p so that his hand is where your wrist is on the screen
+    const aim = p => {
+      const qh = lookQ(p, hand);
+      if (grabK > 0) {
+        POL.grip ||= makeGrip();
+        POL.grip.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+        const c = new THREE.Vector3(); POL.grip.getWorldPosition(c); camera.worldToLocal(c); c.normalize();
+        qh.multiply(_vq.setFromUnitVectors(c, new THREE.Vector3(0, 0, -1)));
+      }
+      return qh;
+    };
+    if (t < VT.yank) {
+      // looking at his hand; your arm out to it, and he grabs it
+      const u = easeOut((t - VT.reach) / .4);
+      grabK = clamp((t - VT.reach - .1) / .3, 0, 1);
+      p = eye.clone().lerp(doorW, .12 * u);
+      q = qa.clone().slerp(aim(p), u);
+      if (t > VT.grab && !POL.grabbed) { POL.grabbed = true; burst(.14, 240, .8, .6, 'lowpass'); burst(.08, 1900, 1.4, .15); shake = Math.max(shake, .3); }
+    } else {
+      // hauled in: out to the doorway, in through it, down onto the floor by the bench
+      const u = easeIO((t - VT.yank) / (VT.land - VT.yank));
+      const a = (POL.pYank ||= cineCam ? cineCam.p.clone() : eye.clone()), qy = (POL.qYank ||= cineCam ? cineCam.q.clone() : qa.clone());
+      const m1 = a.clone().lerp(doorW, u), m2 = doorW.clone().lerp(seatW, u); p = m1.lerp(m2, u); p.y += Math.sin(u * Math.PI) * .12;
+      // (he still has your hand for the first half, then you're through the door and down)
+      grabK = u < .6 ? 1 : 0;
+      q = grabK ? aim(p) : qy;
+      q = q.clone().slerp(qSeat, easeIO(clamp((u - .45) / .55, 0, 1)));
+      q.multiply(_vq.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.sin(u * Math.PI) * .3 * s));
+      if (t > VT.land - .02 && !POL.landed) { POL.landed = true; SND.land(); shake = Math.max(shake, .6); burst(.5, 900, .6, .25, 'bandpass', 1600); }
+      if (t > VT.land) { p = seatW.clone(); q = qSeat.clone(); p.y += Math.sin((t - VT.land) * 9) * .02 * Math.max(0, 1 - (t - VT.land) * 2); }
+      if (t > VT.slam) { p.x += (Math.random() - .5) * .012; p.y += (Math.random() - .5) * .012; q.multiply(_vq.setFromAxisAngle(new THREE.Vector3(1, 0, 0), .05 * Math.min(1, (t - VT.slam) * 3))); }
+    }
+    cineCam = { p, q, arms: grabK > 0 };
+  }
+  if (t > VT.slam && !POL.shut) { POL.shut = true; SND.slam(); shake = Math.max(shake, .5); setTimeout(() => SND.engine(), 120); }
+  // ---- outside: the camera stays in the hall and watches them go ----
+  if (t >= VT.out) {
+    grabK = 0;
+    if (!POL.out) {
+      POL.out = true;
+      // somewhere in the hall to watch from: on the floor (not over a gap), a few metres along
+      const cx = clamp(POL.xs - s * 3.6, -W / 2 + .5, W / 2 - .5);
+      let cz = [3.8, -3.8, 5, -5, 2.6, -2.6, 6.5, -6.5].map(d => zStop + d).find(zz => copFree(cx, zz)) ?? (zStop + 3.8 > -.8 ? zStop - 3.8 : zStop + 3.8);
+      POL.camOut = new THREE.Vector3(cx, POL.base + 1.6, cz);
+    }
+    const look = v.position.clone().lerp(new THREE.Vector3(s * W / 2, 0, zStop), .35); look.y = POL.base + 1.05; look.x = clamp(look.x, -W / 2 - 3, W / 2 + 3);
+    cineCam = { p: POL.camOut.clone(), q: lookQ(POL.camOut, look), arms: false };
+  }
+  if (t > VT.white && !POL.white) { POL.white = true; $('fade').className = 'hud on white'; }
+  if (t > VT.end) {
     const done = POL.done; POL.done = null;
-    Object.assign(POL, { opened: false, getIn: false, gone: false, white: false });
+    Object.assign(POL, { opened: false, getIn: false, gone: false, white: false, pYank: null, qYank: null });
     copsOff(); if (done) done();
     setTimeout(() => $('fade').className = 'hud', 60);
   }
@@ -3425,7 +3906,7 @@ function frame(now) {
   FIRE_T.value = now / 1000;
   if (L && L.tick) L.tick(now / 1000);
   poseArm(ARM.R, dt, now); poseArm(ARM.L, dt, now); placeChain();
-  arms.visible = state !== 'dead' && endCam !== 2 && !(state === 'title' && !running) && !cineCam;
+  arms.visible = state !== 'dead' && endCam !== 2 && !(state === 'title' && !running) && !(cineCam && !cineCam.arms);
   // wind on the roof, fire nearby, the city round you
   if (ac && wind) {
     wind.g.gain.setTargetAtTime(muted ? 0 : (L?.roof ? .12 : .025) + Math.min(.12, spd * .01), ac.currentTime, .3);
@@ -3443,7 +3924,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-window.__rr = { P, onEvent, POL, CUFF_POSE, get cuffK() { return cuffK; }, set cuffK(v) { cuffK = v; }, policeStart, policeCount, policeArrest, policeVan, copsOff, floor1, get trapped() { return trapped; }, set trapped(v) { trapped = v; }, get fallBusy() { return fallBusy; }, updateSlaps, slapHands, get slapQ() { return slapQ; }, get L() { return L; }, get state() { return state; }, set state(v) { state = v; }, get floor() { return floor; }, startFloor, newRun, die, keys, camera, scene, renderer, onReset, get gt() { return gt; }, win, floor1, savedFx, get holdT() { return holdT; }, move, updateObstacles, jump, slide, spec, wallX, floorAt, overPit, get target() { return target; }, set target(v) { target = v; }, get heliT() { return heliT; }, set heliT(v) { heliT = v; }, updateWin, get board() { return { trolls, savers }; } };
+window.__rr = { P, onEvent, POL, copStand, overPit, win, CUFF_POSE, GRAB_POSE, VT, VAN, makePerson, makeRobber, poseBody, get grabK() { return grabK; }, set grabK(v) { grabK = v; }, get cuffK() { return cuffK; }, set cuffK(v) { cuffK = v; }, policeStart, policeCount, policeArrest, policeVan, copsOff, floor1, get trapped() { return trapped; }, set trapped(v) { trapped = v; }, get fallBusy() { return fallBusy; }, updateSlaps, slapHands, get slapQ() { return slapQ; }, get L() { return L; }, get state() { return state; }, set state(v) { state = v; }, get floor() { return floor; }, startFloor, newRun, die, keys, camera, scene, renderer, onReset, get gt() { return gt; }, win, floor1, savedFx, get holdT() { return holdT; }, move, updateObstacles, jump, slide, spec, wallX, floorAt, overPit, get target() { return target; }, set target(v) { target = v; }, get heliT() { return heliT; }, set heliT(v) { heliT = v; }, updateWin, get board() { return { trolls, savers }; } };
 
 Promise.all([load(), glb('arms'), glb('props')]).then(([, armScn, props]) => {
   if (props) for (const n of ['Desk', 'Boxes', 'Crate', 'BookPiles']) { const o = props.getObjectByName(n); if (o) { o.removeFromParent(); o.position.set(0, 0, 0); M[n] = o; } }
