@@ -47,6 +47,15 @@ MINECRAFT'S TYPES
   Chat Teleport or Parkour Paradise, each with its own cover and its own gifts. The one marked LIVE is
   where gifts go. On a type's page, "Change cover" changes that type's picture.
 
+FROZEN LAKE (Unbound's own game)
+  Press Play Frozen Lake: it opens in a window of its own (capture it in TikTok LIVE Studio / OBS:
+  Window capture, "Frozen Lake · Unbound"). Click to play. W A S D push the scrubber, the mouse steers,
+  Esc opens the menu (volume, view bobbing, freeze the lake again).
+  Scrub the frost off the lake: ICE LEFT counts down from 1,000,000. Gifts freeze more ice, melt ice for
+  you, punch or slap you sliding across the ice, or start the reset countdown (a blizzard: at 0 the whole
+  lake freezes over again unless someone sends the save gift). Clear it all and a new round starts.
+  The ice is saved as you go.
+
 DRINK THE OCEAN (Unbound's own game)
   Press Play Drink the Ocean: it opens in a window of its own (capture it in TikTok LIVE Studio / OBS:
   Window capture, "Drink the Ocean · Unbound"). Click to play.

@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frozen Lake · Unbound</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: 'Lilita'; src: url('/fonts/LilitaOne.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Fredoka'; src: url('/fonts/Fredoka-Bold.woff2') format('woff2'); font-weight: 700; font-display: block; }
+:root { --ice: #e9fbff; --cyan: #5ff3ff; --red: #ff4a5c; --green: #6dffb0; --gold: #ffd84a; --ink: #071a33; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #050b1c; font-family: 'Fredoka', system-ui, sans-serif; user-select: none; }
+canvas { display: block; }
+.hud { position: fixed; pointer-events: none; }
+/* chunky text with a thick dark-blue outline */
+.ol { font-family: 'Lilita', 'Fredoka', sans-serif; color: #fff; letter-spacing: .5px;
+  text-shadow: 0 .45vh 0 var(--ink), 2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 0 2.4vh rgba(95, 243, 255, .35); }
+#top { left: 50%; transform: translateX(-50%); top: 1.6vh; text-align: center; width: max-content; }
+#leftTitle { font-size: 3vh; color: var(--cyan); letter-spacing: 1.5px; }
+#leftTitle .flake { display: inline-block; animation: spin 6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#left { font-size: 10vh; line-height: .92; color: var(--ice); font-variant-numeric: tabular-nums; transition: color .25s; }
+#left.down { color: var(--green); } #left.up { color: var(--red); }
+#left.bump { animation: bump .3s cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes bump { from { transform: scale(1.14); } to { transform: scale(1); } }
+#bar { width: 46vh; height: 1.5vh; margin: .8vh auto 0; border-radius: 1vh; background: rgba(7, 26, 51, .7); border: .25vh solid rgba(233, 251, 255, .6); overflow: hidden; }
+#bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #5ff3ff, #b9fbff); transition: width .2s; }
+#gift { margin-top: .8vh; min-height: 7vh; }
+#gift .amt { font-size: 5vh; line-height: 1; }
+#gift .amt.add { color: var(--red); } #gift .amt.remove { color: var(--green); } #gift .amt.hit { color: var(--gold); }
+#gift .more { font-size: 2.2vh; color: var(--gold); }
+#gift .who { font-size: 2.4vh; text-transform: uppercase; display: flex; gap: .8vh; align-items: center; justify-content: center; }
+#gift .who img, #gift .who b { width: 3.2vh; height: 3.2vh; border-radius: 50%; object-fit: cover; background: #224; display: inline-grid; place-items: center; font-size: 1.8vh; }
+#gift.pop { animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+#boards { right: 1.6vh; top: 1.6vh; display: flex; flex-direction: column; gap: 1vh; width: 25vh; }
+.board { background: rgba(7, 26, 51, .62); border-radius: 1.2vh; padding: .8vh 1.2vh; border-left: .6vh solid var(--green); }
+.board.g { border-left-color: var(--red); }
+.board h4 { margin: 0 0 .3vh; font-family: 'Lilita'; font-weight: 400; font-size: 1.9vh; color: var(--green); letter-spacing: 1px; }
+.board.g h4 { color: var(--red); }
+.board div { display: flex; justify-content: space-between; gap: 1vh; font-size: 1.7vh; color: #fff; white-space: nowrap; }
+.board div span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.board:not(:has(div)) { display: none; }
+#round { left: 1.6vh; top: 1.6vh; background: rgba(7, 26, 51, .62); border-radius: 1vh; padding: .6vh 1.4vh; border-left: .6vh solid var(--cyan); font-size: 2.2vh; }
+#center { left: 50%; top: 34%; transform: translateX(-50%); text-align: center; width: max-content; max-width: 96vw; }
+#bigMsg { font-size: 9vh; line-height: 1; }
+#subMsg { font-size: 2.8vh; margin-top: .6vh; }
+#center.pop { animation: pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+/* the reset box: SAVE? with the countdown, SAVED!, LAKE FROZEN */
+#reset { left: 50%; top: 46%; transform: translate(-50%, -50%); text-align: center; width: max-content; z-index: 6; }
+#reset .t { font-size: 12vh; line-height: .95; color: var(--red); }
+#reset.saved .t { color: var(--gold); }
+#reset.frozen .t { color: var(--cyan); }
+#reset.save .t { animation: throb .55s ease-in-out infinite alternate; }
+@keyframes throb { to { transform: scale(1.07); } }
+#reset .img img { height: 15vh; filter: drop-shadow(0 .6vh 0 rgba(0,0,0,.4)); animation: rsimg 1.1s ease-in-out infinite; }
+@keyframes rsimg { 50% { transform: scale(1.08) rotate(-4deg); } }
+#reset .img .nm { font-size: 4vh; }
+#reset .n { font-size: 10vh; color: #fff; line-height: 1; font-variant-numeric: tabular-nums; }
+#reset .by { display: inline-flex; align-items: center; gap: 1vh; margin-top: 1vh; background: rgba(0, 0, 0, .5); border-radius: 4vh; padding: .5vh 2vh .5vh .6vh; font-family: 'Lilita'; color: #fff; font-size: 2.6vh; }
+#reset .by img, #reset .by b { width: 4.6vh; height: 4.6vh; border-radius: 50%; object-fit: cover; background: #335; display: inline-grid; place-items: center; font-size: 2.4vh; }
+#reset.saved, #reset.frozen { animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+/* frost creeping over the screen (the reset), and the flashes */
+#frost { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 4;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,0) 38%, rgba(205,238,255,.55) 72%, rgba(240,252,255,.95) 100%); }
+#frost::after { content: ''; position: absolute; inset: 0; background-image: var(--crystals); background-size: cover; mix-blend-mode: screen;
+  -webkit-mask: radial-gradient(ellipse at center, transparent 35%, #000 80%); mask: radial-gradient(ellipse at center, transparent 35%, #000 80%); }
+#flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 7; background: #fff; }
+#shards { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+#shards i { position: absolute; inset: 0; background: rgba(225, 246, 255, .9); background-image: var(--crystals); background-size: cover;
+  animation: shard 1.1s cubic-bezier(.3, .1, .6, 1) forwards; }
+@keyframes shard { from { transform: translate(0, 0) rotate(0); opacity: .95; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(.8); opacity: 0; } }
+#conn { right: 1vh; bottom: 1vh; background: #b3121b; color: #fff; font-size: 1.5vh; padding: .3vh 1vh; border-radius: .6vh; z-index: 9; }
+#hint { left: 1.2vh; bottom: 1vh; font-size: 1.5vh; color: rgba(255,255,255,.7); text-shadow: 0 1px 2px #000; }
+/* start screen and the Esc menu */
+.screen { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(8, 30, 60, .55), rgba(3, 8, 20, .88)); z-index: 10; }
+.card { text-align: center; color: #fff; }
+.card h1 { margin: 0; font-family: 'Lilita'; font-weight: 400; font-size: 11vh; line-height: 1; color: var(--ice); }
+.card p { font-size: 2.2vh; color: #cfe9ff; margin: 1.2vh 0; }
+.btn { font-family: 'Lilita'; font-size: 3vh; color: var(--ink); background: linear-gradient(#e9fbff, #8fe9ff); border: .35vh solid #fff; border-radius: 1.4vh; padding: 1.1vh 4vh; cursor: pointer; margin: .7vh; box-shadow: 0 .6vh 0 #1b6c8a; min-width: 34vh; }
+.btn:hover { filter: brightness(1.08); } .btn:active { transform: translateY(.3vh); box-shadow: 0 .3vh 0 #1b6c8a; }
+.btn.danger { background: linear-gradient(#ffd1d6, #ff7d8b); box-shadow: 0 .6vh 0 #8a1b2a; }
+.row { display: flex; align-items: center; justify-content: center; gap: 1.4vh; font-size: 2.2vh; margin: 1.4vh 0; }
+.row input[type=range] { width: 26vh; }
+.keys { display: inline-block; background: #fff; color: var(--ink); border-radius: .6vh; padding: 0 .8vh; margin: 0 .2vh; font-family: 'Lilita'; }
+</style>
+</head>
+<body>
+<div class="hud" id="round" hidden><span class="ol">ROUND <span id="roundN">1</span></span></div>
+<div class="hud" id="top">
+  <div class="ol" id="leftTitle"><span class="flake">❄</span> ICE LEFT <span class="flake">❄</span></div>
+  <div class="ol" id="left">1,000,000</div>
+  <div id="bar"><i id="barFill"></i></div>
+  <div id="gift"></div>
+</div>
+<div class="hud" id="boards">
+  <div class="board" id="bHelp"><h4>TOP HELPERS</h4></div>
+  <div class="board g" id="bGrief"><h4>TOP GRIEFERS</h4></div>
+</div>
+<div class="hud" id="center" hidden><div class="ol" id="bigMsg"></div><div class="ol" id="subMsg"></div></div>
+<div class="hud" id="reset" hidden>
+  <div class="ol t" id="rsT"></div>
+  <div class="img" id="rsImg"></div>
+  <div class="ol n" id="rsN"></div>
+  <div class="by" id="rsBy"><span id="rsAv"></span><span id="rsWho"></span></div>
+</div>
+<div id="frost"></div>
+<div id="shards"></div>
+<div id="flash"></div>
+<div class="hud" id="hint">W A S D push · mouse steer · Esc menu</div>
+<div class="hud" id="conn" hidden>Not connected to Unbound</div>
+
+<div class="screen" id="start">
+  <div class="card">
+    <h1 class="ol">FROZEN LAKE</h1>
+    <p>Scrub every last bit of ice off the lake. <b>1,000,000</b> to go.</p>
+    <p><span class="keys">W</span><span class="keys">A</span><span class="keys">S</span><span class="keys">D</span> push the scrubber · mouse to steer · <span class="keys">Esc</span> menu</p>
+    <button class="btn" id="bStart">PLAY</button>
+  </div>
+</div>
+<div class="screen" id="pause" hidden>
+  <div class="card">
+    <h1 class="ol" style="font-size:8vh">PAUSED</h1>
+    <div><button class="btn" id="bResume">RESUME</button></div>
+    <div class="row">Volume <input type="range" id="sVol" min="0" max="100" value="80"> <span id="vVol">80</span></div>
+    <div><button class="btn" id="bBob">VIEW BOBBING: ON</button></div>
+    <div><button class="btn danger" id="bRefreeze">FREEZE THE LAKE AGAIN</button></div>
+  </div>
+</div>
+
+<script type="importmap">{ "imports": { "three": "/vendor/three.module.min.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from '/vendor/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from '/vendor/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from '/vendor/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from '/vendor/jsm/postprocessing/OutputPass.js';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = n => Math.max(0, Math.round(n)).toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const post = (p, b) => fetch(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+const giftImg = u => u ? (/^https?:/.test(u) ? '/gift-img?u=' + encodeURIComponent(u) : u) : null;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// ======================================================================================
+// The lake: a 1000 x 1000 grid over 88 x 88 m. Each square inside the shoreline is ice (255) or clean (0).
+// ICE LEFT is the ice squares scaled to 1,000,000 (all ice = 1,000,000, none = 0).
+// ======================================================================================
+const N = 1000, L = 88, CELL = L / N, HALF = L / 2;
+const mask = new Uint8Array(N * N), inside = new Uint8Array(N * N);
+const SP = 2.6;                                   // the shoreline: a wobbly rounded square
+const shoreR = th => .965 * (1 - .05 * Math.sin(3 * th + .7) - .03 * Math.sin(5 * th + 2.1) - .02 * Math.cos(7 * th + .3));
+const superD = (u, v) => Math.pow(Math.pow(Math.abs(u), SP) + Math.pow(Math.abs(v), SP), 1 / SP);
+// how far out a point is: 0 in the middle, 1 on the shoreline (u, v: -1..1 across the grid)
+const radOf = (u, v) => superD(u, v) / shoreR(Math.atan2(v, u));
+// world position <-> grid (column i goes with x, row j goes with -z)
+const toU = x => x / HALF, toV = z => -z / HALF;
+const radAt = (x, z) => radOf(toU(x), toV(z));
+let total = 0, iceCells = 0;
+const radOrder = (() => {
+  const rads = new Float32Array(N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i, r = radOf((i + .5) / N * 2 - 1, (j + .5) / N * 2 - 1);
+    rads[k] = r; if (r < 1) { inside[k] = 1; total++; }
+  }
+  // every ice square, from the shoreline in (the reset freezes it that way)
+  const B = 512, count = new Uint32Array(B + 1), order = new Uint32Array(total);
+  for (let k = 0; k < N * N; k++) if (inside[k]) count[B - 1 - Math.min(B - 1, Math.floor(rads[k] * B))]++;
+  for (let b = 0, s = 0; b < B; b++) { const c = count[b]; count[b] = s; s += c; }
+  for (let k = 0; k < N * N; k++) if (inside[k]) order[count[B - 1 - Math.min(B - 1, Math.floor(rads[k] * B))]++] = k;
+  return order;
+})();
+const PER = 1e6 / total;                          // ICE LEFT per square
+const iceLeft = () => iceCells <= 0 ? 0 : Math.max(1, Math.round(iceCells * PER));
+function fillIce() { for (let k = 0; k < N * N; k++) mask[k] = inside[k] ? 255 : 0; iceCells = total; maskDirty = true; }
+let maskDirty = true;
+
+// shoreline points in the world, going round
+function shorePoint(th, out = 0) {
+  const c = Math.cos(th), s = Math.sin(th), r = shoreR(th) / Math.pow(Math.pow(Math.abs(c), SP) + Math.pow(Math.abs(s), SP), 1 / SP);
+  const x = c * r * HALF, z = -s * r * HALF, len = Math.hypot(x, z) || 1;
+  return { x: x + x / len * out, z: z + z / len * out, nx: x / len, nz: z / len };
+}
+
+// ======================================================================================
+// Renderer, scene, camera
+// ======================================================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+document.body.prepend(renderer.domElement);
+const canvas = renderer.domElement;
+const scene = new THREE.Scene();
+const FOG_BASE = new THREE.Color('#0d1d3d'), FOG_STORM = new THREE.Color('#9fb4cc');
+scene.fog = new THREE.FogExp2(FOG_BASE.clone(), .0042);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .05, 2500);
+const rig = new THREE.Group(); scene.add(rig); rig.add(camera); camera.position.set(0, 1.62, 0);
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .55, .5, .82);
+composer.addPass(bloom); composer.addPass(new OutputPass());
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+scene.add(new THREE.HemisphereLight('#6c88cc', '#1c2440', 1.15));
+const moon = new THREE.DirectionalLight('#b8ccff', .75); moon.position.set(-200, 260, -300); scene.add(moon);
+
+// ---- textures made here: soft noise and ice cracks (both tile) ----
+function noiseTex(size = 256, cells = 16, seed = 1) {
+  let s = seed * 9301 + 49297; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const g = new Float32Array(cells * cells).map(r), d = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const fx = x / size * cells, fy = y / size * cells, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), G = (a, b) => g[((b % cells) * cells) + (a % cells)];
+    const v = (G(x0, y0) * (1 - sx) + G(x0 + 1, y0) * sx) * (1 - sy) + (G(x0, y0 + 1) * (1 - sx) + G(x0 + 1, y0 + 1) * sx) * sy;
+    const k = (y * size + x) * 4, f = clamp(v * .8 + r() * .2, 0, 1) * 255; d[k] = d[k + 1] = d[k + 2] = f; d[k + 3] = 255;
+  }
+  const t = new THREE.DataTexture(d, size, size); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
+function crackTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, 512, 512); x.lineCap = 'round';
+  for (let n = 0; n < 34; n++) {
+    let px = Math.random() * 512, py = Math.random() * 512, a = Math.random() * Math.PI * 2;
+    const steps = 6 + Math.random() * 14, w = .6 + Math.random() * 1.6;
+    x.strokeStyle = `rgba(255,255,255,${.25 + Math.random() * .55})`; x.lineWidth = w;
+    for (let k = 0; k < steps; k++) {
+      const nx = px + Math.cos(a) * rnd(10, 34), ny = py + Math.sin(a) * rnd(10, 34);
+      for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) { x.beginPath(); x.moveTo(px + ox, py + oy); x.lineTo(nx + ox, ny + oy); x.stroke(); }
+      px = nx; py = ny; a += rnd(-.7, .7);
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+// frost crystals drawn once for the screen frost (a CSS background)
+(() => {
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
+  x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineCap = 'round';
+  const branch = (px, py, a, len, w, depth) => {
+    if (depth <= 0 || len < 4) return;
+    const nx = px + Math.cos(a) * len, ny = py + Math.sin(a) * len; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke();
+    branch(nx, ny, a + rnd(-.25, .25), len * .78, w * .8, depth - 1);
+    if (Math.random() < .8) branch(px + (nx - px) * .5, py + (ny - py) * .5, a + rnd(.6, 1.1), len * .5, w * .7, depth - 1);
+    if (Math.random() < .8) branch(px + (nx - px) * .5, py + (ny - py) * .5, a - rnd(.6, 1.1), len * .5, w * .7, depth - 1);
+  };
+  for (let n = 0; n < 70; n++) {
+    const side = n % 4, t = Math.random();
+    const px = side === 0 ? t * 1280 : side === 1 ? 1280 : side === 2 ? t * 1280 : 0, py = side === 0 ? 0 : side === 1 ? t * 720 : side === 2 ? 720 : t * 720;
+    branch(px, py, Math.atan2(360 - py, 640 - px) + rnd(-.6, .6), rnd(30, 90), rnd(1.5, 3.2), 6);
+  }
+  document.documentElement.style.setProperty('--crystals', `url(${c.toDataURL()})`);
+})();
+
+// ======================================================================================
+// The lake surface: one shader draws the clean ice (deep blue, cracks, sparkles, the sky in it) and the
+// frost on top (white, raised at its edges), from the grid
+// ======================================================================================
+const maskTex = new THREE.DataTexture(mask, N, N, THREE.RedFormat, THREE.UnsignedByteType);
+maskTex.magFilter = maskTex.minFilter = THREE.LinearFilter; maskTex.unpackAlignment = 1; maskTex.needsUpdate = true;
+const shapeData = new Uint8Array(N * N); for (let k = 0; k < N * N; k++) shapeData[k] = inside[k] ? 255 : 0;
+const shapeTex = new THREE.DataTexture(shapeData, N, N, THREE.RedFormat, THREE.UnsignedByteType);
+shapeTex.magFilter = shapeTex.minFilter = THREE.LinearFilter; shapeTex.unpackAlignment = 1; shapeTex.needsUpdate = true;
+const LU = {
+  uMask: { value: maskTex }, uShape: { value: shapeTex }, uNoise: { value: noiseTex(256, 16, 3) }, uCrack: { value: crackTex() },
+  uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uFogCol: { value: scene.fog.color }, uFogDen: { value: scene.fog.density },
+  uAur: { value: new THREE.Color('#2bffb0') }, uFlash: { value: new THREE.Color(0, 0, 0) }, uWarm: { value: new THREE.Vector4(0, 0, 0, 0) },
+};
+const lakeMat = new THREE.ShaderMaterial({
+  uniforms: LU,
+  vertexShader: `varying vec2 vUv; varying vec3 vW;
+    void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `uniform sampler2D uMask, uShape, uNoise, uCrack; uniform float uTime, uFogDen; uniform vec3 uCam, uFogCol, uAur, uFlash; uniform vec4 uWarm;
+    varying vec2 vUv; varying vec3 vW;
+    void main() {
+      if (texture2D(uShape, vUv).r < .5) discard;
+      float t = 1.0 / 1000.0;
+      float m = texture2D(uMask, vUv).r;
+      float mL = texture2D(uMask, vUv + vec2(-2.5 * t, 0.)).r, mR = texture2D(uMask, vUv + vec2(2.5 * t, 0.)).r;
+      float mU = texture2D(uMask, vUv + vec2(0., 2.5 * t)).r, mD = texture2D(uMask, vUv + vec2(0., -2.5 * t)).r;
+      float near = (mL + mR + mU + mD) * .25;
+      float n1 = texture2D(uNoise, vUv * 31.).r, n2 = texture2D(uNoise, vUv * 6.).r, n3 = texture2D(uNoise, vUv * 140.).r, n4 = texture2D(uNoise, vUv * 3.1 + .37).r;
+      vec3 V = normalize(uCam - vW); float fres = pow(1. - clamp(V.y, 0., 1.), 4.);
+      // clean ice: deep blue with white cracks, the aurora and sky in it, glints
+      float cr = texture2D(uCrack, vUv * 4.5).r * .8 + texture2D(uCrack, vUv * 11. + .5).r * .35;
+      vec3 ice = mix(vec3(.02, .10, .24), vec3(.07, .34, .55), n2 * .7 + n4 * .3);
+      ice += cr * vec3(.45, .7, .85) * .5;
+      ice += fres * (uAur * .5 + vec3(.12, .18, .34));
+      float glint = smoothstep(.93, 1., n3) * (.5 + .5 * sin(uTime * 2.5 + n1 * 50.)); ice += glint * vec3(.7, .9, 1.) * (.4 + fres);
+      ice *= 1. - near * .45 * (1. - m);           // shadow round the frost's edge (the frost is thick)
+      // frost: white and crunchy, lit from one side at its edges so it looks raised
+      vec2 grad = vec2(mR - mL, mU - mD);
+      float lit = .82 + dot(grad, vec2(-.55, .75)) * .55 + (n1 - .5) * .22 + (n3 - .5) * .12;
+      vec3 frost = mix(vec3(.70, .82, .95), vec3(.97, .99, 1.), n2) * lit;
+      frost += smoothstep(.96, 1., n3) * .5 * (.6 + .4 * sin(uTime * 3. + n2 * 30.));
+      vec3 col = mix(ice, frost, smoothstep(.3, .7, m));
+      // a warm glow where the melt wave is
+      float wd = length(vW.xz - uWarm.xy); col += vec3(1., .45, .12) * uWarm.w * exp(-pow((wd - uWarm.z) * .55, 2.));
+      float d = length(vW - uCam), f = 1. - exp(-uFogDen * uFogDen * d * d);
+      col = mix(col, uFogCol, f) + uFlash;
+      gl_FragColor = vec4(col, 1.);
+    }`,
+});
+const lake = new THREE.Mesh(new THREE.PlaneGeometry(L, L), lakeMat); lake.rotation.x = -Math.PI / 2; scene.add(lake);
+
+// ======================================================================================
+// The world round the lake: snowy shore, a snowbank, pines, cabins with lit windows, a big Christmas
+// tree, string lights, lamps, mountains, stars and the northern lights
+// ======================================================================================
+const shoreLine = []; for (let k = 0; k < 360; k++) shoreLine.push(shorePoint(k / 360 * Math.PI * 2));
+{
+  const sh = new THREE.Shape(); sh.moveTo(-1500, -1500); sh.lineTo(1500, -1500); sh.lineTo(1500, 1500); sh.lineTo(-1500, 1500); sh.lineTo(-1500, -1500);
+  const hole = new THREE.Path(); shoreLine.forEach((p, k) => k ? hole.lineTo(p.x, -p.z) : hole.moveTo(p.x, -p.z)); sh.holes.push(hole);
+  const g = new THREE.ShapeGeometry(sh, 1); g.rotateX(-Math.PI / 2);
+  const ground = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#dbe6f6' })); ground.position.y = .04; scene.add(ground);
+  const curve = new THREE.CatmullRomCurve3(shoreLine.map(p => new THREE.Vector3(p.x + p.nx * .25, .05, p.z + p.nz * .25)), true);
+  const bank = new THREE.Mesh(new THREE.TubeGeometry(curve, 400, .55, 8, true), new THREE.MeshLambertMaterial({ color: '#eef4fc' }));
+  bank.scale.y = .55; scene.add(bank);
+}
+const solids = [];                                  // things to keep trees out of: {x, z, r}
+const lambert = c => new THREE.MeshLambertMaterial({ color: c });
+const basic = c => new THREE.MeshBasicMaterial({ color: c });
+function cabin(th, out, seed) {
+  const p = shorePoint(th, out), g = new THREE.Group(), w = rnd(5, 7), d = rnd(4.5, 6), h = rnd(2.8, 3.4);
+  const wood = lambert(['#6b3d23', '#7a4a2a', '#5a3320', '#8a3b2b'][seed % 4]);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wood); body.position.y = h / 2; g.add(body);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + .8, .35, d * .62), lambert('#f4f8ff'));
+  const r1 = roof.clone(); r1.position.set(0, h + .9, d * .24); r1.rotation.x = .62; g.add(r1);
+  const r2 = roof.clone(); r2.position.set(0, h + .9, -d * .24); r2.rotation.x = -.62; g.add(r2);
+  const gable = new THREE.Mesh(new THREE.CylinderGeometry(0, d * .62, 1.6, 4, 1), wood); gable.rotation.y = Math.PI / 4; gable.scale.x = w / (d * .88); gable.position.y = h + .8; g.add(gable);
+  const chim = new THREE.Mesh(new THREE.BoxGeometry(.6, 1.8, .6), lambert('#7d7f8c')); chim.position.set(w * .3, h + 1.5, -d * .15); g.add(chim);
+  const winM = basic(seed % 3 ? '#ffc35a' : '#ffad42');
+  for (const sx of [-w * .25, w * .25]) { const win = new THREE.Mesh(new THREE.PlaneGeometry(1, .9), winM); win.position.set(sx, h * .55, d / 2 + .02); g.add(win); }
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(.9, 1.8), lambert('#3a2214')); door.position.set(0, .9, d / 2 + .02); g.add(door);
+  const wreath = new THREE.Mesh(new THREE.TorusGeometry(.22, .07, 6, 14), lambert('#1f6b34')); wreath.position.set(0, 1.45, d / 2 + .06); g.add(wreath);
+  g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(-p.nx, -p.nz); scene.add(g);
+  solids.push({ x: p.x, z: p.z, r: Math.max(w, d) * .75 + 1.5 });
+  return g;
+}
+const cabinLights = [];
+for (let n = 0; n < 9; n++) {
+  const th = n / 9 * Math.PI * 2 + rnd(-.12, .12) + .35;
+  if (Math.abs(th % (Math.PI * 2) - Math.PI / 2) < .35) continue;
+  cabin(th, rnd(9, 15), n);
+  if (n % 2 === 0) { const p = shorePoint(th, 7); const l = new THREE.PointLight('#ffb35a', 18, 26, 1.6); l.position.set(p.x, 3, p.z); scene.add(l); cabinLights.push(l); }
+}
+// the big Christmas tree on the north shore
+const bigTree = new THREE.Group();
+{
+  const p = shorePoint(Math.PI / 2, 10);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.5, .7, 2, 8), lambert('#4a2c18')); trunk.position.y = 1; bigTree.add(trunk);
+  for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(5.2 - k * .9, 4.2, 12), lambert(k % 2 ? '#1d5a33' : '#1a4f2d')); c.position.y = 3.2 + k * 2.4; bigTree.add(c); }
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(.8), basic('#ffe680')); star.position.y = 15.6; bigTree.add(star); bigTree.userData.star = star;
+  const cols = ['#ff3b4a', '#ffd84a', '#5ff3ff', '#7dff6a', '#ff7ae0'], bulbG = new THREE.SphereGeometry(.17, 8, 6);
+  const bulbs = new THREE.InstancedMesh(bulbG, new THREE.MeshBasicMaterial(), 140);
+  for (let k = 0; k < 140; k++) {
+    const t = k / 140, y = 2.4 + t * 12, r = (5.2 - t * 4.4) * .92, a = t * Math.PI * 2 * 7;
+    bulbs.setMatrixAt(k, new THREE.Matrix4().makeTranslation(Math.cos(a) * r, y, Math.sin(a) * r)); bulbs.setColorAt(k, new THREE.Color(cols[k % cols.length]).multiplyScalar(2));
+  }
+  bigTree.add(bulbs); bigTree.userData.bulbs = bulbs;
+  bigTree.position.set(p.x, 0, p.z); scene.add(bigTree); solids.push({ x: p.x, z: p.z, r: 7 });
+  const l = new THREE.PointLight('#ffd27a', 40, 40, 1.5); l.position.set(p.x, 6, p.z); scene.add(l);
+}
+// string lights round the shore, on posts
+const twinkle = [];
+{
+  const posts = [], step = 5.5; let acc = 0;
+  for (let k = 0; k < shoreLine.length; k++) {
+    const a = shoreLine[k], b = shoreLine[(k + 1) % shoreLine.length]; acc += Math.hypot(b.x - a.x, b.z - a.z);
+    if (acc >= step) { acc = 0; posts.push(shorePoint(k / shoreLine.length * Math.PI * 2, 2.4)); }
+  }
+  const postG = new THREE.CylinderGeometry(.06, .08, 2, 6); postG.translate(0, 1, 0);
+  const postM = new THREE.InstancedMesh(postG, lambert('#3d2a1c'), posts.length);
+  posts.forEach((p, k) => postM.setMatrixAt(k, new THREE.Matrix4().makeTranslation(p.x, 0, p.z))); scene.add(postM);
+  const per = 7, cols = ['#ff3b4a', '#ffd84a', '#3fd4ff', '#6dff6a'], bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(.09, 6, 5), new THREE.MeshBasicMaterial(), posts.length * per);
+  const wire = [];
+  posts.forEach((p, k) => {
+    const q = posts[(k + 1) % posts.length];
+    for (let s = 0; s <= 10; s++) { const t = s / 10, t2 = (s + 1) / 10; if (s < 10) wire.push(p.x + (q.x - p.x) * t, 1.95 - Math.sin(t * Math.PI) * .45, p.z + (q.z - p.z) * t, p.x + (q.x - p.x) * t2, 1.95 - Math.sin(t2 * Math.PI) * .45, p.z + (q.z - p.z) * t2); }
+    for (let s = 0; s < per; s++) {
+      const t = (s + .5) / per, idx = k * per + s, c = new THREE.Color(cols[idx % 4]).multiplyScalar(2.2);
+      bulbs.setMatrixAt(idx, new THREE.Matrix4().makeTranslation(p.x + (q.x - p.x) * t, 1.88 - Math.sin(t * Math.PI) * .45, p.z + (q.z - p.z) * t));
+      bulbs.setColorAt(idx, c); twinkle.push(c.clone());
+    }
+  });
+  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3));
+  scene.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: '#141414' })));
+  scene.add(bulbs); twinkle.mesh = bulbs;
+}
+// lamp posts
+for (let n = 0; n < 10; n++) {
+  const p = shorePoint(n / 10 * Math.PI * 2 + .15, 4.5), g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.08, .12, 4, 8), lambert('#22262e')); pole.position.y = 2; g.add(pole);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.32, 12, 8), basic('#ffe2a8')); head.position.y = 4.15; g.add(head);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(.45, .35, 8), lambert('#f4f8ff')); cap.position.y = 4.55; g.add(cap);
+  g.position.set(p.x, 0, p.z); scene.add(g); solids.push({ x: p.x, z: p.z, r: 1.2 });
+}
+// pine trees (instanced: a trunk and three snowy layers each)
+{
+  const spots = [];
+  for (let tries = 0; spots.length < 340 && tries < 6000; tries++) {
+    const th = Math.random() * Math.PI * 2, out = 6 + Math.pow(Math.random(), 1.6) * 90, p = shorePoint(th, out);
+    if (solids.some(s => Math.hypot(s.x - p.x, s.z - p.z) < s.r + 1.8)) continue;
+    if (spots.some(s => Math.hypot(s.x - p.x, s.z - p.z) < 2.6)) continue;
+    spots.push({ x: p.x, z: p.z, s: rnd(.8, 1.6) * (out > 40 ? 1.3 : 1), r: Math.random() * 6 });
+  }
+  const parts = [
+    [new THREE.CylinderGeometry(.18, .26, 1.4, 6).translate(0, .7, 0), lambert('#4b2f1d')],
+    [new THREE.ConeGeometry(1.9, 2.6, 8).translate(0, 2.4, 0), lambert('#1b4a33')],
+    [new THREE.ConeGeometry(1.5, 2.2, 8).translate(0, 3.7, 0), lambert('#1f5538')],
+    [new THREE.ConeGeometry(1.05, 1.9, 8).translate(0, 4.9, 0), lambert('#22603e')],
+    [new THREE.ConeGeometry(.62, 1.0, 8).translate(0, 5.95, 0), lambert('#f2f7ff')],
+    [new THREE.ConeGeometry(1.2, .55, 8).translate(0, 4.05, 0), lambert('#eef4ff')],
+    [new THREE.ConeGeometry(1.6, .6, 8).translate(0, 2.85, 0), lambert('#eef4ff')],
+  ];
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (const [geo, mat] of parts) {
+    const im = new THREE.InstancedMesh(geo, mat, spots.length);
+    spots.forEach((s, k) => { e.set(0, s.r, 0); q.setFromEuler(e); m4.compose(new THREE.Vector3(s.x, 0, s.z), q, new THREE.Vector3(s.s, s.s, s.s)); im.setMatrixAt(k, m4); });
+    scene.add(im);
+  }
+}
+// mountains far round, snow on top
+{
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  for (let n = 0; n < 26; n++) {
+    const a = n / 26 * Math.PI * 2 + rnd(-.08, .08), dist = rnd(330, 470), h = rnd(90, 190), r = rnd(80, 140);
+    const g = new THREE.ConeGeometry(r, h, 7, 4); const pos = g.attributes.position, col = [];
+    for (let k = 0; k < pos.count; k++) {
+      const y = pos.getY(k); if (y > -h / 2 + 1 && y < h / 2 - 1) { pos.setX(k, pos.getX(k) * rnd(.85, 1.15)); pos.setZ(k, pos.getZ(k) * rnd(.85, 1.15)); pos.setY(k, y + rnd(-6, 6)); }
+      const snow = (pos.getY(k) + h / 2) / h > .5 + Math.random() * .12; const c = new THREE.Color(snow ? '#e8f0ff' : '#3b4a66'); col.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat); m.position.set(Math.cos(a) * dist, h / 2 - 8, Math.sin(a) * dist); scene.add(m);
+  }
+}
+// the sky: a dark gradient, stars, the moon and the northern lights
+const skyU = { uTop: { value: new THREE.Color('#030818') }, uHor: { value: new THREE.Color('#1a2a5a') }, uStorm: { value: 0 } };
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1800, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+  vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform vec3 uTop, uHor; uniform float uStorm; varying vec3 vP;
+    void main(){ float h = clamp(normalize(vP).y, 0., 1.); vec3 c = mix(uHor, uTop, pow(h, .45)); c = mix(c, vec3(.55,.62,.72), uStorm * .75); gl_FragColor = vec4(c, 1.); }`,
+})));
+const stars = (() => {
+  const n = 1800, p = new Float32Array(n * 3);
+  for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, y = Math.pow(Math.random(), .7) * .95 + .05, r = Math.sqrt(1 - y * y); p.set([Math.cos(a) * r * 1600, y * 1600, Math.sin(a) * r * 1600], k * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.PointsMaterial({ color: '#ffffff', size: 2.2, sizeAttenuation: false, fog: false, transparent: true });
+  const s = new THREE.Points(g, m); scene.add(s); return s;
+})();
+const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(38, 32), new THREE.MeshBasicMaterial({ color: '#eef3ff', fog: false }));
+moonDisc.position.set(-700, 760, -1100); moonDisc.lookAt(0, 0, 0); scene.add(moonDisc);
+const aurU = { uTime: { value: 0 }, uK: { value: 1 } };
+const aurora = new THREE.Group(); scene.add(aurora);
+for (let n = 0; n < 3; n++) {
+  const g = new THREE.PlaneGeometry(1, 1, 160, 1), pos = g.attributes.position;
+  for (let k = 0; k < pos.count; k++) {
+    const t = pos.getX(k) + .5, a = -1.9 + t * 2.4 + n * .5, r = 900 + n * 120;
+    pos.setXYZ(k, Math.cos(a) * r + Math.sin(t * 9 + n) * 60, 260 + n * 70 + (pos.getY(k) + .5) * (170 + n * 40) + Math.sin(t * 5 + n * 2) * 40, Math.sin(a) * r - 300);
+  }
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    uniforms: { ...aurU, uSeed: { value: n * 1.7 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: `uniform float uTime, uSeed, uK; varying vec2 vUv;
+      void main(){
+        float bands = .55 + .45 * sin(vUv.x * 60. + uTime * .9 + uSeed * 3. + sin(vUv.x * 13. - uTime * .4) * 2.);
+        float fade = smoothstep(0., .25, vUv.y) * pow(1. - vUv.y, 1.6) * smoothstep(0., .1, vUv.x) * smoothstep(1., .9, vUv.x);
+        vec3 c = mix(vec3(.1, 1., .55), vec3(.55, .25, 1.), smoothstep(.45, 1., vUv.y + .15 * sin(vUv.x * 7. + uSeed)));
+        gl_FragColor = vec4(c * bands * fade * .55 * uK, 1.);
+      }`,
+  }));
+  aurora.add(m);
+}
+
+// ======================================================================================
+// The scrubber (ours): a wide red push machine with a spinning blue brush and a headlight, and your mittens
+// ======================================================================================
+const BRUSH = 2.0, AHEAD = 1.35;
+const machine = new THREE.Group(); rig.add(machine); machine.position.set(0, 0, -AHEAD);
+const brushM = new THREE.Group(); machine.add(brushM);
+{
+  const brush = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, BRUSH, 20, 1), lambert('#1f5fc4')); brush.rotation.z = Math.PI / 2; brushM.add(brush);
+  for (let k = 0; k < 10; k++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(.2, .03, 4, 14), lambert('#ffd23a')); ring.rotation.y = Math.PI / 2; ring.position.x = -BRUSH / 2 + .1 + k * (BRUSH - .2) / 9; brushM.add(ring); }
+  for (let k = 0; k < 6; k++) { const stripe = new THREE.Mesh(new THREE.BoxGeometry(BRUSH - .04, .05, .07), lambert('#0f2f66')); const a = k / 6 * Math.PI * 2; stripe.position.set(0, Math.sin(a) * .2, Math.cos(a) * .2); brushM.add(stripe); }
+  brushM.position.set(0, .2, 0);
+  const red = lambert('#d8262f'), dark = lambert('#1c1f26'), yel = lambert('#ffcc22');
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(BRUSH + .2, .24, .5), red); hood.position.set(0, .38, .08); machine.add(hood);
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(BRUSH + .24, .05, .08), yel); lip.position.set(0, .51, -.15); machine.add(lip);
+  for (const sx of [-1, 1]) { const side = new THREE.Mesh(new THREE.BoxGeometry(.08, .42, .7), dark); side.position.set(sx * (BRUSH / 2 + .14), .3, .1); machine.add(side); }
+  const motor = new THREE.Mesh(new THREE.BoxGeometry(.46, .22, .3), lambert('#2b3140')); motor.position.set(0, .61, .18); machine.add(motor);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .08, 12), yel); cap.position.set(.12, .75, .2); machine.add(cap);
+  const vent = new THREE.Mesh(new THREE.BoxGeometry(.36, .06, .02), dark); vent.position.set(0, .61, .02); machine.add(vent);
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .05, 12), basic('#fffbe6')); lamp.rotation.x = Math.PI / 2; lamp.position.set(0, .5, -.2); machine.add(lamp);
+  const head = new THREE.SpotLight('#fff4d6', 30, 18, .55, .6, 1.2); head.position.set(0, .6, -.2); head.target.position.set(0, -2, -6); machine.add(head); machine.add(head.target);
+  // the handle: two bars from the back of the machine up to the grips in front of you
+  const GY = .98, GZ = .55, BY = .5, BZ = .3, len = Math.hypot(GY - BY, GZ - BZ);
+  for (const sx of [-.3, .3]) {
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, len, 8), dark); bar.position.set(sx, (GY + BY) / 2, (GZ + BZ) / 2); bar.rotation.x = Math.atan2(GZ - BZ, GY - BY); machine.add(bar);
+  }
+  const cross = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .78, 8), dark); cross.rotation.z = Math.PI / 2; cross.position.set(0, GY, GZ); machine.add(cross);
+  for (const sx of [-.3, .3]) {
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .2, 10), lambert('#111')); grip.rotation.z = Math.PI / 2; grip.position.set(sx, GY, GZ); machine.add(grip);
+    const mit = new THREE.Mesh(new THREE.SphereGeometry(.085, 12, 10), lambert('#c22a4a')); mit.scale.set(1.15, .9, 1.25); mit.position.set(sx, GY + .03, GZ + .02); machine.add(mit);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.065, .07, .07, 10), lambert('#f4f4f4')); cuff.rotation.x = Math.PI / 2 - .7; cuff.position.set(sx, GY - .02, GZ + .1); machine.add(cuff);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.075, .095, .5, 10), lambert('#1e3a6e')); arm.rotation.x = Math.PI / 2 - .7; arm.position.set(sx * 1.15, GY - .17, GZ + .33); machine.add(arm);
+  }
+}
+
+// ======================================================================================
+// Particles: frost spray off the brush, sparkles, fireworks (one pool, coloured per point)
+// ======================================================================================
+const PN = 3000, pPos = new Float32Array(PN * 3), pCol = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pGrav = new Float32Array(PN);
+const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.4, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .16, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+pts.frustumCulled = false; scene.add(pts);
+for (let k = 0; k < PN; k++) pPos[k * 3 + 1] = -999;
+let pNext = 0;
+function emit(x, y, z, vx, vy, vz, life, col, grav = -9) {
+  const k = pNext; pNext = (pNext + 1) % PN;
+  pPos[k * 3] = x; pPos[k * 3 + 1] = y; pPos[k * 3 + 2] = z; pVel[k * 3] = vx; pVel[k * 3 + 1] = vy; pVel[k * 3 + 2] = vz;
+  pCol[k * 3] = col.r; pCol[k * 3 + 1] = col.g; pCol[k * 3 + 2] = col.b; pLife[k] = life; pGrav[k] = grav;
+}
+function stepParticles(dt) {
+  for (let k = 0; k < PN; k++) {
+    if (pLife[k] <= 0) continue;
+    pLife[k] -= dt;
+    if (pLife[k] <= 0) { pPos[k * 3 + 1] = -999; continue; }
+    pVel[k * 3 + 1] += pGrav[k] * dt;
+    pPos[k * 3] += pVel[k * 3] * dt; pPos[k * 3 + 1] += pVel[k * 3 + 1] * dt; pPos[k * 3 + 2] += pVel[k * 3 + 2] * dt;
+    if (pPos[k * 3 + 1] < .03 && pGrav[k] < 0) { pPos[k * 3 + 1] = .03; pVel[k * 3] *= .5; pVel[k * 3 + 2] *= .5; pVel[k * 3 + 1] = 0; }
+    if (pLife[k] < .4) { pCol[k * 3] *= .94; pCol[k * 3 + 1] *= .94; pCol[k * 3 + 2] *= .94; }
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+}
+const C_FROST = new THREE.Color('#dff3ff'), C_GOLD = new THREE.Color('#ffd84a'), C_WARM = new THREE.Color('#ff8a3a'), C_ICE = new THREE.Color('#7fe8ff');
+
+// falling snow round you (a blizzard in a reset)
+const SNOW = 4000, snowPos = new Float32Array(SNOW * 3);
+for (let k = 0; k < SNOW; k++) snowPos.set([rnd(-40, 40), rnd(0, 30), rnd(-40, 40)], k * 3);
+const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: .09, map: dotTex, color: '#ffffff', transparent: true, depthWrite: false, opacity: .9 }));
+snow.frustumCulled = false; scene.add(snow);
+
+// ======================================================================================
+// Sound: all made here (Web Audio): the machine's motor and brush, freezing, melting, hits, the blizzard,
+// the reset and the save
+// ======================================================================================
+let AC = null, master = null, vol = 80;
+const S = {};
+function audio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = vol / 100; master.connect(AC.destination);
+  const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0); let last = 0;
+  for (let k = 0; k < d.length; k++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[k] = last * 3.5; }
+  S.brown = nb;
+  const wb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), w = wb.getChannelData(0); for (let k = 0; k < w.length; k++) w[k] = Math.random() * 2 - 1; S.white = wb;
+  const loop = (buf, type, f, q, g0) => { const s = AC.createBufferSource(); s.buffer = buf; s.loop = true; const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = AC.createGain(); g.gain.value = g0; s.connect(fl).connect(g).connect(master); s.start(); return { g, fl }; };
+  S.motor = loop(S.brown, 'lowpass', 220, .7, 0);
+  const osc = AC.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = 52; const of = AC.createBiquadFilter(); of.type = 'lowpass'; of.frequency.value = 180; const og = AC.createGain(); og.gain.value = 0; osc.connect(of).connect(og).connect(master); osc.start(); S.hum = { g: og, o: osc };
+  S.scrape = loop(S.white, 'bandpass', 3200, .8, 0);
+  S.wind = loop(S.white, 'lowpass', 500, .5, .03);
+}
+function burst({ f = 1000, type = 'bandpass', q = 1, dur = .3, g = .5, buf = 'white', f2 = null, at = 0 } = {}) {
+  if (!AC) return; const t = AC.currentTime + at;
+  const s = AC.createBufferSource(); s.buffer = S[buf]; const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+  if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const gn = AC.createGain(); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur);
+  s.connect(fl).connect(gn).connect(master); s.start(t, Math.random()); s.stop(t + dur + .05);
+}
+function tone({ f = 440, f2 = null, type = 'sine', dur = .3, g = .3, at = 0 } = {}) {
+  if (!AC) return; const t = AC.currentTime + at;
+  const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const gn = AC.createGain(); gn.gain.setValueAtTime(.0001, t); gn.gain.exponentialRampToValueAtTime(g, t + .012); gn.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(gn).connect(master); o.start(t); o.stop(t + dur + .05);
+}
+const SND = {
+  freeze: () => { for (let k = 0; k < 14; k++) burst({ f: rnd(3000, 7000), q: 6, dur: rnd(.04, .12), g: rnd(.15, .35), at: k * rnd(.03, .07) }); tone({ f: 1800, f2: 900, dur: .5, g: .05, type: 'triangle' }); },
+  melt: () => { burst({ f: 300, f2: 2400, type: 'bandpass', q: .8, dur: .9, g: .45 }); burst({ f: 6000, type: 'highpass', dur: 1.1, g: .1 }); },
+  punch: () => { tone({ f: 130, f2: 38, dur: .35, g: .9 }); burst({ f: 900, type: 'lowpass', dur: .18, g: .8, buf: 'brown' }); },
+  slap: () => { burst({ f: 2500, type: 'highpass', dur: .09, g: .9 }); burst({ f: 1200, q: 1.2, dur: .14, g: .5 }); tone({ f: 600, f2: 200, dur: .1, g: .2 }); },
+  whoosh: () => burst({ f: 400, f2: 2000, q: 1.5, dur: .35, g: .35 }),
+  tick: () => tone({ f: 1320, dur: .07, g: .18, type: 'square' }),
+  shatter: () => { tone({ f: 70, f2: 30, dur: 1.4, g: .9 }); for (let k = 0; k < 30; k++) burst({ f: rnd(2000, 9000), q: 8, dur: rnd(.05, .25), g: rnd(.2, .5), at: rnd(0, .7) }); burst({ f: 1500, type: 'lowpass', dur: 1.6, g: .5, buf: 'brown' }); },
+  saved: () => { [523, 659, 784, 1047, 1319].forEach((f, k) => { tone({ f, dur: 1.2, g: .22, at: k * .09 }); tone({ f: f * 2, dur: .8, g: .06, at: k * .09 + .02 }); }); burst({ f: 6000, type: 'highpass', dur: 1.5, g: .12 }); },
+  win: () => { [392, 523, 659, 784, 1047].forEach((f, k) => tone({ f, dur: .5, g: .25, at: k * .12, type: 'triangle' })); },
+  boom: () => { tone({ f: 90, f2: 40, dur: .6, g: .4 }); for (let k = 0; k < 8; k++) burst({ f: rnd(2000, 6000), q: 3, dur: .3, g: .12, at: .1 + k * .05 }); },
+};
+
+// ======================================================================================
+// You: walking the scrubber round the ice, punches and slaps that slide you, the camera
+// ======================================================================================
+const P = { x: 0, z: HALF * .6, vx: 0, vz: 0 };
+let yaw = 0, pitch = -.27, spin = 0, slide = 0, shake = 0, bobPhase = 0, viewBob = true;
+const keys = {};
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Escape' && state === 'play' && !locked) openPause(); });
+addEventListener('keyup', e => keys[e.code] = false);
+let locked = false, state = 'start';
+// (the mouse is captured when the browser allows it; otherwise hold a button and drag to steer)
+const lockMouse = () => { try { const r = canvas.requestPointerLock?.(); if (r && r.catch) r.catch(() => {}); } catch { } };
+let dragging = false;
+addEventListener('mouseup', () => dragging = false);
+addEventListener('mousemove', e => { if (!(locked || dragging) || state !== 'play') return; yaw -= e.movementX * .0022; pitch = clamp(pitch - e.movementY * .0018, -1.2, .6); });
+canvas.addEventListener('mousedown', () => { audio(); dragging = true; if (state === 'play' && !locked) lockMouse(); });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; if (!locked && state === 'play') openPause(); });
+const MARGIN = 1.1 / HALF;
+const onIce = (x, z) => radAt(x, z) < 1 - MARGIN;
+function movePlayer(dt) {
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  let ix = 0, iz = 0;
+  if (state === 'play') {
+    const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? .6 : 0), s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    const sp = f > 0 ? 5 : 3.2; ix = (fx * f + rx * s * .75) * sp; iz = (fz * f + rz * s * .75) * sp;
+    if (keys.KeyQ) yaw += dt * 2; if (keys.KeyE) yaw -= dt * 2;
+  }
+  if (slide > 0) {
+    // sliding on the ice after a hit: hardly any grip
+    slide -= dt; P.vx *= Math.exp(-.75 * dt); P.vz *= Math.exp(-.75 * dt); P.vx += ix * dt * .6; P.vz += iz * dt * .6;
+    if (Math.hypot(P.vx, P.vz) < .6) slide = 0;
+  } else { const a = 1 - Math.exp(-10 * dt); P.vx += (ix - P.vx) * a; P.vz += (iz - P.vz) * a; }
+  const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt;
+  if (onIce(nx, nz)) { P.x = nx; P.z = nz; }
+  else if (onIce(nx, P.z)) { P.x = nx; P.vz *= -.45; }
+  else if (onIce(P.x, nz)) { P.z = nz; P.vx *= -.45; }
+  else { if (slide > 0 && Math.hypot(P.vx, P.vz) > 3) { shake = Math.max(shake, .35); SND.punch(); } P.vx *= -.4; P.vz *= -.4; }
+  if (!onIce(P.x, P.z)) { P.x *= .995; P.z *= .995; }        // (never stuck out on the bank)
+  yaw += spin * dt; spin *= Math.exp(-2.4 * dt);
+  const speed = Math.hypot(P.vx, P.vz);
+  if (viewBob && speed > .5 && slide <= 0) bobPhase += dt * speed * 1.9;
+  rig.position.set(P.x, 0, P.z); rig.rotation.y = yaw;
+  camera.position.set((Math.random() - .5) * shake * .3, 1.62 + (viewBob ? Math.sin(bobPhase) * .035 : 0) + (Math.random() - .5) * shake * .3, 0);
+  camera.rotation.set(pitch, 0, spin * .02 + (Math.random() - .5) * shake * .06);
+  shake *= Math.exp(-5 * dt);
+  return speed;
+}
+
+// scrubbing: the brush cleans a strip in front of you as it goes
+function stamp(x, z, r) {
+  const ci = (x + HALF) / CELL, cj = (HALF - z) / CELL, rc = r / CELL, r2 = rc * rc; let got = 0;
+  const j0 = Math.max(0, Math.floor(cj - rc)), j1 = Math.min(N - 1, Math.ceil(cj + rc)), i0 = Math.max(0, Math.floor(ci - rc)), i1 = Math.min(N - 1, Math.ceil(ci + rc));
+  for (let j = j0; j <= j1; j++) { const dy = j + .5 - cj, row = j * N; for (let i = i0; i <= i1; i++) { const dx = i + .5 - ci; if (dx * dx + dy * dy > r2) continue; const k = row + i; if (mask[k] && inside[k]) { mask[k] = 0; got++; } } }
+  if (got) { iceCells -= got; maskDirty = true; }
+  return got;
+}
+let lastBrush = null;
+function scrub() {
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const bx = P.x + fx * AHEAD, bz = P.z + fz * AHEAD; let got = 0;
+  // between last frame's brush and this one's too, so a fast slide leaves no gaps
+  const steps = lastBrush ? Math.min(12, Math.ceil(Math.hypot(bx - lastBrush.x, bz - lastBrush.z) / .12)) : 1;
+  for (let k = 1; k <= steps; k++) {
+    const t = k / steps, cx = lastBrush ? lastBrush.x + (bx - lastBrush.x) * t : bx, cz = lastBrush ? lastBrush.z + (bz - lastBrush.z) * t : bz;
+    for (let s = -BRUSH / 2 + .22; s <= BRUSH / 2 - .22 + 1e-6; s += .2) got += stamp(cx + rx * s, cz + rz * s, .3);
+  }
+  lastBrush = { x: bx, z: bz };
+  return { got, bx, bz, fx, fz, rx, rz };
+}
+
+// ======================================================================================
+// Waves: melting goes out from you, freezing comes from a spot on the lake (a ring that grows until it has
+// done that much ice). The reset freezes the whole lake from the shoreline in.
+// ======================================================================================
+const waves = [];
+function addWave(kind, x, z, cells, by) {
+  const ci = (x + HALF) / CELL, cj = (HALF - z) / CELL, est = Math.sqrt(cells / Math.PI) * 1.4;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.92, 1, 64), new THREE.MeshBasicMaterial({ color: kind === 'melt' ? '#ff8a3a' : '#bff6ff', transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(x, .06, z); scene.add(ring);
+  waves.push({ kind, ci, cj, x, z, r: 0, speed: Math.max(90, est / 1.4), left: Math.round(cells), ring, by, done: false, fade: 1 });
+}
+function runSeg(w, row, a, b) {
+  for (let i = a; i <= b && w.left > 0; i++) {
+    const k = row * N + i; if (!inside[k]) continue;
+    if (w.kind === 'melt') { if (mask[k]) { mask[k] = 0; iceCells--; w.left--; } }
+    else if (!mask[k]) { mask[k] = 255; iceCells++; w.left--; }
+  }
+}
+function stepWaves(dt) {
+  for (let n = waves.length - 1; n >= 0; n--) {
+    const w = waves[n];
+    if (!w.done) {
+      const r0 = w.r, r1 = w.r + w.speed * dt; w.speed *= 1 + dt * .9; w.r = r1;
+      const y0 = Math.max(0, Math.floor(w.cj - r1)), y1 = Math.min(N - 1, Math.ceil(w.cj + r1));
+      for (let y = y0; y <= y1 && w.left > 0; y++) {
+        const dy = y + .5 - w.cj, o2 = r1 * r1 - dy * dy; if (o2 < 0) continue;
+        const ox = Math.sqrt(o2), a0 = Math.max(0, Math.ceil(w.ci - ox - .5)), a1 = Math.min(N - 1, Math.floor(w.ci + ox - .5)), i2 = r0 * r0 - dy * dy;
+        if (i2 > 0) { const ix = Math.sqrt(i2), b0 = Math.ceil(w.ci - ix - .5), b1 = Math.floor(w.ci + ix - .5); runSeg(w, y, a0, Math.min(a1, b0)); runSeg(w, y, Math.max(a0, b1), a1); }
+        else runSeg(w, y, a0, a1);
+      }
+      maskDirty = true;
+      if (w.left <= 0 || r1 > 1450) w.done = true;
+      // sparkle along the ring
+      for (let k = 0; k < 6; k++) { const a = Math.random() * Math.PI * 2, rr = w.r * CELL; emit(w.x + Math.cos(a) * rr, .1, w.z + Math.sin(a) * rr, 0, rnd(.5, 2), 0, rnd(.4, .9), w.kind === 'melt' ? C_WARM : C_ICE, -2); }
+    } else w.fade -= dt * 1.6;
+    w.ring.scale.setScalar(Math.max(.01, w.r * CELL)); w.ring.material.opacity = .9 * Math.max(0, w.fade);
+    if (w.kind === 'melt') LU.uWarm.value.set(w.x, w.z, w.r * CELL, Math.max(0, w.fade) * .9);
+    if (w.fade <= 0) { scene.remove(w.ring); w.ring.geometry.dispose(); waves.splice(n, 1); if (!waves.some(v => v.kind === 'melt')) LU.uWarm.value.w = 0; }
+  }
+}
+let sweep = null;                                     // the reset: the whole lake freezing from the shore in
+function startSweep(info) { sweep = { t: 0, dur: 2.6, ptr: 0, info }; }
+function stepSweep(dt) {
+  if (!sweep) return;
+  sweep.t += dt; const want = Math.floor(radOrder.length * Math.pow(Math.min(1, sweep.t / sweep.dur), .85));
+  for (; sweep.ptr < want; sweep.ptr++) { const k = radOrder[sweep.ptr]; if (!mask[k]) { mask[k] = 255; iceCells++; } }
+  maskDirty = true;
+  // frost bursting up round the edge of the freeze
+  const rr = (1 - Math.min(1, sweep.t / sweep.dur));
+  for (let k = 0; k < 24; k++) { const th = Math.random() * Math.PI * 2, p = shorePoint(th), x = p.x * rr, z = p.z * rr; emit(x, .1, z, rnd(-1, 1), rnd(1, 4), rnd(-1, 1), rnd(.6, 1.2), C_ICE, -4); }
+  if (sweep.t >= sweep.dur) { fillIce(); sweep = null; }
+}
+
+// ======================================================================================
+// Hits: a giant boxing glove (punch) or a giant open hand (slap) comes at you and sends you sliding
+// ======================================================================================
+const hitQ = []; let hit = null, nextHitAt = 0;
+function makeGlove() {
+  const g = new THREE.Group(), red = lambert('#e3182d');
+  const fist = new THREE.Mesh(new THREE.SphereGeometry(.55, 20, 16), red); fist.scale.set(1, .9, 1.1); g.add(fist);
+  const thumb = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 10), red); thumb.position.set(.42, -.1, .1); g.add(thumb);
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.36, .4, .6, 16), lambert('#f5f5f5')); cuff.rotation.x = Math.PI / 2; cuff.position.z = -.7; g.add(cuff);
+  const lace = new THREE.Mesh(new THREE.BoxGeometry(.1, .1, .5), lambert('#ffd23a')); lace.position.set(0, .38, -.55); g.add(lace);
+  return g;
+}
+function makeHand() {
+  const g = new THREE.Group(), blue = lambert('#2a7bff');
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.0, .24), blue); g.add(palm);
+  for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(.1, .55, 4, 8), blue); f.position.set(-.33 + k * .22, .85, 0); g.add(f); }
+  const th = new THREE.Mesh(new THREE.CapsuleGeometry(.11, .4, 4, 8), blue); th.position.set(.55, .1, 0); th.rotation.z = -1; g.add(th);
+  const cuff = new THREE.Mesh(new THREE.BoxGeometry(1.0, .35, .34), lambert('#ffffff')); cuff.position.y = -.65; g.add(cuff);
+  return g;
+}
+const glove = makeGlove(), hand = makeHand(); glove.visible = hand.visible = false; camera.add(glove); camera.add(hand);
+function startHit(h) {
+  hit = { ...h, t: 0, side: Math.random() < .5 ? -1 : 1, landed: false };
+  const m = hit.style === 'slap' ? hand : glove; m.visible = true; SND.whoosh();
+}
+function stepHit(dt, now) {
+  if (!hit) { if (hitQ.length && now >= nextHitAt && state !== 'start') startHit(hitQ.shift()); return; }
+  hit.t += dt; const slap = hit.style === 'slap', m = slap ? hand : glove, s = hit.side;
+  const IN = slap ? .22 : .28;
+  if (slap) {
+    // the hand swings across your view
+    const k = Math.min(1, hit.t / IN), k2 = Math.max(0, (hit.t - IN) / .35);
+    m.position.set(s * (2.6 - 2.6 * k) - s * k2 * 2.4, -.1 + Math.sin(k * Math.PI) * .2, -1.4); m.rotation.set(0, s * (1.2 - k * .9), s * -.3);
+  } else {
+    const k = Math.min(1, hit.t / IN), e = 1 - Math.pow(1 - k, 3), k2 = Math.max(0, (hit.t - IN) / .4);
+    m.position.set(s * (1.6 - 1.2 * e), -.2 + .1 * e, -5 + 4.1 * e - k2 * 3); m.rotation.set(0, s * .25, 0);
+  }
+  if (!hit.landed && hit.t >= IN) {
+    hit.landed = true;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    if (slap) { P.vx += -s * rx * 7 + fx * 1; P.vz += -s * rz * 7 + fz * 1; spin += -s * rnd(13, 16); shake = .7; SND.slap(); }
+    else { P.vx += -fx * 13 - s * rx * 5; P.vz += -fz * 13 - s * rz * 5; shake = 1.1; SND.punch(); flash('#ffffff', .35, 120); }
+    slide = 2.5;
+    for (let k = 0; k < 40; k++) emit(P.x + fx * .8, 1.2, P.z + fz * .8, rnd(-3, 3), rnd(0, 3), rnd(-3, 3), rnd(.3, .7), slap ? C_ICE : C_GOLD, -6);
+  }
+  if (hit.t > IN + .5) { m.visible = false; hit = null; nextHitAt = now + .55; }
+}
+
+// ======================================================================================
+// HUD: ICE LEFT, gift popups, the boards, messages, the reset box, the screen frost and flashes
+// ======================================================================================
+let shown = 1e6, shownTarget = 1e6, lastShownInt = -1;
+function hud(dt) {
+  const target = iceLeft(); shownTarget = target;
+  // counts quickly, so big gifts and the reset roll up or down
+  const diff = shownTarget - shown; shown += Math.abs(diff) < 2 ? diff : diff * Math.min(1, dt * (sweep ? 3 : 8));
+  const v = Math.round(shown);
+  if (v !== lastShownInt) { $('left').textContent = fmt(v); lastShownInt = v; }
+  $('barFill').style.width = `${(100 - v / 1e4).toFixed(2)}%`;
+}
+function colorLeft(cls) { const el = $('left'); el.classList.remove('down', 'up', 'bump'); void el.offsetWidth; el.classList.add(cls, 'bump'); clearTimeout(colorLeft.t); colorLeft.t = setTimeout(() => el.classList.remove('down', 'up'), 900); }
+const avatarHtml = (url, name) => url ? `<img src="${esc(giftImg(url))}" alt="">` : `<b>${esc((String(name || '?').trim()[0] || '?').toUpperCase())}</b>`;
+const giftQ = []; let giftUntil = 0, giftCur = null;
+function showGift(kind, amount, from, avatar, more = 0) {
+  const last = giftQ[giftQ.length - 1] || (performance.now() < giftUntil ? giftCur : null);
+  if (last && last.kind === kind && last.from === from && kind !== 'punch' && kind !== 'slap') { last.amount += amount; if (last === giftCur) drawGift(last); return; }
+  giftQ.push({ kind, amount, from, avatar, more });
+}
+function drawGift(g) {
+  const who = `<div class="ol who">${avatarHtml(g.avatar, g.from)}${esc(g.from)}</div>`;
+  const body = g.kind === 'add' ? `<div class="ol amt add">+${fmt(g.amount)} ICE</div>`
+    : g.kind === 'remove' ? `<div class="ol amt remove">−${fmt(g.amount)} ICE</div>`
+    : `<div class="ol amt hit">${g.kind === 'slap' ? 'SLAP!' : 'PUNCH!'}</div>${g.more ? `<div class="ol more">+${g.more} MORE</div>` : ''}`;
+  const el = $('gift'); el.innerHTML = body + who; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+}
+function stepGiftHud(now) {
+  if (now < giftUntil) return;
+  if (giftQ.length) { giftCur = giftQ.shift(); drawGift(giftCur); giftUntil = now + (giftQ.length > 3 ? 900 : 2200); }
+  else if (giftCur) { $('gift').innerHTML = ''; giftCur = null; }
+}
+// TOP HELPERS (ice melted for you) and TOP GRIEFERS (ice frozen back)
+const fans = { helpers: {}, griefers: {} };
+function credit(list, name, n) { if (!name || name === 'TEST') return; fans[list][name] = (fans[list][name] || 0) + n; drawBoards(); saveSoon(); }
+const topOf = list => Object.entries(fans[list]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+function drawBoards() {
+  for (const [id, list, title] of [['bHelp', 'helpers', 'TOP HELPERS'], ['bGrief', 'griefers', 'TOP GRIEFERS']])
+    $(id).innerHTML = `<h4>${title}</h4>` + topOf(list).map(([n, v]) => `<div><span>${esc(n)}</span><span>${fmt(v)}</span></div>`).join('');
+}
+let msgT = 0;
+function message(big, sub = '', color = '#fff', ms = 2600) {
+  $('bigMsg').textContent = big; $('bigMsg').style.color = color; $('subMsg').textContent = sub;
+  const c = $('center'); c.hidden = false; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+  clearTimeout(msgT); msgT = setTimeout(() => c.hidden = true, ms);
+}
+function flash(color, peak = .8, ms = 500) {
+  const f = $('flash'); f.style.transition = 'none'; f.style.background = color; f.style.opacity = peak; void f.offsetWidth;
+  f.style.transition = `opacity ${ms}ms ease-out`; f.style.opacity = 0;
+}
+let frostK = 0, frostTarget = 0;                    // the frost over the screen (0..1)
+function shatterFrost() {
+  // the screen frost breaks into shards that fly off
+  const box = $('shards'); box.innerHTML = ''; const n = 14, op = Math.max(frostK, .5);
+  for (let k = 0; k < n; k++) {
+    const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2, am = (a0 + a1) / 2, R = 150;
+    const pt = a => `${50 + Math.cos(a) * R}% ${50 + Math.sin(a) * R}%`, j = rnd(-6, 6);
+    const i = document.createElement('i');
+    i.style.clipPath = `polygon(${50 + j}% ${50 - j}%, ${pt(a0)}, ${pt(a1)})`; i.style.opacity = op;
+    i.style.setProperty('--dx', `${Math.cos(am) * rnd(40, 70)}vw`); i.style.setProperty('--dy', `${Math.sin(am) * rnd(40, 70)}vh`); i.style.setProperty('--rot', `${rnd(-50, 50)}deg`);
+    i.style.animationDelay = `${rnd(0, .08)}s`; box.appendChild(i);
+  }
+  frostK = frostTarget = 0; $('frost').style.opacity = 0;
+  setTimeout(() => box.innerHTML = '', 1400);
+}
+
+// ---- the reset box ----
+const atName = n => { n = String(n || 'someone').trim(); return (/\s/.test(n) ? n : '@' + n.replace(/^@/, '')).toUpperCase(); };
+let rsMode = '', rsHide = 0;
+function resetBox(mode, o = {}) {
+  const box = $('reset'); clearTimeout(rsHide);
+  if (!mode) { box.hidden = true; rsMode = ''; return; }
+  box.hidden = false; box.className = 'hud ' + mode; rsMode = mode;
+  $('rsT').textContent = { save: 'SAVE?', saved: 'SAVED!', frozen: 'LAKE FROZEN!' }[mode];
+  $('rsWho').textContent = `${{ save: 'BLIZZARD BY', saved: 'SAVED BY', frozen: 'FROZEN BY' }[mode]} ${atName(o.by)}`;
+  const k = (o.avatar || '') + '|' + (o.by || ''); if ($('rsAv').dataset.k !== k) { $('rsAv').dataset.k = k; $('rsAv').innerHTML = avatarHtml(o.avatar, o.by); }
+  $('rsBy').hidden = !o.by; $('rsImg').hidden = $('rsN').hidden = mode !== 'save';
+  if (o.hideIn) rsHide = setTimeout(() => resetBox(''), o.hideIn);
+}
+let resetOn = false, storm = 0, stormTarget = 0, resetSecs = 0, resetTotal = 60, sun = 0;
+function onReset(r) {
+  if (r.active) {
+    if (!resetOn) { resetOn = true; stormTarget = 1; message('BLIZZARD!', 'THE LAKE IS GOING TO FREEZE OVER', '#ff4a5c', 2200); SND.whoosh(); shake = Math.max(shake, .4); }
+    resetBox('save', r); resetSecs = Math.max(0, r.secondsLeft | 0); resetTotal = Math.max(1, r.total || 60);
+    $('rsN').textContent = `${String(Math.floor(resetSecs / 60)).padStart(2, '0')}:${String(resetSecs % 60).padStart(2, '0')}`;
+    const sg = r.saveGift, key = sg ? sg.name + '|' + (sg.image || '') : '', img = $('rsImg');
+    if (img.dataset.k !== key) { img.dataset.k = key; img.innerHTML = sg ? (sg.image ? `<img src="${esc(giftImg(sg.image))}" alt="">` : `<div class="ol nm">SEND ${esc(sg.name.toUpperCase())}</div>`) : ''; }
+    frostTarget = .25 + .65 * (1 - resetSecs / resetTotal);
+    if (resetSecs <= 10) { SND.tick(); shake = Math.max(shake, .12); }
+    return;
+  }
+  const was = resetOn; resetOn = false;
+  if (r.event === 'saved') {
+    // the sun breaks through: the blizzard stops, the frost on the screen shatters
+    stormTarget = 0; storm = Math.min(storm, .4); sun = 1; shatterFrost(); flash('#ffe9a0', .9, 900); SND.saved();
+    resetBox('saved', { ...r, hideIn: 4200 });
+    for (let k = 0; k < 220; k++) { const a = Math.random() * Math.PI * 2, rr = rnd(.5, 6); emit(P.x + Math.cos(a) * rr, rnd(0, 6), P.z + Math.sin(a) * rr, Math.cos(a) * rnd(.5, 3), rnd(1, 5), Math.sin(a) * rnd(.5, 3), rnd(1, 2.2), C_GOLD, -1); }
+  } else if (r.event === 'done') {
+    // nobody saved it: the refreeze comes from Unbound (kind 'refreeze'); the frost stays till then
+    frostTarget = 1; resetBox('');
+  } else if (r.event === 'blocked') { message('RESET BLOCKED', `${r.by || 'someone'}'s blizzard hit the shield`, '#5ff3ff', 2600); stormTarget = 0; frostTarget = 0; resetBox(''); }
+  else if (r.event === 'shield') { message('SHIELD READY', 'the next reset gets blocked', '#5ff3ff', 2600); }
+  else if (was) { stormTarget = 0; frostTarget = 0; resetBox(''); }
+}
+// the lake freezes over: frost sweeps in from the shore, the screen ices over and shatters, 1,000,000 again
+function refreeze(info = {}) {
+  resetOn = false; stormTarget = info.round ? 0 : .5; win = null;
+  for (const w of waves) w.left = 0;
+  startSweep(info); SND.shatter(); shake = 1.4; flash('#e8fbff', 1, 1300); frostK = frostTarget = 1; $('frost').style.opacity = 1;
+  setTimeout(() => { frostTarget = 0; stormTarget = 0; }, 2600);
+  colorLeft('up');
+  if (info.round) message(`ROUND ${round}`, 'A FRESH LAKE OF ICE', '#5ff3ff', 3200);
+  else if (info.by) resetBox('frozen', { by: info.by, avatar: info.avatar, hideIn: 5500 });
+  else { resetBox(''); message('LAKE FROZEN!', info.why ? String(info.why).toUpperCase() : '1,000,000 ICE AGAIN', '#5ff3ff', 3500); }
+  saveSoon();
+}
+
+// ---- the lake is clean: fireworks, then a new round ----
+let win = null, round = 1;
+function stepWin(dt) {
+  if (iceCells > 0 || sweep) { if (win) win = null; return; }
+  if (!win) { win = { t: 0, fw: 0 }; message('LAKE CLEAN!', `ROUND ${round} DONE · A NEW LAKE IN 12 SECONDS`, '#6dffb0', 6000); SND.win(); flash('#ffffff', .5, 600); return; }
+  win.t += dt; win.fw -= dt;
+  if (win.fw <= 0 && win.t < 10) {
+    win.fw = rnd(.25, .6); const p = shorePoint(Math.random() * Math.PI * 2, rnd(-20, 10)), y = rnd(25, 45), col = new THREE.Color().setHSL(Math.random(), 1, .6);
+    for (let k = 0; k < 120; k++) { const a = Math.random() * Math.PI * 2, b = Math.acos(rnd(-1, 1)), s = rnd(8, 12); emit(p.x, y, p.z, Math.sin(b) * Math.cos(a) * s, Math.cos(b) * s, Math.sin(b) * Math.sin(a) * s, rnd(1.2, 2), col, -5); }
+    SND.boom();
+  }
+  if (win.t >= 12) { round++; $('roundN').textContent = round; $('round').hidden = false; refreeze({ round: true }); }
+}
+
+// ======================================================================================
+// Gifts from Unbound: each is numbered, done once, and any missed while closed are fetched again
+// ======================================================================================
+const evQueue = [], seenSeq = new Set();
+let lastSeq = (() => { try { return +localStorage.fzSeq || 0; } catch { return 0; } })();
+function queueEvent(m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.seq) {
+    if (seenSeq.has(m.seq)) return; seenSeq.add(m.seq); if (seenSeq.size > 5000) seenSeq.delete(seenSeq.values().next().value);
+    if (m.seq > lastSeq) { lastSeq = m.seq; try { localStorage.fzSeq = String(lastSeq); } catch { } }
+  }
+  evQueue.push(m);
+}
+function runEvents() { for (let n = 0; evQueue.length && n < 40; n++) { const m = evQueue.shift(); try { onEvent(m); } catch (e) { console.error('gift failed', m, e); } } }
+let catching = false;
+async function catchUp() {
+  if (catching) return; catching = true;
+  try {
+    const after = lastSeq, r = await (await fetch('/api/frozen/missed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ after }) })).json();
+    if (!after) { lastSeq = Math.max(lastSeq, r.seq || 0); try { localStorage.fzSeq = String(lastSeq); } catch { } }
+    else for (const m of r.events || []) queueEvent(m);
+  } catch { } finally { catching = false; }
+}
+function freezeSpot() {
+  // a clean spot near you (so it lands where the stream can see it), or anywhere clean
+  for (let t = 0; t < 400; t++) {
+    const far = t > 200, a = Math.random() * Math.PI * 2, d = far ? rnd(0, L) : rnd(3, 16);
+    const x = far ? rnd(-HALF, HALF) : P.x + Math.cos(a) * d, z = far ? rnd(-HALF, HALF) : P.z + Math.sin(a) * d;
+    const i = Math.floor((x + HALF) / CELL), j = Math.floor((HALF - z) / CELL); if (i < 0 || j < 0 || i >= N || j >= N) continue;
+    const k = j * N + i; if (inside[k] && !mask[k]) return { x, z };
+  }
+  return null;
+}
+function onEvent(m) {
+  const from = m.from || 'Someone';
+  switch (m.kind) {
+    case 'add': {
+      const amt = Math.max(0, +m.amount || 0), cells = Math.min(total - iceCells, Math.round(amt / PER)); showGift('add', amt, from, m.avatar);
+      credit('griefers', from, amt);
+      if (cells > 0) { const s = freezeSpot(); if (s) addWave('freeze', s.x, s.z, cells, from); }
+      SND.freeze(); colorLeft('up'); if (amt >= 100000) { flash('#bff6ff', .45, 700); shake = Math.max(shake, .5); frostK = Math.max(frostK, .45); }
+      break;
+    }
+    case 'remove': {
+      const amt = Math.max(0, +m.amount || 0), cells = Math.min(iceCells, Math.round(amt / PER)); showGift('remove', amt, from, m.avatar);
+      credit('helpers', from, amt);
+      if (cells > 0) addWave('melt', P.x, P.z, cells, from);
+      SND.melt(); colorLeft('down'); if (amt >= 100000) flash('#ffb066', .4, 700);
+      break;
+    }
+    case 'knock': {
+      const n = Math.max(1, Math.min(50, +m.times || 1)), style = m.style === 'slap' ? 'slap' : 'punch';
+      for (let k = 0; k < n; k++) hitQ.push({ style, from });
+      showGift(style, 1, from, m.avatar, n - 1);
+      break;
+    }
+    case 'refreeze': refreeze({ why: m.why, by: m.by, avatar: m.avatar }); break;
+    case 'options': setOptions(m); break;
+  }
+}
+
+// ======================================================================================
+// Saving (the ice as one bit a square) and Unbound
+// ======================================================================================
+// the ice is kept as runs (ice, clean, ice, ...) of squares, each a varint: a few KB instead of 125 KB
+function packMask() {
+  const out = []; let cur = 0, run = 0;
+  const put = n => { while (n >= 128) { out.push((n & 127) | 128); n >>>= 7; } out.push(n); };
+  for (let k = 0; k < N * N; k++) { const on = mask[k] ? 1 : 0; if (on === cur) run++; else { put(run); cur = on; run = 1; } }
+  put(run);
+  const b = Uint8Array.from(out); let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return btoa(s);
+}
+function unpackMask(data, fmt) {
+  const s = atob(data); let c = 0;
+  if (fmt !== 'rle') {
+    // (the plain one bit a square format)
+    if (s.length !== N * N / 8) return false;
+    for (let k = 0; k < N * N; k++) { const on = inside[k] && (s.charCodeAt(k >> 3) >> (k & 7)) & 1; mask[k] = on ? 255 : 0; if (on) c++; }
+  } else {
+    let p = 0, k = 0, cur = 0;
+    while (p < s.length && k < N * N) {
+      let n = 0, sh = 0, b; do { b = s.charCodeAt(p++); n += (b & 127) * Math.pow(2, sh); sh += 7; } while (b & 128 && p < s.length);
+      const end = Math.min(N * N, k + n); for (; k < end; k++) { const on = cur && inside[k]; mask[k] = on ? 255 : 0; if (on) c++; }
+      cur ^= 1;
+    }
+    if (k !== N * N) return false;
+  }
+  iceCells = c; maskDirty = true; return true;
+}
+const payload = () => ({ data: packMask(), fmt: 'rle', x: P.x, z: P.z, round, helpers: topOf('helpers').map(([name, n]) => ({ name, n })), griefers: topOf('griefers').map(([name, n]) => ({ name, n })) });
+let saveT = 0, changedSince = false, maskDirtySinceSave = false;
+function saveNow() { changedSince = false; post('/api/frozen/save', payload()).catch(() => {}); }
+function saveSoon() { changedSince = true; clearTimeout(saveT); saveT = setTimeout(saveNow, 1500); }
+setInterval(() => { if (changedSince || maskDirtySinceSave) { maskDirtySinceSave = false; saveNow(); } }, 4000);
+addEventListener('pagehide', () => { try { fetch('/api/frozen/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload()), keepalive: true }); } catch { } });
+setInterval(() => post('/api/frozen/hello', { left: iceLeft(), round }).catch(() => {}), 3000);
+function listen() {
+  const es = new EventSource('/api/events');
+  es.addEventListener('frozen', e => { try { queueEvent(JSON.parse(e.data)); } catch (err) { console.error(err); } });
+  es.addEventListener('reset', e => { try { onReset(JSON.parse(e.data)); } catch { } });
+  fetch('/api/overlay-state').then(r => r.json()).then(s => { if (s.reset?.active) onReset(s.reset); }).catch(() => {});
+  es.onopen = () => { $('conn').hidden = true; catchUp(); };
+  es.onerror = () => $('conn').hidden = false;
+}
+setInterval(() => { if (document.hidden) runEvents(); }, 500);
+
+// ---- menus ----
+function setOptions(o) {
+  if (typeof o.bob === 'boolean') { viewBob = o.bob; $('bBob').textContent = `VIEW BOBBING: ${viewBob ? 'ON' : 'OFF'}`; }
+  if (Number.isFinite(+o.vol)) { vol = +o.vol; $('sVol').value = vol; $('vVol').textContent = vol; if (master) master.gain.value = vol / 100; }
+}
+function openPause() { state = 'pause'; $('pause').hidden = false; document.exitPointerLock?.(); }
+function resume() { $('pause').hidden = true; state = 'play'; audio(); lockMouse(); }
+$('bStart').onclick = () => { $('start').hidden = true; state = 'play'; audio(); lockMouse(); };
+$('bResume').onclick = resume;
+$('bBob').onclick = () => { viewBob = !viewBob; setOptions({ bob: viewBob }); post('/api/frozen/options', { bob: viewBob }).catch(() => {}); };
+let volT = 0;
+$('sVol').oninput = () => { setOptions({ vol: +$('sVol').value }); clearTimeout(volT); volT = setTimeout(() => post('/api/frozen/options', { vol }).catch(() => {}), 400); };
+$('bRefreeze').onclick = () => { if (!confirm('Freeze the whole lake again?\n\n1,000,000 ice left again.')) return; post('/api/frozen/refreeze', {}).catch(() => {}); resume(); };
+
+// ======================================================================================
+// Every frame
+// ======================================================================================
+let prev = performance.now(), sprayAcc = 0, useBloom = true;
+const tmpC = new THREE.Color();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - prev) / 1000); prev = now; const t = now / 1000;
+  runEvents();
+  const speed = movePlayer(dt);
+  // the brush: spins with your speed, cleans, throws frost
+  brushM.rotation.x -= dt * (6 + speed * 5);
+  const sc = scrub();
+  sprayAcc += sc.got * .02;
+  for (; sprayAcc > 1; sprayAcc--) { const s = rnd(-BRUSH / 2, BRUSH / 2); emit(sc.bx + sc.rx * s, .25, sc.bz + sc.rz * s, sc.fx * rnd(1, 3) + rnd(-1, 1), rnd(1.5, 3.5), sc.fz * rnd(1, 3) + rnd(-1, 1), rnd(.4, .9), C_FROST, -9); }
+  stepWaves(dt); stepSweep(dt); stepHit(dt, now / 1000); stepParticles(dt); stepWin(dt);
+  if (maskDirty) { maskTex.needsUpdate = true; maskDirty = false; maskDirtySinceSave = true; }
+  // the blizzard and the sky
+  storm += (stormTarget - storm) * Math.min(1, dt * .8); sun = Math.max(0, sun - dt * .45);
+  scene.fog.color.copy(FOG_BASE).lerp(FOG_STORM, storm * .8); scene.fog.density = .0042 + storm * .017;
+  skyU.uStorm.value = storm; aurU.uK.value = 1 - storm * .9; stars.material.opacity = 1 - storm;
+  LU.uFogDen.value = scene.fog.density; LU.uTime.value = t; LU.uCam.value.setFromMatrixPosition(camera.matrixWorld);
+  LU.uFlash.value.setRGB(sun * .35, sun * .28, sun * .1);
+  tmpC.setHSL(.42 + Math.sin(t * .2) * .08, 1, .55); LU.uAur.value.copy(tmpC).multiplyScalar(1 - storm);
+  aurU.uTime.value = t;
+  const fall = 1.3 + storm * 5, wind = storm * 9;
+  for (let k = 0; k < SNOW; k++) {
+    const i = k * 3; snowPos[i + 1] -= fall * dt * (.7 + (k % 7) * .08); snowPos[i] += (wind + Math.sin(t + k) * .3) * dt;
+    if (snowPos[i + 1] < 0) { snowPos[i + 1] += 30; } if (snowPos[i] > 40) snowPos[i] -= 80; if (snowPos[i] < -40) snowPos[i] += 80;
+  }
+  snowGeo.attributes.position.needsUpdate = true; snow.position.set(P.x, 0, P.z); snow.material.size = .09 + storm * .05;
+  frostK += (frostTarget - frostK) * Math.min(1, dt * (frostTarget > frostK ? 2.5 : .9)); $('frost').style.opacity = frostK.toFixed(3);
+  // twinkling lights, the tree's star
+  if (Math.random() < .5) { const k = Math.floor(Math.random() * twinkle.length); twinkle.mesh.setColorAt(k, tmpC.copy(twinkle[k]).multiplyScalar(Math.random() < .5 ? .25 : 1)); twinkle.mesh.instanceColor.needsUpdate = true; }
+  bigTree.userData.star.rotation.y = t; bigTree.userData.star.scale.setScalar(1 + Math.sin(t * 3) * .12);
+  // sounds that follow what you do
+  if (AC) {
+    const a = AC.currentTime;
+    S.motor.g.gain.setTargetAtTime(state === 'play' ? .12 + speed * .05 : 0, a, .1); S.hum.g.gain.setTargetAtTime(state === 'play' ? .05 + speed * .015 : 0, a, .1); S.hum.o.frequency.setTargetAtTime(50 + speed * 7, a, .2);
+    S.scrape.g.gain.setTargetAtTime(Math.min(.35, sc.got * .0016), a, .05);
+    S.wind.g.gain.setTargetAtTime(.03 + storm * .4, a, .3); S.wind.fl.frequency.setTargetAtTime(500 + storm * 1400, a, .3);
+  }
+  hud(dt); stepGiftHud(now);
+  if (useBloom) composer.render(); else renderer.render(scene, camera);
+}
+
+async function boot() {
+  try { setOptions(await (await fetch('/api/frozen/options')).json()); } catch { }
+  let loaded = false;
+  try {
+    const s = await (await fetch('/api/frozen/state')).json();
+    if (s && s.data) loaded = unpackMask(s.data, s.fmt);
+    if (s && Number.isFinite(+s.x) && Number.isFinite(+s.z) && onIce(+s.x, +s.z)) { P.x = +s.x; P.z = +s.z; }
+    if (s && s.round > 1) { round = s.round; $('roundN').textContent = round; $('round').hidden = false; }
+    for (const [list, key] of [['helpers', 'helpers'], ['griefers', 'griefers']]) for (const x of s?.[key] || []) fans[list][x.name] = x.n;
+  } catch { }
+  if (!loaded) fillIce();
+  shown = iceLeft(); drawBoards();
+  yaw = Math.atan2(P.x, P.z);                            // facing the middle of the lake
+  listen();
+  requestAnimationFrame(frame);
+  window.__fz = { place(x, z) { P.x = x; P.z = z; P.vx = P.vz = 0; lastBrush = null; }, get state() { return state; }, keys, scene, renderer, set bloom(v) { useBloom = v; }, get left() { return iceLeft(); }, get total() { return total; }, P, event: m => queueEvent(m), reset: r => onReset(r), clearAll: () => { for (let k = 0; k < N * N; k++) mask[k] = 0; iceCells = 0; maskDirty = true; }, set yaw(v) { yaw = v; }, set pitch(v) { pitch = v; } };
+}
+boot();
+</script>
+</body>
+</html>
