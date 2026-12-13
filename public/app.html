@@ -1090,6 +1090,7 @@ ubIntro.start();
       <button class="type" data-ntype="keys" role="radio"><b>Key presses</b><span>Presses keys in whatever game is open. Works with lots of PC games.</span></button>
       <button class="type" data-ntype="none" role="radio"><b>Sounds only</b><span>Just sounds and stream popups for gifts.</span></button>
       <button class="type" data-ntype="bubblewrap" role="radio"><b>Bubble Wrap</b><span>Unbound's own game: pop 1,000,000 bubbles while gifts help and troll you.</span></button>
+      <button class="type" data-ntype="frozen" role="radio"><b>Frozen Lake</b><span>Unbound's own game: scrub 1,000,000 ice off a frozen lake while gifts freeze it back over.</span></button>
       <button class="type" data-ntype="ocean" role="radio"><b>Drink the Ocean</b><span>Unbound's own game: drink a whole lagoon dry with a straw while gifts pour water back in.</span></button>
       <button class="type" data-ntype="keepquiet" role="radio"><b>Keep Quiet</b><span>Unbound's own horror runner: a spider chases you, and gifts make noise that makes her faster.</span></button>
     </div>
@@ -1869,6 +1870,11 @@ function renderStatus() {
     dot = status.gameClients ? 'on' : 'wait';
     text = status.gameClients ? `Game connected${status.gameClients > 1 ? ` (${status.gameClients})` : ''}` : 'Waiting for your game';
   } else if (c === 'keys') { dot = 'on'; text = 'Key presses ready'; }
+  else if (c === 'frozen') {
+    const f = status.frozen;
+    dot = f?.open ? 'on' : '';
+    text = f?.open ? `Frozen Lake is open: ${(f.left ?? 1000000).toLocaleString('en-US')} ice left` : 'Frozen Lake: press Play Frozen Lake';
+  }
   else if (c === 'ocean') {
     const o = status.ocean;
     dot = o?.open ? 'on' : '';
@@ -1885,6 +1891,11 @@ function renderStatus() {
     text = b?.open ? `Bubble Wrap is open: ${(b.left ?? 1000000).toLocaleString('en-US')} left${b.top ? ` · top popper: ${b.top}` : ''}` : 'Bubble Wrap: press Play Bubble Wrap';
   }
   $('gmDot').className = 'dot ' + dot;
+  if (c === 'frozen') {
+    const f = status.frozen || {};
+    if ($('fzState')) $('fzState').textContent = f.open ? `Open: ${(f.left ?? 1000000).toLocaleString('en-US')} ice left${(f.round || 1) > 1 ? ` (round ${f.round})` : ''}` : 'Not open';
+    if ($('playFz')) $('playFz').textContent = f.open ? 'Frozen Lake is open' : 'Play Frozen Lake';
+  }
   if (c === 'ocean') {
     const o = status.ocean || {};
     if ($('ocState')) $('ocState').textContent = o.open ? `Open: level ${o.level}/5 · ${(o.litres || 0).toLocaleString('en-US')} litres left · ${(o.coins || 0).toLocaleString('en-US')} coins` : 'Not open';
@@ -1910,7 +1921,7 @@ function renderStatus() {
 }
 
 // ----- Games screen (covers) and the game page -----
-const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean' };
+const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', frozen: 'Frozen Lake' };
 let view = 'home';
 const coverHtml = g => g.cover
   ? `<img src="/cover/${encodeURIComponent(g.id)}?v=${g.cover}" alt="" onerror="this.outerHTML='<div class=blank>'+this.dataset.name+'</div>'" data-name="${esc(esc(g.name))}">`
@@ -2083,7 +2094,7 @@ connectGiftHype();`;
 function renderConnector() {
   renderPlay();
   // Bubble Wrap is its own game: nothing to pick
-  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean';
+  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'frozen';
   document.querySelectorAll('[data-conn]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.conn === game.connector)));
   const box = $('connBox');
   const m = game.minecraft;
@@ -2101,6 +2112,15 @@ function renderConnector() {
       <p class="hint">Unity, Godot, Python and most engines have a WebSocket client too: connect to the same address and read the same JSON.</p>
     </details>`;
     $('wsCopy').onclick = () => { navigator.clipboard.writeText(WS_SNIPPET(port)); toast('Code copied'); };
+  } else if (game.connector === 'frozen') {
+    const f = status.frozen || {};
+    box.innerHTML = `<div class="conn-box">
+        <p class="wide" style="margin:0"><b>Scrub 1,000,000 ice off a frozen lake</b>, in 3D, first person. A frozen lake in a snowy mountain village at night, under the northern lights. Push the scrubber with <b>W A S D</b> and steer with the mouse (click the game first): the thick frost comes off in its path and the clear blue ice shows through, while <b>ICE LEFT</b> counts down from 1,000,000 (about 15 minutes with no gifts). Gifts <b>freeze more ice</b> over the lake, <b>melt ice</b> for you, <b>punch</b> or <b>slap</b> you sliding across the ice, or start a <b>reset countdown</b>: at 0 the whole lake freezes over again, unless someone sends the save gift. Clear it all and a new round starts. <b>Esc</b> in the game opens its menu.</p>
+        <p class="wide" style="margin:0"><span class="pill" id="fzState">${f.open ? `Open: ${(f.left ?? 1000000).toLocaleString('en-US')} ice left` : 'Not open'}</span></p>
+        <div class="wide row"><button class="small ghost danger" id="fzReset" title="The whole lake frozen over again: 1,000,000 ice left (Esc in the game does this too)" style="margin-left:auto">Freeze the lake again</button></div>
+      </div>
+      <p class="hint"><b>How to stream it:</b> press <b>Play Frozen Lake</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Frozen Lake · Unbound"). The ice is saved as you go, so next stream you carry on where you stopped.</p>`;
+    $('fzReset').onclick = async () => { if (!confirm('Freeze the whole lake again?\n\n1,000,000 ice left again.')) return; try { await api('/api/frozen/refreeze', {}); toast('The lake froze over: 1,000,000 ice to go'); } catch (e) { toast(e.message, true); } };
   } else if (game.connector === 'ocean') {
     const o = status.ocean || {};
     box.innerHTML = `<div class="conn-box">
@@ -2164,6 +2184,11 @@ let playing_ = false;
 function renderPlay() {
   const box = $('playBox');
   if (!box) return;
+  if (game?.connector === 'frozen') {
+    box.innerHTML = `<button class="hot play-btn" id="playFz" title="Opens Frozen Lake in a window of its own">${status.frozen?.open ? 'Frozen Lake is open' : 'Play Frozen Lake'}</button>`;
+    $('playFz').onclick = async () => { try { await api('/api/frozen/open', {}); toast('Frozen Lake is opening in its own window'); } catch (e) { toast(e.message, true); } };
+    return;
+  }
   if (game?.connector === 'ocean') {
     box.innerHTML = `<button class="hot play-btn" id="playOc" title="Opens Drink the Ocean in a window of its own">${status.ocean?.open ? 'Drink the Ocean is open' : 'Play Drink the Ocean'}</button>`;
     $('playOc').onclick = async () => { try { await api('/api/ocean/open', {}); toast('Drink the Ocean is opening in its own window'); } catch (e) { toast(e.message, true); } };
@@ -2374,6 +2399,11 @@ const ACTION_TYPES = {
   command: { label: 'Custom command', conn: 'minecraft', fields: { command: { text: 'e.g. give {player} diamond 5', def: '' } } },
   message: { label: 'Send to my game', conn: 'websocket', fields: { name: { text: 'action name, e.g. spawnEnemy', def: '' }, amount: { label: 'amount', def: 1, min: 1 } } },
   keys: { label: 'Press keys', conn: 'keys', fields: { keys: { text: 'e.g. {SPACE} or w', def: '' }, times: { label: 'times', def: 1, min: 1 } } },
+  frozenAdd: { label: 'Freeze more ice', conn: 'frozen', desc: 'Frost creeps back over that much of the cleaned ice (more ice left), from a spot on the lake', fields: { amount: { label: 'ice', def: 10000, min: 1, max: 1000000, step: 1000 } } },
+  frozenRemove: { label: 'Melt ice for you', conn: 'frozen', desc: 'A warm wave goes out from you and melts that much ice (less ice left)', fields: { amount: { label: 'ice', def: 10000, min: 1, max: 1000000, step: 1000 } } },
+  frozenKnock: { label: 'Punch / slap', conn: 'frozen', desc: 'A giant glove punches you (far) or a giant hand slaps you (spinning) and you slide across the ice. More of them queue up', fields: { style: { label: 'hit', def: 'punch', choices: [['punch', 'Punch (slides you far)'], ['slap', 'Slap (spins you round)']] }, times: { label: 'times', def: 1, min: 1, max: 50 } } },
+  frozenReset: { label: 'Reset countdown', conn: 'frozen', desc: 'A blizzard rolls in and a countdown starts (in the game and on the stream overlay). At 0 the whole lake freezes over again (1,000,000 ice left), unless someone sends the save gift. A shield blocks it', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
+  frozenSave: { label: 'Save from the reset', conn: 'frozen', desc: 'Stops the reset countdown (the sun breaks through the blizzard). With no countdown running, you get a shield that blocks the next one' },
   oceanAdd: { label: 'Add water', conn: 'ocean', desc: 'Pours that many litres into the ocean (it floods up over the sand if it goes past the shoreline)', fields: { amount: { label: 'litres', def: 100000, min: 1, max: 1000000000, step: 1000 } } },
   oceanRemove: { label: 'Remove water', conn: 'ocean', desc: 'Takes that many litres out of the ocean for you, and pays you coins', fields: { amount: { label: 'litres', def: 250000, min: 1, max: 1000000000, step: 1000 }, coins: { label: 'coins to you', def: 1000, min: 0, max: 10000000 } } },
   oceanCoins: { label: 'Give coins', conn: 'ocean', desc: 'Coins to spend at the Tiki Trader', fields: { amount: { label: 'coins', def: 1000, min: 1, max: 10000000 } } },

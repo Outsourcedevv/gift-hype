@@ -7,6 +7,7 @@
 //   bubblewrap - Bubble Wrap, Unbound's own game (public/bubblewrap.html, in a window of its own)
 //   keepquiet  - Keep Quiet, Unbound's own runner: a spider chases you, louder = faster (public/keepquiet.html)
 //   ocean      - Drink the Ocean, Unbound's own game: drink a lagoon dry with a straw (public/ocean.html)
+//   frozen     - Frozen Lake, Unbound's own game: scrub 1,000,000 ice off a frozen lake (public/frozen.html)
 //   keys      - key presses sent to whatever window is in front (works in many PC games)
 //   none      - sounds and overlay only
 //
@@ -152,7 +153,7 @@ function normalizeGame(g) {
         // Cover picture on the games screen: '' (none), 'file:<name>' (uploaded, in data/covers)
         // or a link to an official store picture (downloaded once, then kept in data/covers).
         cover: typeof g.cover === 'string' && (/^file:[\w.-]+$/.test(g.cover) || isCoverUrl(g.cover)) ? g.cover : '',
-        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean'].includes(g.connector) ? g.connector : 'none',
+        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean', 'frozen'].includes(g.connector) ? g.connector : 'none',
         // serverFolder: a server found on this PC; its RCON port and password are read from its
         // server.properties. Without one, host/port/password are used as typed.
         // single: a singleplayer world (world = its folder name in .minecraft/saves) instead of a server
@@ -429,6 +430,34 @@ function oceanCover() {
     } catch { return ''; }
 }
 const makeOceanGame = (name = 'Drink the Ocean') => normalizeGame({ id: newId(), name, connector: 'ocean', cover: oceanCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(OCEAN_RULES) }] });
+// ---------- Frozen Lake: scrub 1,000,000 ice off a frozen lake (Unbound's own game, public/frozen.html) ----------
+// ICE LEFT counts down from 1,000,000. Gifts freeze more over (add), melt some for you (remove), punch or
+// slap you sliding across the ice, or start the reset (the whole lake freezes over again unless it's saved).
+// The ice is kept in data/frozen.json, so it carries on next stream.
+const FROZEN_RULES = [
+    { gift: 'Follow', sound: 'builtin/bonk.mp3', label: '+2,000 ice', actions: [{ type: 'frozenAdd', amount: 2000 }] },
+    { gift: 'Rose', sound: 'builtin/bonk.mp3', label: '+5,000 ice', actions: [{ type: 'frozenAdd', amount: 5000 }] },
+    { gift: 'Finger Heart', sound: 'builtin/whoosh.mp3', label: 'Slap', actions: [{ type: 'frozenKnock', style: 'slap', times: 1 }] },
+    { gift: 'Perfume', sound: 'builtin/cha-ching.mp3', label: 'Melts 10,000 ice', actions: [{ type: 'frozenRemove', amount: 10000 }] },
+    { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: '+25,000 ice', actions: [{ type: 'frozenAdd', amount: 25000 }] },
+    { gift: 'Hand Hearts', sound: 'builtin/fahh.mp3', label: 'Punch', actions: [{ type: 'frozenKnock', style: 'punch', times: 1 }] },
+    { gift: 'Corgi', sound: 'builtin/level-up.mp3', label: 'Melts 50,000 ice', actions: [{ type: 'frozenRemove', amount: 50000 }] },
+    { gift: 'Money Gun', sound: 'builtin/wrong-buzzer.mp3', label: '+100,000 ice', actions: [{ type: 'frozenAdd', amount: 100000 }] },
+    { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'Reset in 60s', perCount: false, actions: [{ type: 'frozenReset', seconds: 60 }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves the lake', perCount: false, actions: [{ type: 'frozenSave' }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Melts 250,000 ice', actions: [{ type: 'frozenRemove', amount: 250000 }] },
+    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: '+500,000 ice', actions: [{ type: 'frozenAdd', amount: 500000 }] },
+];
+const FROZEN_FILE = path.join(DATA, 'frozen.json');
+function frozenCover() {
+    try {
+        fs.mkdirSync(COVERS_DIR, { recursive: true });
+        const to = path.join(COVERS_DIR, 'frozen.jpg'), from = path.join(ROOT, 'public', 'img', 'game-frozen.jpg');
+        if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+        return fs.existsSync(to) ? 'file:frozen.jpg' : '';
+    } catch { return ''; }
+}
+const makeFrozenGame = (name = 'Frozen Lake') => normalizeGame({ id: newId(), name, connector: 'frozen', cover: frozenCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(FROZEN_RULES) }] });
 const KQ_FILE = path.join(DATA, 'keepquiet.json');
 function kqCover() {
     try {
@@ -690,6 +719,11 @@ if (!settings.oceanRemoveCoins) {
         if (changed) saveGame(g);
     }
     settings.oceanRemoveCoins = true; saveSettings();
+}
+// Frozen Lake is added once (2.66)
+if (!settings.frozenGame) {
+    if (!Object.values(games).some(g => g.connector === 'frozen')) { const f = makeFrozenGame(); games[f.id] = f; saveGame(f); }
+    settings.frozenGame = true; saveSettings();
 }
 // Keep Quiet is added once too
 if (!settings.kqGame) {
@@ -1479,6 +1513,7 @@ async function runAction(game, a, ctx) {
     if (game.connector === 'bubblewrap' && /^bubble/.test(a.type)) return bubbleAction(a, ctx);
     if (game.connector === 'keepquiet' && /^kq/.test(a.type)) return kqAction(a, ctx);
     if (game.connector === 'ocean' && /^ocean/.test(a.type)) return oceanAction(a, ctx);
+    if (game.connector === 'frozen' && /^frozen/.test(a.type)) return frozenAction(a, ctx);
     if (a.type === 'command') {
         if (game.connector !== 'minecraft') return;
         for (let i = 0; i < times; i++) await mc(fill(a.command || '', ctx)).catch(e => log(`Command failed: ${e.message}`));
@@ -1594,6 +1629,43 @@ function openOceanWindow() {
     spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760'],
         { stdio: 'ignore', detached: true }).on('error', e => log(`Drink the Ocean's window couldn't open: ${e.message}`)).unref();
 }
+// A Frozen Lake gift action, sent to the game's window. Like Drink the Ocean's, every one gets a number and
+// is kept for 15 minutes, so a window that was closed or reloading catches up (and never does one twice)
+let frozenSeq = Date.now();
+const frozenLog = [];
+function frozenSend(ev) {
+    const e = { ...ev, seq: ++frozenSeq, at: Date.now() };
+    frozenLog.push(e);
+    while (frozenLog.length > 3000 || (frozenLog.length && Date.now() - frozenLog[0].at > 15 * 60e3)) frozenLog.shift();
+    broadcast('frozen', e);
+}
+function frozenAction(a, ctx) {
+    const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
+    const base = { from: ctx.from, avatar: ctx.avatar || null, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
+    if (!status.frozen?.open) log('Frozen Lake is not open: the gift waits (up to 15 minutes) and happens when you open it (Play Frozen Lake in Unbound).');
+    const amt = (v, max) => Math.max(0, Math.min(max, Math.round(+v || 0)));
+    if (a.type === 'frozenAdd') frozenSend({ ...base, kind: 'add', amount: Math.min(1e6, amt(a.amount, 1e6) * n) });
+    else if (a.type === 'frozenRemove') frozenSend({ ...base, kind: 'remove', amount: Math.min(1e6, amt(a.amount, 1e6) * n) });
+    else if (a.type === 'frozenKnock') frozenSend({ ...base, kind: 'knock', style: a.style === 'slap' ? 'slap' : 'punch', times: Math.max(1, Math.min(50, amt(a.times || 1, 50) * n)) });
+    // (frozenReset / frozenSave: the reset countdown does those)
+}
+// the whole lake frozen over again: 1,000,000 ice left (a reset nobody saved, or the button)
+function frozenRefreeze(why, by = null, avatar = null) {
+    try { fs.rmSync(FROZEN_FILE, { force: true }); } catch { }
+    frozenSend({ kind: 'refreeze', why: why || null, by, avatar });
+    setStatus({ frozen: { ...(status.frozen || {}), left: 1000000 } });
+    log(`Frozen Lake: the whole lake froze over again${why ? ` (${why})` : ''}, 1,000,000 ice to go.`);
+}
+const frozenOptions = () => ({ bob: settings.frozenBob !== false, vol: Number.isFinite(settings.frozenVol) ? settings.frozenVol : 80 });
+let frozenSeen = 0;
+setInterval(() => { if (status.frozen?.open && Date.now() - frozenSeen > 9000) setStatus({ frozen: { ...status.frozen, open: false } }); }, 3000);
+function openFrozenWindow() {
+    const url = `http://localhost:${settings.port}/frozen`;
+    if (NO_OPEN) return;
+    if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
+    spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760'],
+        { stdio: 'ignore', detached: true }).on('error', e => log(`Frozen Lake's window couldn't open: ${e.message}`)).unref();
+}
 function kqLevel1(why) {
     try { const st = readJson(KQ_FILE, {}); writeJson(KQ_FILE, { ...st, level: 1, at: Date.now() }); } catch { }
     broadcast('kq', { kind: 'level1', why: why || null });
@@ -1667,7 +1739,7 @@ function resetPublic() {
     return { active: true, secondsLeft: Math.min(dropperReset.total, left), warn: left > dropperReset.total, total: dropperReset.total, saveGift: dropperReset.save, by: dropperReset.by, avatar: dropperReset.avatar || null };
 }
 // the reset and the save: the Dropper's / Wipeout's, and Bubble Wrap's (there a reset brings the whole sheet back)
-const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave']);
+const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'frozenReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'frozenSave']);
 function saveGiftOf(game) {
     const r = rulesOf(game).find(x => x.actions.some(a => SAVE_TYPES.has(a.type)));
     return r ? { name: r.gift, image: findGift(r.gift)?.image || r.image || null } : null;
@@ -1680,17 +1752,18 @@ function dropperResetGift(game, rule, from, avatar = null) {
         const secs = Math.max(5, Math.min(600, Math.round(+reset.seconds || 60)));
         // (Drink the Ocean: "THE KRAKEN IS COMING!" for 5 seconds first, then the countdown starts)
         const warn = game.connector === 'ocean' ? 5 : 0;
-        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean' };
+        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean', frozen: game.connector === 'frozen' };
         clearInterval(resetTicker);
         resetTicker = setInterval(() => {
             if (!dropperReset) return clearInterval(resetTicker);
             if (Date.now() >= dropperReset.endsAt) {
-                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean; dropperReset = null; clearInterval(resetTicker);
+                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean, frozen = dropperReset.frozen; dropperReset = null; clearInterval(resetTicker);
                 broadcast('stopSound', { id: 'reset' });
                 broadcast('reset', { active: false, event: 'done', by, avatar: av });
                 if (bubble) bubbleNewSheet(`${by}'s reset ran out`);
                 if (kq) kqLevel1(`${by}'s reset ran out`);
                 if (ocean) oceanLevel1(`${by}'s reset ran out`, by, av);
+                if (frozen) frozenRefreeze(`${by}'s reset ran out`, by, av);
                 return;
             }
             broadcast('reset', resetPublic());
@@ -1729,7 +1802,7 @@ async function handleGift(giftName, count, from, image, coins, avatar = null) {
     log(`${from} ${entry.event === 'follow' ? 'followed you' : `sent ${count > 1 ? count + ' x ' : ''}${giftName}`}${rule ? ` -> ${entry.did}` : ' (nothing set up for it)'}`);
     if (!rule) return;
 
-    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' ? dropperResetGift(game, rule, from, avatar) : null;
+    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'frozen' ? dropperResetGift(game, rule, from, avatar) : null;
     // a reset's sound plays on (looping) for the whole countdown, until it's saved or runs out
     const soundFile = pickSound(rule.sound);
     // the part that plays: the gift's own cut (not for random sounds: each is a different file), and the
@@ -2121,6 +2194,27 @@ const routes = {
     'POST /api/ocean/level1': () => { oceanLevel1(); return { ok: true }; },
     'GET /api/ocean/options': () => oceanOptions(),
     'POST /api/ocean/options': b => { if (typeof b.bob === 'boolean') settings.oceanBob = b.bob; if (b.hud && typeof b.hud === 'object') settings.oceanHud = cleanOceanHud(b.hud); if (b.vol && typeof b.vol === 'object') settings.oceanVol = cleanOceanVol(b.vol); if (Number.isFinite(+b.money) && b.money !== null) settings.oceanMoney = Math.max(25, Math.min(2000, Math.round(+b.money))); saveSettings(); const o = oceanOptions(); broadcast('ocean', { kind: 'options', ...o }); return o; },
+    // Frozen Lake: the ice is a 1000 x 1000 grid, one bit a square (1 = still ice), kept as base64
+    'GET /api/frozen/state': () => readJson(FROZEN_FILE, {}),
+    'POST /api/frozen/save': b => {
+        const data = typeof b.data === 'string' && b.data.length <= 200000 && /^[A-Za-z0-9+/=]*$/.test(b.data) ? b.data : null;
+        if (!data) throw new Error('Bad ice');
+        const n = (v, lo, hi) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : lo;
+        const board = list => (Array.isArray(list) ? list : []).slice(0, 5).map(x => ({ name: String(x?.name || '').slice(0, 40), n: n(x?.n, 0, 1e9) })).filter(x => x.name);
+        writeJson(FROZEN_FILE, { data, fmt: b.fmt === 'rle' ? 'rle' : 'bits', x: Number.isFinite(+b.x) ? +b.x : 0, z: Number.isFinite(+b.z) ? +b.z : 0, round: n(b.round, 1, 1e6), helpers: board(b.helpers), griefers: board(b.griefers), at: Date.now() });
+        return { ok: true };
+    },
+    'POST /api/frozen/hello': b => {
+        frozenSeen = Date.now();
+        const next = { open: true, left: Math.max(0, Math.min(1000000, Math.round(+b.left || 0))), round: Math.max(1, Math.round(+b.round || 1)) };
+        if (!status.frozen?.open || Math.abs((status.frozen.left || 0) - next.left) >= 500 || status.frozen.round !== next.round) setStatus({ frozen: next });
+        return { ok: true };
+    },
+    'POST /api/frozen/missed': b => { const after = +b.after || 0; return { seq: frozenSeq, events: after > 0 ? frozenLog.filter(e => e.seq > after) : [] }; },
+    'POST /api/frozen/open': () => { openFrozenWindow(); return { ok: true }; },
+    'POST /api/frozen/refreeze': () => { frozenRefreeze(); return { ok: true }; },
+    'GET /api/frozen/options': () => frozenOptions(),
+    'POST /api/frozen/options': b => { if (typeof b.bob === 'boolean') settings.frozenBob = b.bob; if (Number.isFinite(+b.vol)) settings.frozenVol = Math.max(0, Math.min(100, Math.round(+b.vol))); saveSettings(); const o = frozenOptions(); broadcast('frozen', { kind: 'options', ...o }); return o; },
     'POST /api/kq/level1': () => { kqLevel1(); return { ok: true }; },
     'POST /api/kq/wheel': b => kqWheelLanded(b || {}),
     'GET /api/kq/options': () => kqOptions(),
@@ -2150,6 +2244,7 @@ const routes = {
         if (b.connector === 'bubblewrap') { const bg = makeBubbleGame(String(b.name || 'Bubble Wrap').slice(0, 60)); games[bg.id] = bg; saveGame(bg); setActive(bg.id); return { ok: true, id: bg.id }; }
         if (b.connector === 'keepquiet') { const kg = makeKqGame(String(b.name || 'Keep Quiet').slice(0, 60)); games[kg.id] = kg; saveGame(kg); setActive(kg.id); return { ok: true, id: kg.id }; }
         if (b.connector === 'ocean') { const og = makeOceanGame(String(b.name || 'Drink the Ocean').slice(0, 60)); games[og.id] = og; saveGame(og); setActive(og.id); return { ok: true, id: og.id }; }
+        if (b.connector === 'frozen') { const fg = makeFrozenGame(String(b.name || 'Frozen Lake').slice(0, 60)); games[fg.id] = fg; saveGame(fg); setActive(fg.id); return { ok: true, id: fg.id }; }
         const g = normalizeGame({ id: newId(), name: b.name || 'New game', connector: b.connector || 'none', cover: /minecraft/i.test(b.name || '') && b.connector === 'minecraft' ? MINECRAFT_COVER : '', rules: [] });
         if (g.connector === 'minecraft') g.minecraft.serverFolder = findServers().find(f => f.rcon)?.folder || '';
         games[g.id] = g;
@@ -2328,7 +2423,7 @@ function allowed(req) {
     return true;
 }
 
-const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html' };
+const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html', '/frozen': 'frozen.html' };
 
 // ---------- Covers ----------
 const coverVersion = g => g.cover ? crypto.createHash('md5').update(g.cover).digest('hex').slice(0, 8) : '';
