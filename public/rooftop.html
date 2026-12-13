@@ -278,6 +278,14 @@ body.ending #top, body.ending #legend, body.ending #clock, body.ending #cross, b
 #menu .sure { margin: 0 0 10px; padding: 12px; border-radius: 14px; background: rgba(255,90,90,.14); border: 1px solid rgba(255,90,90,.45); font-weight: 800; }
 #menu .sure p { margin: 0 0 10px; }
 #menu .row2 { display: flex; gap: 10px; } #menu .row2 .btn { margin: 0; }
+#menu .pick { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: rgba(255,255,255,.07); }
+#menu .pick .pl { font: 400 18px 'Lilita', sans-serif; color: #ffe08a; letter-spacing: .5px; white-space: nowrap; margin-right: auto; }
+#menu .pick .pm { width: 40px; height: 40px; border: 0; border-radius: 12px; background: rgba(255,255,255,.12); color: #fff; font: 400 26px 'Lilita', sans-serif; cursor: pointer; line-height: 1; }
+#menu .pick .pm:hover { background: rgba(255,255,255,.2); }
+#menu .pick input { width: 86px; height: 40px; border: 2px solid rgba(255,210,58,.35); border-radius: 12px; background: rgba(0,0,0,.35); color: #fff; font: 400 24px 'Lilita', sans-serif; text-align: center; -moz-appearance: textfield; }
+#menu .pick input::-webkit-outer-spin-button, #menu .pick input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+#menu .pick input:focus { outline: none; border-color: #ffd23a; }
+#menu .pick .bpick { width: auto; margin: 0; padding: 8px 18px; font-size: 22px; white-space: nowrap; background: linear-gradient(180deg, #c77dff, #7a2fd0); }
 #menu .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
 #menu .opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,.07); border: 0; color: #fff; font: 700 14px 'Segoe UI', sans-serif; cursor: pointer; }
 #menu .opt b { font-size: 12px; padding: 2px 9px; border-radius: 99px; background: rgba(255,210,58,.22); color: #ffe08a; }
@@ -340,13 +348,14 @@ body.ending #top, body.ending #legend, body.ending #clock, body.ending #cross, b
   <p class="stat" id="mStat"></p>
   <button class="btn go" id="mResume">CONTINUE</button>
   <div class="row2" style="margin-bottom:10px"><button class="btn b50" id="m50">50 FLOOR MODE</button><button class="btn b100" id="m100">100 FLOOR MODE</button></div>
+  <div class="pick"><span class="pl">ANY FLOORS</span><button class="pm" id="mMinus" title="Fewer floors (hold Shift for 10)">−</button><input id="mN" type="number" min="1" max="1000" step="1" inputmode="numeric" aria-label="How many floors"><button class="pm" id="mPlus" title="More floors (hold Shift for 10)">+</button><button class="btn bpick" id="mGo">PLAY</button></div>
   <button class="btn rs" id="mReset">BACK TO FLOOR 1</button>
   <div class="sure" id="mSure" hidden><p id="mSureTxt">Start again from floor 1?</p><div class="row2"><button class="btn rs" id="mYes">YES</button><button class="btn ghost" id="mNo">CANCEL</button></div></div>
   <div class="opts">
     <button class="opt" id="oSound">Sound <b></b></button><button class="opt" id="oBob">View bobbing <b></b></button>
     <button class="opt" id="oQuality">Graphics <b></b></button><button class="opt" id="oLook">Mouse speed <b></b></button>
     <button class="opt" id="oFov">Field of view <b></b></button><button class="opt" id="oClock">Run clock <b></b></button>
-    <button class="opt" id="oFloors" title="How many floors the next run has (the title screen's buttons pick 50 or 100)">Floors <b></b></button><button class="opt" id="oLegend">Gift pictures <b></b></button>
+    <button class="opt" id="oFloors" title="How many floors the next run has: pick any number with the ANY FLOORS box above">Floors <b></b></button><button class="opt" id="oLegend">Gift pictures <b></b></button>
   </div>
   <div class="keys"><kbd>W A S D</kbd> run &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Ctrl</kbd> / <kbd>C</kbd> slide<br>Jump next to a <b>grey wall panel</b> to <b>wall run</b> over a gap &nbsp; <b>Yellow edge</b> = jump it, <b>red edge</b> = slide under<br><kbd>Enter</kbd> continue &nbsp; <kbd>N</kbd> new 50 &nbsp; <kbd>H</kbd> new 100 &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Esc</kbd> menu</div>
 </div></div>
@@ -474,6 +483,29 @@ const lavaMat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } }, toneMa
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
   fragmentShader: `uniform float t; varying vec2 vUv; float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   void main(){ vec2 p = vUv*vec2(4.,8.); float v = n(p+vec2(t*.3,t*.5))*.6+n(p*2.3-vec2(t*.4,0.))*.4; vec3 c = mix(vec3(.75,.05,.01), vec3(2.1,.8,.06), smoothstep(.45,.8,v)); c *= mix(.3, 1., smoothstep(.18,.42,v)); float e = smoothstep(0.,.04,vUv.x)*smoothstep(1.,.96,vUv.x); gl_FragColor = vec4(c*(.75+.25*e),1.); }` });
+const FIRE_T = { value: 0 };
+const FLAME_VS = `uniform float t; uniform float seed; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+  void main(){ vUv = uv; vec3 p = position; float h = uv.y;
+    p.x += sin(t * 9. + h * 5. + seed) * .07 * h; p.z += cos(t * 7.3 + h * 4. + seed * 1.7) * .07 * h;
+    vec4 mv = modelViewMatrix * vec4(p, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
+const FLAME_FS = `uniform float t; uniform float seed; uniform float core; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+  float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }
+  float fbm(vec2 p){ return ns(p) * .55 + ns(p * 2.1 + 3.7) * .3 + ns(p * 4.3 + 7.1) * .15; }
+  void main(){ float h = vUv.y; vec2 q = vec2(vUv.x * 7. + seed, h * 2.6 - t * (core > .5 ? 4.2 : 3.2));
+    float n = fbm(q), n2 = fbm(q * 1.9 + 11.);
+    float top = smoothstep(1.0, 0.25, h + (n - .5) * .9 + (n2 - .5) * .35);
+    float bot = smoothstep(0.0, 0.05, h);
+    float rim = pow(abs(dot(normalize(vN), normalize(vV))), core > .5 ? .8 : 1.4);
+    float heat = clamp(h * 1.15 + (n - .5) * .45 - (core > .5 ? .25 : 0.), 0., 1.);
+    vec3 c = core > .5 ? mix(vec3(1., .86, .42), vec3(1., .5, .08), smoothstep(.1, .6, heat)) : mix(vec3(1., .55, .1), vec3(.9, .2, .03), smoothstep(.15, .55, heat));
+    c = mix(c, vec3(.45, .06, .02), smoothstep(.6, 1., heat));
+    float a = top * bot * rim * (.45 + .7 * n * n2 * 2.) * (core > .5 ? .9 : .75);
+    gl_FragColor = vec4(c * a * (core > .5 ? 1.35 : 1.1), a); }`;
+function flameShader(core, seed) {
+  return track(new THREE.ShaderMaterial({ uniforms: { t: FIRE_T, seed: { value: seed }, core: { value: core ? 1 : 0 } }, vertexShader: FLAME_VS, fragmentShader: FLAME_FS,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
+}
 const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 0.5, 0.06), transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
 const steamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.35, 1.4), transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
 const steamCore = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.65, 1.7), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
@@ -608,11 +640,11 @@ function spec(n, target) {
   const r = rng(n * 7919 + target * 13 + 5), t = clamp((n - 1) / Math.max(1, target - 2), 0, 1);
   if (n >= target) return roofSpec(r);
   const th = themeOf(n), T = THEMES[th];
-  // every hall takes about 16 s to run clean (95 m on floor 1, then 108 to 120 m); harder floors pack more in
+  // every hall takes about 16 s to run clean (118 m on floor 1, then 134 to 148 m); harder floors pack more in
   // floor 0 and the minus floors are short and easy (about 6 s): just get back up
-  const Lt = n <= 0 ? 48 : n === 1 ? 95 : 108 + t * 12;
+  const Lt = n <= 0 ? 56 : n === 1 ? 118 : 134 + t * 14;
   const obs = []; let z = -9, cpZ = null, last = '';
-  const spacing = () => { z -= Math.max(6.5, 11 - t * 3.5) * (0.8 + r() * 0.4); };
+  const spacing = () => { z -= Math.max(5.2, 8.6 - t * 3.0) * (0.8 + r() * 0.4); };   // about a second apart at a run
   for (let q = 0; z > -(Lt - 14) && q < 40; q++) {
     if (cpZ === null && z < -Lt / 2 + 4) { cpZ = z - 1.5; z -= 7; }
     let kind = T.pool[Math.floor(r() * T.pool.length)];
@@ -624,7 +656,7 @@ function spec(n, target) {
     // what's at the bottom of a gap: a long drop, a bed of spikes, or lava
     const pitFloor = () => T.water ? 'water' : n < 3 ? 'void' : ['void', 'spikes', 'lava'][Math.floor(r() * 3)];
     if (kind === 'gap') {
-      const long = n > 2 && r() < .55 + t * .3, L = long ? 7.4 + t * 1.8 + r() * .8 : 3.4 + r() * (0.6 + t * .6);
+      const long = n > 2 && r() < .55 + t * .3, L = long ? 8.2 + t * 2.0 + r() * .9 : 3.8 + r() * (0.8 + t * .7);
       add({ kind: 'gap', z0: z, z1: z - L, water: !!T.water, pit: pitFloor(), panel: long ? (r() < .5 ? -1 : 1) : 0 }); z -= L;
     } else if (kind === 'bridge') {
       // a long gap with a narrow way across: a wooden plank, or a steel catwalk with yellow rails
@@ -677,7 +709,7 @@ function spec(n, target) {
     else if (kind === 'saw') { const items = [{ z: z, ph: r() * 6, sp: 1.6 + t }, { z: z - 2.6, ph: r() * 6 + 3, sp: 1.6 + t }]; add({ kind: 'saw', z0: z + .5, z1: z - 3.1, items }); z -= 2.6; }
     else if (kind === 'mover') { const k = 2 + (r() < t + .3 ? 1 : 0), items = []; for (let i = 0; i < k; i++) items.push({ z: z - i * 3.4, ph: r() * 6, sp: 1.1 + t * .8 + r() * .3, w: 2.2 }); add({ kind: 'mover', z0: z + .5, z1: z - (k - 1) * 3.4 - .5, items }); z -= (k - 1) * 3.4; }
     else if (kind === 'forklift') { add({ kind: 'forklift', z0: z + 1.4, z1: z - 1.4, z, ph: r() * 6, sp: 1.0 + t * .6 }); }
-    else if (kind === 'cars') { const L = 26; add({ kind: 'cars', z0: z, z1: z - L, lanes: [-2.9, 0, 2.9], sp: 8 + t * 4, seed: Math.floor(r() * 1e6) }); z -= L; }
+    else if (kind === 'cars') { const L = 26; z -= 10; add({ kind: 'cars', z0: z, z1: z - L, lanes: [-2.9, 0, 2.9], sp: 8 + t * 4, seed: Math.floor(r() * 1e6) }); z -= L + 19; }   // (10 m before and 19 m after it for the cars to drive in and out of)
     spacing();
   }
   if (cpZ === null) { cpZ = z - 1.5; z -= 7; }
@@ -782,7 +814,7 @@ function buildHall() {
   lightInfo = [...new Set(spots.map(s => s[1]))];
   // the glass walls: frames every 3 m, a rail, the glass
   // the basement is under the ground: concrete walls, no windows
-  if (T.red) { const cw = mat({ map: Object.assign(TEX.concrete.clone(), { needsUpdate: true }), color: '#6a5254', roughness: .95 }); cw.map.repeat.set(len / 4, 1); for (const sx of [-1, 1]) { box(0.3, HT + 0.6, len, cw, sx * (W / 2 + 0.15), HT / 2, mid); for (let z = -1.5; z > zf + 1; z -= 6) box(0.5, HT, 0.5, mat({ color: '#4a3a3c', roughness: .9 }), sx * (W / 2 - 0.1), HT / 2, z); } }
+  if (T.red) { const cw = mat({ map: Object.assign(TEX.concrete.clone(), { needsUpdate: true }), color: '#6a5254', roughness: .95 }); cw.map.repeat.set(len / 4, 1); for (const sx of [-1, 1]) { box(0.3, HT + 0.6, len, cw, sx * (W / 2 + 0.15), HT / 2, mid); for (let z = -1.5; z > zf + 1; z -= 6) if (!L.obs.some(h => z < h.z0 + 0.6 && z > h.z1 - 0.6) && Math.abs(z - L.cpZ) > 1.7) box(0.5, HT, 0.5, mat({ color: '#4a3a3c', roughness: .9 }), sx * (W / 2 - 0.1), HT / 2, z); } }
   else for (const sx of [-1, 1]) {
     plane(len, HT, glassMat, sx * W / 2, HT / 2, mid, 0, -sx * Math.PI / 2);
     box(0.14, 0.12, len, mullMat, sx * W / 2, 0.06, mid); box(0.14, 0.14, len, mullMat, sx * W / 2, HT - 0.07, mid); box(0.08, 0.06, len, mullMat, sx * W / 2, 1.05, mid);
@@ -794,7 +826,19 @@ function buildHall() {
   // the vault and the server room: light strips along the top of the walls (red when the vault's alarm is going)
   if (L.th === 'vault' || L.th === 'servers' || L.th === 'basement') { const sm = L.alarm || L.th === 'basement' ? glow(2.2, .08, .06) : L.th === 'vault' ? glow(.3, .9, 2.2) : glow(.2, 1.6, 1.8); for (const sx of [-1, 1]) box(0.05, 0.08, len, sm, sx * (W / 2 - 0.05), HT - 0.35, mid); }
   // mechanical: pipes along the ceiling
-  if (L.th === 'mech') { const pm2 = metal({ color: '#c8622a', roughness: .5, metalness: .3 }); for (const [x, r2] of [[-3.4, .16], [-2.9, .1], [3.1, .2]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r2, r2, len, 10), pm2); c.rotation.x = Math.PI / 2; c.position.set(x, HT - 0.3, mid); world.add(c); } }
+  if (L.th === 'mech') {
+    // they go up into the ceiling either side of each crusher (they'd go through its housing), with a flange and a bend
+    const pm2 = metal({ color: '#c8622a', roughness: .5, metalness: .3 }), cuts = L.obs.filter(o => o.kind === 'crusher').map(o => [o.z + 1.5, o.z - 1.5]).sort((a, b) => b[0] - a[0]);
+    const runs = []; let za = 0; for (const [c0, c1] of cuts) { runs.push([za, c0]); za = c1; } runs.push([za, zf]);
+    for (const [x, r2] of [[-3.4, .16], [-2.9, .1], [3.1, .2]]) for (const [a, b] of runs) {
+      if (a - b < 0.6) continue;
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(r2, r2, a - b, 10), pm2); c.rotation.x = Math.PI / 2; c.position.set(x, HT - 0.3, (a + b) / 2); world.add(c);
+      for (const [ez, cut] of [[a, a < -0.1], [b, b > zf + 0.1]]) if (cut) {
+        const up = new THREE.Mesh(new THREE.CylinderGeometry(r2, r2, 0.3 + r2, 10), pm2); up.position.set(x, HT - 0.15 + r2 / 2, ez + (ez === a ? -r2 : r2)); world.add(up);
+        const fl = new THREE.Mesh(new THREE.CylinderGeometry(r2 + 0.05, r2 + 0.05, 0.05, 12), darkSteel); fl.position.set(x, HT - 0.03, up.position.z); world.add(fl);
+      }
+    }
+  }
   // the end wall: grey, with a narrow door in the middle, and the next floor's stairwell behind it
   box((W - DW) / 2, HT, 0.3, endWallMat, -(W + DW) / 4, HT / 2, zf); box((W - DW) / 2, HT, 0.3, endWallMat, (W + DW) / 4, HT / 2, zf);
   box(DW, HT - DH, 0.3, endWallMat, 0, DH + (HT - DH) / 2, zf);
@@ -821,7 +865,7 @@ function buildPit(p, T) {
   if (p.pit === 'spikes') {
     const cg = new THREE.ConeGeometry(0.13, 0.7, 5); cg.translate(0, 0.35, 0);
     const nx = Math.floor(W / 0.36), nz = Math.max(2, Math.floor(pl / 0.36)), im = new THREE.InstancedMesh(cg, darkSteel, nx * nz), m4 = new THREE.Matrix4();
-    let k = 0; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { m4.makeTranslation(-W / 2 + (i + .5) * W / nx + (j % 2) * .09, -deep, p.z0 - (j + .5) * pl / nz); im.setMatrixAt(k++, m4); }
+    let k = 0; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const sxp = -W / 2 + (i + .5) * W / nx + (j % 2) * .09; if (p.panel && p.panel * sxp > W / 2 - 1.25) { m4.makeScale(0, 0, 0); im.setMatrixAt(k++, m4); continue; } m4.makeTranslation(sxp, -deep, p.z0 - (j + .5) * pl / nz); im.setMatrixAt(k++, m4); }
     world.add(im);
   }
   if (p.pit === 'lava') { const lg = new THREE.PointLight('#ff5a1a', 6, 9, 1.6); lg.position.set(0, -deep + 1, zc); world.add(lg); }
@@ -843,9 +887,10 @@ function buildPit(p, T) {
   // the wall panel you run along to get over it
   if (p.panel) {
     const x = p.panel * (W / 2 - 0.55), za = p.z0 + 1.4, zb = p.z1 - 1.4, zl = za - zb;
-    box(1.1, HT - 0.5, zl, panelMat, x, (HT - 0.5) / 2 + 0.2, (za + zb) / 2);
+    box(1.1, HT, zl, panelMat, x, HT / 2, (za + zb) / 2);
+    box(1.1, deep, pl, panelMat, x, -deep / 2, zc);                                              // its base, down to the bottom
     box(0.06, 0.12, zl, cyanGlow, p.panel * (W / 2 - 1.12), 1.9, (za + zb) / 2);
-    box(0.06, HT - 0.5, 0.1, cyanGlow, p.panel * (W / 2 - 1.12), (HT - 0.5) / 2 + 0.2, za);
+    for (const ez of [za, zb]) box(0.06, HT - 0.4, 0.1, cyanGlow, p.panel * (W / 2 - 1.12), (HT - 0.4) / 2 + 0.2, ez);
     p.pz0 = za; p.pz1 = zb; p.px = p.panel * (W / 2 - 1.1);
   }
 }
@@ -1195,15 +1240,17 @@ function propRow(o, x0, x1, zc, d, pallets) {
   }
 }
 function buildObstacles() {
+  L.hallN = world.children.length;                    // (for checking what's built where: the hall's things come first, then each obstacle's)
   for (const o of L.obs) {
+    o.n0 = world.children.length;
     const zc = (o.z0 + o.z1) / 2;
     if (o.kind === 'block') {
       const x0 = o.x0 ?? (L.roof ? -7.3 : -W / 2), x1 = o.x1 ?? (L.roof ? 7.3 : W / 2), w = x1 - x0, xc = (x0 + x1) / 2, d = o.z0 - o.z1;
-      if (o.style === 'desk' && M.Desk) { for (let x = x0 + 0.9; x < x1 - 0.5; x += 1.9) { const m = M.Desk.clone(); m.position.set(x, 0, zc); m.rotation.y = Math.PI; m.scale.set(1, o.h / 0.84, 1); world.add(m); } box(w, 0.02, d, mat({ color: '#6b4a30' }), xc, o.h - 0.01, zc); }
+      if (o.style === 'desk' && M.Desk) { const dw = (M.Desk.userData.w ||= new THREE.Box3().setFromObject(M.Desk).getSize(new THREE.Vector3()).x), nd = Math.max(1, Math.round(w / 1.9)), sp = w / nd, sx = Math.min(1, (sp - 0.06) / dw); for (let k = 0; k < nd; k++) { const x = x0 + sp * (k + .5); const m = M.Desk.clone(); m.position.set(x, 0, zc); m.rotation.y = Math.PI; m.scale.set(sx, o.h / 0.84, 1); world.add(m); } box(w, 0.02, d, mat({ color: '#6b4a30' }), xc, o.h - 0.01, zc); }
       else if (o.style === 'block' || o.style === 'pallets') propRow(o, x0, x1, zc, d, o.style === 'pallets');
       else if (o.style === 'books') {
         const wood = mat({ color: '#4a2e1a', roughness: .7 }), bt = TEX.books.clone(); bt.needsUpdate = true; bt.repeat.set(w / 2.2, 1);
-        box(w, o.h, d, wood, xc, o.h / 2, zc); box(w + 0.06, 0.05, d + 0.08, mat({ color: '#5a3a22', roughness: .5 }), xc, o.h + 0.02, zc);
+        box(w, o.h, d, wood, xc, o.h / 2, zc); { const ta = Math.max(-W / 2, x0 - 0.03), tb = Math.min(W / 2, x1 + 0.03); box(tb - ta, 0.05, d + 0.08, mat({ color: '#5a3a22', roughness: .5 }), (ta + tb) / 2, o.h + 0.02, zc); }
         for (const [z, ry] of [[o.z0 + 0.004, 0], [o.z1 - 0.004, Math.PI]]) plane(w - 0.1, o.h - 0.1, mat({ map: bt, roughness: .8 }), xc, o.h / 2, z, 0, ry);
       }
       else if (o.style === 'bricks') box(w, o.h, d, brickMat, xc, o.h / 2, zc);
@@ -1246,7 +1293,7 @@ function buildObstacles() {
       for (const y of o.beams) o.mesh.add(laserBeam(y, o.z));
       const ph = Math.max(...o.beams) + 0.4;
       for (const sx of [-1, 1]) {
-        const x = sx * (W / 2 - 0.12);
+        const x = sx * (W / 2 - 0.2);
         box(0.25, ph, 0.25, darkSteel, x, ph / 2, o.z); box(0.3, 0.12, 0.3, stripeMat, x, ph + 0.06, o.z); box(0.36, 0.08, 0.36, blackMat, x, 0.04, o.z);
         for (const y of o.beams) { box(0.05, 0.13, 0.13, blackMat, x - sx * 0.14, y, o.z); box(0.03, 0.08, 0.08, laserLens, x - sx * 0.16, y, o.z); }
       }
@@ -1275,9 +1322,16 @@ function buildObstacles() {
         const x = -W / 2 + (c + .5) * W / 4, z = o.z0 - 1.2 - rI * 2.4;
         box(1.1, 0.06, 1.1, frame, x, 0.03, z); for (let k = -2; k <= 2; k++) box(0.9, 0.03, 0.05, blackMat, x, 0.075, z + k * 0.18);
         const g = new THREE.Group(); g.position.set(x, 0, z); world.add(g);
-        const outer = new THREE.Mesh(o.steam ? new THREE.CylinderGeometry(0.75, 0.35, 2.8, 12, 1, true) : new THREE.ConeGeometry(0.55, 2.8, 12, 1, true), o.steam ? steamMat : flameMat); outer.position.y = 1.4; g.add(outer);
-        const inner = new THREE.Mesh(o.steam ? new THREE.CylinderGeometry(0.45, 0.2, 2.0, 10, 1, true) : new THREE.ConeGeometry(0.28, 2.0, 10, 1, true), o.steam ? steamCore : flameCore); inner.position.y = 1.0; g.add(inner);
-        o.vents.push({ x, z, g, ph: (c + rI) % 2 ? 0 : Math.PI });
+        // the flame: a flickering tapered column of fire with a white-hot core, a glow on the grate, embers going up
+        const seed = (c * 3.1 + rI * 7.7 + o.z0) % 50;
+        const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.55, 2.8, 24, 10, true), flameShader(false, seed)); outer.position.y = 1.4; g.add(outer);
+        const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.3, 1.9, 18, 8, true), flameShader(true, seed + 13)); inner.position.y = 0.95; g.add(inner);
+        const glowM = track(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.32, 0.05), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+        const gl = new THREE.Mesh(new THREE.CircleGeometry(0.75, 24), glowM); gl.rotation.x = -Math.PI / 2; gl.position.set(x, 0.1, z); world.add(gl);
+        const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(10 * 3), 3));
+        const embers = new THREE.Points(eg, track(new THREE.PointsMaterial({ color: new THREE.Color(2.2, 0.9, 0.2), size: 0.07, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })));
+        embers.frustumCulled = false; embers.position.set(x, 0, z); world.add(embers);
+        o.vents.push({ x, z, g, gl, embers, seed, ph: (c + rI) % 2 ? 0 : Math.PI });
       }
     } else if (o.kind === 'axes') {
       for (const it of o.items) {
@@ -1380,9 +1434,13 @@ function buildObstacles() {
       box(0.36, 1.3, 0.36, mat({ color: '#f2c21b', roughness: .5 }), px, 0.65, o.z); box(0.4, 0.08, 0.4, blackMat, px, 1.32, o.z);
       const piv = new THREE.Group(); piv.position.set(px, 1.15, o.z); world.add(piv);
       const am = mat({ map: TEX.chevron, roughness: .5 }); am.userData.tile = [0.26, 0.13];
-      box(o.len, 0.13, 0.1, am, -o.side * o.len / 2, 0, 0, piv);
-      box(0.12, 0.12, 0.12, glow(2.2, .1, .08), -o.side * (o.len - 0.06), 0, 0, piv);
-      o.piv = piv;
+      // it folds in the middle (the ceiling's too low for it to lift straight up): the inner half lifts, the outer half stays level
+      const half = o.len / 2, hinge = new THREE.Group(); hinge.position.set(-o.side * half, 0, 0); piv.add(hinge);
+      box(half - 0.04, 0.13, 0.1, am, -o.side * (half / 2 - 0.02), 0, 0, piv);
+      box(half, 0.13, 0.1, am, -o.side * half / 2, 0, 0, hinge);
+      const hc = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.16, 12), darkSteel); hc.rotation.x = Math.PI / 2; hinge.add(hc);
+      box(0.12, 0.12, 0.12, glow(2.2, .1, .08), -o.side * (half - 0.06), 0, 0, hinge);
+      o.piv = piv; o.hinge = hinge;
     } else if (o.kind === 'hot') {
       // floor plates in a checker: one half heats up (orange, then glowing red), then the other
       o.pads = []; o.mA = glow(.08, .08, .09); o.mB = glow(.08, .08, .09);
@@ -1417,7 +1475,7 @@ function buildObstacles() {
       o.list = [];
       for (let i = 0; i < 5; i++) {
         const lane = o.lanes[i % 3], hatch = r() < .4, g = makeCar(cols[Math.floor(r() * cols.length)], hatch); world.add(g);
-        o.list.push({ g, x: lane, z: o.z1 - i * 9 - r() * 5, hatch });
+        o.list.push({ g, x: lane, z: o.z0 - 1 - i * (o.z0 - o.z1 + 14) / 5 - r() * 1.5, hatch });
         g.position.set(lane, 0, o.list[i].z);
       }
     }
@@ -1426,7 +1484,8 @@ function buildObstacles() {
 
 // ---------- you ----------
 const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ground: true, slide: 0, wall: 0, wallSide: 0, wallTime: 0, wallCool: 0, step: 0, still: true, coyote: 0, spin: 0, jailUntil: 0 };
-const RUN = 7.4, STRAFE = 4.8, JUMP = 6.9, GRAV = 17, RAD = 0.32;
+const RUN = 9.2, STRAFE = 5.8, JUMP = 6.9, GRAV = 17, RAD = 0.32;
+const MAX_FLOORS = 1000;   // how many floors a run can have, at most (you pick any number from 1)
 let viewBob = true, lookSpeed = 1, muted = false, showClock = true, showLegend = true, nextTarget = 50;
 const keys = new Set();
 let state = 'title';                     // title, play, menu, dead, move (going to another floor), win, end
@@ -1570,6 +1629,7 @@ addEventListener('keydown', e => {
   if (state === 'end') { if (k === 'enter' && !e.repeat) newRun(target); return; }
   if (k === 'escape' && !e.repeat) { if (menuOpen()) { if (running) resume(); } else openMenu(); return; }
   if (menuOpen()) {
+    if (e.target === $('mN')) { if (k === 'enter' && !e.repeat) { e.preventDefault(); playPicked(); } return; }
     if (k === 'enter' && !e.repeat) { running ? resume() : newRun(nextTarget); }
     if (k === 'n' && !e.repeat) newRun(50);
     if (k === 'h' && !e.repeat) newRun(100);
@@ -1795,10 +1855,12 @@ function updateObstacles(dt, t, LL = L, live = true, pz = P.z) {
         const sxz = 0.6 + k * 0.5 + Math.random() * .08 * k, sy = Math.max(0.02, k) * (0.9 + Math.random() * .2);
         v.g.scale.set(sxz, sy, 0.6 + k * 0.5);
         v.g.visible = k > 0.03; v.on = k > 0.1;
+        if (v.gl) { v.gl.material.opacity = k * .35 + (s > -.3 ? .08 : 0); v.embers.visible = k > 0.2;
+          if (v.embers.visible) { const a = v.embers.geometry.attributes.position; for (let i = 0; i < 10; i++) { const u = (t * 0.9 + i / 10 + v.seed) % 1; a.setXYZ(i, Math.sin(i * 2.3 + t * 3 + v.seed) * .35 * u, u * 3.4 * sy, Math.cos(i * 1.7 + t * 2.4) * .35 * u); } a.needsUpdate = true; } }
         if (!v.on) continue;
         // the flame: a cone (wide at the bottom) or a column of steam, as tall as it's drawn right now
         const H = 2.8 * sy, h = Math.hypot(P.x - v.x, P.z - v.z) - RAD;
-        if (py0 < H && h < (o.steam ? 0.55 * sxz : 0.55 * sxz * (1 - Math.max(0, py0) / H))) kill = kill || (o.steam ? ['SCALDED!', 'burn'] : ['BURNT!', 'burn']);
+        if (py0 < H && h < 0.55 * sxz * (1 - Math.max(0, py0) / H) + 0.14 * sxz * Math.max(0, py0) / H) kill = kill || ['BURNT!', 'burn'];
       }
     } else if (o.kind === 'axes') {
       for (const it of o.items) {
@@ -1819,7 +1881,7 @@ function updateObstacles(dt, t, LL = L, live = true, pz = P.z) {
         if (hit) kill = kill || ['SMASHED!', 'die'];
       }
     } else if (o.kind === 'bigball') {
-      const a = Math.sin(t * o.sp + o.ph) * 1.0; o.piv.rotation.z = a;
+      const a = Math.sin(t * o.sp + o.ph) * Math.asin((W / 2 - 0.1 - 1.35) / (o.L + 0.6)); o.piv.rotation.z = a;   // (as far as it can go without the ball going through the glass)
       const bx = Math.sin(a) * (o.L + 0.6), by = HT + 0.3 - Math.cos(a) * (o.L + 0.6);
       if (hitBall(bx, by, o.z, 1.35, py0, py1)) kill = kill || ['WRECKED!', 'die'];
     } else if (o.kind === 'crusher') {
@@ -1847,13 +1909,14 @@ function updateObstacles(dt, t, LL = L, live = true, pz = P.z) {
       const dz = Math.max(0, Math.abs(P.z - zp) - RAD), dy = Math.max(0, py0 - 0.42);
       if (dz * dz + dy * dy < 0.46 * 0.46) kill = kill || ['FLATTENED!', 'die'];
     } else if (o.kind === 'boom') {
-      const c = cycle(t, o.period, o.ph), a = c < 0.4 ? 0 : c < 0.5 ? (c - 0.4) / 0.1 : c < 0.85 ? 1 : c < 0.95 ? 1 - (c - 0.85) / 0.1 : 0, ang = (1 - Math.cos(a * Math.PI)) / 2 * 1.45;
-      o.piv.rotation.z = -o.side * ang;
-      // the arm, from the post out across the hall, at its angle: is any of it inside you?
+      const half = o.len / 2, maxA = Math.asin((HT - 0.3 - 1.15) / half);
+      const c = cycle(t, o.period, o.ph), a = c < 0.4 ? 0 : c < 0.5 ? (c - 0.4) / 0.1 : c < 0.85 ? 1 : c < 0.95 ? 1 - (c - 0.85) / 0.1 : 0, ang = (1 - Math.cos(a * Math.PI)) / 2 * maxA;
+      o.piv.rotation.z = -o.side * ang; if (o.hinge) o.hinge.rotation.z = o.side * ang;
+      // the arm, from the post out across the hall (the inner half at its angle, the outer half level): is any of it inside you?
       const bdz = Math.max(0, Math.abs(P.z - o.z) - 0.05);
       if (bdz < RAD) {
         const u = (P.x - o.px) * -o.side, ca = Math.cos(ang), sa = Math.sin(ang), reach = Math.sqrt(RAD * RAD - bdz * bdz);
-        for (let q = 0; q <= o.len; q += 0.05) { const au = q * ca, ay = 1.15 + q * sa; if (Math.abs(au - u) < reach && ay > py0 - 0.065 && ay < py1 + 0.065) { kill = kill || ['BONKED!', 'die']; break; } }
+        for (let q = 0; q <= o.len; q += 0.05) { const au = q < half ? q * ca : half * ca + (q - half), ay = 1.15 + Math.min(q, half) * sa; if (Math.abs(au - u) < reach && ay > py0 - 0.065 && ay < py1 + 0.065) { kill = kill || ['BONKED!', 'die']; break; } }
       }
     } else if (o.kind === 'hot') {
       const s = Math.sin(t * 6.283 / o.period + o.ph), hA = clamp((s - 0.1) / 0.45, 0, 1), hB = clamp((-s - 0.1) / 0.45, 0, 1);
@@ -1863,7 +1926,11 @@ function updateObstacles(dt, t, LL = L, live = true, pz = P.z) {
     } else if (o.kind === 'mover') {
       for (const it of o.items) { it.mx = Math.sin(t * it.sp + it.ph) * (W / 2 - it.w / 2 - 0.05); it.mesh.position.x = it.mx; }
     } else if (o.kind === 'forklift') {
-      const x = Math.sin(t * o.sp + o.ph) * (W / 2 - 1.1), dir = Math.cos(t * o.sp + o.ph); o.mesh.position.x = x; o.mesh.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      // the trolley's the same both ways round, so it turns; the forklift drives forwards and backs up, facing one way,
+      // never further than its forks and its back can go without going through the glass
+      const tr = o.style === 'trolley', face = o.face || (o.face = Math.sin(o.ph * 3.7) > 0 ? 1 : -1);
+      const A = tr ? W / 2 - 1.05 : (W - 0.16 - 3.29) / 2, cx = tr ? 0 : face * (1.93 - 1.36) / 2;
+      const x = cx + Math.sin(t * o.sp + o.ph) * A, dir = tr ? Math.cos(t * o.sp + o.ph) : face; o.mesh.position.x = x; o.mesh.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
       const along = (P.x - x) * (dir > 0 ? 1 : -1), across = P.z - o.z;
       for (const [a, b, c0, c1, y0, y1] of o.style === 'trolley' ? TROLLEY_BOX : FORK_BOX) {
         if (y1 <= py0 || y0 >= py1) continue;
@@ -1872,8 +1939,8 @@ function updateObstacles(dt, t, LL = L, live = true, pz = P.z) {
     } else if (o.kind === 'cars') {
       for (const c of o.list) {
         // always driving (they don't wait for you to come near)
-        c.z += o.sp * dt; if (c.z > Math.max(o.z0 + 4, pz + 12)) carRespawn(o, c);
-        c.g.position.set(c.x, 0, c.z); c.g.visible = c.z <= o.z0 + 4.5 && c.z >= o.z1 - 30;
+        if (c.wait) carRespawn(o, c); else { c.z += o.sp * dt; if (c.z > o.z0 + 8) carRespawn(o, c); }
+        c.g.position.set(c.x, 0, c.z); c.g.visible = !c.wait && c.z <= o.z0 + 8.5;
         const dx = Math.max(0, Math.abs(P.x - c.x) - 0.93);
         if (!c.g.visible || dx >= RAD || Math.abs(P.z - c.z) > 2.16 + RAD) continue;
         // the car's height along its length (low bonnet and boot, high roof): is any bit taller than your feet close enough?
@@ -1888,13 +1955,13 @@ let lavaT = 0;
 // a car that has gone past comes round again at the far end, in a lane that always leaves one lane clear
 // (never three cars side by side)
 function carRespawn(o, c) {
-  let z = o.z1 - 6 - Math.random() * 8;
-  for (let k = 0; k < 12; k++) {
-    const busy = new Set(o.list.filter(c2 => c2 !== c && Math.abs(c2.z - z) < 7.5).map(c2 => c2.x));
-    if (busy.size < 2) { const free = o.lanes.filter(x => !busy.has(x)); c.x = free[Math.floor(Math.random() * free.length)]; c.z = z; return; }
-    z -= 7.5;
+  // it comes back in at the far end of its road (in the empty run-off past it), in a lane that leaves one lane free
+  for (let k = 0; k < 6; k++) {
+    const z = o.z1 - 5 - Math.random() * 10;
+    const busy = new Set(o.list.filter(c2 => c2 !== c && !c2.wait && Math.abs(c2.z - z) < 7.5).map(c2 => c2.x));
+    if (busy.size < 2) { const free = o.lanes.filter(x => !busy.has(x)); c.x = free[Math.floor(Math.random() * free.length)]; c.z = z; c.wait = 0; return; }
   }
-  c.x = o.lanes[1]; c.z = z;
+  c.wait = 1; c.z = o.z1 - 60;                                   // no room yet: it waits out of sight and tries again
 }
 
 // ---------- dying, checkpoints, the next floor ----------
@@ -2679,7 +2746,7 @@ const pickAv = () => { const keep = new Set([...Object.keys(topN(trolls)), ...Ob
 async function load() {
   try {
     const s = await (await fetch('/api/rr/state')).json();
-    target = [30, 50, 100].includes(+s.target) || (+s.target >= 5 && +s.target <= 200) ? Math.round(+s.target) : 50;
+    target = +s.target >= 1 && +s.target <= MAX_FLOORS ? Math.round(+s.target) : 50;
     floor = clamp(Math.round(Number.isFinite(+s.floor) ? +s.floor : 1), MIN_FLOOR, target); cpHit = !!s.cp;
     runTime = +s.time || 0; deaths = +s.deaths || 0; floorsLost = +s.floorsLost || 0; running = !!s.running && !s.done;
     trolls = s.trolls || {}; savers = s.savers || {}; avatars = s.avatars || {};
@@ -2710,7 +2777,7 @@ function setOptions(o) {
   if (typeof o.clock === 'boolean') showClock = o.clock;
   if (typeof o.legend === 'boolean') showLegend = o.legend;
   if (Number.isFinite(+o.fov) && +o.fov >= 70 && +o.fov <= 130) fovBase = +o.fov;
-  if (Number.isFinite(+o.floors) && +o.floors >= 5 && +o.floors <= 200) nextTarget = Math.round(+o.floors);
+  if (Number.isFinite(+o.floors) && +o.floors >= 1 && +o.floors <= MAX_FLOORS) nextTarget = Math.round(+o.floors);
   $('legend').hidden = !showLegend; $('clock').hidden = !showClock;
   menuOpts();
 }
@@ -2719,6 +2786,7 @@ function menuOpts() {
   set('oSound', !muted); set('oBob', viewBob); set('oQuality', quality.high, quality.high ? 'HIGH' : 'FAST');
   set('oLook', true, lookSpeed < 1 ? 'SLOW' : lookSpeed > 1 ? 'FAST' : 'NORMAL'); set('oFov', true, String(fovBase));
   set('oClock', showClock); set('oLegend', showLegend); set('oFloors', true, String(nextTarget));
+  if (document.activeElement !== $('mN')) $('mN').value = String(nextTarget); pickLabel();
   $('mResume').hidden = !running;
   $('mReset').hidden = !running || !$('mSure').hidden;
   $('mStat').textContent = running ? `Floor ${floor} of ${target} · ${fmtTime(runTime)} · ${deaths} deaths` : 'Gifts come in from Unbound';
@@ -2738,6 +2806,16 @@ function newRun(n) {
 $('mResume').onclick = resume;
 $('m50').onclick = () => newRun(50);
 $('m100').onclick = () => newRun(100);
+// any number of floors: type it, or step it with − and + (Shift steps 10), then PLAY (or Enter)
+const pickedN = () => { const v = Math.round(+$('mN').value); return Number.isFinite(v) && v >= 1 ? Math.min(MAX_FLOORS, v) : null; };
+function pickLabel() { const v = pickedN(); $('mGo').textContent = v ? `PLAY ${v}` : 'PLAY'; $('mGo').disabled = !v; }
+function playPicked() { const v = pickedN(); if (!v) { $('mN').focus(); return; } $('mN').value = String(v); $('mN').blur(); newRun(v); }
+function stepPicked(d) { const v = clamp((pickedN() || nextTarget) + d, 1, MAX_FLOORS); $('mN').value = String(v); nextTarget = v; pickLabel(); post('/api/rr/options', { floors: v }).catch(() => {}); menuOpts(); }
+$('mMinus').onclick = e => stepPicked(e.shiftKey ? -10 : -1);
+$('mPlus').onclick = e => stepPicked(e.shiftKey ? 10 : 1);
+$('mN').oninput = pickLabel;
+$('mN').onchange = () => { const v = pickedN(); if (v) { $('mN').value = String(v); nextTarget = v; post('/api/rr/options', { floors: v }).catch(() => {}); menuOpts(); } };
+$('mGo').onclick = playPicked;
 $('mReset').onclick = () => { $('mReset').hidden = true; $('mSure').hidden = false; };
 $('mNo').onclick = () => { $('mSure').hidden = true; menuOpts(); };
 $('mYes').onclick = () => { floorsLost += Math.max(0, floor - 1); startFloor(1, 'reset'); $('mSure').hidden = true; resume(); };
@@ -2749,7 +2827,7 @@ try { const v = +localStorage.getItem('rrLook'); if (v) lookSpeed = v; } catch {
 $('oFov').onclick = () => { fovBase = fovBase >= 120 ? 90 : fovBase >= 105 ? 120 : 105; post('/api/rr/options', { fov: fovBase }).catch(() => {}); menuOpts(); };
 $('oClock').onclick = () => { showClock = !showClock; $('clock').hidden = !showClock; post('/api/rr/options', { clock: showClock }).catch(() => {}); menuOpts(); };
 $('oLegend').onclick = () => { showLegend = !showLegend; $('legend').hidden = !showLegend; post('/api/rr/options', { legend: showLegend }).catch(() => {}); menuOpts(); };
-$('oFloors').onclick = () => { nextTarget = nextTarget === 30 ? 50 : nextTarget === 50 ? 100 : 30; post('/api/rr/options', { floors: nextTarget }).catch(() => {}); menuOpts(); };
+$('oFloors').onclick = () => { $('mN').focus(); $('mN').select(); };
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === canvas) { if (running) { menuEl.hidden = true; if (state === 'menu' || state === 'title') { state = 'play'; runPending(); } } return; }
   setTimeout(() => { if (document.hasFocus() && document.pointerLockElement !== canvas && (state === 'play')) openMenu(); }, 120);
@@ -2825,13 +2903,14 @@ function frame(now) {
   fovKick += ((P.slide ? 8 : 0) + (P.wall ? 6 : 0) + Math.max(0, spd - 5) * 1.2 - fovKick) * Math.min(1, dt * 5);
   const fov = endCam === 2 ? (camera.aspect > 1 ? 46 : 62) : fovBase / (camera.aspect > 1 ? 1.35 : 1) + fovKick;   // the getaway: a film camera
   if (Math.abs(camera.fov - fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  FIRE_T.value = now / 1000;
   if (L && L.tick) L.tick(now / 1000);
   poseArm(ARM.R, dt, now); poseArm(ARM.L, dt, now);
   arms.visible = state !== 'dead' && endCam !== 2 && !(state === 'title' && !running);
   // wind on the roof, fire nearby, the city round you
   if (ac && wind) {
     wind.g.gain.setTargetAtTime(muted ? 0 : (L?.roof ? .12 : .025) + Math.min(.12, spd * .01), ac.currentTime, .3);
-    const fireNear = L ? L.obs.some(o => ((o.kind === 'fire' && !o.steam) || o.kind === 'lava' || (o.kind === 'gap' && o.pit === 'lava')) && P.z < o.z0 + 12 && P.z > o.z1 - 4) : false;
+    const fireNear = L ? L.obs.some(o => (o.kind === 'fire' || o.kind === 'lava' || (o.kind === 'gap' && o.pit === 'lava')) && P.z < o.z0 + 12 && P.z > o.z1 - 4) : false;
     fireLoop.g.gain.setTargetAtTime(muted ? 0 : fireNear ? .18 : 0, ac.currentTime, .3);
     if (resetUp && siren) siren.o.frequency.setTargetAtTime(600 + Math.sin(now / 300) * 250, ac.currentTime, .05);
   }
