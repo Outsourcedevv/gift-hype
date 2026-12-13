@@ -336,7 +336,15 @@ const TEX = {
 };
 const mat = (o) => new THREE.MeshStandardMaterial({ roughness: .75, ...o });
 const glow = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), toneMapped: false });
-const jumpGlow = glow(1.7, 1.3, 0.15), slideGlow = glow(1.8, 0.18, 0.12), cyanGlow = glow(0.25, 1.6, 1.75), greenGlow = glow(0.25, 1.7, 0.45), laserMat = glow(2.6, 0.15, 0.12), laserOff = new THREE.MeshBasicMaterial({ color: '#401010' });
+// a laser: a deep red core with a soft red haze round it, so it stands out on any floor
+const laserHalo = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 0, 0.02), transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+function laserBeam(y, z) {
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, W, 8), laserMat); core.rotation.z = Math.PI / 2; g.add(core);
+  const halo = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, W, 10), laserHalo); halo.rotation.z = Math.PI / 2; g.add(halo);
+  g.position.set(0, y, z); return g;
+}
+const jumpGlow = glow(1.7, 1.3, 0.15), slideGlow = glow(1.8, 0.18, 0.12), cyanGlow = glow(0.25, 1.6, 1.75), greenGlow = glow(0.25, 1.7, 0.45), laserMat = glow(1.25, 0, 0.01), laserOff = new THREE.MeshBasicMaterial({ color: '#401010' });
 const voidMat = new THREE.MeshBasicMaterial({ color: '#030306' });
 const blackMat = mat({ color: '#18181c', roughness: .5, metalness: .3 });
 const steelMat = mat({ color: '#9aa2ac', metalness: .8, roughness: .3 });
@@ -728,11 +736,11 @@ function buildObstacles() {
     } else if (o.kind === 'lasers') {
       o.beams = o.mode === 'low' ? [0.38] : o.mode === 'high' ? [1.2, 1.6, 2.0, 2.4, 2.8] : [0.3, 0.75, 1.2, 1.65, 2.1, 2.55];
       o.mesh = new THREE.Group(); world.add(o.mesh);
-      for (const y of o.beams) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, W, 6), laserMat); b.rotation.z = Math.PI / 2; b.position.set(0, y, o.z); o.mesh.add(b); }
+      for (const y of o.beams) o.mesh.add(laserBeam(y, o.z));
       for (const sx of [-1, 1]) box(0.25, Math.max(...o.beams) + 0.4, 0.25, blackMat, sx * (W / 2 - 0.12), (Math.max(...o.beams) + 0.4) / 2, o.z);
       o.glowAt = o.mode === 'blink' ? new THREE.Mesh(new THREE.PlaneGeometry(W, 0.1), laserMat) : null;
     } else if (o.kind === 'sweep') {
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, W, 6), laserMat); b.rotation.z = Math.PI / 2; b.position.set(0, 0.45, o.z0); world.add(b); o.mesh = b;
+      const b = laserBeam(0.45, o.z0); world.add(b); o.mesh = b;
       for (const sx of [-1, 1]) box(0.1, 0.08, o.z0 - o.z1, darkSteel, sx * (W / 2 - 0.08), 0.45, zc);
     } else if (o.kind === 'spikes') {
       const d = o.z0 - o.z1, gm = mat({ map: Object.assign(TEX.spikeGrid.clone(), { needsUpdate: true }), roughness: .6 }); gm.map.repeat.set(W / 2, d / 2);
