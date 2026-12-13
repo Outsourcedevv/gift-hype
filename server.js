@@ -1665,7 +1665,7 @@ function rrAction(a, ctx) {
     const base = { from: ctx.from, avatar: ctx.avatar || null, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
     if (!status.rr?.open) log('Rooftop Runner is not open: the gift waits (up to 15 minutes) and happens when you open it (Play Rooftop Runner in Unbound).');
     const amt = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v || d)));
-    if (a.type === 'rrUp' || a.type === 'rrDown') { const k = Math.min(200, amt(a.amount, 1, 200, 1) * n); rrSend({ ...base, kind: 'floors', amount: a.type === 'rrUp' ? k : -k }); }
+    if (a.type === 'rrUp' || a.type === 'rrDown') { const k = Math.min(1000, amt(a.amount, 1, 1000, 1) * n); rrSend({ ...base, kind: 'floors', amount: a.type === 'rrUp' ? k : -k }); }
     else if (a.type === 'rrPush') rrSend({ ...base, kind: 'push', times: Math.min(10, amt(a.amount, 1, 10, 1) * n) });
     else if (a.type === 'rrSlap') rrSend({ ...base, kind: 'slap', times: Math.min(10, amt(a.amount, 1, 10, 1) * n) });
     else if (a.type === 'rrJail') rrSend({ ...base, kind: 'jail', seconds: Math.min(600, amt(a.seconds, 1, 600, 5) * n) });
@@ -2253,7 +2253,7 @@ const routes = {
         const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
         const names = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 20).map(([k, v]) => [String(k).slice(0, 60), Math.round(n(v, 0, 1e9, 0))]));
         const avs = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 40).filter(([, v]) => typeof v === 'string' && /^https?:\/\//.test(v)).map(([k, v]) => [String(k).slice(0, 60), v.slice(0, 600)]));
-        const target = Math.round(n(b.target, 5, 200, 50));
+        const target = Math.round(n(b.target, 1, 1000, 50));
         writeJson(RR_FILE, { floor: Math.round(n(b.floor, -99, target, 1)), target, cp: !!b.cp, time: n(b.time, 0, 1e7, 0), deaths: Math.round(n(b.deaths, 0, 1e7, 0)), floorsLost: Math.round(n(b.floorsLost, 0, 1e7, 0)),
             running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), avatars: avs(b.avatars), at: Date.now() });
         return { ok: true };
@@ -2273,7 +2273,7 @@ const routes = {
     'POST /api/rr/options': b => {
         for (const [k, s2] of [['bob', 'rrBob'], ['clock', 'rrClock'], ['legend', 'rrLegend']]) if (typeof b[k] === 'boolean') settings[s2] = b[k];
         if (b.fov !== undefined && Number.isFinite(+b.fov)) settings.rrFov = Math.max(70, Math.min(130, Math.round(+b.fov)));
-        if (b.floors !== undefined && Number.isFinite(+b.floors)) settings.rrFloors = Math.max(5, Math.min(200, Math.round(+b.floors)));
+        if (b.floors !== undefined && Number.isFinite(+b.floors)) settings.rrFloors = Math.max(1, Math.min(1000, Math.round(+b.floors)));
         saveSettings();
         const o = rrOptions();
         broadcast('rr', { kind: 'options', ...o });
