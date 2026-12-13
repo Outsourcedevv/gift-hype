@@ -433,7 +433,8 @@ const makeOceanGame = (name = 'Drink the Ocean') => normalizeGame({ id: newId(),
 // ---------- Rooftop Runner: free-run up a skyscraper (Unbound's own game, public/rooftop.html) ----------
 // 50 (or 100) floors, each a long glass hall of obstacles. Gifts pull you up floors or drag you down, push
 // you, slap you, jail you, send you back to the start of the floor, fire the cannon at you, spin the wheel,
-// or start the reset (back to floor 1).
+// blow you about with a helicopter, fill the screen with pigeons, reverse your controls, or start the reset
+// (back to floor 1).
 const RR_RULES = [
     { gift: 'Follow', sound: 'builtin/bonk.mp3', label: 'Cannon: 1 shot', actions: [{ type: 'rrCannon', amount: 1 }] },
     { gift: 'Rose', sound: 'builtin/bonk.mp3', label: 'Slap', actions: [{ type: 'rrSlap', amount: 1 }] },
@@ -453,6 +454,7 @@ const RR_RULES = [
 const RR_SLICE_KINDS = {
     up: { amount: 5, min: 1, max: 99 }, down: { amount: 5, min: 1, max: 99 }, jail: { amount: 5, min: 1, max: 600 },
     cannon: { amount: 3, min: 1, max: 50 }, reset: { amount: 60, min: 5, max: 600 }, back: {}, push: {}, slap: {}, instant: {}, text: {},
+    wind: { amount: 6, min: 1, max: 120 }, pigeons: { amount: 5, min: 1, max: 120 }, reverse: { amount: 8, min: 1, max: 120 },
 };
 const RR_WHEEL_DEFAULT = [
     { kind: 'up', amount: 5 }, { kind: 'down', amount: 5 }, { kind: 'up', amount: 3 }, { kind: 'down', amount: 3 }, { kind: 'jail', amount: 5 },
@@ -1670,6 +1672,9 @@ function rrAction(a, ctx) {
     else if (a.type === 'rrBack') rrSend({ ...base, kind: 'back' });
     else if (a.type === 'rrCannon') rrSend({ ...base, kind: 'cannon', shots: Math.min(50, amt(a.amount, 1, 50, 1) * n) });
     else if (a.type === 'rrWheel') { const slices = rrSlices(a); for (let k = 0; k < Math.min(n, 5); k++) rrSend({ ...base, kind: 'wheel', slices }); }
+    else if (a.type === 'rrWind') rrSend({ ...base, kind: 'wind', seconds: Math.min(120, amt(a.seconds, 1, 120, 6) * n) });
+    else if (a.type === 'rrPigeons') rrSend({ ...base, kind: 'pigeons', seconds: Math.min(120, amt(a.seconds, 1, 120, 5) * n) });
+    else if (a.type === 'rrReverse') rrSend({ ...base, kind: 'reverse', seconds: Math.min(120, amt(a.seconds, 1, 120, 8) * n) });
     // (rrReset / rrSave: the reset countdown does those)
 }
 // back to floor 1 (a reset nobody saved, the wheel, or the button)
@@ -1696,7 +1701,7 @@ function rrWheelLanded(b) {
 function rrLegend() {
     const game = Object.values(games).find(g => g.id === settings.activeGame && g.connector === 'rooftop') || Object.values(games).find(g => g.connector === 'rooftop');
     if (!game) return [];
-    const LABEL = { rrPush: 'PUSH', rrSlap: 'SLAP', rrWheel: 'SPIN WHEEL', rrJail: 'JAIL', rrBack: 'BACK', rrSave: 'SAVE' };
+    const LABEL = { rrPush: 'PUSH', rrSlap: 'SLAP', rrWheel: 'SPIN WHEEL', rrJail: 'JAIL', rrBack: 'BACK', rrSave: 'SAVE', rrWind: 'WIND', rrPigeons: 'PIGEONS', rrReverse: 'REVERSE' };
     const out = [];
     for (const r of rulesOf(game)) {
         const a = r.actions.find(x => LABEL[x.type]); if (!a || r.gift === 'Follow' || r.gift === '*') continue;
@@ -2249,13 +2254,13 @@ const routes = {
         const names = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 20).map(([k, v]) => [String(k).slice(0, 60), Math.round(n(v, 0, 1e9, 0))]));
         const avs = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 40).filter(([, v]) => typeof v === 'string' && /^https?:\/\//.test(v)).map(([k, v]) => [String(k).slice(0, 60), v.slice(0, 600)]));
         const target = Math.round(n(b.target, 5, 200, 50));
-        writeJson(RR_FILE, { floor: Math.round(n(b.floor, 1, target, 1)), target, cp: !!b.cp, time: n(b.time, 0, 1e7, 0), deaths: Math.round(n(b.deaths, 0, 1e7, 0)), floorsLost: Math.round(n(b.floorsLost, 0, 1e7, 0)),
+        writeJson(RR_FILE, { floor: Math.round(n(b.floor, -99, target, 1)), target, cp: !!b.cp, time: n(b.time, 0, 1e7, 0), deaths: Math.round(n(b.deaths, 0, 1e7, 0)), floorsLost: Math.round(n(b.floorsLost, 0, 1e7, 0)),
             running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), avatars: avs(b.avatars), at: Date.now() });
         return { ok: true };
     },
     'POST /api/rr/hello': b => {
         rrSeen = Date.now();
-        const next = { open: true, floor: Math.max(1, Math.round(+b.floor || 1)), target: Math.max(1, Math.round(+b.target || 50)), deaths: Math.max(0, Math.round(+b.deaths || 0)) };
+        const next = { open: true, floor: Number.isFinite(+b.floor) ? Math.max(-99, Math.round(+b.floor)) : 1, target: Math.max(1, Math.round(+b.target || 50)), deaths: Math.max(0, Math.round(+b.deaths || 0)) };
         if (!status.rr?.open || status.rr.floor !== next.floor || status.rr.target !== next.target || status.rr.deaths !== next.deaths) setStatus({ rr: next });
         return { ok: true };
     },

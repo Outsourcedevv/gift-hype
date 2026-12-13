@@ -84,13 +84,25 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #roll .who { --sw: 6px; font-size: 30px; display: flex; align-items: center; justify-content: center; gap: 10px; }
 #roll .who img, #roll .who .av { width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 0 0 3px #000; object-fit: cover; background: #333; }
 
-/* back to floor 1: you fall down the whole building */
-#fall { inset: 0; z-index: 7; background: radial-gradient(circle at 50% 40%, #2a0606, #000 75%); overflow: hidden; }
-#fall .lines { position: absolute; inset: -30%; background: repeating-linear-gradient(90deg, rgba(255,60,40,0) 0 40px, rgba(255,60,40,.35) 40px 43px, rgba(255,60,40,0) 43px 97px); animation: streak .12s linear infinite reverse; }
-#fall .num { position: absolute; left: 0; right: 0; top: 36%; text-align: center; --sw: 16px; font-size: 190px; line-height: 1; --fill: #ff4a3d; text-shadow: 0 10px 0 #000; }
-#fall .lab { position: absolute; left: 0; right: 0; top: 18%; text-align: center; --sw: 9px; font-size: 56px; --fill: #fff; }
-#fall .by { position: absolute; left: 0; right: 0; bottom: 14%; text-align: center; --sw: 6px; font-size: 30px; --fill: #ffb4b4; }
-#fall.shake { animation: shake .08s linear infinite; }
+/* back to floor 1: a swirling vortex opens and sucks you in, and you come out in the lobby */
+#vortex { inset: 0; z-index: 7; overflow: hidden; display: grid; place-items: center; }
+#vortex .sw { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; border-radius: 50%; opacity: 0;
+  background: repeating-conic-gradient(from 0deg, #ff5ad8 0deg 10deg, #8a2cff 10deg 26deg, #24063f 26deg 38deg, #ffb0ee 38deg 46deg);
+  -webkit-mask: radial-gradient(circle, transparent 0, #000 5%, #000 32%, transparent 56%); mask: radial-gradient(circle, transparent 0, #000 5%, #000 32%, transparent 56%); filter: blur(5px); }
+#vortex.go .sw { animation: vspin .45s linear infinite, vgrow 2.2s cubic-bezier(.4,0,.8,.6) forwards; }
+#vortex .sw2 { animation-duration: .3s, 2.2s !important; animation-direction: reverse, normal !important; mix-blend-mode: screen; filter: blur(9px); }
+@keyframes vspin { to { rotate: -360deg; } }
+@keyframes vgrow { 0% { scale: .04; opacity: 0; } 18% { opacity: .95; } 100% { scale: 1.15; opacity: 1; } }
+#vortex .hole { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #000; box-shadow: 0 0 40px 24px rgba(150,0,220,.85), 0 0 0 3px #ff9ae8; scale: 0; }
+#vortex.go .hole { animation: vhole 2.2s cubic-bezier(.75,0,.95,.35) forwards; }
+@keyframes vhole { 0% { scale: 0; } 55% { scale: 9; } 100% { scale: 320; } }
+#vortex .lab { position: relative; text-align: center; --sw: 12px; --fill: #ff5ad0; font-size: 100px; line-height: 1; text-shadow: 0 7px 0 #000; opacity: 0; }
+#vortex .lab small { display: block; --sw: 6px; font-size: 30px; --fill: #fff; margin-top: 6px; }
+#vortex.go .lab { animation: vlab 2.2s ease-in forwards; }
+@keyframes vlab { 0% { opacity: 0; scale: .4; } 15% { opacity: 1; scale: 1.1; } 70% { opacity: 1; scale: 1; rotate: 0deg; } 100% { opacity: 0; scale: .1; rotate: -200deg; } }
+#vortex.out { animation: vout .7s ease-out forwards; }
+@keyframes vout { from { background: #fff; } to { background: rgba(255,255,255,0); } }
+#vortex.out .sw, #vortex.out .hole, #vortex.out .lab { display: none; }
 @keyframes shake { 25% { transform: translate(6px, -4px); } 50% { transform: translate(-5px, 5px); } 75% { transform: translate(4px, 3px); } }
 
 /* saved! golden burst */
@@ -112,17 +124,40 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #alarm { inset: 0; opacity: 0; box-shadow: inset 0 0 160px 40px rgba(255,0,0,.55); }
 #alarm.on { animation: alarm 1s ease-in-out infinite; }
 @keyframes alarm { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
-#reset { right: 22px; top: 50%; transform: translateY(-50%); width: 270px; text-align: center; padding: 14px 10px 16px; border-radius: 24px; background: linear-gradient(180deg, rgba(60,0,10,.8), rgba(20,0,4,.8)); box-shadow: 0 0 0 4px #000, 0 0 30px rgba(255,40,40,.5); animation: rin .5s cubic-bezier(.2,1.5,.4,1); }
-@keyframes rin { from { transform: translateY(-50%) scale(.3); opacity: 0; } }
-#reset .rq { --sw: 9px; --fill: #fff; font-size: 58px; line-height: 1; text-shadow: 0 5px 0 #000; animation: rq .5s ease-in-out infinite alternate; }
-@keyframes rq { to { transform: scale(1.08) rotate(-2deg); --fill: #ffd84a; } }
-#reset .rimg img { width: 110px; height: 110px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); animation: bob 1.1s ease-in-out infinite alternate; }
-#reset .rimg .nm { --sw: 5px; font-size: 24px; --fill: #ffd84a; margin: 10px 0; white-space: normal; }
-#reset .rsecs { --sw: 9px; --fill: #ff9fb2; font-size: 60px; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 5px 0 #000; }
-#reset .rlab { --sw: 4px; font-size: 17px; --fill: #ffb4b4; }
-#reset .rby { --sw: 5px; font-size: 20px; margin-top: 6px; white-space: normal; }
+#reset { left: 50%; top: 27%; transform: translateX(-50%); width: 340px; text-align: center; animation: rin .5s cubic-bezier(.2,1.5,.4,1); z-index: 6; }
+@keyframes rin { from { transform: translateX(-50%) scale(.3); opacity: 0; } }
+#reset .rby { --sw: 5px; font-size: 22px; --fill: #ff6a7a; white-space: normal; }
+#reset .rsecs { --sw: 11px; --fill: #fff; font-size: 96px; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 6px 0 #000; }
+#reset .rimg img { width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); animation: bob 1.1s ease-in-out infinite alternate; }
+#reset .rimg .nm { --sw: 5px; font-size: 26px; --fill: #ffd84a; margin: 10px 0; white-space: normal; }
+#reset .rsave { --sw: 9px; --fill: #5cff6e; font-size: 52px; line-height: 1; text-shadow: 0 5px 0 #000; animation: rq .5s ease-in-out infinite alternate; }
+@keyframes rq { to { transform: scale(1.08); } }
 #reset.urgent .rsecs { animation: rpulse .5s ease-in-out infinite alternate; --fill: #ff4a5e; }
 @keyframes rpulse { to { transform: scale(1.14); } }
+/* sheets of paper whirling round you while you're trapped */
+#papers { inset: 0; z-index: 4; overflow: hidden; perspective: 700px; }
+#papers i { position: absolute; left: 50%; top: 52%; width: 42px; height: 56px; margin: -28px 0 0 -21px; background: linear-gradient(160deg, #fff, #dcdce8); box-shadow: 0 3px 8px rgba(0,0,0,.35); opacity: .92;
+  animation: paper var(--d) linear infinite; animation-delay: var(--dl); }
+@keyframes paper { from { transform: rotate(var(--a)) translateX(var(--r)) rotateX(0deg) rotateY(0deg) scale(var(--s)); } to { transform: rotate(calc(var(--a) + 360deg)) translateX(var(--r)) rotateX(720deg) rotateY(360deg) scale(var(--s)); } }
+body.sucked #papers i { animation: suck 1.6s cubic-bezier(.5,0,.9,.5) forwards; }
+@keyframes suck { to { transform: rotate(calc(var(--a) + 900deg)) translateX(0) scale(0); opacity: 0; } }
+/* helicopter wind: streaks blowing across, the word, the helicopter's outside the window */
+#wind { inset: 0; z-index: 4; overflow: hidden; }
+#wind .st { position: absolute; inset: -20% -40%; background: repeating-linear-gradient(178deg, rgba(255,255,255,0) 0 26px, rgba(255,255,255,.16) 26px 28px, rgba(255,255,255,0) 28px 71px); animation: blow .22s linear infinite; }
+#wind.l .st { animation-direction: reverse; }
+@keyframes blow { to { transform: translateX(160px); } }
+#wind .lab, #rev { position: absolute; left: 0; right: 0; top: 64%; text-align: center; --sw: 8px; font-size: 46px; --fill: #bfe8ff; text-shadow: 0 5px 0 #000; }
+#wind .lab small, #rev small { --sw: 5px; font-size: 26px; --fill: #fff; margin-left: 8px; }
+#rev { z-index: 4; top: 73%; --fill: #ffb0ff; animation: revw .6s ease-in-out infinite alternate; }
+@keyframes revw { from { transform: rotate(-3deg) scale(1); } to { transform: rotate(3deg) scale(1.06); } }
+/* the pigeon swarm */
+#pigeons { inset: 0; z-index: 5; overflow: hidden; }
+#pigeons .pg { position: absolute; width: var(--w); animation: fly var(--d) linear forwards; }
+#pigeons .pg.l svg { transform: scaleX(-1); }
+#pigeons .pg svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
+#pigeons .pg .wg { transform-origin: 62px 40px; animation: flap .16s ease-in-out infinite alternate; }
+@keyframes flap { to { transform: scaleY(-.7); } }
+@keyframes fly { from { transform: translate(var(--x0), var(--y0)) rotate(var(--r0)); } to { transform: translate(var(--x1), var(--y1)) rotate(var(--r1)); } }
 @keyframes bob { to { transform: translateY(-6px) rotate(6deg); } }
 
 /* slap: a giant hand swipes across */
@@ -240,9 +275,13 @@ body.ending #top, body.ending #legend, body.ending #clock, body.ending #cross, b
 <div class="hud" id="slap" hidden><svg viewBox="0 0 200 220"><g stroke="#000" stroke-width="6" stroke-linejoin="round" fill="#f1c19a"><path d="M60 210 L52 120 Q30 92 14 70 Q6 56 18 50 Q30 46 40 60 L58 84 L50 24 Q48 8 62 8 Q74 8 76 22 L84 78 L88 14 Q90 0 104 2 Q116 4 114 18 L110 80 L122 22 Q126 8 138 12 Q150 16 146 30 L134 90 L150 48 Q156 36 168 40 Q180 46 174 60 L150 130 Q140 170 130 210 Z"/></g><path d="M86 120 q20 8 40 0" fill="none" stroke="#c48a64" stroke-width="5" stroke-linecap="round"/></svg></div>
 <div class="hud" id="redflash"></div>
 <div class="hud" id="roll" hidden><div class="streaks"></div><div class="tint"></div><div class="col"><div class="lab ol" id="rollLab">UP 5 FLOORS</div><div class="num ol" id="rollNum">24</div><div class="who ol" id="rollWho"></div></div></div>
-<div class="hud" id="fall" hidden><div class="lines"></div><div class="lab ol" id="fallLab">THE FLOOR GAVE WAY!</div><div class="num ol" id="fallNum">24</div><div class="by ol" id="fallBy"></div></div>
+<div class="hud" id="vortex" hidden><div class="sw"></div><div class="sw sw2"></div><div class="hole"></div><div class="lab ol">RESET!<small class="ol" id="vortexBy"></small></div></div>
+<div class="hud" id="papers" hidden></div>
+<div class="hud" id="wind" hidden><div class="st"></div><div class="lab ol">HELICOPTER WIND<small class="ol" id="windN"></small></div></div>
+<div class="hud" id="pigeons"></div>
+<div class="hud ol" id="rev" hidden>CONTROLS REVERSED<small class="ol" id="revN"></small></div>
 <div class="hud" id="saved" hidden></div>
-<div class="hud" id="reset" hidden><div class="rq ol">SAVE?</div><div class="rimg" id="resetSave"></div><div class="rlab ol">BACK TO FLOOR 1 IN</div><div class="rsecs ol" id="resetSecs">01:00</div><div class="rby ol" id="resetBy"></div></div>
+<div class="hud" id="reset" hidden><div class="rby ol" id="resetBy"></div><div class="rsecs ol" id="resetSecs">60</div><div class="rimg" id="resetSave"></div><div class="rsave ol">SAVE</div></div>
 <div class="hud" id="wheel" hidden><div class="wback"></div><div class="wrays"></div>
   <div class="wcol"><div class="wtitle ol">SPIN THE WHEEL</div><div class="wwrap"><svg id="wheelSvg" viewBox="-135 -135 270 270"></svg></div><div class="wfrom ol" id="wFrom"></div></div>
   <div class="sparks" id="sparks"></div></div>
@@ -336,6 +375,15 @@ const TEX = {
   spikeGrid: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#d8dde3'; g.fillRect(0, 0, w, h); g.fillStyle = '#9aa1aa'; for (let i = 0; i < 16; i++) for (let k = 0; k < 16; k++) if ((i + k) % 2) g.fillRect(i * 16 + 3, k * 16 + 3, 10, 10); g.strokeStyle = '#e8343a'; g.lineWidth = 6; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } }),
   books: canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#3a2416'; g.fillRect(0, 0, w, h); const cols = ['#8a1f24', '#1f4a7a', '#2f6a3a', '#c9a24a', '#5a2a6a', '#d8d0bc', '#a8461e', '#24323e'];
     for (const [y0, y1] of [[10, 122], [134, 246]]) { let x = 4; while (x < w - 4) { const bw = 10 + Math.random() * 16, bh = (y1 - y0) * (0.72 + Math.random() * 0.28); g.fillStyle = cols[Math.floor(Math.random() * cols.length)]; g.fillRect(x, y1 - bh, bw - 2, bh); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x + 2, y1 - bh + 8, bw - 6, 3); g.fillRect(x + 2, y1 - 14, bw - 6, 3); x += bw; } g.fillStyle = '#2a190e'; g.fillRect(0, y1, w, 12); } }),
+  // a hotel carpet drawn pale, so each hotel floor can be tinted its own colour (red, pink, purple)
+  carpetN: canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#d6d6d6'; g.fillRect(0, 0, w, h); speckle(g, w, h, .12, 16000); g.strokeStyle = 'rgba(255,236,190,.55)'; g.lineWidth = 4; for (let i = 0; i < 4; i++) g.strokeRect(i * 128 + 20, 20, 88, h - 40); }),
+  tape: canvasTex(256, 32, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0222e'; for (let x = -32; x < w + 32; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 16, 0); g.lineTo(x + 32, h); g.lineTo(x + 16, h); g.fill(); } }),
+  // the mechanical floor: steel grating over a dark void
+  grate: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#0c0e12'; g.fillRect(0, 0, w, h); g.fillStyle = '#8a929c'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 5, h); g.fillStyle = '#5a626c'; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 8); speckle(g, w, h, .08, 2000); }),
+  // the vault: big pale tiles with dark seams
+  vault: canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#dfe4ea'; g.fillRect(0, 0, w, h); speckle(g, w, h, .05, 5000); g.strokeStyle = '#5a6470'; g.lineWidth = 5; for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(i * w / 2, 0); g.lineTo(i * w / 2, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / 2); g.lineTo(w, i * h / 2); g.stroke(); } g.strokeStyle = 'rgba(90,100,112,.35)'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(i * w / 8, 0); g.lineTo(i * w / 8, h); g.stroke(); } }),
+  // the sky atrium: warm stone slabs
+  atrium: canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#ece2d0'; g.fillRect(0, 0, w, h); speckle(g, w, h, .06, 7000); g.strokeStyle = 'rgba(150,120,90,.45)'; g.lineWidth = 3; for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(0, i * h / 2); g.lineTo(w, i * h / 2); g.stroke(); } for (let r = 0; r < 2; r++) for (let i = 0; i <= 2; i++) { const x = i * w / 2 + (r % 2) * w / 4; g.beginPath(); g.moveTo(x, r * h / 2); g.lineTo(x, (r + 1) * h / 2); g.stroke(); } }),
   ceilGrid: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); speckle(g, w, h, .06, 3000); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, w, 4); g.fillRect(0, 0, 4, h); }),
   office: kqTex('office_floor.jpg'), ware: kqTex('ware_floor.jpg'), lib: kqTex('lib_floor.jpg'), pool: kqTex('pool_tile.jpg'),
 };
@@ -379,6 +427,8 @@ const lavaMat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } }, toneMa
   fragmentShader: `uniform float t; varying vec2 vUv; float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   void main(){ vec2 p = vUv*vec2(4.,8.); float v = n(p+vec2(t*.3,t*.5))*.6+n(p*2.3-vec2(t*.4,0.))*.4; vec3 c = mix(vec3(.75,.05,.01), vec3(2.1,.8,.06), smoothstep(.45,.8,v)); c *= mix(.3, 1., smoothstep(.18,.42,v)); float e = smoothstep(0.,.04,vUv.x)*smoothstep(1.,.96,vUv.x); gl_FragColor = vec4(c*(.75+.25*e),1.); }` });
 const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 0.5, 0.06), transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+const steamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.35, 1.4), transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+const steamCore = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.65, 1.7), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
 const flameCore = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.25, 0.25), transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
 
 // models from Keep Quiet (made in Blender: tools/blender/build_keepquiet.py)
@@ -394,9 +444,9 @@ composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } },
   fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(min(c.rgb, vec3(40.0)), c.a); }` }));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.35, 1.0);
 composer.addPass(bloom);
-const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, red: { value: 0 } },
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, red: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float red; varying vec2 vUv; void main() { vec2 d = vUv - .5; vec3 c = texture2D(tDiffuse, vUv).rgb; c *= mix(1.0, .72, smoothstep(.15, .75, dot(d, d) * 1.6)); c = mix(c, c * vec3(1.25, .55, .5), red * smoothstep(.02, .45, dot(d, d))); gl_FragColor = vec4(c, 1.0); }` });
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float red; uniform vec3 tint; varying vec2 vUv; void main() { vec2 d = vUv - .5; vec3 c = texture2D(tDiffuse, vUv).rgb * tint; c *= mix(1.0, .72, smoothstep(.15, .75, dot(d, d) * 1.6)); c = mix(c, c * vec3(1.25, .55, .5), red * smoothstep(.02, .45, dot(d, d))); gl_FragColor = vec4(c, 1.0); }` });
 composer.addPass(grade);
 composer.addPass(new OutputPass());
 addEventListener('resize', resize); resize();
@@ -473,22 +523,33 @@ function placeCity(alt) {
 // depend on which kind of floor it is.
 const W = 9, HT = 4.4, EYE = 1.62, SLIDE_EYE = 0.68, SW = 2.2;
 const THEMES = {
-  lobby:   { name: 'LOBBY', floor: 'marble', fs: 3, ceil: '#b9ad98', stair: '#6a6258', trim: '#c9a24a', light: '#fff4e0', pool: ['block', 'barrier', 'mover', 'lasers', 'gap', 'block'] },
-  offices: { name: 'OFFICES', floor: 'beige', fs: 4, ceil: '#a88b66', stair: '#5e5750', trim: '#8a7f6e', light: '#fff8ec', pool: ['desk', 'barrier', 'axes', 'lasers', 'gap', 'sweep', 'spikes', 'balls'] },
-  restaurant: { name: 'RESTAURANT', floor: 'tiles', fs: 2.4, ceil: '#77707a', stair: '#4d4f56', trim: '#8b96a3', light: '#f4f8ff', pool: ['lava', 'fire', 'barrier', 'axes', 'gap', 'block', 'fire'] },
-  storage: { name: 'STORAGE', floor: 'ware', fs: 4, ceil: '#3c3f46', stair: '#45484f', trim: '#f2c21b', light: '#eef4ff', dark: true, pool: ['spikes', 'forklift', 'crusher', 'pallets', 'sweep', 'gap', 'barrier'] },
-  gallery: { name: 'GALLERY', floor: 'wood', fs: 4, ceil: '#9a9a98', stair: '#56565a', trim: '#2b2b2b', light: '#fffaf0', pool: ['spikes', 'lasers', 'gap', 'balls', 'block', 'barrier', 'mover'] },
+  lobby:   { name: 'LOBBY', floor: 'marble', fs: 3, ceil: '#b9ad98', stair: '#6a6258', trim: '#c9a24a', light: '#fff4e0', pool: ['block', 'barrier', 'mover', 'lasers', 'gap', 'block', 'hurdle'] },
+  offices: { name: 'OFFICES', floor: 'beige', fs: 4, tints: ['#ffffff', '#f6c8d4', '#cde8cd'], ceil: '#a88b66', stair: '#5e5750', trim: '#8a7f6e', light: '#fff8ec', pool: ['desk', 'barrier', 'axes', 'lasers', 'gap', 'sweep', 'spikes', 'balls'] },
+  restaurant: { name: 'RESTAURANT', floor: 'tiles', fs: 2.4, ceil: '#77707a', stair: '#4d4f56', trim: '#8b96a3', light: '#f4f8ff', pool: ['lava', 'fire', 'barrier', 'axes', 'gap', 'block', 'fire', 'hurdle'] },
+  storage: { name: 'STORAGE', floor: 'ware', fs: 4, ceil: '#3c3f46', stair: '#45484f', trim: '#f2c21b', light: '#eef4ff', dark: true, pool: ['spikes', 'forklift', 'crusher', 'pallets', 'sweep', 'gap', 'barrier', 'hurdle', 'axes'] },
+  gallery: { name: 'GALLERY', floor: 'wood', fs: 4, ceil: '#9a9a98', stair: '#56565a', trim: '#2b2b2b', light: '#fffaf0', pool: ['spikes', 'lasers', 'gap', 'balls', 'block', 'barrier', 'mover', 'spin', 'bridge'] },
   gym:     { name: 'GYM', floor: 'gym', fs: 9, ceil: '#4a3880', stair: '#4b3590', trim: '#e0303a', light: '#efe6ff', pool: ['balls', 'bigball', 'spikes', 'mover', 'barrier', 'gap', 'block'] },
-  build:   { name: 'UNDER CONSTRUCTION', floor: 'concrete', fs: 4, ceil: '#4a4a4c', stair: '#57564f', trim: '#f2c21b', light: '#ffe9c8', dark: true, pool: ['bricks', 'lasers', 'saw', 'bigball', 'gap', 'crusher', 'sweep'] },
-  parking: { name: 'PARKING', floor: 'asphalt', fs: 9, ceil: '#3a3a3e', stair: '#47474d', trim: '#f2c21b', light: '#f0f4ff', dark: true, pool: ['cars', 'barrier', 'gap', 'block', 'cars', 'lasers'] },
-  pool:    { name: 'POOL & SPA', floor: 'pool', fs: 2.4, ceil: '#9db3ba', stair: '#3f6670', trim: '#2a9ec4', light: '#eaffff', water: true, pool: ['gap', 'lasers', 'spikes', 'axes', 'block', 'barrier', 'gap'] },
+  build:   { name: 'UNDER CONSTRUCTION', floor: 'concrete', fs: 4, ceil: '#4a4a4c', stair: '#57564f', trim: '#f2c21b', light: '#ffe9c8', dark: true, pool: ['bricks', 'lasers', 'saw', 'bigball', 'gap', 'crusher', 'sweep', 'bollards', 'bridge', 'axes'] },
+  parking: { name: 'PARKING', floor: 'asphalt', fs: 9, ceil: '#3a3a3e', stair: '#47474d', trim: '#f2c21b', light: '#f0f4ff', dark: true, pool: ['cars', 'barrier', 'gap', 'block', 'cars', 'lasers', 'boom', 'bollards'] },
+  pool:    { name: 'POOL & SPA', floor: 'pool', fs: 2.4, ceil: '#9db3ba', stair: '#3f6670', trim: '#2a9ec4', light: '#eaffff', water: true, pool: ['gap', 'lasers', 'spikes', 'axes', 'block', 'barrier', 'gap', 'steam', 'bridge'] },
   library: { name: 'LIBRARY', floor: 'darkwood', fs: 4, ceil: '#4a3626', stair: '#4a3628', trim: '#c9a24a', light: '#ffdfa8', pool: ['books', 'axes', 'sweep', 'spikes', 'gap', 'balls', 'barrier'] },
-  hotel:   { name: 'HOTEL', floor: 'carpet', fs: 4, ceil: '#a8957a', stair: '#6a4a3a', trim: '#c9a24a', light: '#ffe8c4', pool: ['block', 'axes', 'lasers', 'fire', 'gap', 'barrier', 'bigball'] },
-  servers: { name: 'SERVER ROOM', floor: 'server', fs: 4, ceil: '#2a3038', stair: '#2f3a48', trim: '#3cf0ff', light: '#dff6ff', dark: true, pool: ['lasers', 'sweep', 'mover', 'saw', 'gap', 'crusher', 'barrier'] },
+  hotel:   { name: 'HOTEL', floor: 'carpetN', fs: 4, ceil: '#a8957a', stair: '#6a4a3a', trim: '#8a5a32', light: '#ffe8c4', tints: ['#a8303e', '#e892b0', '#8a5ad8'], pool: ['trolley', 'axes', 'lasers', 'fire', 'gap', 'barrier', 'bigball', 'trolley'] },
+  servers: { name: 'SERVER ROOM', floor: 'server', fs: 4, ceil: '#2a3038', stair: '#2f3a48', trim: '#3cf0ff', light: '#dff6ff', dark: true, pool: ['lasers', 'sweep', 'mover', 'saw', 'gap', 'crusher', 'barrier', 'spin'] },
+  atrium:  { name: 'SKY ATRIUM', floor: 'atrium', fs: 4, ceil: '#cdbfa6', stair: '#7a6a58', trim: '#b89a6a', light: '#fff4e2', pool: ['bridge', 'spin', 'balls', 'hurdle', 'gap', 'barrier', 'lasers', 'pipe'] },
+  mech:    { name: 'MECHANICAL', floor: 'grate', fs: 2, ceil: '#2c3036', stair: '#3a3f46', trim: '#f2c21b', light: '#e8f0ff', dark: true, pool: ['hot', 'pipe', 'steam', 'lasers', 'gap', 'crusher', 'spin', 'bridge'] },
+  vault:   { name: 'SECURITY VAULT', floor: 'vault', fs: 3, ceil: '#1e2430', stair: '#2a3342', trim: '#3a8cff', light: '#dbe8ff', dark: true, alarm: true, pool: ['lasers', 'spin', 'sweep', 'boom', 'gap', 'lasers', 'mover', 'hurdle'] },
+  // floor 0 and below (the minus floors): dragged down past the lobby, into the car parks under the building, all lit red
+  basement: { name: 'BASEMENT', floor: 'asphalt', fs: 9, ceil: '#3a1a1c', stair: '#4a2024', trim: '#c8202e', light: '#ff3a2a', dark: true, red: true, pool: ['cars', 'barrier', 'gap', 'block', 'cars', 'boom'] },
 };
 THEMES.roof = { name: 'THE ROOFTOPS', stair: '#55575e' };
-const ORDER = ['lobby', 'offices', 'restaurant', 'storage', 'gallery', 'gym', 'build', 'parking', 'pool', 'library', 'hotel', 'servers'];
-const themeOf = n => n <= 1 ? 'lobby' : ORDER[1 + ((n - 2) % (ORDER.length - 1))];
+// the floors always come in this order (floor 1 is the lobby, then round and round these)
+const ORDER = ['lobby', 'vault', 'library', 'gym', 'servers', 'build', 'storage', 'atrium', 'restaurant', 'parking', 'gallery', 'mech', 'pool', 'hotel', 'offices'];
+// gifts can drag you below the lobby, into the minus floors (down to -99)
+const MIN_FLOOR = -99;
+const themeOf = n => n <= 0 ? 'basement' : n === 1 ? 'lobby' : ORDER[1 + ((n - 2) % (ORDER.length - 1))];
+// some floors look a little different each time round: the hotel's carpet, the vault's alarm, the office floor
+const visitOf = n => Math.floor(Math.max(0, n - 2) / (ORDER.length - 1));
+const alarmOn = n => !!THEMES[themeOf(n)].alarm && visitOf(n) % 2 === 0;
 for (const t of Object.values(THEMES)) {
   if (!t.ceil) continue;
   t.ceilMat = mat({ color: t.ceil, roughness: .9 }); t.trimMat = mat({ color: t.trim, roughness: .5, metalness: .2 });
@@ -507,13 +568,45 @@ function spec(n, target) {
     if (cpZ === null && z < -Lt / 2 + 4) { cpZ = z - 1.5; z -= 7; }
     let kind = T.pool[Math.floor(r() * T.pool.length)];
     if (kind === last) kind = T.pool[Math.floor(r() * T.pool.length)];
-    if (n === 1) kind = ['block', 'barrier', 'gap', 'lasers', 'block', 'mover'][q % 6];
+    if (n === 1) kind = ['block', 'barrier', 'gap', 'lasers', 'block', 'mover', 'hurdle'][q % 7];
+    if (n <= 0) kind = ['cars', 'barrier', 'gap', 'boom', 'block'][(q + Math.abs(n)) % 5];
     last = kind;
     const add = o => obs.push(o);
+    // what's at the bottom of a gap: a long drop, a bed of spikes, or lava
+    const pitFloor = () => T.water ? 'water' : n < 3 ? 'void' : ['void', 'spikes', 'lava'][Math.floor(r() * 3)];
     if (kind === 'gap') {
       const long = n > 2 && r() < .55 + t * .3, L = long ? 7.4 + t * 1.8 + r() * .8 : 3.4 + r() * (0.6 + t * .6);
-      add({ kind: 'gap', z0: z, z1: z - L, water: !!T.water, panel: long ? (r() < .5 ? -1 : 1) : 0 }); z -= L;
-    } else if (['block', 'desk', 'pallets', 'books', 'bricks'].includes(kind)) {
+      add({ kind: 'gap', z0: z, z1: z - L, water: !!T.water, pit: pitFloor(), panel: long ? (r() < .5 ? -1 : 1) : 0 }); z -= L;
+    } else if (kind === 'bridge') {
+      // a long gap with a narrow way across: a wooden plank, or a steel catwalk with yellow rails
+      const L = 6 + r() * (2 + t * 3), cat = th === 'mech' || th === 'build' ? r() < .7 : r() < .3;
+      add({ kind: 'gap', z0: z, z1: z - L, water: !!T.water, pit: pitFloor(), panel: 0, bridge: { x: (r() - .5) * 4.4, w: cat ? 1.1 : 0.75 - t * 0.1, style: cat ? 'catwalk' : 'plank' } }); z -= L;
+    } else if (kind === 'spin') {
+      // a laser arm that turns round a black post in the middle: jump it as it comes round
+      add({ kind: 'spin', z0: z, z1: z - (W - .6), z: z - (W / 2 - .3), ph: r() * 6, sp: (1.1 + t * .7) * (r() < .5 ? -1 : 1) });
+      add({ kind: 'block', style: 'pole', z0: z - (W / 2 - .3) + .26, z1: z - (W / 2 - .3) - .26, x0: -.26, x1: .26, h: HT });
+      z -= W - .6;
+    } else if (kind === 'pipe') {
+      // a big orange pipe that rolls up and down the hall: jump it
+      add({ kind: 'pipe', z0: z, z1: z - 8, ph: r() * 6, sp: 0.9 + t * .5 }); z -= 8;
+    } else if (kind === 'boom') {
+      // a car park barrier arm that drops and lifts: run under while it's up, or slide
+      add({ kind: 'boom', z0: z + .15, z1: z - .15, z, side: r() < .5 ? -1 : 1, ph: r() * 6, period: 3.2 - t * .6 });
+    } else if (kind === 'hurdle') {
+      // red and white tape on two legs, knee high: jump it (two or three in a row)
+      const k = 2 + (r() < t + .3 ? 1 : 0); for (let i = 0; i < k; i++) { add({ kind: 'block', style: 'hurdle', z0: z, z1: z - .12, h: 0.62 }); if (i < k - 1) z -= 3.2 + r() * .8; }
+    } else if (kind === 'bollards') {
+      // a field of yellow and black posts to weave through
+      const rows = 3 + (r() < t ? 1 : 0);
+      for (let i = 0; i < rows; i++) { const off = (i % 2 ? .75 : 0) + (r() - .5) * .3; for (let x = -W / 2 + .7 + off; x < W / 2 - .3; x += 1.55) add({ kind: 'block', style: 'bollard', z0: z - i * 1.7 + .16, z1: z - i * 1.7 - .16, x0: x - .16, x1: x + .16, h: 1.0 }); }
+      z -= rows * 1.7;
+    } else if (kind === 'steam') {
+      const rows = 2 + (r() < t + .2 ? 1 : 0); add({ kind: 'fire', steam: true, z0: z, z1: z - rows * 2.4, rows, ph: r() * 6, period: 2.4 - t * .5 }); z -= rows * 2.4;
+    } else if (kind === 'hot') {
+      // floor plates that heat up in turns: step on the dark ones
+      const rows = 3 + (r() < t + .2 ? 1 : 0); add({ kind: 'hot', z0: z, z1: z - rows * 2.4, rows, ph: r() * 6, period: 3.4 - t * .8 }); z -= rows * 2.4;
+    } else if (kind === 'trolley') { add({ kind: 'forklift', style: 'trolley', z0: z + 1.2, z1: z - 1.2, z, ph: r() * 6, sp: 1.0 + t * .6 }); }
+    else if (['block', 'desk', 'pallets', 'books', 'bricks'].includes(kind)) {
       const half = r() < .3 + t * .2 && kind !== 'bricks', side = r() < .5 ? -1 : 1;
       add({ kind: 'block', z0: z, z1: z - 0.9, h: kind === 'bricks' ? 1.05 : 0.95, style: kind, ...(half ? { x0: side < 0 ? -W / 2 : 0.2, x1: side < 0 ? -0.2 : W / 2 } : {}) });
       if (r() < .35 + t * .3) { z -= 4.2; add({ kind: 'barrier', z0: z, z1: z - 0.3 }); }
@@ -540,7 +633,7 @@ function spec(n, target) {
   }
   if (cpZ === null) { cpZ = z - 1.5; z -= 7; }
   const len = Math.max(Lt, -z + 8);
-  return { n, th, roof: false, len, obs, cpZ, seed: Math.floor(r() * 1e6) };
+  return { n, th, roof: false, len, obs, cpZ, seed: Math.floor(r() * 1e6), alarm: alarmOn(n), tint: T.tints ? T.tints[visitOf(n) % T.tints.length] : null };
 }
 // the last floor: out on the rooftops, then up the tower to the helipad
 function roofSpec(r) {
@@ -575,7 +668,7 @@ function buildFloor(n) {
   L = spec(n, target);
   world = new THREE.Group(); scene.add(world);
   building = true;
-  placeCity(L.roof ? target * 4.4 + 30 : n * 4.4 + 30);
+  placeCity(L.roof ? target * 4.4 + 30 : Math.max(1, n) * 4.4 + 30);
   if (L.roof) buildRoof(); else buildHall();
   buildStairs();
   buildObstacles();
@@ -583,26 +676,31 @@ function buildFloor(n) {
 }
 function buildHall() {
   const T = THEMES[L.th], zf = -L.len;
+  // the vault with its alarm going is lit red; so is the basement
+  L.lamp = L.alarm || T.red ? new THREE.Color('#ff3326') : T.lamp;
+  const ceilC = L.alarm ? '#3a1418' : T.ceil, floorC = L.tint || '#ffffff';
   const ft = TEX[T.floor].clone(); ft.needsUpdate = true; ft.repeat.set(W / T.fs, 1);
   // the floor, cut where the gaps are
   let from = 0;
   for (const p of [...holes(), { z0: zf, z1: zf, end: true }]) {
     const a = from, b = p.z0;
-    if (a - b > 0.01) { const t2 = ft.clone(); t2.needsUpdate = true; t2.repeat.set(W / T.fs, (a - b) / T.fs); t2.offset.set(0, a / T.fs); const f = plane(W, a - b, mat({ map: t2, roughness: T.floor === 'pool' ? .25 : .7 }), 0, 0, (a + b) / 2, -Math.PI / 2); f.receiveShadow = false; }
+    if (a - b > 0.01) { const t2 = ft.clone(); t2.needsUpdate = true; t2.repeat.set(W / T.fs, (a - b) / T.fs); t2.offset.set(0, a / T.fs); const f = plane(W, a - b, mat({ map: t2, color: floorC, roughness: T.floor === 'pool' ? .25 : T.floor === 'grate' ? .45 : .7, metalness: T.floor === 'grate' ? .5 : 0 }), 0, 0, (a + b) / 2, -Math.PI / 2); f.receiveShadow = false; }
     if (!p.end) buildPit(p, T);
     from = p.z1;
   }
   const len = -zf, mid = zf / 2;
   // the ceiling: a grid of tiles with small square lights
   const ct = TEX.ceilGrid.clone(); ct.needsUpdate = true; ct.repeat.set(W / 1.2, len / 1.2);
-  plane(W, len, mat({ map: ct, color: T.ceil, roughness: .9, emissive: new THREE.Color(T.ceil), emissiveMap: ct, emissiveIntensity: T.dark ? .25 : .5 }), 0, HT, mid, Math.PI / 2);
+  plane(W, len, mat({ map: ct, color: ceilC, roughness: .9, emissive: new THREE.Color(ceilC), emissiveMap: ct, emissiveIntensity: T.dark ? .25 : .5 }), 0, HT, mid, Math.PI / 2);
   const spots = []; for (let z = -2.4, k = 0; z > zf + 1; z -= 3.6, k++) for (const x of (k % 2 ? [-1.8, 1.8] : [-3.0, 0, 3.0])) spots.push([x, z]);
   const pg = new THREE.PlaneGeometry(0.6, 0.6); pg.rotateX(Math.PI / 2);
-  const pm = new THREE.InstancedMesh(pg, track(new THREE.MeshBasicMaterial({ color: new THREE.Color(T.lamp).multiplyScalar(1.15), toneMapped: false })), spots.length);
+  const pm = new THREE.InstancedMesh(pg, track(new THREE.MeshBasicMaterial({ color: new THREE.Color(L.lamp).multiplyScalar(1.15), toneMapped: false })), spots.length);
   const m4 = new THREE.Matrix4(); spots.forEach(([x, z], k) => { m4.makeTranslation(x, HT - 0.02, z); pm.setMatrixAt(k, m4); }); world.add(pm);
   lightInfo = [...new Set(spots.map(s => s[1]))];
   // the glass walls: frames every 3 m, a rail, the glass
-  for (const sx of [-1, 1]) {
+  // the basement is under the ground: concrete walls, no windows
+  if (T.red) { const cw = mat({ map: Object.assign(TEX.concrete.clone(), { needsUpdate: true }), color: '#6a5254', roughness: .95 }); cw.map.repeat.set(len / 4, 1); for (const sx of [-1, 1]) { box(0.3, HT + 0.6, len, cw, sx * (W / 2 + 0.15), HT / 2, mid); for (let z = -1.5; z > zf + 1; z -= 6) box(0.5, HT, 0.5, mat({ color: '#4a3a3c', roughness: .9 }), sx * (W / 2 - 0.1), HT / 2, z); } }
+  else for (const sx of [-1, 1]) {
     plane(len, HT, glassMat, sx * W / 2, HT / 2, mid, 0, -sx * Math.PI / 2);
     box(0.14, 0.12, len, mullMat, sx * W / 2, 0.06, mid); box(0.14, 0.14, len, mullMat, sx * W / 2, HT - 0.07, mid); box(0.08, 0.06, len, mullMat, sx * W / 2, 1.05, mid);
     const mg = new THREE.BoxGeometry(0.12, HT, 0.12), cnt = Math.floor(len / 3) + 1, mm = new THREE.InstancedMesh(mg, mullMat, cnt);
@@ -610,6 +708,10 @@ function buildHall() {
     // the floor slab and the ceiling slab, seen from outside through the glass
     box(0.6, 0.5, len, mat({ color: '#2a2c34' }), sx * (W / 2 + 0.3), -0.25, mid); box(0.6, 0.6, len, mat({ color: '#2a2c34' }), sx * (W / 2 + 0.3), HT + 0.3, mid);
   }
+  // the vault and the server room: light strips along the top of the walls (red when the vault's alarm is going)
+  if (L.th === 'vault' || L.th === 'servers' || L.th === 'basement') { const sm = L.alarm || L.th === 'basement' ? glow(2.2, .08, .06) : L.th === 'vault' ? glow(.3, .9, 2.2) : glow(.2, 1.6, 1.8); for (const sx of [-1, 1]) box(0.05, 0.08, len, sm, sx * (W / 2 - 0.05), HT - 0.35, mid); }
+  // mechanical: pipes along the ceiling
+  if (L.th === 'mech') { const pm2 = metal({ color: '#c8622a', roughness: .5, metalness: .3 }); for (const [x, r2] of [[-3.4, .16], [-2.9, .1], [3.1, .2]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r2, r2, len, 10), pm2); c.rotation.x = Math.PI / 2; c.position.set(x, HT - 0.3, mid); world.add(c); } }
   // the end wall: grey, with a narrow door in the middle, and the next floor's stairwell behind it
   box((W - DW) / 2, HT, 0.3, endWallMat, -(W + DW) / 4, HT / 2, zf); box((W - DW) / 2, HT, 0.3, endWallMat, (W + DW) / 4, HT / 2, zf);
   box(DW, HT - DH, 0.3, endWallMat, 0, DH + (HT - DH) / 2, zf);
@@ -626,13 +728,35 @@ function buildHall() {
 }
 // a gap's shaft: black (or water in the pool) with glowing yellow edges
 function buildPit(p, T) {
-  const pl = p.z0 - p.z1, zc = (p.z0 + p.z1) / 2, deep = p.water ? 1.5 : 14;
-  const sm = p.water ? mat({ map: TEX.pool, roughness: .3 }) : voidMat;
-  plane(W, pl, sm, 0, -deep, zc, -Math.PI / 2);
+  const pl = p.z0 - p.z1, zc = (p.z0 + p.z1) / 2, bed = p.pit === 'spikes' || p.pit === 'lava', deep = p.water ? 1.5 : bed ? 3.2 : 14;
+  const sm = p.water ? mat({ map: TEX.pool, roughness: .3 }) : bed ? mat({ map: TEX.concrete, color: '#3a3a40', roughness: .95 }) : voidMat;
+  plane(W, pl, p.pit === 'lava' ? lavaMat : sm, 0, -deep, zc, -Math.PI / 2);
   for (const sx of [-1, 1]) plane(pl, deep, sm, sx * W / 2, -deep / 2, zc, 0, -sx * Math.PI / 2);
   plane(W, deep, sm, 0, -deep / 2, p.z0 - 0.01, 0, Math.PI); plane(W, deep, sm, 0, -deep / 2, p.z1 + 0.01);
   if (p.water) { const wm = track(new THREE.MeshStandardMaterial({ color: '#1aa3cc', roughness: .05, metalness: .2, emissive: new THREE.Color('#06506a'), emissiveIntensity: .7, transparent: true, opacity: .88 })); plane(W, pl, wm, 0, -0.5, zc, -Math.PI / 2); }
+  // a bed of spikes at the bottom (dark steel, glowing red tips), or a lake of lava
+  if (p.pit === 'spikes') {
+    const cg = new THREE.ConeGeometry(0.13, 0.7, 5); cg.translate(0, 0.35, 0);
+    const nx = Math.floor(W / 0.36), nz = Math.max(2, Math.floor(pl / 0.36)), im = new THREE.InstancedMesh(cg, darkSteel, nx * nz), m4 = new THREE.Matrix4();
+    let k = 0; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { m4.makeTranslation(-W / 2 + (i + .5) * W / nx + (j % 2) * .09, -deep, p.z0 - (j + .5) * pl / nz); im.setMatrixAt(k++, m4); }
+    world.add(im);
+  }
+  if (p.pit === 'lava') { const lg = new THREE.PointLight('#ff5a1a', 6, 9, 1.6); lg.position.set(0, -deep + 1, zc); world.add(lg); }
   for (const ez of [p.z0, p.z1]) box(W, 0.05, 0.1, jumpGlow, 0, 0.0, ez);
+  // the way across: a plank of wood, or a steel catwalk with yellow rails
+  if (p.bridge) {
+    const b = p.bridge;
+    if (b.style === 'plank') {
+      const wm = mat({ color: '#8a5a32', roughness: .85 });
+      for (let z = p.z0 + 0.1; z > p.z1 - 0.1; z -= 0.42) box(b.w, 0.07, 0.38, wm, b.x + (Math.random() - .5) * .04, -0.04, Math.max(p.z1 + 0.19, z - 0.2));
+      for (const sx of [-1, 1]) box(0.06, 0.08, pl + 0.2, mat({ color: '#5a3a1e', roughness: .9 }), b.x + sx * (b.w / 2 - 0.08), -0.11, zc);
+    } else {
+      const gm = mat({ map: Object.assign(TEX.grate.clone(), { needsUpdate: true }), roughness: .5, metalness: .5 }); gm.map.repeat.set(b.w / 1, pl / 1);
+      box(b.w, 0.06, pl, gm, b.x, -0.03, zc);
+      const yel = metal({ color: '#f2c21b', roughness: .45, metalness: .3, envMapIntensity: .5 });
+      for (const sx of [-1, 1]) { const x = b.x + sx * (b.w / 2 + 0.02); box(0.05, 0.05, pl, yel, x, 1.0, zc); box(0.04, 0.04, pl, yel, x, 0.55, zc); for (let z = p.z0; z >= p.z1 - 0.01; z -= 1.2) box(0.05, 1.0, 0.05, yel, x, 0.5, z); }
+    }
+  }
   // the wall panel you run along to get over it
   if (p.panel) {
     const x = p.panel * (W / 2 - 0.55), za = p.z0 + 1.4, zb = p.z1 - 1.4, zl = za - zb;
@@ -730,6 +854,17 @@ function buildRoof() {
 
 // ---------- the obstacles ----------
 const mk = {};
+// a black ball with glowing red spikes (the swinging mines, and the cannon's shots)
+const mineMat = metal({ color: '#16161a', roughness: .35, metalness: .7 }), mineSpike = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 0.06, 0.04), toneMapped: false });
+const SPIKE_DIRS = []; for (let k = 0; k < 18; k++) { const y = 1 - (k + .5) / 18 * 2, rr = Math.sqrt(1 - y * y), a = k * 2.4; SPIKE_DIRS.push(new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr)); }
+function spikyBall(r, y = 0) {
+  const g = new THREE.Group(); g.position.y = y;
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mineMat));
+  const cg = new THREE.ConeGeometry(r * .2, r * .65, 6); cg.translate(0, r + r * .25, 0);
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const d of SPIKE_DIRS) { const s = new THREE.Mesh(cg, mineSpike); s.quaternion.setFromUnitVectors(up, d); g.add(s); }
+  return g;
+}
 function buildObstacles() {
   for (const o of L.obs) {
     const zc = (o.z0 + o.z1) / 2;
@@ -743,6 +878,17 @@ function buildObstacles() {
         for (const [z, ry] of [[o.z0 + 0.004, 0], [o.z1 - 0.004, Math.PI]]) plane(w - 0.1, o.h - 0.1, mat({ map: bt, roughness: .8 }), xc, o.h / 2, z, 0, ry);
       }
       else if (o.style === 'bricks') box(w, o.h, d, brickMat, xc, o.h / 2, zc);
+      else if (o.style === 'pole') { }   // the spinning laser's post (drawn with it)
+      else if (o.style === 'hurdle') {
+        const tm = mat({ map: Object.assign(TEX.tape.clone(), { needsUpdate: true }), roughness: .6, side: THREE.DoubleSide }); tm.map.repeat.set(W / 1.2, 1);
+        box(W - 0.5, 0.14, 0.02, tm, 0, o.h - 0.07, zc); box(W - 0.5, 0.1, 0.02, tm, 0, o.h - 0.36, zc);
+        for (const sx of [-1, 1]) { box(0.07, o.h + 0.05, 0.07, blackMat, sx * (W / 2 - 0.25), (o.h + 0.05) / 2, zc); box(0.3, 0.04, 0.3, blackMat, sx * (W / 2 - 0.25), 0.02, zc); }
+      }
+      else if (o.style === 'bollard') {
+        if (!L.bollardMat) { L.bollardMat = mat({ map: Object.assign(TEX.stripe.clone(), { needsUpdate: true }), roughness: .45 }); L.bollardMat.map.repeat.set(1, 3); } const sm = L.bollardMat;
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, o.h, 14), sm); c.position.set(xc, o.h / 2, zc); c.rotation.y = Math.PI / 2; world.add(c);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), darkSteel); cap.position.set(xc, o.h, zc); world.add(cap);
+      }
       else if (o.style === 'ac') {
         const casing = metal({ color: '#c9cdd3', metalness: .35, roughness: .45, envMapIntensity: .6 });
         box(w, o.h, d, casing, xc, o.h / 2, zc);
@@ -758,7 +904,7 @@ function buildObstacles() {
         for (let x = x0 + 0.6; x < x1 - 0.3; x += 1.2) box(0.08, o.h + 0.04, d + 0.04, darkSteel, x, o.h / 2, zc);
       }
       else box(w, o.h, d, THEMES[L.th]?.trimMat || crateMat, xc, o.h / 2, zc);
-      box(w, 0.05, 0.05, jumpGlow, xc, o.h + 0.03, o.z0);
+      if (!['pole', 'hurdle', 'bollard'].includes(o.style)) box(w, 0.05, 0.05, jumpGlow, xc, o.h + 0.03, o.z0);
       o.x0 = x0; o.x1 = x1;
     } else if (o.kind === 'barrier') {
       o.yb = 1.12;
@@ -795,12 +941,13 @@ function buildObstacles() {
       o.x0 = o.side < 0 ? -W / 2 : W / 2 - xw; o.x1 = o.side < 0 ? -W / 2 + xw : W / 2;
     } else if (o.kind === 'fire') {
       o.vents = [];
+      const frame = o.steam ? metal({ color: '#f2c21b', roughness: .45, metalness: .3, envMapIntensity: .5 }) : darkSteel;
       for (let rI = 0; rI < o.rows; rI++) for (let c = 0; c < 4; c++) {
         const x = -W / 2 + (c + .5) * W / 4, z = o.z0 - 1.2 - rI * 2.4;
-        box(1.1, 0.06, 1.1, darkSteel, x, 0.03, z); for (let k = -2; k <= 2; k++) box(0.9, 0.03, 0.05, blackMat, x, 0.075, z + k * 0.18);
+        box(1.1, 0.06, 1.1, frame, x, 0.03, z); for (let k = -2; k <= 2; k++) box(0.9, 0.03, 0.05, blackMat, x, 0.075, z + k * 0.18);
         const g = new THREE.Group(); g.position.set(x, 0, z); world.add(g);
-        const outer = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.8, 12, 1, true), flameMat); outer.position.y = 1.4; g.add(outer);
-        const inner = new THREE.Mesh(new THREE.ConeGeometry(0.28, 2.0, 10, 1, true), flameCore); inner.position.y = 1.0; g.add(inner);
+        const outer = new THREE.Mesh(o.steam ? new THREE.CylinderGeometry(0.75, 0.35, 2.8, 12, 1, true) : new THREE.ConeGeometry(0.55, 2.8, 12, 1, true), o.steam ? steamMat : flameMat); outer.position.y = 1.4; g.add(outer);
+        const inner = new THREE.Mesh(o.steam ? new THREE.CylinderGeometry(0.45, 0.2, 2.0, 10, 1, true) : new THREE.ConeGeometry(0.28, 2.0, 10, 1, true), o.steam ? steamCore : flameCore); inner.position.y = 1.0; g.add(inner);
         o.vents.push({ x, z, g, ph: (c + rI) % 2 ? 0 : Math.PI });
       }
     } else if (o.kind === 'axes') {
@@ -808,8 +955,14 @@ function buildObstacles() {
         const piv = new THREE.Group(); piv.position.set(0, HT - 0.05, it.z); world.add(piv);
         const Lr = HT - 1.0; it.L = Lr;
         const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, Lr), darkSteel); arm.position.y = -Lr / 2; piv.add(arm);
-        const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.06, 24, 1, false, -Math.PI / 2, Math.PI), steelMat); blade.rotation.x = Math.PI / 2; blade.rotation.z = Math.PI; blade.position.y = -Lr; piv.add(blade);
-        const edge = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.03, 4, 24, Math.PI), slideGlow); edge.rotation.z = Math.PI; edge.position.y = -Lr; piv.add(edge);
+        if (L.th === 'build' || L.th === 'storage') {
+          // a sledgehammer: a red steel head on a black handle
+          const head = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 0.55), metal({ color: '#c8202e', roughness: .35, metalness: .5 })); head.position.y = -Lr; piv.add(head);
+          for (const sx of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.6, 0.6), darkSteel); f.position.set(sx * 0.76, -Lr, 0); piv.add(f); }
+        } else {
+          const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.06, 24, 1, false, -Math.PI / 2, Math.PI), steelMat); blade.rotation.x = Math.PI / 2; blade.rotation.z = Math.PI; blade.position.y = -Lr; piv.add(blade);
+          const edge = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.03, 4, 24, Math.PI), slideGlow); edge.rotation.z = Math.PI; edge.position.y = -Lr; piv.add(edge);
+        }
         box(0.5, 0.2, 0.5, blackMat, 0, HT - 0.1, it.z);
         const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.24, 14), darkSteel); hub.rotation.x = Math.PI / 2; piv.add(hub);
         const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.16, 14), darkSteel); cap.rotation.x = Math.PI / 2; cap.position.y = -Lr + 0.05; piv.add(cap);
@@ -819,7 +972,11 @@ function buildObstacles() {
       for (const it of o.items) {
         const piv = new THREE.Group(); piv.position.set(it.x, HT - 0.05, it.z); world.add(piv);
         it.L = HT - 1.3; const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, it.L), darkSteel); ch.position.y = -it.L / 2; piv.add(ch);
-        const b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), metal({ color: '#b01e28', roughness: .3, metalness: .25, envMapIntensity: .6 })); b.position.y = -it.L; piv.add(b);
+        if (L.th === 'gym') {
+          // a punching bag
+          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 20), mat({ color: '#a8202a', roughness: .55 })); b.position.y = -it.L; piv.add(b);
+          for (const y of [-.38, .38]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.08, 20), blackMat); band.position.y = -it.L + y; piv.add(band); }
+        } else piv.add(spikyBall(0.42, -it.L));
         const rc = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.14, 10), darkSteel); rc.position.y = -it.L + 0.52; piv.add(rc);
         box(0.3, 0.1, 0.3, blackMat, it.x, HT - 0.05, it.z);
         it.piv = piv;
@@ -856,6 +1013,55 @@ function buildObstacles() {
         for (const y of [-1.6, 1.3]) for (const sz of [-1, 1]) box(it.w - 0.4, 0.5, 0.02, darkSteel, 0, y, sz * 0.46, b);
         box(W, 0.12, 0.3, darkSteel, 0, HT - 0.06, it.z);
         it.mesh = b;
+      }
+    } else if (o.kind === 'forklift' && o.style === 'trolley') {
+      // a hotel luggage trolley: a brass frame on wheels, piled with bags
+      const g = new THREE.Group(); world.add(g);
+      const brass = metal({ color: '#c9a24a', roughness: .3, metalness: .85, envMapIntensity: 1 });
+      const add = (geo, m, x, y, z) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); g.add(k); return k; };
+      add(new THREE.BoxGeometry(1.1, 0.08, 1.9), mat({ color: '#7a1f28', roughness: .8 }), 0, 0.3, 0);
+      for (const [x, z] of [[-.5, -.9], [.5, -.9], [-.5, .9], [.5, .9]]) { add(new THREE.CylinderGeometry(0.035, 0.035, 1.75), brass, x, 1.15, z); const wh = add(new THREE.CylinderGeometry(.13, .13, .08, 12), rubberMat, x, .13, z); wh.rotation.z = Math.PI / 2; }
+      for (const sx of [-1, 1]) { const arc = add(new THREE.TorusGeometry(0.9, 0.035, 6, 20, Math.PI), brass, sx * 0.5, 2.02, 0); arc.rotation.y = Math.PI / 2; arc.scale.set(1, 0.25, 1); }
+      for (const z of [-.9, .9]) add(new THREE.BoxGeometry(1.0, 0.035, 0.035), brass, 0, 2.03, z);
+      const bagC = ['#8a8a3a', '#b8b04a', '#6a6a2a', '#a89a5a'];
+      for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.95, 0.38, 0.75), mat({ color: bagC[k], roughness: .8 }), 0, 0.53 + Math.floor(k / 2) * 0.4, (k % 2 ? .42 : -.42));
+      g.rotation.y = Math.PI / 2; g.position.set(0, 0, o.z); o.mesh = g;
+    } else if (o.kind === 'spin') {
+      // a laser arm turning round a black post
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, HT, 16), blackMat); pole.position.set(0, HT / 2, o.z); world.add(pole);
+      for (const y of [0.5, HT - 0.6]) { const rg = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.035, 6, 20), slideGlow); rg.rotation.x = Math.PI / 2; rg.position.set(0, y, o.z); world.add(rg); }
+      const g = new THREE.Group(); g.position.set(0, 0.5, o.z); world.add(g);
+      const Lb = W - 0.7; o.Lb = Lb / 2;
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, Lb, 8), laserMat); core.rotation.z = Math.PI / 2; g.add(core);
+      const halo = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, Lb, 10), laserHalo); halo.rotation.z = Math.PI / 2; g.add(halo);
+      box(0.62, 0.2, 0.2, darkSteel, 0, 0, 0, g);
+      for (const sx of [-1, 1]) { box(0.16, 0.16, 0.16, darkSteel, sx * Lb / 2, 0, 0, g); box(0.04, 0.06, 0.06, laserLens, sx * (Lb / 2 - 0.09), 0, 0, g); }
+      o.g = g;
+    } else if (o.kind === 'pipe') {
+      // a big orange pipe with black rubber rings, rolling along two striped rails
+      const g = new THREE.Group(); world.add(g);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, W - 0.3, 24), metal({ color: '#e0662a', roughness: .45, metalness: .3, envMapIntensity: .5 })); c.rotation.z = Math.PI / 2; g.add(c);
+      for (const x of [-(W / 2 - 0.7), 0, W / 2 - 0.7]) { const rg = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 8, 24), rubberMat); rg.rotation.y = Math.PI / 2; rg.position.x = x; g.add(rg); }
+      for (const sx of [-1, 1]) box(0.14, 0.03, o.z0 - o.z1, stripeMat, sx * (W / 2 - 0.3), 0.015, zc);
+      o.g = g;
+    } else if (o.kind === 'boom') {
+      // a car park barrier: a striped post with an arm that drops across the hall and lifts again
+      const px = o.side * (W / 2 - 0.35); o.px = px; o.len = W - 0.6;
+      box(0.36, 1.3, 0.36, mat({ color: '#f2c21b', roughness: .5 }), px, 0.65, o.z); box(0.4, 0.08, 0.4, blackMat, px, 1.32, o.z);
+      const piv = new THREE.Group(); piv.position.set(px, 1.15, o.z); world.add(piv);
+      const am = mat({ map: Object.assign(TEX.stripe.clone(), { needsUpdate: true }), roughness: .5 }); am.map.repeat.set(6, 1);
+      box(o.len, 0.13, 0.1, am, -o.side * o.len / 2, 0, 0, piv);
+      box(0.12, 0.12, 0.12, glow(2.2, .1, .08), -o.side * (o.len - 0.06), 0, 0, piv);
+      o.piv = piv;
+    } else if (o.kind === 'hot') {
+      // floor plates in a checker: one half heats up (orange, then glowing red), then the other
+      o.pads = []; o.mA = glow(.08, .08, .09); o.mB = glow(.08, .08, .09);
+      for (let rI = 0; rI < o.rows; rI++) for (let c = 0; c < 3; c++) {
+        const x = -W / 2 + (c + .5) * W / 3, z = o.z0 - 1.2 - rI * 2.4, set = (rI + c) % 2;
+        box(W / 3 - 0.08, 0.04, 2.34, darkSteel, x, 0.02, z);
+        plane(W / 3 - 0.36, 2.06, set ? o.mB : o.mA, x, 0.045, z, -Math.PI / 2);
+        for (let k = -3; k <= 3; k++) box(W / 3 - 0.4, 0.012, 0.04, blackMat, x, 0.05, z + k * 0.28);
+        o.pads.push({ x, z, set });
       }
     } else if (o.kind === 'forklift') {
       const g = new THREE.Group(); world.add(g);
@@ -1053,7 +1259,7 @@ document.addEventListener('mousemove', e => {
 });
 
 function jump() {
-  if (state !== 'play' || P.jailUntil > gt) return;
+  if (state !== 'play' || P.jailUntil > gt || trapped) return;
   if (P.wall) { P.vy = JUMP * .92; P.vx = -P.wallSide * 4.2; P.wall = 0; P.wallCool = .35; SND.jump(); return; }
   if (P.ground || P.coyote > 0) {
     P.vy = JUMP; P.ground = false; P.coyote = 0; if (P.slide) P.slide = 0; SND.jump();
@@ -1062,7 +1268,7 @@ function jump() {
   }
 }
 function slide() {
-  if (state !== 'play' || P.slide || !P.ground || P.jailUntil > gt) return;
+  if (state !== 'play' || P.slide || !P.ground || P.jailUntil > gt || trapped) return;
   P.slide = 0.85; SND.slide();
 }
 
@@ -1088,7 +1294,7 @@ function solid(o, x, y, z, top) {
   return false;
 }
 function overPit(x, z) {
-  for (const o of L.obs) if (o.kind === 'gap' && z < o.z0 - 0.12 && z > o.z1 + 0.12) return true;
+  for (const o of L.obs) if (o.kind === 'gap' && z < o.z0 - 0.12 && z > o.z1 + 0.12 && !(o.bridge && Math.abs(x - o.bridge.x) < o.bridge.w / 2)) return true;
   if (L.roof) {
     if (z > -L.R + 0.1 && Math.abs(x) > 7.3) return true;
     if (z < L.zH - 16) return true;
@@ -1108,10 +1314,12 @@ function floorAt(x, z) {
 
 let bumpAt = -9, shake = 0;
 function move(dt, now) {
-  const jailed = P.jailUntil > gt;
-  const f = jailed ? 0 : (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
-  const st = jailed ? 0 : (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
-  if (!jailed) { if (keys.has('arrowleft')) P.yaw += 2.4 * dt; if (keys.has('arrowright')) P.yaw -= 2.4 * dt; }
+  const jailed = P.jailUntil > gt || trapped, rev = gfx.revUntil > gt ? -1 : 1;
+  const f = jailed ? 0 : rev * ((keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0));
+  const st = jailed ? 0 : rev * ((keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0));
+  if (!jailed) { if (keys.has('arrowleft')) P.yaw += 2.4 * dt * rev; if (keys.has('arrowright')) P.yaw -= 2.4 * dt * rev; }
+  // the helicopter's wind blows you sideways, in gusts
+  if (gfx.windUntil > gt && !jailed && !P.wall) P.vx += gfx.windSide * (7 + 4 * Math.sin(gt / 260)) * dt * (P.ground ? 1 : 0.6);
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = -fz, rz = fx;
   const speed = (P.slide ? RUN * 1.18 : RUN) * (P.z > ST_TOP && P.z < ST_BOT && P.vz < 0 ? 0.8 : 1);
   let tx = (fx * f * speed + rx * st * STRAFE), tz = (fz * f * speed + rz * st * STRAFE);
@@ -1162,6 +1370,7 @@ function move(dt, now) {
   // the wall the stairwell comes out of
   if (bz > 0.15 - RAD && Math.abs(bx) > SW - RAD && P.z <= 0.15 - RAD) { bz = 0.15 - RAD; P.vz = Math.min(0, P.vz); }
   P.x = clamp(bx, wallX(-1, bz) + RAD, wallX(1, bz) - RAD);
+  for (const o of L.obs) if (o.bridge && o.bridge.style === 'catwalk' && bz < o.z0 - 0.05 && bz > o.z1 + 0.05 && ny > -0.4 && Math.abs(P.x - o.bridge.x) < o.bridge.w / 2 + 0.2) P.x = clamp(P.x, o.bridge.x - o.bridge.w / 2 + 0.06, o.bridge.x + o.bridge.w / 2 - 0.06);
   if (bz > 0.2 && Math.abs(P.x) > SW - RAD) P.x = clamp(P.x, -SW + RAD, SW - RAD);
   P.z = Math.min(bz, ST_BACK - RAD - 0.05);
   const pit = overPit(P.x, P.z), fh = pit ? -99 : floorAt(P.x, P.z);
@@ -1171,7 +1380,7 @@ function move(dt, now) {
   P.coyote = Math.max(0, P.coyote - dt);
   if (!L.roof || P.z > 0.2) { const ceil = (P.z > 0.2 ? stairY(P.z) + 3.4 : HT) - 0.06 - top; if (ny > ceil) { ny = ceil; if (P.vy > 0) P.vy = 0; } }
   P.y = ny;
-  if (state === 'play' && ((pit && P.y < -2.0) || P.y < -7)) die(L.obs.some(o => o.kind === 'gap' && o.water && P.z < o.z0 && P.z > o.z1) ? 'SPLASH!' : 'YOU FELL!');
+  if (state === 'play' && ((pit && P.y < -2.0) || P.y < -7)) { const g = L.obs.find(o => o.kind === 'gap' && P.z < o.z0 + 0.2 && P.z > o.z1 - 0.2); die(g?.water ? 'SPLASH!' : g?.pit === 'spikes' ? 'SPIKED!' : g?.pit === 'lava' ? 'BURNT!' : 'YOU FELL!', g?.pit === 'lava' ? 'burn' : 'die'); }
   if (P.ground && !P.still && !P.slide) { const prev = P.step; P.step += Math.hypot(P.vx, P.vz) * dt * 0.42; if (Math.floor(prev) !== Math.floor(P.step)) SND.step(); }
 }
 
@@ -1198,7 +1407,7 @@ function updateObstacles(dt, t) {
         const s = Math.sin(t * 6.283 / o.period + v.ph + o.ph), on = s > 0.1, k = on ? Math.min(1, (s - 0.1) * 5) : 0;
         v.g.scale.set(0.6 + k * 0.5 + Math.random() * .08 * k, Math.max(0.02, k) * (0.9 + Math.random() * .2), 0.6 + k * 0.5);
         v.g.visible = k > 0.03; v.on = k > 0.35;
-        if (v.on && Math.abs(P.x - v.x) < 0.75 && Math.abs(P.z - v.z) < 0.75 && py0 < 2.4) kill = kill || ['BURNT!', 'burn'];
+        if (v.on && Math.abs(P.x - v.x) < 0.75 && Math.abs(P.z - v.z) < 0.75 && py0 < 2.4) kill = kill || (o.steam ? ['SCALDED!', 'burn'] : ['BURNT!', 'burn']);
       }
     } else if (o.kind === 'axes') {
       for (const it of o.items) {
@@ -1223,6 +1432,24 @@ function updateObstacles(dt, t) {
       if (Math.abs(P.z - o.z) < 1.1 + RAD * .5 && y < py1 && Math.abs(P.x) < W / 2 - 0.4) kill = kill || ['CRUSHED!', 'die'];
     } else if (o.kind === 'saw') {
       for (const it of o.items) { const x = Math.sin(t * it.sp + it.ph) * (W / 2 - 0.9); it.g.position.x = x; it.g.rotation.z -= dt * 18; if (Math.abs(P.z - it.z) < 0.35 && Math.abs(P.x - x) < 0.75 && py0 < 0.85) kill = kill || ['SAWED!', 'die']; }
+    } else if (o.kind === 'spin') {
+      const a = t * o.sp + o.ph; o.g.rotation.y = a;
+      const dx = P.x, dz = P.z - o.z, ux = Math.cos(a), uz = -Math.sin(a);
+      if (Math.abs(dx * uz - dz * ux) < RAD + 0.05 && Math.abs(dx * ux + dz * uz) < o.Lb + RAD && py0 < 0.54) kill = kill || ['ZAPPED!', 'zap'];
+    } else if (o.kind === 'pipe') {
+      const half = (o.z0 - o.z1) / 2 - 0.5, pz = (o.z0 + o.z1) / 2 + Math.sin(t * o.sp + o.ph) * half;
+      o.g.position.set(0, 0.42, pz); o.g.rotation.x = -(pz / 0.42);
+      if (Math.abs(P.z - pz) < 0.42 + RAD && py0 < 0.8) kill = kill || ['FLATTENED!', 'die'];
+    } else if (o.kind === 'boom') {
+      const c = cycle(t, o.period, o.ph), a = c < 0.4 ? 0 : c < 0.5 ? (c - 0.4) / 0.1 : c < 0.85 ? 1 : c < 0.95 ? 1 - (c - 0.85) / 0.1 : 0, ang = (1 - Math.cos(a * Math.PI)) / 2 * 1.45;
+      o.piv.rotation.z = -o.side * ang;
+      const d = Math.abs(P.x - o.px), y = 1.15 + d * Math.sin(ang);
+      if (Math.abs(P.z - o.z) < RAD + 0.06 && d < o.len && py0 < y + 0.07 && py1 > y - 0.07) kill = kill || ['BONKED!', 'die'];
+    } else if (o.kind === 'hot') {
+      const s = Math.sin(t * 6.283 / o.period + o.ph), hA = clamp((s - 0.1) / 0.45, 0, 1), hB = clamp((-s - 0.1) / 0.45, 0, 1);
+      const col = (m, h) => m.color.setRGB(0.08 + h * 2.1, 0.08 + h * h * 0.35 + (h > 0 && h < 0.9 ? 0.25 : 0), 0.09);
+      col(o.mA, hA); col(o.mB, hB);
+      if (P.ground && py0 < 0.15) for (const pd of o.pads) if (Math.abs(P.x - pd.x) < W / 6 && Math.abs(P.z - pd.z) < 1.2 && (pd.set ? hB : hA) > 0.85) kill = kill || ['BURNT!', 'burn'];
     } else if (o.kind === 'mover') {
       for (const it of o.items) { it.mx = Math.sin(t * it.sp + it.ph) * (W / 2 - it.w / 2 - 0.05); it.mesh.position.x = it.mx; }
     } else if (o.kind === 'forklift') {
@@ -1259,7 +1486,7 @@ function die(word, snd = 'die') {
 }
 function checkpoint() { if (cpHit || L.roof) return; cpHit = true; const el = $('cpmsg'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); SND.cp(); save(); }
 function startFloor(n, how) {
-  floor = clamp(n, 1, target);
+  floor = clamp(n, MIN_FLOOR, target);
   cpHit = false; holdT = 0; onPad = false; heliT = -1;
   const from = how === 'up' && L ? { dz: P.z + L.len, y: P.y } : null;
   buildFloor(floor);
@@ -1402,6 +1629,9 @@ function onEvent(m) {
   else if (m.kind === 'cannon') { tally(trolls, from, Math.max(1, m.shots || 1), av); addShots(Math.max(1, Math.min(50, m.shots || 1)), from, av); }
   else if (m.kind === 'wheel') spinWheel(Array.isArray(m.slices) ? m.slices : [], from, av);
   else if (m.kind === 'floor1') floor1(m.why || '', m.by || null, m.avatar || null);
+  else if (m.kind === 'wind') { tally(trolls, from, 2, av); helicopter(clamp(+m.seconds || 6, 1, 120), from, av); }
+  else if (m.kind === 'pigeons') { tally(trolls, from, 2, av); pigeons(clamp(+m.seconds || 5, 1, 120), from, av); }
+  else if (m.kind === 'reverse') { tally(trolls, from, 2, av); reverse(clamp(+m.seconds || 8, 1, 120), from, av); }
   else if (m.kind === 'saved') { tally(savers, m.by || from, 10, m.avatar); }
 }
 
@@ -1413,8 +1643,8 @@ function runFloors() {
   if (state !== 'play') { setTimeout(runFloors, 300); return; }
   if (floor >= target && !L.roof) return;
   floorBusy = true;
-  const d = floorDelta, to = clamp(floor + d, 1, target), real = to - floor; floorDelta = 0;
-  if (!real) { floorBusy = false; flash(d > 0 ? 'ALREADY AT THE TOP' : 'ALREADY ON FLOOR 1', '', '#ffd23a'); return; }
+  const d = floorDelta, to = clamp(floor + d, MIN_FLOOR, target), real = to - floor; floorDelta = 0;
+  if (!real) { floorBusy = false; flash(d > 0 ? 'ALREADY AT THE TOP' : 'ALREADY AT THE BOTTOM', '', '#ffd23a'); return; }
   if (real < 0) floorsLost += -real;
   state = 'move';
   const up = real > 0, box = $('roll');
@@ -1470,6 +1700,67 @@ function jail(secs, from, av) {
   $('jailBy').innerHTML = `by ${esc(from)}`;
   feed(`JAILED ${secs}s`, '#b6c4d6', from, av, 3500);
 }
+// helicopter wind, the pigeon swarm, reversed controls: each lasts a few seconds (more of the same adds on)
+const gfx = { windUntil: 0, windSide: 1, pigUntil: 0, revUntil: 0 };
+let windHeli = null;
+function helicopter(secs, from, av) {
+  if (gfx.windUntil <= gt) gfx.windSide = Math.random() < .5 ? -1 : 1;
+  gfx.windUntil = Math.max(gfx.windUntil, gt) + secs * 1000;
+  if (!windHeli) { windHeli = makeHeli(); windHeli.scale.setScalar(.8); scene.add(windHeli); windHeli.userData.x = gfx.windSide * 30; }
+  feed('HELICOPTER WIND!', '#bfe8ff', from, av, 3500); SND.whooshUp();
+}
+function pigeons(secs, from, av) {
+  gfx.pigUntil = Math.max(gfx.pigUntil, gt) + secs * 1000;
+  feed('PIGEON SWARM!', '#c8ccd8', from, av, 3500);
+}
+function reverse(secs, from, av) {
+  gfx.revUntil = Math.max(gfx.revUntil, gt) + secs * 1000;
+  feed('CONTROLS REVERSED!', '#ffb0ff', from, av, 3500); SND.whooshDown(); hitFlash();
+}
+const PIGEON = `<svg viewBox="0 0 124 84"><g stroke="#1c1c22" stroke-width="3" stroke-linejoin="round"><path class="wg" d="M50 40 Q40 4 74 2 Q70 26 66 42Z" fill="#7c8394"/><path d="M28 46 L4 36 L8 56Z" fill="#5f6676"/><ellipse cx="57" cy="48" rx="31" ry="17" fill="#a3a9b8"/><path d="M80 42 q8 10 -2 16" fill="#6fae8c"/><circle cx="89" cy="36" r="12" fill="#5c667a"/><path d="M99 35 L112 39 L99 42Z" fill="#e0a040"/></g><circle cx="92" cy="33" r="2.8" fill="#ff7a1a"/><circle cx="92" cy="33" r="1.1" fill="#000"/></svg>`;
+let pigNext = 0;
+function updateFx(dt) {
+  // the pigeons: a stream of them flapping across the screen, some of them right in your face
+  const box = $('pigeons');
+  if (gfx.pigUntil > gt && state !== 'title') {
+    pigNext -= dt;
+    while (pigNext <= 0) {
+      pigNext += .07 + Math.random() * .1;
+      const l = Math.random() < .5, near = Math.random() < .25, w = near ? 260 + Math.random() * 220 : 70 + Math.random() * 120, y0 = Math.random() * 90 - 10, el = document.createElement('div');
+      el.className = 'pg' + (l ? ' l' : ''); el.innerHTML = PIGEON;
+      const d = near ? .7 + Math.random() * .4 : 1.1 + Math.random() * 1.2;
+      el.style.cssText = `--w:${w}px;--d:${d}s;--x0:${l ? 110 : -30}vw;--x1:${l ? -30 : 110}vw;--y0:${y0}vh;--y1:${y0 + (Math.random() - .6) * 40}vh;--r0:${(Math.random() - .5) * 20}deg;--r1:${(Math.random() - .5) * 30}deg;left:0;top:0`;
+      box.append(el); setTimeout(() => el.remove(), d * 1000 + 100);
+      if (Math.random() < .15) tone(500 + Math.random() * 200, .18, 'sine', .05, 380);
+    }
+  }
+  // the wind: streaks across the screen and a helicopter hanging outside the glass
+  const windOn = gfx.windUntil > gt && state !== 'title';
+  $('wind').hidden = !windOn; $('wind').classList.toggle('l', gfx.windSide < 0);
+  if (windOn) $('windN').textContent = Math.ceil((gfx.windUntil - gt) / 1000);
+  if (windHeli) {
+    const tx = windOn ? gfx.windSide * (L?.roof ? 14 : W / 2 + 6) : gfx.windSide * 40;
+    windHeli.userData.x += (tx - windHeli.userData.x) * Math.min(1, dt * 1.5);
+    windHeli.position.set(windHeli.userData.x, P.y + 2.2 + Math.sin(gt / 500) * .4, P.z - 6);
+    windHeli.rotation.set(Math.sin(gt / 700) * .08, -gfx.windSide * Math.PI / 2, -gfx.windSide * .25);
+    windHeli.userData.rotor.rotation.y += dt * 30;
+    windHeli.visible = Math.abs(windHeli.userData.x) < 38;
+  }
+  if (heli && ac && state !== 'win' && state !== 'end') heli.g.gain.setTargetAtTime(muted || !windOn ? 0 : .45, ac.currentTime, .2);
+  // reversed controls
+  const revOn = gfx.revUntil > gt && state !== 'title';
+  $('rev').hidden = !revOn; if (revOn) $('revN').textContent = Math.ceil((gfx.revUntil - gt) / 1000);
+  // trapped by a reset: the purple bars drop round you; let go, they blow apart
+  if (trapped) {
+    const u = Math.min(1, (performance.now() - trapT) / 450);
+    trapCage.visible = true; trapCage.position.set(P.x, P.y + (1 - u * u) * 4, P.z); trapCage.rotation.y = 0;
+    trapCage.children.forEach(b => { b.position.set(Math.sin(b.userData.a) * .95, 0, Math.cos(b.userData.a) * .95); b.rotation.set(0, 0, 0); b.scale.setScalar(1); });
+  } else if (trapBurst) {
+    const u = (performance.now() - trapBurst) / 900;
+    if (u >= 1) { trapBurst = 0; trapCage.visible = false; }
+    else trapCage.children.forEach(b => { const r = .95 + u * 7; b.position.set(Math.sin(b.userData.a) * r, u * 3 - u * u * 4, Math.cos(b.userData.a) * r); b.rotation.set(Math.cos(b.userData.a) * u * 4, 0, -Math.sin(b.userData.a) * u * 4); b.scale.setScalar(1 - u * .6); });
+  } else trapCage.visible = false;
+}
 function backToStart(from, av) {
   if (state !== 'play') { setTimeout(() => backToStart(from, av), 400); return; }
   state = 'move'; cpHit = false;
@@ -1488,7 +1779,6 @@ const cannon = new THREE.Group(); scene.add(cannon); cannon.visible = false;
   const mount = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1.2), darkSteel); mount.position.set(0, .6, -.6); cannon.add(mount);
   const mouth = new THREE.Mesh(new THREE.CircleGeometry(.2, 16), glow(3, .6, .2)); mouth.position.z = 0.66; cannon.add(mouth); }
 const balls = [];
-const ballGeo = new THREE.SphereGeometry(.3, 16, 12), ballMat = mat({ color: '#18181c', metalness: .7, roughness: .3 });
 let shotQueue = [], cannonAt = { x: 3, y: HT - 1, z: -15 };
 function addShots(n, from, av) {
   for (let k = 0; k < n; k++) shotQueue.push({ from, av });
@@ -1515,12 +1805,12 @@ function updateCannon(dt) {
     const dir = aim.clone().sub(cannon.position); const dist = dir.length(), spd = 24; dir.normalize();
     const lead = new THREE.Vector3(P.vx, 0, P.vz).multiplyScalar(dist / spd * 0.8); const tgt = aim.clone().add(lead);
     if (!s) tgt.add(new THREE.Vector3((Math.random() - .5) * 2.4, 0, (Math.random() - .5) * 2.4)); const d2 = tgt.sub(cannon.position).normalize();
-    const b = new THREE.Mesh(ballGeo, ballMat); b.position.copy(cannon.position).addScaledVector(d2, .8); scene.add(b);
+    const b = spikyBall(.3); b.position.copy(cannon.position).addScaledVector(d2, .8); scene.add(b);
     balls.push({ m: b, v: d2.multiplyScalar(spd), life: 3, power: s ? 10 : 6 });
     SND.boom(); cannon.position.addScaledVector(d2, -.3);
   }
   for (let k = balls.length - 1; k >= 0; k--) {
-    const b = balls[k]; b.life -= dt; b.m.position.addScaledVector(b.v, dt); b.v.y -= 2 * dt;
+    const b = balls[k]; b.life -= dt; b.m.position.addScaledVector(b.v, dt); b.v.y -= 2 * dt; b.m.rotation.x += dt * 9; b.m.rotation.y += dt * 5;
     const px = b.m.position.x - P.x, py = b.m.position.y - (P.y + (P.slide ? .5 : 1.0)), pz = b.m.position.z - P.z;
     if (state === 'play' && Math.hypot(px, pz) < .3 + RAD + .1 && Math.abs(py) < (P.slide ? .7 : 1.1)) {
       const h = new THREE.Vector3(b.v.x, 0, b.v.z).normalize();
@@ -1532,27 +1822,22 @@ function updateCannon(dt) {
   }
 }
 
-// back to floor 1 (a reset nobody saved, or the wheel): the floor gives way and you fall the whole building
-let fallBusy = false;
+// back to floor 1 (a reset nobody saved, or the wheel): a vortex opens, sucks you in, and you come out in the lobby
+let fallBusy = false, vortexT = 0;
 function floor1(why, by, av) {
   if (fallBusy) return;
   fallBusy = true; state = 'move';
   const from = floor; floorsLost += Math.max(0, from - 1);
-  const el = $('fall'); el.hidden = false; el.classList.add('shake');
-  $('fallLab').textContent = 'THE FLOOR GAVE WAY!';
-  $('fallBy').innerHTML = why ? esc(why) : by ? `${esc(by)}'s reset` : '';
+  const el = $('vortex'); el.hidden = false; el.className = 'hud'; void el.offsetWidth; el.className = 'hud go';
+  $('vortexBy').innerHTML = why ? esc(why) : by ? `${esc(by)}'s reset` : 'back to the lobby';
+  document.body.classList.add('sucked'); vortexT = performance.now();
   SND.fall(); if (by) tally(trolls, by, 15, av);
-  const t0 = performance.now(), T = 2600;
-  const step = now => {
-    const u = Math.min(1, (now - t0) / T), e = u * u;
-    $('fallNum').textContent = Math.max(1, Math.round(from - (from - 1) * e));
-    if (u < 1) return requestAnimationFrame(step);
-    SND.slam();
-    $('fallLab').textContent = 'BACK TO FLOOR 1';
+  setTimeout(() => {
+    SND.slam(); vortexT = 0; trapped = false; trapCage.visible = false; document.body.classList.remove('sucked'); $('papers').hidden = true;
     startFloor(1, 'reset');
-    setTimeout(() => { el.hidden = true; el.classList.remove('shake'); state = 'play'; fallBusy = false; shake = .8; flash('BACK TO FLOOR 1', '', '#ff4a3d'); }, 700);
-  };
-  requestAnimationFrame(step);
+    el.className = 'hud out';
+    setTimeout(() => { el.hidden = true; el.className = 'hud'; state = 'play'; fallBusy = false; shake = .5; flash('RESET!', 'back to the lobby', '#ff4a5e'); }, 700);
+  }, 2200);
 }
 function savedFx(by, av) {
   const box = $('saved'); box.hidden = false;
@@ -1564,15 +1849,31 @@ function savedFx(by, av) {
 }
 
 // ---------- the reset countdown (from Unbound, the same as the other games) ----------
-let resetUp = false, lastTick = -1;
+// While it counts down you're trapped: thick purple bars come down round you, paper whirls round, the world
+// goes purple. Saved: the bars blow apart. Not saved: the vortex takes you back to the lobby.
+let resetUp = false, lastTick = -1, trapped = false, trapT = 0, trapBurst = 0;
+const trapCage = new THREE.Group(); scene.add(trapCage); trapCage.visible = false;
+{ const pm = mat({ color: '#7a44c0', roughness: .3, metalness: .35, emissive: new THREE.Color('#2a0a4a'), emissiveIntensity: .7 }), ym = mat({ color: '#f2c21b', roughness: .4 });
+  for (let k = 0; k < 6; k++) {
+    const a = k / 6 * Math.PI * 2 + Math.PI / 6, b = new THREE.Group(); b.position.set(Math.sin(a) * .95, 0, Math.cos(a) * .95);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 3.4, 14), pm); bar.position.y = 1.7; b.add(bar);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .5, 14), ym); foot.position.y = .25; b.add(foot);
+    for (const y of [.9, 2.5]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .07, 14), ym); band.position.y = y; b.add(band); }
+    b.userData.a = a; trapCage.add(b);
+  } }
+function papersOn() {
+  const box = $('papers'); if (!box.hidden) return; box.hidden = false; box.innerHTML = '';
+  for (let k = 0; k < 26; k++) { const i = document.createElement('i'); i.style.cssText = `--a:${Math.random() * 360}deg;--r:${18 + Math.random() * 30}vmin;--d:${2.2 + Math.random() * 2.4}s;--dl:${-Math.random() * 4}s;--s:${.6 + Math.random() * .9}`; box.append(i); }
+}
 function onReset(r) {
   const box = $('reset');
   if (r.active) {
     if (box.hidden) { box.hidden = false; }
     resetUp = true; $('alarm').classList.add('on');
+    if (!trapped && running && !L?.roof) { trapped = true; trapT = performance.now(); trapBurst = 0; P.vx = P.vz = 0; P.slide = 0; P.wall = 0; papersOn(); SND.clank(); shake = Math.max(shake, .35); }
     const sec = Math.max(0, r.secondsLeft | 0);
-    $('resetSecs').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-    $('resetBy').innerHTML = `RESET BY ${esc(String(r.by || 'someone').toUpperCase())}`;
+    $('resetSecs').textContent = sec >= 100 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : String(sec);
+    $('resetBy').innerHTML = `${trapped ? 'TRAPPED' : 'RESET'} BY ${esc(String(r.by || 'someone').toUpperCase())}`;
     const sg = r.saveGift, key = sg ? sg.name + '|' + (sg.image || '') : '', rs = $('resetSave');
     if (rs.dataset.k !== key) { rs.dataset.k = key; rs.innerHTML = sg ? (sg.image ? `<img src="${giftImg(sg.image)}" alt="">` : `<div class="nm ol">SEND ${esc(sg.name.toUpperCase())}</div>`) : ''; }
     box.classList.toggle('urgent', sec <= 10);
@@ -1581,6 +1882,9 @@ function onReset(r) {
     return;
   }
   box.hidden = true; resetUp = false; $('alarm').classList.remove('on'); lastTick = -1;
+  // let go: the bars blow apart (if it's the vortex instead, that clears them)
+  if (trapped && r.event !== 'done' && !fallBusy) { trapped = false; trapBurst = performance.now(); $('papers').hidden = true; }
+  else if (trapped && r.event === 'done') setTimeout(() => { if (trapped && !fallBusy) { trapped = false; trapBurst = performance.now(); $('papers').hidden = true; } }, 6000);
   if (siren && ac) siren.g.gain.setTargetAtTime(0, ac.currentTime, .1);
   if (r.event === 'saved') { savedFx(r.by || '', r.avatar || null); if (r.by) tally(savers, r.by, 10, r.avatar); }
   else if (r.event === 'shield') flash('SHIELD!', 'blocks the next reset', '#5ee6ff');
@@ -1590,7 +1894,7 @@ function onReset(r) {
 // ---------- the prize wheel (Keep Quiet's): a gift spins it ----------
 const WCOLS = [['#ffe9a8', '#ffbf1a', '#a86f00'], ['#ffc2c2', '#ff4a4a', '#9a1414'], ['#c2e6ff', '#2f8dff', '#123f8a'], ['#c8ffd4', '#2fbf63', '#13703a'],
   ['#ffd0f0', '#e04ab4', '#7a1660'], ['#ffe0c2', '#ff8a2e', '#9a4200'], ['#e0d2ff', '#8b5cff', '#3e1f8a'], ['#d2fbff', '#2ed1e0', '#0c6a74'], ['#ff8f8f', '#8a0f0f', '#2a0303'], ['#e2e6ee', '#7b8494', '#2a3040']];
-const KIND_COL = { up: 3, down: 1, jail: 9, back: 5, push: 0, slap: 4, cannon: 8, reset: 6, instant: 8, text: 2 };
+const KIND_COL = { up: 3, down: 1, jail: 9, back: 5, push: 0, slap: 4, cannon: 8, reset: 6, instant: 8, text: 2, wind: 7, pigeons: 9, reverse: 4 };
 function sliceLabel(o) {
   const n = Math.round(+o.amount || 0);
   switch (o.kind) {
@@ -1603,6 +1907,9 @@ function sliceLabel(o) {
     case 'cannon': return `${n || 1} SHOT${n > 1 ? 'S' : ''}`;
     case 'reset': return `RESET ${n || 60}s`;
     case 'instant': return 'FLOOR 1!';
+    case 'wind': return `WIND ${n || 6}s`;
+    case 'pigeons': return `PIGEONS ${n || 5}s`;
+    case 'reverse': return `REVERSED ${n || 8}s`;
     default: return o.text || 'NOTHING';
   }
 }
@@ -1702,6 +2009,7 @@ function wheelResult(o, from, av) {
     case 'push': onEvent({ kind: 'push', times: 1, from, avatar: av }); break;
     case 'slap': onEvent({ kind: 'slap', times: 1, from, avatar: av }); break;
     case 'cannon': onEvent({ kind: 'cannon', shots: n || 1, from, avatar: av }); break;
+    case 'wind': case 'pigeons': case 'reverse': onEvent({ kind: o.kind, seconds: n || undefined, from, avatar: av }); break;
     case 'reset': flash(`RESET ${n || 60}s`, `${from} spun the wheel`, '#c04bff'); server('reset', n || 60); break;
     case 'instant': server('instant').then(r => { if (!r?.ok) floor1(`${from}'s wheel`, from, av); }); break;
     default: flash(sliceLabel(o).toUpperCase(), `${from} spun the wheel`, '#ffd84a');
@@ -1729,7 +2037,7 @@ async function load() {
   try {
     const s = await (await fetch('/api/rr/state')).json();
     target = [30, 50, 100].includes(+s.target) || (+s.target >= 5 && +s.target <= 200) ? Math.round(+s.target) : 50;
-    floor = clamp(Math.round(+s.floor || 1), 1, target); cpHit = !!s.cp;
+    floor = clamp(Math.round(Number.isFinite(+s.floor) ? +s.floor : 1), MIN_FLOOR, target); cpHit = !!s.cp;
     runTime = +s.time || 0; deaths = +s.deaths || 0; floorsLost = +s.floorsLost || 0; running = !!s.running && !s.done;
     trolls = s.trolls || {}; savers = s.savers || {}; avatars = s.avatars || {};
     nextTarget = +s.nextTarget || target;
@@ -1788,7 +2096,7 @@ $('m50').onclick = () => newRun(50);
 $('m100').onclick = () => newRun(100);
 $('mReset').onclick = () => { $('mReset').hidden = true; $('mSure').hidden = false; };
 $('mNo').onclick = () => { $('mSure').hidden = true; menuOpts(); };
-$('mYes').onclick = () => { floorsLost += floor - 1; startFloor(1, 'reset'); $('mSure').hidden = true; resume(); };
+$('mYes').onclick = () => { floorsLost += Math.max(0, floor - 1); startFloor(1, 'reset'); $('mSure').hidden = true; resume(); };
 $('oSound').onclick = () => setMuted(!muted);
 $('oBob').onclick = () => { viewBob = !viewBob; post('/api/rr/options', { bob: viewBob }).catch(() => {}); menuOpts(); };
 $('oQuality').onclick = () => { quality.auto = false; setQuality(!quality.high); };
@@ -1834,6 +2142,7 @@ function frame(now) {
       }
     }
     updateCannon(dt);
+    updateFx(dt);
     if (state === 'win' || state === 'end') updateWin(dt);
   }
   // the clock
@@ -1847,7 +2156,7 @@ function frame(now) {
   if (L && !L.roof && lightInfo.length) {
     const near = lightInfo.map(z => [Math.abs(z - P.z + 5), z]).sort((a, b) => a[0] - b[0]).slice(0, lamps.length);
     const T = THEMES[L.th];
-    near.forEach(([, z], i) => { lamps[i].position.set(i % 2 ? 1.8 : -1.8, HT - 0.4, z); lamps[i].color.copy(T.lamp); lamps[i].intensity = T.dark ? 7 : 4; });
+    near.forEach(([, z], i) => { lamps[i].position.set(i % 2 ? 1.8 : -1.8, HT - 0.4, z); lamps[i].color.copy(L.lamp || T.lamp); lamps[i].intensity = T.dark ? 7 : 4; });
   } else lamps.forEach(l => l.intensity = 0);
   // a light that goes up the stairwell with you
   if (L && P.z > -1.5) { stairLight.position.set(0, stairY(P.z) + 3.1, P.z - 2.5); stairLight.intensity = 6; } else stairLight.intensity = 0;
@@ -1862,6 +2171,7 @@ function frame(now) {
     const bump = Math.max(0, 1 - (now - bumpAt) / 250);
     camera.position.set(P.x, P.y + camera.userData.eye + bob - bump * 0.06, P.z);
     camera.rotation.set(P.pitch, P.yaw, camera.userData.roll, 'YXZ');
+    if (vortexT) { const u = Math.min(1, (now - vortexT) / 2200); camera.rotation.z += u * u * u * 7; camera.position.y -= u * u * .6; }
     if (shake > 0) { camera.position.x += (Math.random() - .5) * shake * .25; camera.position.y += (Math.random() - .5) * shake * .25; camera.rotation.z += (Math.random() - .5) * shake * .05; shake = Math.max(0, shake - dt * 1.6); }
     if (state === 'title' && !running) { const a = now / 9000; camera.position.set(Math.sin(a) * 1.5, 1.7, -6 - (now / 400) % 30); camera.rotation.set(-0.05, Math.sin(a * .7) * .3, 0, 'YXZ'); }
   }
@@ -1874,11 +2184,13 @@ function frame(now) {
   // wind on the roof, fire nearby, the city round you
   if (ac && wind) {
     wind.g.gain.setTargetAtTime(muted ? 0 : (L?.roof ? .12 : .025) + Math.min(.12, spd * .01), ac.currentTime, .3);
-    const fireNear = L ? L.obs.some(o => (o.kind === 'fire' || o.kind === 'lava') && P.z < o.z0 + 12 && P.z > o.z1 - 4) : false;
+    const fireNear = L ? L.obs.some(o => ((o.kind === 'fire' && !o.steam) || o.kind === 'lava' || (o.kind === 'gap' && o.pit === 'lava')) && P.z < o.z0 + 12 && P.z > o.z1 - 4) : false;
     fireLoop.g.gain.setTargetAtTime(muted ? 0 : fireNear ? .18 : 0, ac.currentTime, .3);
     if (resetUp && siren) siren.o.frequency.setTargetAtTime(600 + Math.sin(now / 300) * 250, ac.currentTime, .05);
   }
-  grade.uniforms.red.value += ((resetUp ? 0.5 + 0.5 * Math.sin(now / 160) : 0) - grade.uniforms.red.value) * Math.min(1, dt * 6);
+  grade.uniforms.red.value += ((resetUp ? 0.25 + 0.25 * Math.sin(now / 160) : 0) - grade.uniforms.red.value) * Math.min(1, dt * 6);
+  // the whole picture goes red in the basement, purple while you're trapped by a reset
+  { const tt = resetUp ? [0.9, 0.62, 1.3] : L && THEMES[L.th]?.red ? [1.35, 0.42, 0.38] : [1, 1, 1], tv = grade.uniforms.tint.value, k = Math.min(1, dt * 3); tv.x += (tt[0] - tv.x) * k; tv.y += (tt[1] - tv.y) * k; tv.z += (tt[2] - tv.z) * k; }
   cityMat.uniforms.camPos.value.copy(camera.position);
   sky.position.copy(camera.position);
   if (quality.high) composer.render(); else renderer.render(scene, camera);
