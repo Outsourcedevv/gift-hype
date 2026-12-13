@@ -296,7 +296,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch { $('nogl').hidden = false; throw new Error('no WebGL'); }
 renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
 const scene = new THREE.Scene();
 const FOG = new THREE.Color('#c98a8e');
 scene.fog = new THREE.FogExp2(FOG, 0.0045);
@@ -305,6 +305,7 @@ scene.add(camera);
 let fovBase = 105;
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); composer?.setSize(innerWidth, innerHeight); }
 // light: a low sunset sun through the glass, the sky, and the ceiling lights near you
+const stairLight = new THREE.PointLight('#fff1dc', 0, 14, 1.6); scene.add(stairLight);
 const hemi = new THREE.HemisphereLight('#ffd9c2', '#5a4a66', 1.05); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffb27a', 1.6); sun.position.set(-60, 40, -30); scene.add(sun);
 const lamps = Array.from({ length: 4 }, () => { const l = new THREE.PointLight('#fff6e8', 9, 16, 1.4); scene.add(l); return l; });
@@ -330,11 +331,12 @@ const TEX = {
   stripe: canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#f2c21b'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; for (let x = -64; x < w + 64; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 32, 0); g.lineTo(x + 32 + 64, h); g.lineTo(x + 64, h); g.fill(); } }),
   chevron: canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0222e'; for (let x = -128; x < w + 128; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 64, 0); g.lineTo(x + 128, h / 2); g.lineTo(x + 64, h); g.lineTo(x, h); g.lineTo(x + 64, h / 2); g.fill(); } g.strokeStyle = '#222'; g.lineWidth = 6; g.strokeRect(0, 0, w, h); }),
   spikeGrid: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#d8dde3'; g.fillRect(0, 0, w, h); g.fillStyle = '#9aa1aa'; for (let i = 0; i < 16; i++) for (let k = 0; k < 16; k++) if ((i + k) % 2) g.fillRect(i * 16 + 3, k * 16 + 3, 10, 10); g.strokeStyle = '#e8343a'; g.lineWidth = 6; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } }),
+  ceilGrid: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); speckle(g, w, h, .06, 3000); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, w, 4); g.fillRect(0, 0, 4, h); }),
   office: kqTex('office_floor.jpg'), ware: kqTex('ware_floor.jpg'), lib: kqTex('lib_floor.jpg'), pool: kqTex('pool_tile.jpg'),
 };
 const mat = (o) => new THREE.MeshStandardMaterial({ roughness: .75, ...o });
 const glow = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), toneMapped: false });
-const jumpGlow = glow(2.6, 2.0, 0.25), slideGlow = glow(2.8, 0.25, 0.2), cyanGlow = glow(0.3, 2.6, 2.8), greenGlow = glow(0.3, 2.8, 0.7), laserMat = glow(4, 0.25, 0.2), laserOff = new THREE.MeshBasicMaterial({ color: '#401010' });
+const jumpGlow = glow(1.7, 1.3, 0.15), slideGlow = glow(1.8, 0.18, 0.12), cyanGlow = glow(0.25, 1.6, 1.75), greenGlow = glow(0.25, 1.7, 0.45), laserMat = glow(2.6, 0.15, 0.12), laserOff = new THREE.MeshBasicMaterial({ color: '#401010' });
 const voidMat = new THREE.MeshBasicMaterial({ color: '#030306' });
 const blackMat = mat({ color: '#18181c', roughness: .5, metalness: .3 });
 const steelMat = mat({ color: '#9aa2ac', metalness: .8, roughness: .3 });
@@ -347,7 +349,9 @@ const mullMat = mat({ color: '#2a2d36', metalness: .6, roughness: .4 });
 const railRed = mat({ color: '#b8202a', roughness: .4, metalness: .3 });
 const stairMat = mat({ color: '#4e5056', roughness: .9 });
 const stairWall = mat({ map: TEX.concrete, color: '#6a6c72', roughness: .95 });
-const exitGreen = glow(0.3, 2.4, 0.6);
+const exitGreen = glow(0.3, 1.6, 0.5);
+const endWallMat = mat({ color: '#a9aaa8', roughness: .85 });
+const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 1.12, 1.05), toneMapped: false });
 const brickMat = mat({ map: TEX.brick, roughness: .9 });
 const crateMat = mat({ color: '#9a6a3a', roughness: .8 });
 const lavaMat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } }, toneMapped: false,
@@ -368,7 +372,7 @@ composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(min(c.rgb, vec3(40.0)), c.a); }` }));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.5, 0.92);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.35, 1.0);
 composer.addPass(bloom);
 const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, red: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -449,22 +453,24 @@ function placeCity(alt) {
 // depend on which kind of floor it is.
 const W = 9, HT = 4.4, EYE = 1.62, SLIDE_EYE = 0.68, SW = 2.2;
 const THEMES = {
-  lobby:   { name: 'LOBBY', floor: 'marble', fs: 3, ceil: '#e9e4da', trim: '#c9a24a', light: '#fff4e0', pool: ['block', 'barrier', 'mover', 'lasers', 'gap', 'block'] },
-  offices: { name: 'OFFICES', floor: 'beige', fs: 4, ceil: '#d8d2c6', trim: '#8a7f6e', light: '#fff8ec', pool: ['desk', 'barrier', 'axes', 'lasers', 'gap', 'sweep', 'spikes', 'balls'] },
-  restaurant: { name: 'RESTAURANT', floor: 'tiles', fs: 2.4, ceil: '#e6e8ec', trim: '#8b96a3', light: '#f4f8ff', pool: ['lava', 'fire', 'barrier', 'axes', 'gap', 'block', 'fire'] },
-  storage: { name: 'STORAGE', floor: 'ware', fs: 4, ceil: '#3c3f46', trim: '#f2c21b', light: '#eef4ff', dark: true, pool: ['spikes', 'forklift', 'crusher', 'pallets', 'sweep', 'gap', 'barrier'] },
-  gallery: { name: 'GALLERY', floor: 'wood', fs: 4, ceil: '#d6d6d6', trim: '#2b2b2b', light: '#fffaf0', pool: ['spikes', 'lasers', 'gap', 'balls', 'block', 'barrier', 'mover'] },
-  gym:     { name: 'GYM', floor: 'gym', fs: 9, ceil: '#3b2b6a', trim: '#e0303a', light: '#efe6ff', pool: ['balls', 'bigball', 'spikes', 'mover', 'barrier', 'gap', 'block'] },
-  build:   { name: 'UNDER CONSTRUCTION', floor: 'concrete', fs: 4, ceil: '#4a4a4c', trim: '#f2c21b', light: '#ffe9c8', dark: true, pool: ['bricks', 'lasers', 'saw', 'bigball', 'gap', 'crusher', 'sweep'] },
-  parking: { name: 'PARKING', floor: 'asphalt', fs: 9, ceil: '#3a3a3e', trim: '#f2c21b', light: '#f0f4ff', dark: true, pool: ['cars', 'barrier', 'gap', 'block', 'cars', 'lasers'] },
-  pool:    { name: 'POOL & SPA', floor: 'pool', fs: 2.4, ceil: '#e4eef2', trim: '#2a9ec4', light: '#eaffff', water: true, pool: ['gap', 'lasers', 'spikes', 'axes', 'block', 'barrier', 'gap'] },
-  library: { name: 'LIBRARY', floor: 'darkwood', fs: 4, ceil: '#3a2a1e', trim: '#c9a24a', light: '#ffdfa8', pool: ['books', 'axes', 'sweep', 'spikes', 'gap', 'balls', 'barrier'] },
-  hotel:   { name: 'HOTEL', floor: 'carpet', fs: 4, ceil: '#e8dcc4', trim: '#c9a24a', light: '#ffe8c4', pool: ['block', 'axes', 'lasers', 'fire', 'gap', 'barrier', 'bigball'] },
-  servers: { name: 'SERVER ROOM', floor: 'server', fs: 4, ceil: '#2a3038', trim: '#3cf0ff', light: '#dff6ff', dark: true, pool: ['lasers', 'sweep', 'mover', 'saw', 'gap', 'crusher', 'barrier'] },
+  lobby:   { name: 'LOBBY', floor: 'marble', fs: 3, ceil: '#b9ad98', stair: '#6a6258', trim: '#c9a24a', light: '#fff4e0', pool: ['block', 'barrier', 'mover', 'lasers', 'gap', 'block'] },
+  offices: { name: 'OFFICES', floor: 'beige', fs: 4, ceil: '#a88b66', stair: '#5e5750', trim: '#8a7f6e', light: '#fff8ec', pool: ['desk', 'barrier', 'axes', 'lasers', 'gap', 'sweep', 'spikes', 'balls'] },
+  restaurant: { name: 'RESTAURANT', floor: 'tiles', fs: 2.4, ceil: '#77707a', stair: '#4d4f56', trim: '#8b96a3', light: '#f4f8ff', pool: ['lava', 'fire', 'barrier', 'axes', 'gap', 'block', 'fire'] },
+  storage: { name: 'STORAGE', floor: 'ware', fs: 4, ceil: '#3c3f46', stair: '#45484f', trim: '#f2c21b', light: '#eef4ff', dark: true, pool: ['spikes', 'forklift', 'crusher', 'pallets', 'sweep', 'gap', 'barrier'] },
+  gallery: { name: 'GALLERY', floor: 'wood', fs: 4, ceil: '#9a9a98', stair: '#56565a', trim: '#2b2b2b', light: '#fffaf0', pool: ['spikes', 'lasers', 'gap', 'balls', 'block', 'barrier', 'mover'] },
+  gym:     { name: 'GYM', floor: 'gym', fs: 9, ceil: '#4a3880', stair: '#4b3590', trim: '#e0303a', light: '#efe6ff', pool: ['balls', 'bigball', 'spikes', 'mover', 'barrier', 'gap', 'block'] },
+  build:   { name: 'UNDER CONSTRUCTION', floor: 'concrete', fs: 4, ceil: '#4a4a4c', stair: '#57564f', trim: '#f2c21b', light: '#ffe9c8', dark: true, pool: ['bricks', 'lasers', 'saw', 'bigball', 'gap', 'crusher', 'sweep'] },
+  parking: { name: 'PARKING', floor: 'asphalt', fs: 9, ceil: '#3a3a3e', stair: '#47474d', trim: '#f2c21b', light: '#f0f4ff', dark: true, pool: ['cars', 'barrier', 'gap', 'block', 'cars', 'lasers'] },
+  pool:    { name: 'POOL & SPA', floor: 'pool', fs: 2.4, ceil: '#9db3ba', stair: '#3f6670', trim: '#2a9ec4', light: '#eaffff', water: true, pool: ['gap', 'lasers', 'spikes', 'axes', 'block', 'barrier', 'gap'] },
+  library: { name: 'LIBRARY', floor: 'darkwood', fs: 4, ceil: '#4a3626', stair: '#4a3628', trim: '#c9a24a', light: '#ffdfa8', pool: ['books', 'axes', 'sweep', 'spikes', 'gap', 'balls', 'barrier'] },
+  hotel:   { name: 'HOTEL', floor: 'carpet', fs: 4, ceil: '#a8957a', stair: '#6a4a3a', trim: '#c9a24a', light: '#ffe8c4', pool: ['block', 'axes', 'lasers', 'fire', 'gap', 'barrier', 'bigball'] },
+  servers: { name: 'SERVER ROOM', floor: 'server', fs: 4, ceil: '#2a3038', stair: '#2f3a48', trim: '#3cf0ff', light: '#dff6ff', dark: true, pool: ['lasers', 'sweep', 'mover', 'saw', 'gap', 'crusher', 'barrier'] },
 };
+THEMES.roof = { name: 'THE ROOFTOPS', stair: '#55575e' };
 const ORDER = ['lobby', 'offices', 'restaurant', 'storage', 'gallery', 'gym', 'build', 'parking', 'pool', 'library', 'hotel', 'servers'];
 const themeOf = n => n <= 1 ? 'lobby' : ORDER[1 + ((n - 2) % (ORDER.length - 1))];
 for (const t of Object.values(THEMES)) {
+  if (!t.ceil) continue;
   t.ceilMat = mat({ color: t.ceil, roughness: .9 }); t.trimMat = mat({ color: t.trim, roughness: .5, metalness: .2 });
   t.lamp = new THREE.Color(t.light);
 }
@@ -473,14 +479,15 @@ function spec(n, target) {
   const r = rng(n * 7919 + target * 13 + 5), t = clamp((n - 1) / Math.max(1, target - 2), 0, 1);
   if (n >= target) return roofSpec(r);
   const th = themeOf(n), T = THEMES[th];
-  const count = n === 1 ? 6 : Math.min(13, 7 + Math.floor(t * 6 + r() * 1.5));
+  // every hall takes about 16 s to run clean (95 m on floor 1, then 108 to 120 m); harder floors pack more in
+  const Lt = n === 1 ? 95 : 108 + t * 12;
   const obs = []; let z = -9, cpZ = null, last = '';
   const spacing = () => { z -= Math.max(6.5, 11 - t * 3.5) * (0.8 + r() * 0.4); };
-  for (let q = 0; q < count; q++) {
-    if (q === Math.floor(count / 2)) { cpZ = z; z -= 6; }
+  for (let q = 0; z > -(Lt - 14) && q < 40; q++) {
+    if (cpZ === null && z < -Lt / 2 + 4) { cpZ = z - 1.5; z -= 7; }
     let kind = T.pool[Math.floor(r() * T.pool.length)];
     if (kind === last) kind = T.pool[Math.floor(r() * T.pool.length)];
-    if (n === 1) kind = ['block', 'barrier', 'gap', 'lasers', 'block', 'mover'][q];
+    if (n === 1) kind = ['block', 'barrier', 'gap', 'lasers', 'block', 'mover'][q % 6];
     last = kind;
     const add = o => obs.push(o);
     if (kind === 'gap') {
@@ -511,14 +518,14 @@ function spec(n, target) {
     else if (kind === 'cars') { const L = 26; add({ kind: 'cars', z0: z, z1: z - L, lanes: [-2.9, 0, 2.9], sp: 8 + t * 4, seed: Math.floor(r() * 1e6) }); z -= L; }
     spacing();
   }
-  if (cpZ === null) { cpZ = z; z -= 6; }
-  const len = -z + 6;
+  if (cpZ === null) { cpZ = z - 1.5; z -= 7; }
+  const len = Math.max(Lt, -z + 8);
   return { n, th, roof: false, len, obs, cpZ, seed: Math.floor(r() * 1e6) };
 }
 // the last floor: out on the rooftops, then up the tower to the helipad
 function roofSpec(r) {
   const obs = []; let z = -10;
-  for (let q = 0; q < 6; q++) {
+  for (let q = 0; q < 9; q++) {
     const k = q % 3;
     if (k === 0) { const L = 3.4 + r() * 1.0; obs.push({ kind: 'gap', z0: z, z1: z - L, roofGap: true, panel: 0 }); z -= L; }
     else if (k === 1) obs.push({ kind: 'block', z0: z, z1: z - 1.3, h: 1.0, style: 'ac', x0: r() < .5 ? -7 : -2, x1: r() < .5 ? 2 : 7 });
@@ -562,13 +569,14 @@ function buildHall() {
     from = p.z1;
   }
   const len = -zf, mid = zf / 2;
-  // the ceiling, with its light panels
-  plane(W, len, T.ceilMat, 0, HT, mid, Math.PI / 2);
-  const spots = []; for (let z = -2; z > zf + 1; z -= 4) for (const x of [-2.2, 2.2]) spots.push([x, z]);
-  const pg = new THREE.PlaneGeometry(1.6, 0.7); pg.rotateX(Math.PI / 2);
-  const pm = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ color: new THREE.Color(T.lamp).multiplyScalar(2.2), toneMapped: false }), spots.length);
+  // the ceiling: a grid of tiles with small square lights
+  const ct = TEX.ceilGrid.clone(); ct.needsUpdate = true; ct.repeat.set(W / 1.2, len / 1.2);
+  plane(W, len, mat({ map: ct, color: T.ceil, roughness: .9, emissive: new THREE.Color(T.ceil), emissiveMap: ct, emissiveIntensity: T.dark ? .25 : .5 }), 0, HT, mid, Math.PI / 2);
+  const spots = []; for (let z = -2.4, k = 0; z > zf + 1; z -= 3.6, k++) for (const x of (k % 2 ? [-1.8, 1.8] : [-3.0, 0, 3.0])) spots.push([x, z]);
+  const pg = new THREE.PlaneGeometry(0.6, 0.6); pg.rotateX(Math.PI / 2);
+  const pm = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ color: new THREE.Color(T.lamp).multiplyScalar(1.15), toneMapped: false }), spots.length);
   const m4 = new THREE.Matrix4(); spots.forEach(([x, z], k) => { m4.makeTranslation(x, HT - 0.02, z); pm.setMatrixAt(k, m4); }); world.add(pm);
-  lightInfo = spots.filter(s => s[0] < 0).map(s => s[1]);
+  lightInfo = [...new Set(spots.map(s => s[1]))];
   // the glass walls: frames every 3 m, a rail, the glass
   for (const sx of [-1, 1]) {
     plane(len, HT, glassMat, sx * W / 2, HT / 2, mid, 0, -sx * Math.PI / 2);
@@ -578,18 +586,18 @@ function buildHall() {
     // the floor slab and the ceiling slab, seen from outside through the glass
     box(0.6, 0.5, len, mat({ color: '#2a2c34' }), sx * (W / 2 + 0.3), -0.25, mid); box(0.6, 0.6, len, mat({ color: '#2a2c34' }), sx * (W / 2 + 0.3), HT + 0.3, mid);
   }
-  // the end wall, with the door to the next stairwell
-  const DW = 2.6, DH = 3.0;
-  box((W - DW) / 2, HT, 0.3, T.trimMat, -(W + DW) / 4, HT / 2, zf); box((W - DW) / 2, HT, 0.3, T.trimMat, (W + DW) / 4, HT / 2, zf);
-  box(DW, HT - DH, 0.3, T.trimMat, 0, DH + (HT - DH) / 2, zf);
-  box(1.0, 0.36, 0.08, exitGreen, 0, DH + 0.4, zf + 0.2);
-  plane(DW, DH, new THREE.MeshBasicMaterial({ color: '#1a1c22' }), 0, DH / 2, zf - 2.5);
-  for (const sx of [-1, 1]) plane(2.5, DH, stairWall, sx * DW / 2, DH / 2, zf - 1.25, 0, -sx * Math.PI / 2);
-  plane(DW, 2.5, stairMat, 0, 0.001, zf - 1.25, -Math.PI / 2);
-  // the checkpoint: a green line across the floor and two little flags
-  box(W, 0.02, 0.35, greenGlow, 0, 0.011, L.cpZ);
-  for (const sx of [-1, 1]) { box(0.06, 1.4, 0.06, steelMat, sx * (W / 2 - 0.3), 0.7, L.cpZ); box(0.5, 0.32, 0.02, greenGlow, sx * (W / 2 - 0.3) - sx * 0.25, 1.25, L.cpZ); }
-  L.exitZ = zf - 0.8;
+  // the end wall: grey, with a narrow door in the middle, and the next floor's stairwell behind it
+  box((W - DW) / 2, HT, 0.3, endWallMat, -(W + DW) / 4, HT / 2, zf); box((W - DW) / 2, HT, 0.3, endWallMat, (W + DW) / 4, HT / 2, zf);
+  box(DW, HT - DH, 0.3, endWallMat, 0, DH + (HT - DH) / 2, zf);
+  box(DW + 0.3, 0.12, 0.34, darkSteel, 0, DH + 0.06, zf); for (const sx of [-1, 1]) box(0.15, DH, 0.34, darkSteel, sx * (DW / 2 + 0.07), DH / 2, zf);
+  box(0.9, 0.3, 0.08, exitGreen, 0, DH + 0.45, zf + 0.2);
+  buildStairwell(zf - ST_BACK, ST_RISE, L.n + 1 >= target ? 'roof' : themeOf(L.n + 1), false);
+  // the checkpoint: a gate you run through, with a green line on the floor
+  const cpm = mat({ color: '#4a3a2c', roughness: .8 }), cz = L.cpZ;
+  for (const sx of [-1, 1]) box(0.4, HT, 2.2, cpm, sx * (W / 2 - 0.2), HT / 2, cz);
+  box(W, 0.5, 2.2, cpm, 0, HT - 0.25, cz);
+  box(W - 0.8, 0.02, 0.35, greenGlow, 0, 0.011, cz); for (const sx of [-1, 1]) box(0.06, HT - 0.6, 0.06, greenGlow, sx * (W / 2 - 0.42), (HT - 0.6) / 2, cz + 1.12);
+  L.exitZ = zf - 0.5;
   scene.fog.density = 0.0042;
 }
 // a gap's shaft: black (or water in the pool) with glowing yellow edges
@@ -610,21 +618,47 @@ function buildPit(p, T) {
     p.pz0 = za; p.pz1 = zb; p.px = p.panel * (W / 2 - 1.1);
   }
 }
-// the stairwell you come up at the start of a floor
-function buildStairs() {
-  const g = world, y0 = -3.2;
-  for (let k = 0; k < 10; k++) { const z1 = 9 - k * 0.8, y = y0 + (k + 1) * 0.32; box(SW * 2, 0.32, 0.8, stairMat, 0, y - 0.16, z1 - 0.4, g); box(SW * 2, 0.04, 0.06, mat({ color: '#d8d8d0' }), 0, y, z1 - 0.79, g); }
-  box(SW * 2, 0.3, 1.6, stairMat, 0, y0 - 0.15, 9.8, g);
+// The stairwell between floors: you come through a door at the bottom (from the floor below), climb one
+// storey of steps (red rails, a green light) and come out at the start of the hall. Its walls are in the
+// floor's colour. At the end of each hall a copy of the next floor's stairwell is built behind the door, so
+// running through it and on to the next floor is seamless (no fade, like running up a real building).
+const ST_TOP = 1, ST_BOT = 17, ST_BACK = 20.2, ST_RISE = HT, DW = 2.0, DH = 2.8;
+const stairY = z => z <= ST_TOP ? 0 : z >= ST_BOT ? -ST_RISE : -ST_RISE * (z - ST_TOP) / (ST_BOT - ST_TOP);
+const stairCols = {}, nosingMat = mat({ color: '#c8c8c0', roughness: .6 }), doorMat = mat({ color: '#6c7078', metalness: .5, roughness: .45 });
+function stairWallMat(th) { if (!stairCols[th]) { const c = THEMES[th]?.stair || '#5a5c63'; stairCols[th] = mat({ map: TEX.concrete, color: c, roughness: .95, emissive: new THREE.Color(c), emissiveMap: TEX.concrete, emissiveIntensity: .22 }); } return stairCols[th]; }
+function buildStairwell(dz, dy, th, own) {
+  const g = new THREE.Group(); g.position.set(0, dy, dz); world.add(g);
+  const wm = stairWallMat(th), steps = 20, sd = (ST_BOT - ST_TOP) / steps, rise = ST_RISE / steps;
+  for (let k = 0; k < steps; k++) { const z1 = ST_BOT - k * sd, y = -ST_RISE + (k + 1) * rise; box(SW * 2, 0.3, sd, stairMat, 0, y - 0.15, z1 - sd / 2, g); box(SW * 2, 0.03, 0.06, nosingMat, 0, y + 0.005, z1 - sd + 0.03, g); }
+  box(SW * 2, 0.3, ST_BACK - ST_BOT, stairMat, 0, -ST_RISE - 0.15, (ST_BACK + ST_BOT) / 2, g);
+  box(SW * 2, 0.3, ST_TOP + 0.2, stairMat, 0, -0.15, ST_TOP / 2 - 0.1, g);
+  const flight = Math.hypot(ST_BOT - ST_TOP, ST_RISE), ang = Math.atan2(ST_RISE, ST_BOT - ST_TOP), midZ = (ST_TOP + ST_BOT) / 2, midY = -ST_RISE / 2;
   for (const sx of [-1, 1]) {
-    box(0.2, 8, 11, stairWall, sx * (SW + 0.1), 0, 5.2, g);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 8.6), railRed); rail.position.set(sx * (SW - 0.15), y0 / 2 + 1.0, 4.95); rail.rotation.x = Math.atan2(-y0, 8); g.add(rail);
-    for (let k = 0; k < 5; k++) { const zz = 9 - k * 2, yy = y0 + (9 - zz) / 8 * -y0; box(0.05, 1.0, 0.05, railRed, sx * (SW - 0.15), Math.min(0, yy) + 0.5, zz, g); }
+    box(0.2, ST_RISE + 4.6, ST_BACK + 0.4, wm, sx * (SW + 0.1), -ST_RISE / 2 + 1.4, ST_BACK / 2, g);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, flight), railRed); rail.position.set(sx * (SW - 0.18), midY + 0.95, midZ); rail.rotation.x = ang; g.add(rail);
+    for (let k = 0; k <= 8; k++) { const zz = ST_TOP + k * (ST_BOT - ST_TOP) / 8; box(0.05, 0.95, 0.05, railRed, sx * (SW - 0.18), stairY(zz) + 0.47, zz, g); }
   }
-  box(SW * 2 + 0.4, 0.2, 11, stairWall, 0, 3.6, 5.2, g);
-  box(SW * 2 + 0.4, 8, 0.2, stairWall, 0, 0, 10.6, g);
+  // the green light along the wall, and the exit sign over the way out
+  const gl = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 3.2), exitGreen); gl.position.set(SW - 0.02, stairY(midZ - 3) + 2.3, midZ - 3); gl.rotation.x = ang; g.add(gl);
   box(0.9, 0.3, 0.06, exitGreen, 0, 3.15, 0.3, g);
-  if (!L.roof) { const T = THEMES[L.th]; for (const sx of [-1, 1]) box((W / 2 - SW), HT, 0.3, T.trimMat, sx * (SW + (W / 2 - SW) / 2), HT / 2, 0.15, g); box(SW * 2, HT - 3.4, 0.3, T.trimMat, 0, 3.4 + (HT - 3.4) / 2, 0.15, g); }
-  else { box(SW * 2 + 0.6, 1.2, 1.6, stairWall, 0, 4.0, 0.6, g); for (const sx of [-1, 1]) box(0.3, 4.6, 1.6, stairWall, sx * (SW + 0.15), 1.7, 0.6, g); }
+  // the ceiling, sloped over the steps
+  const ce = new THREE.Mesh(new THREE.BoxGeometry(SW * 2 + 0.4, 0.2, flight + 0.4), wm); ce.position.set(0, midY + 3.5, midZ); ce.rotation.x = ang; g.add(ce);
+  box(SW * 2 + 0.4, 0.2, ST_BACK - ST_BOT + 0.4, wm, 0, -ST_RISE + 3.5, (ST_BACK + ST_BOT) / 2, g);
+  box(SW * 2 + 0.4, 0.2, ST_TOP + 0.6, wm, 0, 3.5, ST_TOP / 2, g);
+  // a light over the landing and one at the top
+  for (const [y, z] of [[-ST_RISE + 3.38, ST_BOT + 1.6], [3.38, 0.6]]) box(0.8, 0.04, 0.8, lampMat, 0, y, z, g);
+  // the back wall, with the door you came in by (shut behind you)
+  if (own) {
+    for (const sx of [-1, 1]) box(SW - DW / 2 + 0.2, 4.2, 0.25, wm, sx * (DW / 2 + (SW - DW / 2 + 0.2) / 2), -ST_RISE + 1.6, ST_BACK, g);
+    box(DW, 4.2 - DH, 0.25, wm, 0, -ST_RISE + DH + (4.2 - DH) / 2 - 0.5, ST_BACK, g);
+    box(DW, DH, 0.08, doorMat, 0, -ST_RISE + DH / 2, ST_BACK + 0.08, g);
+  }
+}
+function buildStairs() {
+  buildStairwell(0, 0, L.th, true);
+  // the way out of the stairwell into the hall
+  if (!L.roof) { const T = THEMES[L.th]; for (const sx of [-1, 1]) box((W / 2 - SW), HT, 0.3, T.trimMat, sx * (SW + (W / 2 - SW) / 2), HT / 2, 0.15); box(SW * 2, HT - 3.4, 0.3, T.trimMat, 0, 3.4 + (HT - 3.4) / 2, 0.15); }
+  else { box(SW * 2 + 0.6, 1.0, 1.0, stairWall, 0, 4.0, 0.4); }
 }
 // a building under a roof, down to the street (with a line of windows every floor)
 const towerMat = mat({ color: '#3c4658', roughness: .25, metalness: .6 });
@@ -960,6 +994,8 @@ function slide() {
 // the walls either side (the stairwell is narrower; a wall panel sticks out by a gap; the rooftops are wider)
 function wallX(side, z) {
   if (z > 0.2) return side * SW;
+  if (!L.roof && z < -L.len) return side * SW;
+  if (!L.roof && Math.abs(z - L.cpZ) < 1.1 + RAD) return side * (W / 2 - 0.4);
   if (L.roof) return side * (z > -L.R - 0.5 ? 7.0 : 14.6);
   for (const o of L.obs) if (o.kind === 'gap' && o.panel === side && z <= o.pz0 && z >= o.pz1) return side * (W / 2 - 1.1);
   return side * W / 2;
@@ -982,7 +1018,7 @@ function overPit(x, z) {
 }
 function floorAt(x, z) {
   let h = 0;
-  if (z > 1) h = z >= 9 ? -3.2 : -3.2 * (z - 1) / 8;
+  if (z > ST_TOP) h = stairY(z);
   for (const o of L.obs) if (o.kind === 'block' && z <= o.z0 + RAD * 0.6 && z >= o.z1 - RAD * 0.6 && x > o.x0 && x < o.x1) h = Math.max(h, o.h);
   if (L.roof) {
     if (Math.abs(x) < 2.05 && z < L.zR0 && z > L.zR1 - 0.5) h = Math.max(h, clamp((L.zR0 - z) / (L.zR0 - L.zR1), 0, 1) * L.HH);
@@ -998,7 +1034,7 @@ function move(dt, now) {
   const st = jailed ? 0 : (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
   if (!jailed) { if (keys.has('arrowleft')) P.yaw += 2.4 * dt; if (keys.has('arrowright')) P.yaw -= 2.4 * dt; }
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = -fz, rz = fx;
-  const speed = P.slide ? RUN * 1.18 : RUN;
+  const speed = (P.slide ? RUN * 1.18 : RUN) * (P.z > ST_TOP && P.z < ST_BOT && P.vz < 0 ? 0.8 : 1);
   let tx = (fx * f * speed + rx * st * STRAFE), tz = (fz * f * speed + rz * st * STRAFE);
   if (f < 0) { tx *= .55; tz *= .55; }
   const acc = P.ground ? (P.slide ? 2 : (P.knock > 0 ? 2.5 : 11)) : (P.knock > 0 ? 0.6 : 6);
@@ -1038,17 +1074,25 @@ function move(dt, now) {
   }
   // the tower under the helipad
   if (L.roof) { const dx = bx, dz = bz - L.zH, d = Math.hypot(dx, dz); if (d < L.RH + RAD && ny < L.HH - 0.3 && !(Math.abs(bx) < 2.1 && bz > L.zH + 2.5)) { const k = (L.RH + RAD) / Math.max(.001, d); bx = dx * k; bz = L.zH + dz * k; } }
+  // the end wall: only its door lets you through
+  if (!L.roof) {
+    const zf = -L.len;
+    if (bz < zf + RAD && Math.abs(bx) > DW / 2 - RAD) { if (P.z >= zf + RAD - 0.01) { bz = zf + RAD; P.vz = Math.max(0, P.vz); } else bx = clamp(bx, -DW / 2 + RAD, DW / 2 - RAD); }
+    if (bz < zf - 0.05) bx = clamp(bx, -SW + RAD, SW - RAD);
+  }
+  // the wall the stairwell comes out of
+  if (bz > 0.15 - RAD && Math.abs(bx) > SW - RAD && P.z <= 0.15 - RAD) { bz = 0.15 - RAD; P.vz = Math.min(0, P.vz); }
   P.x = clamp(bx, wallX(-1, bz) + RAD, wallX(1, bz) - RAD);
   if (bz > 0.2 && Math.abs(P.x) > SW - RAD) P.x = clamp(P.x, -SW + RAD, SW - RAD);
-  P.z = Math.min(bz, 10.2);
+  P.z = Math.min(bz, ST_BACK - RAD - 0.05);
   const pit = overPit(P.x, P.z), fh = pit ? -99 : floorAt(P.x, P.z);
   if (!pit && fh > P.y && fh - P.y < 0.42 && P.vy <= 0.5) { ny = Math.max(ny, fh); }
   if (!pit && ny <= fh && P.y >= fh - 0.42) { ny = fh; if (!P.ground) { P.ground = true; P.wall = 0; if (P.vy < -4) SND.land(); } P.vy = 0; }
   else if (ny > fh + 0.02 || pit) { if (P.ground) P.coyote = 0.1; P.ground = false; }
   P.coyote = Math.max(0, P.coyote - dt);
-  if (!L.roof || P.z > 0.2) { const ceil = (P.z > 0.2 ? 3.4 : HT) - 0.06 - top; if (ny > ceil) { ny = ceil; if (P.vy > 0) P.vy = 0; } }
+  if (!L.roof || P.z > 0.2) { const ceil = (P.z > 0.2 ? stairY(P.z) + 3.4 : HT) - 0.06 - top; if (ny > ceil) { ny = ceil; if (P.vy > 0) P.vy = 0; } }
   P.y = ny;
-  if (state === 'play' && ((pit && P.y < -2.0) || P.y < -4.5)) die(L.obs.some(o => o.kind === 'gap' && o.water && P.z < o.z0 && P.z > o.z1) ? 'SPLASH!' : 'YOU FELL!');
+  if (state === 'play' && ((pit && P.y < -2.0) || P.y < -7)) die(L.obs.some(o => o.kind === 'gap' && o.water && P.z < o.z0 && P.z > o.z1) ? 'SPLASH!' : 'YOU FELL!');
   if (P.ground && !P.still && !P.slide) { const prev = P.step; P.step += Math.hypot(P.vx, P.vz) * dt * 0.42; if (Math.floor(prev) !== Math.floor(P.step)) SND.step(); }
 }
 
@@ -1137,10 +1181,17 @@ function checkpoint() { if (cpHit || L.roof) return; cpHit = true; const el = $(
 function startFloor(n, how) {
   floor = clamp(n, 1, target);
   cpHit = false; holdT = 0; onPad = false; heliT = -1;
+  const from = how === 'up' && L ? { dz: P.z + L.len, y: P.y } : null;
   buildFloor(floor);
-  if (how === 'respawn') { P.x = 0; P.z = -1; P.y = 0; }
-  else { P.x = 0; P.z = 9.6; P.y = -3.2; }
-  P.vx = P.vy = P.vz = 0; P.yaw = 0; P.pitch = how === 'load' ? -0.05 : 0.05; P.slide = 0; P.wall = 0; P.ground = true; P.jailUntil = Math.min(P.jailUntil, gt);
+  if (from) {
+    // through the door: the same spot in the next floor's stairwell, still running
+    P.z = ST_BACK + from.dz; P.y = from.y - ST_RISE;
+  } else {
+    if (how === 'respawn') { P.x = 0; P.z = -1; P.y = 0; }
+    else { P.x = 0; P.z = ST_BACK - 1.2; P.y = -ST_RISE; }
+    P.vx = P.vy = P.vz = 0; P.yaw = 0; P.pitch = how === 'load' ? -0.05 : 0.05; P.slide = 0; P.wall = 0; P.ground = true;
+  }
+  P.jailUntil = Math.min(P.jailUntil, gt);
   cage.visible = false;
   hudFloor(how);
   if (how !== 'load-quiet') banner(floor >= target ? 'THE ROOFTOPS' : `FLOOR ${floor}`, floor >= target ? 'reach the final stand' : THEMES[L.th].name);
@@ -1148,8 +1199,8 @@ function startFloor(n, how) {
 }
 function nextFloor() {
   if (state !== 'play') return;
-  state = 'move'; SND.floor();
-  fade('black', () => { startFloor(floor + 1, 'up'); state = 'play'; }, 160);
+  SND.floor();
+  startFloor(floor + 1, 'up');
 }
 function fade(kind, mid, hold = 120) {
   const f = $('fade'); f.classList.toggle('white', kind === 'white');
@@ -1158,7 +1209,7 @@ function fade(kind, mid, hold = 120) {
 }
 function hudFloor(how) {
   $('ftot').textContent = target;
-  const b = $('fnum'); b.textContent = floor; b.className = how === 'gift-up' ? 'up' : how === 'gift-down' ? 'down' : ''; void b.offsetWidth; b.classList.add('bump');
+  const b = $('fnum'); b.textContent = floor; b.className = how === 'gift-up' || how === 'up' ? 'up' : how === 'gift-down' ? 'down' : ''; void b.offsetWidth; b.classList.add('bump');
   setTimeout(() => b.classList.remove('up', 'down'), 1500);
   goalText();
 }
@@ -1716,8 +1767,10 @@ function frame(now) {
   if (L && !L.roof && lightInfo.length) {
     const near = lightInfo.map(z => [Math.abs(z - P.z + 5), z]).sort((a, b) => a[0] - b[0]).slice(0, lamps.length);
     const T = THEMES[L.th];
-    near.forEach(([, z], i) => { lamps[i].position.set(i % 2 ? 2.2 : -2.2, HT - 0.4, z); lamps[i].color.copy(T.lamp); lamps[i].intensity = T.dark ? 14 : 9; });
+    near.forEach(([, z], i) => { lamps[i].position.set(i % 2 ? 1.8 : -1.8, HT - 0.4, z); lamps[i].color.copy(T.lamp); lamps[i].intensity = T.dark ? 7 : 4; });
   } else lamps.forEach(l => l.intensity = 0);
+  // a light that goes up the stairwell with you
+  if (L && P.z > -1.5) { stairLight.position.set(0, stairY(P.z) + 3.1, P.z - 2.5); stairLight.intensity = 6; } else stairLight.intensity = 0;
   // the camera: your eyes, lower when sliding, tilted on a wall, a bob as you run
   if (endCam !== 2) {
     const eye = P.slide ? SLIDE_EYE : EYE;
