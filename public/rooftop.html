@@ -2167,21 +2167,20 @@ function pplMats() {
   const ribT = canvasTex(64, 16, (c, w, h) => { for (let x = 0; x < w; x += 4) { c.fillStyle = '#fff'; c.fillRect(x, 0, 2, h); c.fillStyle = '#9a9a9a'; c.fillRect(x + 2, 0, 2, h); } });
   ribT.repeat.set(12, 1);
   const patchT = canvasTex(128, 160, (c, w, h) => {
-    const sh = (i) => { c.beginPath(); c.moveTo(8 + i, 8 + i); c.lineTo(w - 8 - i, 8 + i); c.lineTo(w - 8 - i, h * .55); c.quadraticCurveTo(w - 8 - i, h * .8, w / 2, h - 6 - i); c.quadraticCurveTo(8 + i, h * .8, 8 + i, h * .55); c.closePath(); };
-    sh(0); c.fillStyle = '#d6ae3e'; c.fill(); sh(7); c.fillStyle = '#16224c'; c.fill();
-    c.fillStyle = '#ffffff'; c.font = 'bold 27px Arial'; c.textAlign = 'center'; c.fillText('POLICE', w / 2, 52);
-    c.fillStyle = '#d6ae3e'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 11 : 27, a = i / 10 * Math.PI * 2 - Math.PI / 2; c.lineTo(w / 2 + Math.cos(a) * r, 100 + Math.sin(a) * r); } c.fill();
+    const sh = i => { c.beginPath(); c.moveTo(w / 2, 6 + i); c.lineTo(w - 8 - i, 30 + i); c.lineTo(w - 10 - i, h * .62); c.quadraticCurveTo(w - 14 - i, h * .82, w / 2, h - 6 - i); c.quadraticCurveTo(14 + i, h * .82, 10 + i, h * .62); c.lineTo(8 + i, 30 + i); c.closePath(); };
+    sh(0); c.fillStyle = '#d8ad48'; c.fill(); sh(9); c.fillStyle = '#1c2352'; c.fill(); sh(15); c.strokeStyle = '#d8ad48'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = '#e2b850'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 28, a = i / 10 * Math.PI * 2 - Math.PI / 2; c.lineTo(w / 2 + Math.cos(a) * r, 82 + Math.sin(a) * r); } c.fill();
   });
   const m = PPL.m = {
     skin: ['#f1c4a2', '#d9a07a', '#a86e4b', '#6b4530'].map(c => S({ color: c, roughness: .55 })),
     lip: ['#c97f72', '#b16a5a', '#8a4a3c', '#5e3428'].map(c => S({ color: c, roughness: .4 })),
-    hair: ['#2a1d14', '#121010', '#5a3a20', '#3a3a3a'].map(c => S({ color: c, roughness: .8 })),
+    hair: ['#2a1d14', '#121010', '#5a3a20', '#3a3a3a', '#6a4426'].map(c => S({ color: c, roughness: .75 })),
     iris: ['#4a2e1a', '#2e5a8a', '#3d5f2c', '#2a1a10'].map(c => S({ color: c, roughness: .2 })),
     sclera: S({ color: '#f4f2ea', roughness: .25 }), pupil: S({ color: '#050505', roughness: .2 }),
     shine: new THREE.MeshBasicMaterial({ color: '#ffffff' }), mouth: S({ color: '#3a0e0e', roughness: .8 }), teeth: S({ color: '#f2efe2', roughness: .3 }),
     // the police uniform
-    shirt: S({ color: '#2d4c86', map: cloth, roughness: .82 }), trousers: S({ color: '#121a33', map: cloth, roughness: .85 }),
-    capM: S({ color: '#121a31', map: cloth, roughness: .75 }), tie: S({ color: '#0a0c14', roughness: .5 }),
+    shirt: S({ color: '#303a80', map: cloth, roughness: .74 }), trousers: S({ color: '#2b3476', map: cloth, roughness: .76 }), crease: S({ color: '#1c2250', roughness: .8 }),
+    capM: S({ color: '#2a3274', map: cloth, roughness: .66 }), tie: S({ color: '#141210', roughness: .45 }), smile: S({ color: '#5a1e1a', roughness: .6 }),
     leather: SH({ color: '#0d0d0f', roughness: .28, metalness: .25 }), sole: S({ color: '#060606', roughness: .8 }),
     gold: SH({ color: '#e7b947', roughness: .22, metalness: .95 }), silver: SH({ color: '#dfe3ea', roughness: .16, metalness: 1 }),
     gun: SH({ color: '#25272b', roughness: .4, metalness: .6 }), lens: SH({ color: '#0a0e14', roughness: .04, metalness: .95, envMapIntensity: 1.6 }),
@@ -2207,6 +2206,7 @@ function pplMats() {
     hairBack: new THREE.SphereGeometry(1, 18, 10, Math.PI * 5 / 6, Math.PI * 4 / 3, 0, Math.PI * .64), hairTop: new THREE.SphereGeometry(1, 18, 6, 0, Math.PI * 2, 0, Math.PI * .3),
     capCrown: new THREE.LatheGeometry([[.131, .262], [.133, .3], [.15, .36], [.156, .385], [.148, .404], [.09, .412], [0, .414]].map(([r, y]) => new THREE.Vector2(r, y)), 28),
     peak: new THREE.CylinderGeometry(1, 1, 1, 20, 1, false, -Math.PI / 2, Math.PI),
+    copCrown: new THREE.LatheGeometry([[.137, .3], [.142, .318], [.172, .345], [.183, .358], [.18, .37], [.165, .378], [.09, .383], [0, .384]].map(([r, y]) => new THREE.Vector2(r, y)), 32),
     beanie: new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
     torus: new THREE.TorusGeometry(1, .2, 8, 22),
     star: new THREE.ExtrudeGeometry((() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .45 : 1, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } return s; })(), { depth: .12, bevelEnabled: true, bevelThickness: .06, bevelSize: .06, bevelSegments: 1 }),
@@ -2221,6 +2221,7 @@ function pplMats() {
     })(),
     maskBand: new THREE.CylinderGeometry(1, 1, 1, 24, 1, true, Math.PI * .36, Math.PI * 1.28),
     oct: new THREE.OctahedronGeometry(.06),
+    smile: new THREE.TorusGeometry(.034, .0055, 6, 16, Math.PI * .7).rotateZ(Math.PI * 1.15),
   };
   return m;
 }
@@ -2251,10 +2252,10 @@ function pHead(head, o, M, G) {
   const cop = o.kind === 'cop', k = o.k || 0, skin = M.skin[o.skin], hairM = M.hair[(k + 1) % 4];
   pAdd(head, G.cyl, skin, 0, .045, -.008, .062, .11, .062);                         // the neck
   pAdd(head, G.sph, skin, 0, .205, 0, .118, .133, .128);                           // the skull
-  pAdd(head, G.sph, skin, 0, .125, .022, .097, .075, .1);                          // the jaw
+  pAdd(head, G.sph, skin, 0, .128, .022, .092, .074, .098);                         // the jaw
   pAdd(head, G.sph, skin, 0, .09, .088, .04, .03, .034);                           // the chin
   for (const sx of [-1, 1]) {
-    pAdd(head, G.sph, skin, sx * .064, .165, .082, .04, .032, .034);               // cheekbones
+    pAdd(head, G.sph, skin, sx * .06, .165, .074, .036, .028, .032);               // cheekbones
     pAdd(head, G.sph, skin, sx * .117, .19, -.006, .016, .038, .027);              // ears
     pAdd(head, G.sphS, M.mouth, sx * .121, .19, -.002, .006, .018, .012);
     // the eyes: white, a coloured iris, a black pupil, a glint; a lid over the top; a brow
@@ -2263,8 +2264,8 @@ function pHead(head, o, M, G) {
     pAdd(head, G.circ, M.iris[k % 4], ex, ey, ez + .0198, .0105);
     pAdd(head, G.circ, M.pupil, ex, ey, ez + .0202, .0055);
     pAdd(head, G.circ, M.shine, ex + .004, ey + .004, ez + .0205, .0022);
-    pAdd(head, G.hemi, skin, ex, ey + .001, ez, .0215, .0215, .0215, cop ? .3 : .05);
-    pAdd(head, G.box, hairM, ex, .236, .113, .046, cop ? .012 : .01, .014, 0, 0, sx * (cop ? .2 : -.12));
+    pAdd(head, G.hemi, skin, ex, ey + .001, ez, .0215, .0215, .0215, cop ? .12 : .05);
+    pAdd(head, G.box, hairM, ex, cop ? .24 : .236, .113, .046, cop ? .013 : .01, .014, 0, 0, sx * -.12);
   }
   // the nose, the lips
   pAdd(head, G.box, skin, 0, .182, .118, .022, .055, .03, -.32);
@@ -2275,27 +2276,27 @@ function pHead(head, o, M, G) {
     pAdd(head, G.sph, M.mouth, 0, .108, .113, .027, .018, .012);
     pAdd(head, G.box, M.teeth, 0, .119, .118, .034, .008, .006);
     pAdd(head, G.sphS, M.lip[o.skin], 0, .124, .114, .028, .006, .01);
+  } else if (cop) {
+    // a big friendly smile
+    pAdd(head, G.smile, M.smile, 0, .129, .113, .8, .55, .7, -.2);
   } else {
     pAdd(head, G.sphS, M.lip[o.skin], 0, .119, .114, .026, .0065, .01);
     pAdd(head, G.sphS, M.lip[o.skin], 0, .108, .112, .024, .0085, .011);
     pAdd(head, G.box, M.mouth, 0, .1135, .1205, .04, .0025, .004);
   }
   if (cop) {
-    pAdd(head, G.hairBack, hairM, 0, .205, -.004, .122, .137, .132);
+    // brown hair: full at the back and sides, sideburns, a side-swept quiff showing under the peak
+    pAdd(head, G.hairBack, hairM, 0, .207, -.006, .124, .139, .134);
+    for (const sx of [-1, 1]) pAdd(head, G.box, hairM, sx * .113, .205, .028, .012, .055, .03);
+    pAdd(head, G.sph, hairM, .012, .272, .098, .088, .03, .04, .15, 0, -.12);
     if (k === 4) pAdd(head, G.sph, hairM, 0, .2, -.14, .055, .05, .045);           // a bun
-    if (k % 3 === 0 && k !== 4) { pAdd(head, G.sph, hairM, 0, .129, .117, .046, .012, .016); for (const sx of [-1, 1]) pAdd(head, G.sph, hairM, sx * .041, .118, .11, .012, .02, .01); }
-    if (k % 2) {
-      // aviators
-      for (const sx of [-1, 1]) { pAdd(head, G.sph, M.lens, sx * .041, .201, .127, .028, .022, .006); pAdd(head, G.box, M.gold, sx * .1, .212, .07, .004, .004, .11, 0, sx * .16); }
-      pAdd(head, G.box, M.gold, 0, .222, .129, .12, .004, .004); pAdd(head, G.box, M.gold, 0, .207, .131, .016, .004, .004);
-    }
-    // the cap: a crown, a black band with a gold cord, a shiny peak, a badge
-    pAdd(head, G.capCrown, M.capM, 0, 0, -.004);
-    pAdd(head, G.cyl, M.leather, 0, .288, -.004, .134, .048, .134);
-    pAdd(head, G.peak, M.peak, 0, .268, .058, .132, .012, .1, .32);
-    pAdd(head, G.box, M.gold, 0, .285, .133, .16, .007, .007);
-    for (const sx of [-1, 1]) pAdd(head, G.sphS, M.gold, sx * .08, .285, .112, .008);
-    pAdd(head, G.shield, M.gold, 0, .345, .14, .022, .026, .03, -.32);
+    // the cap: a navy crown, a black band with gold buttons, a shiny black peak, a gold badge on the front
+    pAdd(head, G.copCrown, M.capM, 0, 0, -.008, 1, 1, 1.04, -.06);
+    pAdd(head, G.cyl, M.leather, 0, .286, -.006, .138, .042, .14);
+    pAdd(head, G.peak, M.peak, 0, .27, .066, .136, .012, .1, .28);
+    for (const sx of [-1, 1]) pAdd(head, G.sphS, M.gold, sx * .1, .29, .1, .009);
+    pAdd(head, G.shield, M.gold, 0, .34, .168, .028, .032, .03, -.55);
+    pAdd(head, G.star, M.gold, 0, .342, .172, .015, .015, .03, -.55);
   } else {
     // a beanie with a turned-up rib, a mask with eye holes tied at the back, stubble
     pAdd(head, G.beanie, M.beanie[k % 3], 0, .232, -.004, .129, .135, .134);
@@ -2317,13 +2318,13 @@ function makePerson(o) {
   // ---- the legs ----
   for (const side of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(side * .1, .95, 0); g.add(hip);
-    pAdd(hip, capG(.083, .3), legM, 0, -.22, 0);
+    pAdd(hip, capG(cop ? .094 : .083, .3), legM, 0, -.22, 0);
     const knee = new THREE.Group(); knee.position.y = -.47; hip.add(knee);
-    pAdd(knee, capG(.068, .3), legM, 0, -.2, 0);
-    pAdd(knee, G.cyl, legM, 0, -.382, .004, .075, .05, .079);
+    pAdd(knee, capG(cop ? .086 : .068, .3), legM, 0, -.2, 0);
+    pAdd(knee, G.cyl, legM, 0, -.382, .004, cop ? .09 : .075, .05, cop ? .092 : .079);
     if (cop) {
-      pAdd(hip, G.box, M.tie, side * .083, -.22, 0, .006, .42, .02);
-      pAdd(knee, G.box, M.tie, side * .069, -.19, 0, .006, .38, .018);
+      pAdd(hip, G.box, M.crease, 0, -.22, .093, .006, .42, .006);
+      pAdd(knee, G.box, M.crease, 0, -.19, .085, .006, .38, .006);
       pAdd(knee, G.box, M.sole, 0, -.458, .045, .102, .024, .27);
       pAdd(knee, G.sph, M.leather, 0, -.425, .04, .053, .042, .126);
       pAdd(knee, G.sph, M.leather, 0, -.432, .118, .047, .033, .062);
@@ -2343,35 +2344,38 @@ function makePerson(o) {
   const spine = new THREE.Group(); spine.position.y = .95; g.add(spine); parts.spine = spine;
   pAdd(spine, G.torso, top, 0, 0, 0, 1, 1, .64);
   pAdd(spine, G.cyl, M.leather, 0, .012, 0, .197, cop ? .075 : .045, .136);
-  pAdd(spine, G.box, M.silver, 0, .012, .134, .055, cop ? .05 : .034, .012);
+  pAdd(spine, G.box, cop ? M.gold : M.silver, 0, .012, .134, .055, cop ? .05 : .034, .012);
   if (cop) {
     for (const side of [-1, 1]) {
       pAdd(spine, G.box, M.shirt, side * .042, .615, .085, .066, .044, .012, -.55, -side * .4, side * .5);    // the collar
+      pAdd(spine, G.box, M.gold, side * .058, .6, .1, .018, .008, .004, -.55, -side * .4, side * .5);       // collar pins
       const pk = chestAt(side * .09, .4);
       pAdd(spine, G.box, M.shirt, side * .09, .39, pk.z + .004, .082, .088, .01, 0, pk.ry);                 // the pockets
       pAdd(spine, G.box, M.shirt, side * .09, .438, pk.z + .009, .088, .03, .012, -.1, pk.ry);
-      pAdd(spine, G.sphS, M.btn, side * .09, .43, pk.z + .017, .007);
+      pAdd(spine, G.sphS, M.gold, side * .09, .43, pk.z + .017, .008);
       pAdd(spine, G.box, M.shirt, side * .158, .585, 0, .075, .014, .13, 0, 0, -side * .38);                // the epaulettes
       pAdd(spine, G.sphS, M.gold, side * .12, .6, .045, .008);
+      for (let i = 0; i < 3; i++) pAdd(spine, G.box, M.gold, side * (.17 + i * .014), .59 - i * .005, 0, .006, .006, .06, 0, 0, -side * .38);  // the bars
     }
-    const tz = chestAt(0, .45).z;
-    pAdd(spine, G.box, M.tie, 0, .45, tz + .008, .036, .24, .01, -.14);
+    const tz = chestAt(0, .42).z;
+    pAdd(spine, G.box, M.tie, 0, .38, tz + .008, .04, .37, .01, -.1);
+    pAdd(spine, G.box, M.tie, 0, .19, chestAt(0, .2).z + .006, .028, .028, .008, -.05, 0, Math.PI / 4);
     pAdd(spine, G.sph, M.tie, 0, .585, chestAt(0, .58).z + .006, .022, .02, .013);
     pAdd(spine, G.box, M.gold, 0, .44, tz + .016, .03, .006, .006);                                        // a tie bar
     pAdd(spine, G.box, M.btn, 0, .17, chestAt(0, .17).z + .002, .024, .3, .004);
-    for (const y of [.05, .15, .25]) pAdd(spine, G.cylS, M.btn, 0, y, chestAt(0, y).z + .005, .008, .004, .008, Math.PI / 2);
-    const b = chestAt(.09, .475); pAdd(spine, G.star, M.gold, .09, .478, b.z + .012, .028, .028, .04, 0, b.ry);  // the badge
-    const n = chestAt(-.09, .475); pAdd(spine, G.box, M.silver, -.09, .475, n.z + .012, .066, .016, .005, 0, n.ry);
-    const r = chestAt(.12, .53); pAdd(spine, G.box, M.leather, .12, .53, r.z + .016, .032, .05, .022, 0, r.ry);   // the radio mic
-    pAdd(spine, G.cylS, M.leather, .135, .44, r.z - .005, .005, .2, .005, .2, 0, .15);
+    for (const y of [.05, .15, .25]) pAdd(spine, G.cylS, M.gold, 0, y, chestAt(0, y).z + .005, .008, .004, .008, Math.PI / 2);
+    const b = chestAt(.095, .475); pAdd(spine, G.star, M.gold, .095, .48, b.z + .012, .036, .036, .045, 0, b.ry);  // the badge
+    const n = chestAt(-.09, .475); pAdd(spine, G.box, M.gold, -.09, .475, n.z + .012, .07, .018, .005, 0, n.ry);
     // the duty belt: a holster and a gun, mag pouches, a cuff case, a radio, a baton, a torch
-    pAdd(spine, G.box, M.leather, -.206, -.07, .03, .055, .17, .1);
-    pAdd(spine, G.box, M.gun, -.206, .045, .0, .032, .085, .048, .35);
-    pAdd(spine, G.box, M.leather, -.206, .03, .04, .06, .03, .06);
-    for (const x of [.055, .095]) pAdd(spine, G.box, M.leather, x, -.015, .132, .034, .078, .032);
-    pAdd(spine, G.box, M.leather, .158, -.01, .1, .06, .062, .036, 0, .7);
-    pAdd(spine, G.box, M.leather, .125, .0, -.122, .06, .115, .036, 0, -.4);
-    pAdd(spine, G.cylS, M.leather, .14, .12, -.12, .007, .1, .007);
+    pAdd(spine, G.box, M.tie, 0, .012, .141, .045, .035, .006);
+    pAdd(spine, G.box, M.leather, -.215, -.1, .035, .052, .22, .1);
+    pAdd(spine, G.box, M.leather, -.212, -.03, .045, .06, .04, .09);
+    pAdd(spine, G.box, M.gun, -.212, .055, .015, .034, .09, .05, .4);
+    pAdd(spine, G.box, M.gun, -.212, .03, .065, .03, .03, .07);
+    for (const x of [.08, .125]) { pAdd(spine, G.box, M.leather, x, -.01, .13, .038, .07, .034, 0, x * 3); pAdd(spine, G.sphS, M.gold, x, .012, .15, .007); }
+    pAdd(spine, G.box, M.leather, .19, .0, .06, .045, .11, .035, 0, 1.1);
+    pAdd(spine, G.cylS, M.leather, .2, .12, .06, .006, .13, .006);
+    pAdd(spine, G.box, M.leather, .125, -.005, -.122, .06, .09, .036, 0, -.4);
     pAdd(spine, G.cylS, M.leather, -.17, -.14, -.1, .015, .56, .015, .1, 0, -.08);
     pAdd(spine, G.cylS, M.gun, .2, -.05, -.03, .018, .16, .018);
     for (const a of [.9, 2.2, -2.2, -.9]) pAdd(spine, G.box, M.leather, Math.sin(a) * .199, .012, Math.cos(a) * .137, .02, .085, .012, 0, a);
@@ -2383,12 +2387,12 @@ function makePerson(o) {
   for (const side of [-1, 1]) {
     const sh = new THREE.Group(); sh.position.set(side * .235, .55, 0); spine.add(sh);
     pAdd(sh, G.sph, sleeve, 0, -.025, 0, .074, .07, .074);
-    pAdd(sh, capG(.056, .19), sleeve, 0, -.145, 0);
-    if (cop) pAdd(sh, G.plane, M.patch, side * .0585, -.09, 0, .066, .082, 1, 0, side * Math.PI / 2);
+    pAdd(sh, capG(cop ? .062 : .056, .19), sleeve, 0, -.145, 0);
+    if (cop) pAdd(sh, G.plane, M.patch, side * .059, -.075, 0, .07, .088, 1, 0, side * Math.PI / 2);
     const el = new THREE.Group(); el.position.y = -.29; sh.add(el);
-    pAdd(el, capG(.049, .17), sleeve, 0, -.125, 0);
-    pAdd(el, G.cyl, cop ? M.shirt : M.rib, 0, -.224, 0, .053, .04, .053);
-    if (cop) pAdd(el, G.sphS, M.btn, side * .045, -.224, .025, .006);
+    pAdd(el, capG(cop ? .055 : .049, .17), sleeve, 0, -.125, 0);
+    pAdd(el, G.cyl, cop ? M.shirt : M.rib, 0, -.224, 0, cop ? .059 : .053, .04, cop ? .059 : .053);
+    if (cop) pAdd(el, G.sphS, M.gold, side * .05, -.224, .028, .006);
     const wr = new THREE.Group(); wr.position.y = -.252; el.add(wr);
     wr.add(pHand(handM, side, cop ? .35 : .5));
     parts[side < 0 ? 'shL' : 'shR'] = sh; parts[side < 0 ? 'elL' : 'elR'] = el; parts[side < 0 ? 'wrL' : 'wrR'] = wr;
@@ -2396,6 +2400,7 @@ function makePerson(o) {
   // ---- the head ----
   const head = new THREE.Group(); head.position.y = .655; spine.add(head); parts.head = head;
   pHead(head, o, M, G);
+  if (cop) { head.scale.setScalar(1.08); head.position.y = .64; }
   g.userData.parts = parts; g.userData.kind = o.kind;
   return g;
 }
