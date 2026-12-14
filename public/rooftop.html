@@ -2428,7 +2428,7 @@ function bakeParts(root) {
 }
 // a robber: one of your crew (o.sack: holding the money)
 function makeRobber(o = {}) {
-  const g = makePerson({ kind: 'robber', k: o.k ?? 0, skin: o.skin, cheer: o.cheer });
+  const g = PPL_SRC.robber ? makePersonModel('robber', o.k ?? 0) : makePerson({ kind: 'robber', k: o.k ?? 0, skin: o.skin, cheer: o.cheer });
   const p = g.userData.parts;
   if (o.sack !== false) {
     const M = PPL.m, G = PPL.geo, sack = new THREE.Group(); sack.position.set(0, -.2, .02); p.wrL.add(sack); p.sack = sack;
@@ -2917,32 +2917,36 @@ let cineCam = null, cuffK = 0, grabK = 0;
 const CUFF_POSE = { px: 0.05, py: -0.27, pz: -0.26, rx: 0.75, ry: -0.32, rz: -0.9, open: false };
 // your right arm held out to be grabbed
 const GRAB_POSE = { px: 0.17, py: -0.26, pz: -0.27, rx: 0.12, ry: -0.05, rz: -0.6, open: true };
-// the officer modelled in Blender (tools/blender/build_people.py -> /kq/models/cop.glb): one smooth skinned body
-// on the same joints as makePerson's, so every pose in poseBody works on it. If it can't load, makePerson's is used.
+// the officer and the robber, sculpted and textured (/kq/models/police.glb, robber.glb): each one smooth skinned body
+// on the same joints as makePerson's, so every pose in poseBody works on them. If one can't load, makePerson's is used.
 const COP_JOINTS = ['spine', 'head', 'hipL', 'kneeL', 'hipR', 'kneeR', 'shL', 'elL', 'wrL', 'shR', 'elR', 'wrR'];
-const COP_ARM_A = .1;                     // the model's arms hang this far out from its sides
-const COP_SKIN = ['#f0b48e', '#8d5a3b', '#f3c6a5', '#c98a5e', '#e8a983', '#6e432b'];
-const COP_HAIR = ['#5a3a22', '#1a1310', '#7a5232', '#2a1d14', '#3d2a1c', '#141010'];
-let copSrc = null;
-const copReady = new Promise(res => loader.load('/kq/models/cop.glb?v=1', gl => {
-  try {
-    gl.scene.updateMatrixWorld(true);
-    const list = [];
-    gl.scene.traverse(o => {
-      if (!o.isSkinnedMesh) return;
-      const map = o.skeleton.bones.map(b => COP_JOINTS.indexOf(b.name));
-      if (map.some(i => i < 0)) throw new Error('unknown joint');
-      const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
-      const si = geo.attributes.skinIndex;
-      for (let i = 0; i < si.count; i++) for (let c = 0; c < 4; c++) si.setComponent(i, c, map[si.getComponent(i, c)]);
-      const m = o.material; m.envMap = ENV; m.envMapIntensity = m.metalness > .5 ? 1.1 : .55;
-      list.push({ geo, mat: m });
-    });
-    copSrc = list.length ? list : null;
-  } catch (e) { console.warn('cop model', e); copSrc = null; }
-  res();
-}, undefined, () => res()));
-function makeCopModel(k) {
+const COP_ARM_A = .1;                     // the models' arms hang this far out from their sides
+// the crew: a black, dark red or navy beanie, and a few skin tones (multiplied into the model's own skin texture)
+const ROB_BEANIE = ['#0b0b0c', '#5a1212', '#141f3d'];
+const ROB_SKIN = ['#ffffff', '#9c8a84', '#fff0e6'];
+const PPL_SRC = {};
+function loadPerson(kind, url) {
+  return new Promise(res => loader.load(url, gl => {
+    try {
+      gl.scene.updateMatrixWorld(true);
+      const list = [];
+      gl.scene.traverse(o => {
+        if (!o.isSkinnedMesh) return;
+        const map = o.skeleton.bones.map(b => COP_JOINTS.indexOf(b.name));
+        if (map.some(i => i < 0)) throw new Error('unknown joint');
+        const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
+        const si = geo.attributes.skinIndex;
+        for (let i = 0; i < si.count; i++) for (let c = 0; c < 4; c++) si.setComponent(i, c, map[si.getComponent(i, c)]);
+        for (const m of [].concat(o.material)) { m.envMap = ENV; m.envMapIntensity = .5; }
+        list.push({ geo, mat: o.material });
+      });
+      if (list.length) PPL_SRC[kind] = list;
+    } catch (e) { console.warn(kind + ' model', e); }
+    res();
+  }, undefined, () => res()));
+}
+const copReady = Promise.all([loadPerson('cop', '/kq/models/police.glb?v=1'), loadPerson('robber', '/kq/models/robber.glb?v=1')]);
+function makePersonModel(kind, k) {
   const g = new THREE.Group(), parts = {};
   const bone = (n, par, x, y, z) => { const b = new THREE.Bone(); b.name = n; b.position.set(x, y, z); par.add(b); parts[n] = b; return b; };
   const sp = bone('spine', g, 0, .95, 0); bone('head', sp, 0, .64, 0);
@@ -2954,21 +2958,21 @@ function makeCopModel(k) {
   }
   g.updateMatrixWorld(true);
   const skel = new THREE.Skeleton(COP_JOINTS.map(n => parts[n]));
-  for (const { geo, mat } of copSrc) {
-    let m = mat;
-    if (mat.name === 'Skin' || mat.name === 'Hair' || mat.name === 'Lid') { m = mat.clone(); m.color.set(mat.name === 'Hair' ? COP_HAIR[k % 6] : COP_SKIN[k % 6]); }
-    const sm = new THREE.SkinnedMesh(geo, m);
+  const tint = m => {
+    if (kind !== 'robber' || (m.name !== 'Skin' && m.name !== 'Beanie')) return m;
+    const c = m.clone();
+    if (m.name === 'Beanie') c.color.set(ROB_BEANIE[k % 3]); else c.color.multiply(new THREE.Color(ROB_SKIN[k % 3]));
+    return c;
+  };
+  for (const { geo, mat } of PPL_SRC[kind]) {
+    const sm = new THREE.SkinnedMesh(geo, Array.isArray(mat) ? mat.map(tint) : tint(mat));
     sm.frustumCulled = false; sm.userData.keep = true; g.add(sm); sm.bind(skel);
   }
-  if (k === 4) {                            // a bun under the back of the cap
-    const bun = new THREE.Mesh(new THREE.SphereGeometry(.046, 20, 14), new THREE.MeshStandardMaterial({ color: COP_HAIR[4], roughness: .6 }));
-    bun.position.set(0, .16, -.13); bun.scale.set(1, .9, .85); bun.userData.keep = true; parts.head.add(bun);
-  }
-  g.userData.parts = parts; g.userData.kind = 'cop';
+  g.userData.parts = parts; g.userData.kind = kind;
   return g;
 }
 function makeCop(k) {
-  const g = copSrc ? makeCopModel(k) : makePerson({ kind: 'cop', k });
+  const g = PPL_SRC.cop ? makePersonModel('cop', k) : makePerson({ kind: 'cop', k });
   pplMats();
   const p = g.userData.parts, M = PPL.m, G = PPL.geo;
   // the first one has a megaphone
@@ -3980,7 +3984,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-window.__rr = { P, onEvent, POL, copStand, overPit, win, CUFF_POSE, GRAB_POSE, VT, VAN, makePerson, makeRobber, poseBody, get grabK() { return grabK; }, set grabK(v) { grabK = v; }, get cuffK() { return cuffK; }, set cuffK(v) { cuffK = v; }, policeStart, policeCount, policeArrest, policeVan, copsOff, floor1, get trapped() { return trapped; }, set trapped(v) { trapped = v; }, get fallBusy() { return fallBusy; }, updateSlaps, slapHands, get slapQ() { return slapQ; }, get L() { return L; }, get state() { return state; }, set state(v) { state = v; }, get floor() { return floor; }, startFloor, newRun, die, keys, camera, scene, renderer, onReset, get gt() { return gt; }, win, floor1, savedFx, get holdT() { return holdT; }, move, updateObstacles, jump, slide, spec, wallX, floorAt, overPit, get target() { return target; }, set target(v) { target = v; }, get heliT() { return heliT; }, set heliT(v) { heliT = v; }, updateWin, get board() { return { trolls, savers }; } };
+window.__rr = { P, onEvent, POL, copStand, overPit, win, CUFF_POSE, GRAB_POSE, VT, VAN, makePerson, makeRobber, makeCop, poseBody, get grabK() { return grabK; }, set grabK(v) { grabK = v; }, get cuffK() { return cuffK; }, set cuffK(v) { cuffK = v; }, policeStart, policeCount, policeArrest, policeVan, copsOff, floor1, get trapped() { return trapped; }, set trapped(v) { trapped = v; }, get fallBusy() { return fallBusy; }, updateSlaps, slapHands, get slapQ() { return slapQ; }, get L() { return L; }, get state() { return state; }, set state(v) { state = v; }, get floor() { return floor; }, startFloor, newRun, die, keys, camera, scene, renderer, onReset, get gt() { return gt; }, win, floor1, savedFx, get holdT() { return holdT; }, move, updateObstacles, jump, slide, spec, wallX, floorAt, overPit, get target() { return target; }, set target(v) { target = v; }, get heliT() { return heliT; }, set heliT(v) { heliT = v; }, updateWin, get board() { return { trolls, savers }; } };
 
 Promise.all([load(), glb('arms'), glb('props')]).then(([, armScn, props]) => {
   if (props) for (const n of ['Desk', 'Boxes', 'Crate', 'BookPiles']) { const o = props.getObjectByName(n); if (o) { o.removeFromParent(); o.position.set(0, 0, 0); M[n] = o; } }
