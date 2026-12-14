@@ -358,6 +358,10 @@ svg.i { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
 .coins { font-size: 12px; color: var(--amber); font-family: 'JetBrains Mono', monospace; padding-left: 2px; }
 .rule-top > input { width: 100%; }
 .rule-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.keycap { font-size: 22px; }
+.keybtn { font-weight: 800; font-family: 'JetBrains Mono', monospace; justify-content: flex-start; min-height: 36px; }
+.keybtn.wait { border-color: var(--accent); color: var(--accent); animation: keywait 1s ease-in-out infinite; }
+@keyframes keywait { 50% { opacity: .55; } }
 .rule-sound { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding-left: 62px; }
 @media (max-width: 760px) { .rule-sound { padding-left: 0; } }
 .rule-sound select { min-width: 170px; }
@@ -872,6 +876,15 @@ ubIntro.start();
           <button class="primary" id="addGift">+ Add gift</button>
           <button id="browse">Browse all gifts</button>
           <button id="addAny" title="Plays for any gift you haven't set up">+ Any other gift</button>
+        </div>
+      </section>
+
+      <section id="keySec">
+        <h2>Keys &amp; what they do <span class="count" id="keyCount"></span></h2>
+        <p class="hint" style="margin:0 0 12px">Press a key on your keyboard <b>anywhere on your PC</b>, even with the game in front, and it plays its sound, pops up and does its actions, just like a gift. Use keys the game doesn't need, like the number pad (Num 0 to 9) or F6 to F9. You can add Ctrl, Shift or Alt too.</p>
+        <div class="rules" id="keyRules"></div>
+        <div class="toolbar">
+          <button class="primary" id="addKey">+ Add key</button>
         </div>
       </section>
 
@@ -1755,8 +1768,8 @@ function jumpAll() {
     setPage('games');
     if (game.mode !== m.id) { game.mode = m.id; queueSave(); await flushSave(); renderTypes(); renderRules(); if (game.connector === 'minecraft') renderMinecraftBox(); }
     showView('game');
-  }, `${m.rules.length} gifts`);
-  if (game) R().forEach((r, i) => go('Gift', r.gift === '*' ? 'Any other gift' : r.gift || '(no gift picked)', () => { setPage('games'); showView('game'); setTimeout(() => flashRule(i), 60); }, r.label || ''));
+  }, `${m.rules.filter(r => r.kind !== 'key').length} gifts`);
+  if (game) R().forEach((r, i) => go(r.kind === 'key' ? 'Key' : 'Gift', r.kind === 'key' ? (r.key ? keyName(r.key) : '(no key set)') : r.gift === '*' ? 'Any other gift' : r.gift || '(no gift picked)', () => { setPage('games'); showView('game'); setTimeout(() => flashRule(i), 60); }, r.label || ''));
   if (game) {
     go('Do', 'Add a gift', () => { setPage('games'); showView('game'); addRule(); });
     go('Do', 'Browse all gifts', () => { setPage('games'); showView('game'); openGallery(); });
@@ -1812,6 +1825,7 @@ $('jumpDlg').onclick = e => { if (e.target === $('jumpDlg')) $('jumpDlg').close(
 // keyboard: Ctrl + K or / finds anything, Alt + 1-4 changes page, Esc stops the sounds
 document.addEventListener('keydown', e => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+  if (game && (!typing || /^F\d/.test(e.code)) && R().some(r => r.kind === 'key' && r.key === keySpec(e))) { e.preventDefault(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openJump(); return; }
   if (e.key === '/' && !typing && !document.querySelector('dialog[open]')) { e.preventDefault(); openJump(); return; }
   if (e.altKey && /^[1-4]$/.test(e.key)) { e.preventDefault(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); setPage(PAGES[+e.key - 1]); return; }
@@ -1940,7 +1954,7 @@ function renderTypeCovers() {
   const live = game.id === settings.activeGame;
   $('typeCovers').innerHTML = game.modes.map(m => `<button class="cover-card ${live && m.id === game.mode ? 'on' : ''}" data-tmode="${esc(m.id)}">
       <div class="art">${typeCoverHtml(m)}${live && m.id === game.mode ? '<span class="badge">LIVE</span>' : ''}</div>
-      <div class="meta"><b>${esc(m.name || 'Untitled')}</b><span>${m.rules.length} gift${m.rules.length === 1 ? '' : 's'}</span></div>
+      <div class="meta"><b>${esc(m.name || 'Untitled')}</b><span>${m.rules.filter(r => r.kind !== 'key').length} gift${m.rules.filter(r => r.kind !== 'key').length === 1 ? '' : 's'}</span></div>
     </button>`).join('');
   $('typeCovers').querySelectorAll('[data-tmode]').forEach(b => b.onclick = async () => {
     if (game.mode !== b.dataset.tmode) {
@@ -2841,36 +2855,40 @@ function renderChat() {
 
 function renderRules() {
   renderChat();
-  const box = $('rules');
-  $('ruleCount').textContent = R().length ? String(R().length) : '';
-  if (!R().length) { box.innerHTML = '<div class="empty">No gifts yet. Press <b>+ Add gift</b> or <b>Browse all gifts</b>.</div>'; return; }
+  const box = $('rules'), nGifts = R().filter(r => r.kind !== 'key').length, nKeys = R().length - nGifts;
+  $('ruleCount').textContent = nGifts ? String(nGifts) : '';
+  $('keyCount').textContent = nKeys ? String(nKeys) : '';
   const addOpts = addActionOptions();
-  box.innerHTML = R().map((r, i) => {
-    const k = known(r.gift);
+  const html = R().map((r, i) => {
+    const isKey = r.kind === 'key', k = isKey ? null : known(r.gift);
     const usable = r.actions.map((a, j) => [a, j]).filter(([a]) => ACTION_TYPES[a.type] && (ACTION_TYPES[a.type].conn === '*' || ACTION_TYPES[a.type].conn === game.connector));
     const hidden = r.actions.length - usable.length;
     return `<div class="rule" data-i="${i}">
       <div class="rule-top">
-        ${giftImgHtml(r)}
+        ${isKey ? `<div class="gimg keycap" aria-hidden="true">⌨</div>
+        <div class="gname">
+          <button class="small keybtn" data-setkey title="Click, then press the key you want">${r.key ? esc(keyName(r.key)) : 'Press to set a key…'}</button>
+          <span class="coins">${r.key ? '<button class="linkbtn" data-setkey2>change key</button>' : 'no key yet'}</span>
+        </div>` : `${giftImgHtml(r)}
         <div class="gname">
           ${r.gift === '*' ? '<input type="text" value="Any other gift" disabled>' : `<input type="text" list="giftNames" value="${esc(r.gift)}" placeholder="Gift name" data-f="gift">`}
           <span class="coins">${r.gift === '*' ? 'gifts not on this list' : coinText(k?.coins ?? r.coins) || '&nbsp;'}${r.gift === '*' ? '' : '<button class="linkbtn" data-change>change gift</button>'}</span>
-        </div>
-        <input type="text" data-f="label" value="${esc(r.label)}" placeholder="What it does (shows on stream)">
+        </div>`}
+        <input type="text" data-f="label" value="${esc(r.label)}" placeholder="What it does${r.alert ? ' (shows on stream)' : ''}">
         <div class="rule-actions">
           <button class="small" data-test>Test</button>
-          <button class="small" data-copy title="Copy this gift (sound, popup and actions) to another gift">Copy</button>
-          <button class="small ghost danger" data-del aria-label="Remove gift">${IC.x}</button>
+          ${isKey ? '' : '<button class="small" data-copy title="Copy this gift (sound, popup and actions) to another gift">Copy</button>'}
+          <button class="small ghost danger" data-del aria-label="Remove ${isKey ? 'key' : 'gift'}">${IC.x}</button>
         </div>
       </div>
       <div class="rule-sound">
         <button class="small pickbtn" data-pick title="Pick the sound">🔊 ${esc(r.sound ? soundName(r.sound) : 'No sound')} ▾</button>
         <button class="small" data-prev aria-label="Play sound" ${r.sound ? '' : 'disabled'}>${IC.play}</button>
         <label class="small ghost" style="cursor:pointer"><input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/*" data-upsound hidden><span class="pill" style="text-decoration:underline">Upload sound…</span></label>
-        <label class="vol" title="How loud this gift's sound is">vol <input type="range" min="0" max="1" step="0.05" value="${r.volume}" data-f="volume"> <span class="volpct">${Math.round(r.volume * 100)}%</span></label>
+        <label class="vol" title="How loud this sound is">vol <input type="range" min="0" max="1" step="0.05" value="${r.volume}" data-f="volume"> <span class="volpct">${Math.round(r.volume * 100)}%</span></label>
         <button class="small cutbtn ${partText(r) ? 'on' : ''}" data-cut title="Pick the part of the sound that plays (cut out the start or the end)" ${r.sound && !/^(random|pick):/.test(r.sound) ? '' : 'disabled'}>✂ ${partText(r) || 'Cut'}</button>
         <label class="check"><input type="checkbox" data-f="alert" ${r.alert ? 'checked' : ''}> Pop up on stream</label>
-        <label class="check" title="On: a streak of 5 Roses does it 5 times. Off: once per streak, however many are sent"><input type="checkbox" data-f="perCount" ${r.perCount ? 'checked' : ''}> Repeat for every gift in a streak</label>
+        ${isKey ? '' : `<label class="check" title="On: a streak of 5 Roses does it 5 times. Off: once per streak, however many are sent"><input type="checkbox" data-f="perCount" ${r.perCount ? 'checked' : ''}> Repeat for every gift in a streak</label>`}
       </div>
       <div class="acts">
         ${usable.map(([a, j]) => `<div class="act" data-j="${j}"><span class="tag">${ACTION_TYPES[a.type].label}</span><div class="fields">${actionFields(a)}</div><button class="small ghost danger" data-delact aria-label="Remove action">${IC.x}</button></div>`).join('')}
@@ -2878,9 +2896,12 @@ function renderRules() {
         ${addOpts ? `<div class="add-act"><select data-addact aria-label="Add an action"><option value="">+ Add an action (what happens in the game)…</option>${addOpts}</select></div>` : ''}
       </div>
     </div>`;
-  }).join('');
+  });
+  const gifts = html.filter((_, i) => R()[i].kind !== 'key').join(''), keys = html.filter((_, i) => R()[i].kind === 'key').join('');
+  box.innerHTML = gifts || '<div class="empty">No gifts yet. Press <b>+ Add gift</b> or <b>Browse all gifts</b>.</div>';
+  $('keyRules').innerHTML = keys || '<div class="empty">No keys yet. Press <b>+ Add key</b>, then press the key you want to use.</div>';
 
-  box.querySelectorAll('.rule').forEach(el => {
+  document.querySelectorAll('#rules .rule, #keyRules .rule').forEach(el => {
     const r = R()[+el.dataset.i];
     el.querySelectorAll('[data-f]').forEach(inp => {
       const f = inp.dataset.f;
@@ -2900,6 +2921,7 @@ function renderRules() {
     });
     el.querySelector('[data-prev]').onclick = () => playSound(r.sound, r.volume * settings.masterVolume, partOpts(r));
     el.querySelector('[data-cut]').onclick = () => openCut(r);
+    el.querySelectorAll('[data-setkey], [data-setkey2]').forEach(b => b.onclick = () => captureKey(r, el.querySelector('[data-setkey]')));
     el.querySelector('[data-pick]').onclick = () => openSoundPicker(r.sound, f => {
       // another sound: its cut starts again (the old times were for the old sound)
       if (f !== r.sound) { r.soundStart = 0; r.soundEnd = 0; }
@@ -2915,10 +2937,10 @@ function renderRules() {
     el.querySelector('[data-del]').onclick = () => {
       const at = +el.dataset.i, [gone] = R().splice(at, 1);
       renderRules(); queueSave();
-      toast(`Removed ${gone.gift === '*' ? '"Any other gift"' : gone.gift || 'the gift'}`, false, { label: 'Undo', run: () => { R().splice(Math.min(at, R().length), 0, gone); renderRules(); queueSave(); flashRule(at); } });
+      toast(`Removed ${gone.kind === 'key' ? (gone.key ? keyName(gone.key) : 'the key') : gone.gift === '*' ? '"Any other gift"' : gone.gift || 'the gift'}`, false, { label: 'Undo', run: () => { R().splice(Math.min(at, R().length), 0, gone); renderRules(); queueSave(); flashRule(at); } });
     };
     // the same sound, popup and actions on another gift: pick which one from the gallery
-    el.querySelector('[data-copy]').onclick = () => {
+    if (el.querySelector('[data-copy]')) el.querySelector('[data-copy]').onclick = () => {
       const copy = JSON.parse(JSON.stringify(r));
       copy.id = Math.random().toString(16).slice(2, 12); copy.gift = ''; copy.image = null; copy.coins = null;
       R().splice(+el.dataset.i + 1, 0, copy);
@@ -2927,7 +2949,7 @@ function renderRules() {
     };
     el.querySelector('[data-test]').onclick = async e => {
       await flushSave();
-      try { await api('/api/test', { ruleId: r.id }); toast(`Sent a test ${r.gift === '*' ? 'gift' : r.gift || 'gift'}`); }
+      try { await api('/api/test', { ruleId: r.id }); toast(r.kind === 'key' ? `Tested ${r.key ? keyName(r.key) : 'the key'}` : `Sent a test ${r.gift === '*' ? 'gift' : r.gift || 'gift'}`); }
       catch (err) { toast(err.message, true); }
     };
     el.querySelectorAll('.act').forEach(row => {
@@ -2957,7 +2979,7 @@ function renderRules() {
       // a gift with no description yet gets the action's name, e.g. "Nuke"
       if (!r.label && add.value !== 'wait') r.label = ACTION_TYPES[add.value].label;
       renderRules(); queueSave();
-      const acts = $('rules').querySelectorAll(`.rule[data-i="${el.dataset.i}"] .act`);
+      const acts = document.querySelectorAll(`#rules .rule[data-i="${el.dataset.i}"] .act, #keyRules .rule[data-i="${el.dataset.i}"] .act`);
       acts[acts.length - 1]?.querySelector('input, select')?.focus();
     };
   });
@@ -3003,7 +3025,7 @@ function filterRules() {
 $('ruleFind').oninput = filterRules;
 $('copyLog').onclick = async () => { try { await navigator.clipboard.writeText($('log').textContent); toast('Activity log copied'); } catch { toast("Couldn't copy: select the log and press Ctrl + C", true); } };
 function flashRule(i) {
-  const el = $('rules').querySelector(`.rule[data-i="${i}"]`);
+  const el = document.querySelector(`#rules .rule[data-i="${i}"], #keyRules .rule[data-i="${i}"]`);
   if (!el) return;
   if (el.hidden) { $('ruleFind').value = ''; filterRules(); }
   el.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -3036,6 +3058,51 @@ function addRule(name = '', image = null, coins = null) {
   last?.querySelector(name ? '[data-f="label"]' : '[data-f="gift"]')?.focus();
 }
 $('addGift').onclick = () => addRule();
+
+// ----- Keys: press one anywhere on the PC and it does what a gift does (the server watches the keys) -----
+const KEY_OK = /^(Key[A-Z]|Digit\d|Numpad(\d|Multiply|Add|Subtract|Decimal|Divide)|F([1-9]|1\d|2[0-4])|Space|PageUp|PageDown|End|Home|Arrow(Left|Up|Right|Down)|Insert|Delete|Pause|ScrollLock|Enter|Tab|Backspace|Semicolon|Equal|Comma|Minus|Period|Slash|Backquote|BracketLeft|Backslash|BracketRight|Quote)$/;
+// "Ctrl+Shift+KeyS" -> "Ctrl + Shift + S", "Numpad3" -> "Num 3" (the same as the server's)
+const keyName = spec => String(spec || '').split('+').map(p => p.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad(\d)$/, 'Num $1')
+  .replace(/^Numpad/, 'Num ').replace(/^Arrow/, '').replace('Multiply', '*').replace('Add', '+').replace('Subtract', '-')
+  .replace('Decimal', '.').replace('Divide', '/')).join(' + ');
+// (the key's code; if it has none, from its name)
+const keyCode = e => KEY_OK.test(e.code) ? e.code : /^F([1-9]|1\d|2[0-4])$/.test(e.key) ? e.key : /^[a-z]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : /^\d$/.test(e.key) ? (e.location === 3 ? 'Numpad' : 'Digit') + e.key : e.code;
+const keySpec = e => [e.ctrlKey && 'Ctrl', e.shiftKey && 'Shift', e.altKey && 'Alt', keyCode(e)].filter(Boolean).join('+');
+let keyWaiting = null;
+function captureKey(r, btn) {
+  keyWaiting?.(true);
+  btn.textContent = 'Press a key now… (Esc: cancel)'; btn.classList.add('wait');
+  api('/api/keys/capture', { on: true }).catch(() => {});
+  const done = redraw => {
+    removeEventListener('keydown', onKey, true); clearTimeout(timer); keyWaiting = null;
+    // (a moment later, so the key you just pressed doesn't go off)
+    setTimeout(() => api('/api/keys/capture', { on: false }).catch(() => {}), 700);
+    if (redraw) renderRules();
+  };
+  const onKey = e => {
+    e.preventDefault(); e.stopPropagation();
+    if (['Control', 'Shift', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return;
+    done(false);
+    if (e.key === 'Escape') return renderRules();
+    if (!KEY_OK.test(keyCode(e))) { renderRules(); return toast(`${e.key === 'Unidentified' ? 'That key' : e.key} can't be used. Pick another one (letters, numbers, the number pad, F1 to F24...)`, true); }
+    const spec = keySpec(e), other = R().find(x => x !== r && x.kind === 'key' && x.key === spec);
+    if (other) { renderRules(); flashRule(R().indexOf(other)); return toast(`${keyName(spec)} is already used here${other.label ? ` (${other.label})` : ''}`, true); }
+    r.key = spec; queueSave(); renderRules();
+    toast(`Set to ${keyName(spec)}. Press it anywhere to try it`);
+  };
+  const timer = setTimeout(() => done(true), 25000);
+  keyWaiting = done;
+  addEventListener('keydown', onKey, true);
+}
+function addKey() {
+  R().push({ id: Math.random().toString(16).slice(2, 12), kind: 'key', key: '', gift: '', image: null, coins: null, sound: null, volume: 1, alert: false, label: '', perCount: true, actions: defaultActions() });
+  renderRules(); queueSave();
+  const cards = $('keyRules').querySelectorAll('.rule'), last = cards[cards.length - 1];
+  last?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const b = last?.querySelector('[data-setkey]');
+  if (b) captureKey(R()[+last.dataset.i], b);
+}
+$('addKey').onclick = addKey;
 $('addAny').onclick = () => {
   if (R().some(r => r.gift === '*')) return toast('This game already has "Any other gift"');
   addRule('*');
@@ -3244,13 +3311,14 @@ function addFeed(e, animate = true) {
   const el = document.createElement('div');
   el.className = 'item';
   if (!animate) el.style.animation = 'none';
-  el.innerHTML = `<div class="gimg">${e.image ? `<img src="${pic(e.image)}" alt="">` : IC.gift}</div>
-    <div><div><span class="who">${esc(e.from)}</span> <span class="what">sent ${e.count > 1 ? e.count + ' × ' : ''}${esc(e.gift)}</span></div>
+  const isKey = e.event === 'key';
+  el.innerHTML = `<div class="gimg">${e.image ? `<img src="${pic(e.image)}" alt="">` : isKey ? '⌨' : IC.gift}</div>
+    <div><div><span class="who">${esc(e.from)}</span> <span class="what">${isKey ? 'pressed' : 'sent'} ${e.count > 1 ? e.count + ' × ' : ''}${esc(e.gift)}</span></div>
     <div class="eff ${e.did ? '' : 'none'}">${e.did ? esc(e.did) : 'not set up in this game'}</div></div>
-    ${!e.did && game && e.gift && e.gift !== 'Any gift' ? '<button class="small fix" data-fix title="Add this gift to your list">+ Set up</button>' : ''}`;
+    ${!isKey && !e.did && game && e.gift && e.gift !== 'Any gift' ? '<button class="small fix" data-fix title="Add this gift to your list">+ Set up</button>' : ''}`;
   const fix = el.querySelector('[data-fix]');
   if (fix) fix.onclick = ev => { ev.stopPropagation(); setPage('games'); showView('game'); addRule(e.gift, e.image, e.coins); };
-  if (e.did && game) { el.classList.add('jump'); el.title = 'Show this gift in your list'; el.onclick = () => { const i = R().findIndex(r => r.gift.toLowerCase() === String(e.gift).toLowerCase()); if (i < 0) return; setPage('games'); showView('game'); setTimeout(() => flashRule(i), 60); }; }
+  if (e.did && game) { el.classList.add('jump'); el.title = 'Show this gift in your list'; el.onclick = () => { const i = isKey ? R().findIndex(r => r.kind === 'key' && r.key === e.key) : R().findIndex(r => r.kind !== 'key' && r.gift.toLowerCase() === String(e.gift).toLowerCase()); if (i < 0) return; setPage('games'); showView('game'); setTimeout(() => flashRule(i), 60); }; }
   box.prepend(el);
   while (box.children.length > 60) box.lastChild.remove();
 }

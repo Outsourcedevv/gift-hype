@@ -809,6 +809,9 @@ function setBob(on) { viewBob = !!on; menuOpts(); }
 
 // ---------- input: mouse to look, keys to move ----------
 const keys = new Set();
+// F keys can be set in Unbound to do things (play a sound, a slap...): here they mustn't also do
+// their browser thing (F5 reloading the game, F7 asking about caret browsing...). F11 still goes full screen.
+addEventListener('keydown', e => { if (/^F([1-9]|10|12)$/.test(e.key)) e.preventDefault(); }, true);
 addEventListener('keydown', e => {
   audio();
   const k = e.key.toLowerCase();

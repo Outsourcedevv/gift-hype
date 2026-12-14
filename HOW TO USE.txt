@@ -649,6 +649,18 @@ GIFTS
   "Once per gift in a streak" = a streak of 5 Roses does the actions 5 times.
   Test tries it right away without going live.
 
+KEYS
+  Under each game's gifts is "Keys & what they do". A key is like a gift you send yourself: press it on
+  your keyboard anywhere on your PC (even with the game or Minecraft in front) and it plays its sound,
+  pops up on stream (if you tick it) and does its actions, a slap, a reset, anything a gift can.
+  + Add key, then press the key you want (Esc cancels). Ctrl, Shift and Alt can go with it
+    (Ctrl + Shift + S). "change key" sets another one; Test tries it.
+  A key with only a sound is a sound board button.
+  Keys belong to the game (and its type) that's LIVE: another game can use the same key for something else.
+  Pick keys the game doesn't need: the number pad (Num 0 to 9) or F6 to F9 are good. The key still reaches
+    the game too, so a key the game uses does both. Unbound's own game windows ignore F1 to F10 and F12
+    (so F5 doesn't reload the game).
+
 FINDING YOUR WAY
   The tabs under the top bar: Games & gifts, Sounds, Stream overlay, Look & settings (Alt + 1 to 4).
   "Find anything..." at the top (or Ctrl + K, or /) finds any game, type, sound or setting: type a few

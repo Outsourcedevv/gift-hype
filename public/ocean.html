@@ -3209,6 +3209,9 @@ document.addEventListener('pointerlockchange', () => { locked = document.pointer
   // (a menu is open: the mouse is for the menu, even if the lock came through late)
   if (locked && (state === 'shop' || state === 'pause' || state === 'hudedit')) { document.exitPointerLock(); return; } if (!locked && (state === 'play' || state === 'potty') && !window.__ocTest) openPause(); });
 addEventListener('mousemove', e => { if (!locked || state !== 'play') return; P.yaw -= e.movementX * .0022 * lookSpeed; P.pitch = clamp(P.pitch - e.movementY * .0022 * lookSpeed, -1.45, 1.2); });
+// F keys can be set in Unbound to do things (play a sound, a slap...): here they mustn't also do
+// their browser thing (F5 reloading the game, F7 asking about caret browsing...). F11 still goes full screen.
+addEventListener('keydown', e => { if (/^F([1-9]|10|12)$/.test(e.key)) e.preventDefault(); }, true);
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (state === 'hudedit') { if (k === 'escape' || k === 'enter') closeHudEdit(); return; }
