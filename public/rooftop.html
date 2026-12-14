@@ -1221,7 +1221,7 @@ function addProp(kind, w, h, d, x, y, z, ry = 0) {
   g.add(new THREE.Mesh(a, kind === 'crate' ? crateMatP : cardM)); g.add(new THREE.Mesh(b, kind === 'crate' ? crateFrameM : tapeM));
   g.position.set(x, y, z); g.rotation.y = ry; world.add(g); return g;
 }
-// a row of crates and stacks of boxes filling a block (its top is the block's top, so you can see where to jump)
+// a row of crates and stacks of boxes filling a block (its top is the block's top)
 function propRow(o, x0, x1, zc, d, pallets) {
   const n = Math.max(1, Math.round((x1 - x0) / 1.05)), cw = (x1 - x0) / n;
   for (let i = 0; i < n; i++) {
@@ -1280,7 +1280,6 @@ function buildObstacles() {
         for (let x = x0 + 0.6; x < x1 - 0.3; x += 1.2) box(0.08, o.h + 0.04, d + 0.04, darkSteel, x, o.h / 2, zc);
       }
       else box(w, o.h, d, THEMES[L.th]?.trimMat || crateMat, xc, o.h / 2, zc);
-      if (!['pole', 'hurdle', 'bollard'].includes(o.style)) box(w, 0.05, 0.05, jumpGlow, xc, o.h + 0.03, o.z0);
       o.x0 = x0; o.x1 = x1;
     } else if (o.kind === 'barrier') {
       o.yb = 1.12;
