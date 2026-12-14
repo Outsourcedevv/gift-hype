@@ -11,6 +11,9 @@
 //   keys      - key presses sent to whatever window is in front (works in many PC games)
 //   none      - sounds and overlay only
 //
+// A game's list can also have keys (hotkeys.js): press one anywhere on your PC and it plays its sound,
+// pops up and does its actions, like a gift.
+//
 // Run with:  node server.js            (opens the app window)
 //            node server.js --no-open  (no window, for testing)
 
@@ -37,6 +40,7 @@ import { DROPPER_WORLD, DROPPER_MC, DROPPER_PROPS, DROPPER_ACTIONS, SECRET as DR
 import { ELYTRA_WORLD, ELYTRA_MC, ELYTRA_PROPS, ELYTRA_ACTIONS, BUILD_COUNT as ELYTRA_COUNT, installElytraPack, installElytraBuildPack, removeElytraBuildPack, elytraCommands, buildElytra, elytraBuilt, markElytraBuilt, elytraProgress } from './elytra.js';
 import { XMAS_WORLD, XMAS_MC, XMAS_PROPS, XMAS_ACTIONS, LEVELS as XMAS_LEVELS, installXmasPack, installXmasBuildPack, removeXmasBuildPack, xmasCommands, buildXmas, xmasBuilt, markXmasBuilt, xmasProgress } from './xmas.js';
 import { slotCommand, SLOT_MS } from './slots.js';
+import { makeHotkeys, normKey, keyName } from './hotkeys.js';
 import { WIPEOUT_WORLD, WIPEOUT_MC, WIPEOUT_PROPS, WIPEOUT_ACTIONS, LEVELS as WIPEOUT_LEVELS, installWipeoutPack, installWipeoutBuildPack, removeWipeoutBuildPack, wipeoutCommands, buildWipeout, wipeoutBuilt, markWipeoutBuilt, wipeoutProgress } from './wipeout.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -180,7 +184,9 @@ function soundPart(r) {
 function normalizeRules(rules) {
     return (Array.isArray(rules) ? rules : []).map(r => ({
         id: r.id || newId(),
-        gift: String(r.gift || ''),
+        // a key (set off by pressing it, see hotkeys.js) instead of a gift
+        ...(r.kind === 'key' ? { kind: 'key', key: normKey(r.key) } : {}),
+        gift: r.kind === 'key' ? '' : String(r.gift || ''),
         image: r.image || null,
         coins: r.coins ?? null,
         sound: realSound(r.sound),
@@ -214,6 +220,7 @@ function normalizeModes(g) {
 
 const currentMode = g => g.modes.find(m => m.id === g.mode) || g.modes[0];
 const rulesOf = g => currentMode(g).rules;
+const giftRules = g => rulesOf(g).filter(r => r.kind !== 'key');
 
 // What the Minecraft starter types do. Commands only, so they work on any server.
 const AT = 'execute at @a[name={player},limit=1] run';
@@ -1515,7 +1522,7 @@ async function runAction(game, a, ctx) {
             await mc(`execute as ${who} at @s run function ${course.ns}:${result > 0 ? 'up' : 'down'} {n:${Math.abs(result)}}`).catch(e => log(`Level slots failed: ${e.message}`));
             return;
         }
-        const saveGift = rulesOf(game).find(r => r.actions.some(x => x.type === 'saveReset'))?.gift;
+        const saveGift = giftRules(game).find(r => r.actions.some(x => x.type === 'saveReset'))?.gift;
         for (const c of course.commands(a, ctx.perCount ? Math.min(MAX_REPEAT, ctx.count) : 1, { saveGift })) {
             await mc(`execute as ${who} at @s run ${c}`).catch(e => log(`${a.type} failed: ${e.message}`));
         }
@@ -1540,7 +1547,7 @@ async function runAction(game, a, ctx) {
         for (let i = 0; i < times; i++) await mc(fill(a.command || '', ctx)).catch(e => log(`Command failed: ${e.message}`));
     } else if (a.type === 'message') {
         // a reset tells the game which gift saves it (shown on its SAVE? banner)
-        const saver = a.name === 'reset' ? rulesOf(game).find(r => r.actions.some(x => x.type === 'message' && x.name === 'save')) : null;
+        const saver = a.name === 'reset' ? giftRules(game).find(r => r.actions.some(x => x.type === 'message' && x.name === 'save')) : null;
         const save = saver ? { name: saver.gift, image: findGift(saver.gift)?.image || saver.image || null } : undefined;
         const sent = sendToGames({ type: 'gift', action: a.name || 'gift', amount: (+a.amount || 1) * (ctx.perCount ? ctx.count : 1), gift: ctx.gift, from: ctx.from, count: ctx.count, game: game.name, image: ctx.image || null, save });
         if (!sent) log(`No game is connected to receive "${a.name}".`);
@@ -1703,7 +1710,7 @@ function rrLegend() {
     if (!game) return [];
     const LABEL = { rrPush: 'PUSH', rrSlap: 'SLAP', rrWheel: 'SPIN WHEEL', rrJail: 'JAIL', rrBack: 'BACK', rrSave: 'SAVE', rrWind: 'WIND', rrPigeons: 'PIGEONS', rrReverse: 'REVERSE' };
     const out = [];
-    for (const r of rulesOf(game)) {
+    for (const r of giftRules(game)) {
         const a = r.actions.find(x => LABEL[x.type]); if (!a || r.gift === 'Follow' || r.gift === '*') continue;
         out.push({ label: LABEL[a.type], image: findGift(r.gift)?.image || r.image || null, gift: r.gift });
     }
@@ -1778,7 +1785,7 @@ function openBubbleWindow() {
 }
 
 function findRule(game, giftName) {
-    const n = giftKey(giftName), rules = rulesOf(game);
+    const n = giftKey(giftName), rules = giftRules(game);
     return rules.find(r => giftKey(r.gift) === n) || rules.find(r => r.gift === '*') || null;
 }
 
@@ -1794,7 +1801,7 @@ function resetPublic() {
 // the reset and the save: the Dropper's / Wipeout's, and Bubble Wrap's (there a reset brings the whole sheet back)
 const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'rrReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'rrSave']);
 function saveGiftOf(game) {
-    const r = rulesOf(game).find(x => x.actions.some(a => SAVE_TYPES.has(a.type)));
+    const r = giftRules(game).find(x => x.actions.some(a => SAVE_TYPES.has(a.type)));
     return r ? { name: r.gift, image: findGift(r.gift)?.image || r.image || null } : null;
 }
 function dropperResetGift(game, rule, from, avatar = null) {
@@ -1838,21 +1845,22 @@ function dropperResetGift(game, rule, from, avatar = null) {
     return null;
 }
 
-async function handleGift(giftName, count, from, image, coins, avatar = null) {
+async function handleGift(giftName, count, from, image, coins, avatar = null, forced = null) {
     const game = activeGame();
-    const rule = game ? findRule(game, giftName) : null;
+    // (forced: a key that was pressed, or the Test button: that rule, whatever the gift's name)
+    const rule = forced || (game ? findRule(game, giftName) : null);
     const known = findGift(giftName);
     const entry = {
         time: Date.now(), gift: giftName, count, from,
         image: image || known?.image || rule?.image || null,
         coins: coins ?? known?.coins ?? null,
-        did: rule ? (rule.label || rule.gift) : null,
-        ...(known?.event ? { event: known.event } : {}),
+        did: rule ? (rule.label || rule.gift || keyName(rule.key)) : null,
+        ...(known?.event ? { event: known.event } : rule?.kind === 'key' ? { event: 'key', key: rule.key } : {}),
     };
     feed.unshift(entry);
     feed.length = Math.min(feed.length, 60);
     broadcast('gift', entry);
-    log(`${from} ${entry.event === 'follow' ? 'followed you' : `sent ${count > 1 ? count + ' x ' : ''}${giftName}`}${rule ? ` -> ${entry.did}` : ' (nothing set up for it)'}`);
+    log(`${from} ${entry.event === 'follow' ? 'followed you' : entry.event === 'key' ? `pressed ${giftName}` : `sent ${count > 1 ? count + ' x ' : ''}${giftName}`}${rule ? ` -> ${entry.did}` : ' (nothing set up for it)'}`);
     if (!rule) return;
 
     const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' ? dropperResetGift(game, rule, from, avatar) : null;
@@ -1875,6 +1883,31 @@ async function handleGift(giftName, count, from, image, coins, avatar = null) {
     } catch (e) {
         log(`Action failed: ${e.message}`);
     }
+}
+
+// ---------- Keys: press one and its rule runs, like a gift (from you) ----------
+let keyCapture = 0;
+const keyLast = new Map();
+async function pressedKey(rule, from = null) {
+    await handleGift(keyName(rule.key) || 'a key', 1, from || settings.tiktokUsername || 'You', null, null, null, rule);
+}
+const hotkeys = makeHotkeys({
+    log,
+    onKey: spec => {
+        if (Date.now() < keyCapture) return;
+        const game = activeGame(), rule = game && rulesOf(game).find(r => r.kind === 'key' && r.key === spec);
+        if (!rule) return;
+        // (held down or bounced: once every quarter of a second at most)
+        const now = Date.now();
+        if (now - (keyLast.get(spec) || 0) < 250) return;
+        keyLast.set(spec, now);
+        pressedKey(rule).catch(e => log(`Key ${keyName(spec)} failed: ${e.message}`));
+    },
+});
+// the keys set for the game that's playing (its type that's picked)
+function watchKeys() {
+    const g = activeGame();
+    hotkeys.set(g ? rulesOf(g).filter(r => r.kind === 'key' && r.key).map(r => r.key) : []);
 }
 
 // ---------- TikTok ----------
@@ -2069,7 +2102,7 @@ function readBody(req, limit = 1e6) {
 
 const publicState = () => ({
     settings: { ...settings, eulerStreamApiKey: settings.eulerStreamApiKey ? '••••••' : '' },
-    games: Object.values(games).map(g => ({ id: g.id, name: g.name, cover: coverVersion(g), connector: g.connector, gifts: rulesOf(g).length, mode: g.modes.length > 1 ? currentMode(g).name : '' })),
+    games: Object.values(games).map(g => ({ id: g.id, name: g.name, cover: coverVersion(g), connector: g.connector, gifts: giftRules(g).length, mode: g.modes.length > 1 ? currentMode(g).name : '' })),
     game: activeGame(),
     sounds: listSounds(),
     soundGroups: soundGroups(),
@@ -2083,6 +2116,7 @@ function setActive(id) {
     settings.activeGame = id;
     saveSettings();
     connectMinecraft();
+    watchKeys();
     broadcast('state', publicState());
     const g = games[id];
     log(`Now playing: ${g.name}${g.modes.length > 1 ? ` (${currentMode(g).name})` : ''}`);
@@ -2323,7 +2357,7 @@ const routes = {
         const g = normalizeGame({ ...b, cover: old.cover, modes: Array.isArray(b.modes) ? b.modes.map(keepCover) : b.modes });
         games[g.id] = g;
         saveGame(g);
-        if (g.id === settings.activeGame) connectMinecraft();
+        if (g.id === settings.activeGame) { connectMinecraft(); watchKeys(); }
         broadcast('games', publicState().games);
         return { ok: true, game: g };
     },
@@ -2337,6 +2371,7 @@ const routes = {
             settings.activeGame = Object.keys(games)[0] || null;
             saveSettings();
             connectMinecraft();
+            watchKeys();
         }
         broadcast('state', publicState());
         return { ok: true };
@@ -2351,12 +2386,15 @@ const routes = {
         return { ok: true, id: g.id };
     },
     'POST /api/games/active': b => { setActive(b.id); return { ok: true }; },
+    // while the app is waiting for you to press the key to set, keys don't go off
+    'POST /api/keys/capture': b => { keyCapture = b.on ? Date.now() + 30000 : 0; return { ok: true }; },
     'POST /api/test': async b => {
         const game = activeGame();
         const rule = game && rulesOf(game).find(r => r.id === b.ruleId);
         if (!rule) throw new Error('Save the gift first');
+        if (rule.kind === 'key') { await pressedKey(rule, 'TEST'); return { ok: true }; }
         const known = findGift(rule.gift);
-        await handleGift(rule.gift === '*' ? 'Any gift' : rule.gift, Math.max(1, Math.min(100, +b.count || 1)), 'TEST', known?.image || rule.image, known?.coins);
+        await handleGift(rule.gift === '*' ? 'Any gift' : rule.gift, Math.max(1, Math.min(100, +b.count || 1)), 'TEST', known?.image || rule.image, known?.coins, null, rule);
         return { ok: true };
     },
     'POST /api/sounds/add': async b => {
@@ -2800,6 +2838,7 @@ server.on('error', async e => {
 
 server.listen(settings.port, '127.0.0.1', () => {
     log(`Unbound is running: ${appUrl()}   Overlay for OBS / TikTok LIVE Studio: http://${OVERLAY_HOST}:${settings.port}/overlay`);
+    watchKeys();
     // The overlay's address (and "localhost") also mean this PC's IPv6 address, ::1, which browsers and
     // TikTok LIVE Studio often try first: answer there too, or the overlay loads but never gets a gift.
     // Still this PC only. Skipped quietly if the PC has IPv6 turned off.
