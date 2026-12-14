@@ -2917,8 +2917,59 @@ let cineCam = null, cuffK = 0, grabK = 0;
 const CUFF_POSE = { px: 0.05, py: -0.27, pz: -0.26, rx: 0.75, ry: -0.32, rz: -0.9, open: false };
 // your right arm held out to be grabbed
 const GRAB_POSE = { px: 0.17, py: -0.26, pz: -0.27, rx: 0.12, ry: -0.05, rz: -0.6, open: true };
+// the officer modelled in Blender (tools/blender/build_people.py -> /kq/models/cop.glb): one smooth skinned body
+// on the same joints as makePerson's, so every pose in poseBody works on it. If it can't load, makePerson's is used.
+const COP_JOINTS = ['spine', 'head', 'hipL', 'kneeL', 'hipR', 'kneeR', 'shL', 'elL', 'wrL', 'shR', 'elR', 'wrR'];
+const COP_ARM_A = .1;                     // the model's arms hang this far out from its sides
+const COP_SKIN = ['#f0b48e', '#8d5a3b', '#f3c6a5', '#c98a5e', '#e8a983', '#6e432b'];
+const COP_HAIR = ['#5a3a22', '#1a1310', '#7a5232', '#2a1d14', '#3d2a1c', '#141010'];
+let copSrc = null;
+const copReady = new Promise(res => loader.load('/kq/models/cop.glb?v=1', gl => {
+  try {
+    gl.scene.updateMatrixWorld(true);
+    const list = [];
+    gl.scene.traverse(o => {
+      if (!o.isSkinnedMesh) return;
+      const map = o.skeleton.bones.map(b => COP_JOINTS.indexOf(b.name));
+      if (map.some(i => i < 0)) throw new Error('unknown joint');
+      const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
+      const si = geo.attributes.skinIndex;
+      for (let i = 0; i < si.count; i++) for (let c = 0; c < 4; c++) si.setComponent(i, c, map[si.getComponent(i, c)]);
+      const m = o.material; m.envMap = ENV; m.envMapIntensity = m.metalness > .5 ? 1.1 : .55;
+      list.push({ geo, mat: m });
+    });
+    copSrc = list.length ? list : null;
+  } catch (e) { console.warn('cop model', e); copSrc = null; }
+  res();
+}, undefined, () => res()));
+function makeCopModel(k) {
+  const g = new THREE.Group(), parts = {};
+  const bone = (n, par, x, y, z) => { const b = new THREE.Bone(); b.name = n; b.position.set(x, y, z); par.add(b); parts[n] = b; return b; };
+  const sp = bone('spine', g, 0, .95, 0); bone('head', sp, 0, .64, 0);
+  for (const [s, n] of [[-1, 'L'], [1, 'R']]) {
+    bone('knee' + n, bone('hip' + n, g, s * .1, .95, 0), 0, -.47, 0);
+    const sh = bone('sh' + n, sp, s * .235, .55, 0);
+    bone('wr' + n, bone('el' + n, sh, 0, -.29, 0), 0, -.252, 0);
+    sh.rotation.z = s * COP_ARM_A;          // the pose the model was built in
+  }
+  g.updateMatrixWorld(true);
+  const skel = new THREE.Skeleton(COP_JOINTS.map(n => parts[n]));
+  for (const { geo, mat } of copSrc) {
+    let m = mat;
+    if (mat.name === 'Skin' || mat.name === 'Hair' || mat.name === 'Lid') { m = mat.clone(); m.color.set(mat.name === 'Hair' ? COP_HAIR[k % 6] : COP_SKIN[k % 6]); }
+    const sm = new THREE.SkinnedMesh(geo, m);
+    sm.frustumCulled = false; sm.userData.keep = true; g.add(sm); sm.bind(skel);
+  }
+  if (k === 4) {                            // a bun under the back of the cap
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(.046, 20, 14), new THREE.MeshStandardMaterial({ color: COP_HAIR[4], roughness: .6 }));
+    bun.position.set(0, .16, -.13); bun.scale.set(1, .9, .85); bun.userData.keep = true; parts.head.add(bun);
+  }
+  g.userData.parts = parts; g.userData.kind = 'cop';
+  return g;
+}
 function makeCop(k) {
-  const g = makePerson({ kind: 'cop', k });
+  const g = copSrc ? makeCopModel(k) : makePerson({ kind: 'cop', k });
+  pplMats();
   const p = g.userData.parts, M = PPL.m, G = PPL.geo;
   // the first one has a megaphone
   if (k === 0) {
@@ -3024,7 +3075,7 @@ function policeWarm() {
     POL.van ||= makeVan();
   } catch (e) { console.warn('police', e); }
 }
-setTimeout(policeWarm, 3500);
+setTimeout(() => copReady.then(policeWarm), 3500);
 function policeStart() {
   POL.mode = 'ring'; POL.t = 0; POL.total = 0; POL.left = 0; POL.megaT = 0;
   copsOn(7, false);
