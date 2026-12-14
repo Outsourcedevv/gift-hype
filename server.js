@@ -1667,7 +1667,7 @@ function rrAction(a, ctx) {
     const amt = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v || d)));
     if (a.type === 'rrUp' || a.type === 'rrDown') { const k = Math.min(1000, amt(a.amount, 1, 1000, 1) * n); rrSend({ ...base, kind: 'floors', amount: a.type === 'rrUp' ? k : -k }); }
     else if (a.type === 'rrPush') rrSend({ ...base, kind: 'push', times: Math.min(10, amt(a.amount, 1, 10, 1) * n) });
-    else if (a.type === 'rrSlap') rrSend({ ...base, kind: 'slap', times: Math.min(10, amt(a.amount, 1, 10, 1) * n) });
+    else if (a.type === 'rrSlap') rrSend({ ...base, kind: 'slap', times: Math.min(10, amt(a.amount, 1, 10, 1) * n), power: amt(a.power, 1, 10, 5) });
     else if (a.type === 'rrJail') rrSend({ ...base, kind: 'jail', seconds: Math.min(600, amt(a.seconds, 1, 600, 5) * n) });
     else if (a.type === 'rrBack') rrSend({ ...base, kind: 'back' });
     else if (a.type === 'rrCannon') rrSend({ ...base, kind: 'cannon', shots: Math.min(50, amt(a.amount, 1, 50, 1) * n) });
