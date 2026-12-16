@@ -123,6 +123,9 @@ SKY GLIDER (Unbound's own paper glider game)
   EACH LEVEL IS A SONG: on its page in Unbound, Add songs... (mp3, wav, ogg or m4a, up to 15 MB) and pick
   a song for each level, or Fill levels with my songs. A level with no song gets a built-in beat. The
   song files stay on this PC. Level length: 30, 45, 60 or 90 seconds of the song, or the whole song.
+  The course never goes in a straight line: it swoops left and right and climbs and dives, and the camera
+  follows right behind you. Far off, paper things keep time: they light up on the beat, windows fling open,
+  rainbows come down out of the sky and light up band by band, towers jump, paper planes loop about.
   Everything in your way is white ruled paper and sits on the song's beats: on its beat, just as you fly
   past it, colour splashes over it. Crash and a hand throws you again from the start of the song. The
   paper plane at the top counts down the seconds left in the level.

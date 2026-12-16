@@ -162,6 +162,38 @@ const SPEED = 30;                 // how fast you fly (units a second)
 const BX = 7.2, BY = 4.4;         // how far you can steer from the middle of the path (left/right, up/down)
 const START_T = 2.2;              // the first thing to dodge comes this many seconds into the song
 
+// ---------- the course: it winds left and right, climbs and dives ----------
+// The path you fly along is a few slow waves added up (new ones every level). Everything in the level
+// sits on it, facing along it, and you steer round its middle, so the whole level swoops about.
+let pathW = { x: [], y: [] };
+function setPath(n) {
+  const r = rng(n * 7717 + 5), d = clamp((((n - 1) % 20) + 20) % 20 / 19, 0, 1), k = lerp(.8, 1.15, d);
+  const wave = (amp, l0, l1) => ({ a: amp * k * (.7 + r() * .3) * (r() < .5 ? -1 : 1), w: 2 * Math.PI / (l0 + r() * (l1 - l0)), p: r() * 6.283 });
+  pathW = { x: [wave(17, 260, 400), wave(8, 130, 210), wave(2.6, 70, 100)], y: [wave(8, 210, 340), wave(3.6, 100, 160)] };
+}
+const pathRamp = d => { const k = clamp(d / 110, 0, 1); return k * k * (3 - 2 * k); };   // straight for the throw
+function pathXY(d, out) {
+  let x = 0, y = 0;
+  for (const w of pathW.x) x += w.a * (Math.sin(d * w.w + w.p) - Math.sin(w.p));
+  for (const w of pathW.y) y += w.a * (Math.sin(d * w.w + w.p) - Math.sin(w.p));
+  const k = pathRamp(d); out.x = x * k; out.y = y * k; return out;
+}
+// the frame of the path at distance d: where its middle is and which way it points
+const PF = new THREE.Object3D(); PF.rotation.order = 'YXZ';
+const _pa = { x: 0, y: 0 }, _pb = { x: 0, y: 0 };
+function frameAt(d, obj = PF) {
+  pathXY(d - .5, _pa); pathXY(d + .5, _pb);
+  const sx = _pb.x - _pa.x, sy = _pb.y - _pa.y;
+  pathXY(d, _pa);
+  obj.position.set(_pa.x, _pa.y, -d);
+  obj.rotation.set(Math.atan2(sy, Math.hypot(1, sx)), -Math.atan(sx), 0);
+  obj.updateMatrixWorld(true);
+  return obj;
+}
+// how hard the path turns here (to lean the glider and the camera into it)
+function pathBank(d) { pathXY(d - 4, _pa); const x0 = _pa.x; pathXY(d + 4, _pb); const x2 = _pb.x; pathXY(d, _pa); return clamp(-(x0 + x2 - 2 * _pa.x) / 16 * 22, -.75, .75); }
+let Gd = -2.5;                    // how far along the path the glider is
+
 // ---------- the run ----------
 let level = 1, deaths = 0, runTime = 0, running = false, done = false;
 let levelLen = 45;                // seconds of each song a level uses (0: the whole song)
@@ -193,10 +225,12 @@ const skyGeo = new THREE.SphereGeometry(1000, 32, 24);
 const sky = new THREE.Mesh(skyGeo, new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: `varying vec3 vP; void main(){
+  uniforms: { uBeat: { value: 0 } },
+  fragmentShader: `varying vec3 vP; uniform float uBeat; void main(){
     float y = vP.y;
     vec3 deep = vec3(.06,.33,.86), mid = vec3(.20,.62,.95), hor = vec3(.56,.84,.98), top = vec3(.25,.66,.95);
     vec3 c = y < 0. ? mix(hor, mix(mid, deep, smoothstep(.15,.7,-y)), smoothstep(0.,.18,-y)) : mix(hor, top, smoothstep(0.,.45,y));
+    c = mix(c, vec3(.92,.97,1.), uBeat * .22 * (1. - smoothstep(0., .4, abs(y))));   // the horizon glows on the beat
     gl_FragColor = vec4(c,1.); }`,
 }));
 sky.renderOrder = -10; scene.add(sky);
@@ -340,13 +374,14 @@ function placeCloud(sp, first) {
     else { x = (r() - .5) * 140; y = 14 + r() * 26; }                           // above
     if (Math.abs(x) - s > BX + 5 || Math.abs(y) - s * .5 > BY + 5) break;
   }
-  sp.position.set(x, y, z0 - (first ? 40 + r() * 400 : 380 + r() * 60));
+  const cz = z0 - (first ? 40 + r() * 400 : 380 + r() * 60); pathXY(-cz, _pa);
+  sp.position.set(_pa.x + x, _pa.y + y, cz);
   sp.scale.set(s * 2, s, 1);
 }
 const LINES = 150;
 const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(LINES * 6), 3));
 const lineMesh = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: .75, fog: false }));
-lineMesh.frustumCulled = false; scene.add(lineMesh);
+lineMesh.frustumCulled = false; scene.add(camera); camera.add(lineMesh);   // in the camera's own space
 const lineData = Array.from({ length: LINES }, () => ({ a: Math.random() * 6.283, r: 3 + Math.random() * 16, z: -Math.random() * 120, len: 2 + Math.random() * 5 }));
 
 // ---------- the song ----------
@@ -568,7 +603,7 @@ const RED = new THREE.MeshLambertMaterial({ color: '#d11a24', flatShading: true,
 
 // the themes: which shapes a level uses
 const THEMES = [
-  ['rings', 'ringTunnel', 'prop', 'roundHole', 'boxTunnel', 'rings'],                                  // 1: rings and tunnels
+  ['rings', 'prop', 'roundHole', 'boxTunnel', 'rings', 'squareSpin'],                                  // 1: rings and tunnels
   ['shapeWall', 'hex', 'squareSpin', 'shapeWall', 'redX', 'steps'],                                     // 2: walls with shaped holes
   ['tri', 'star', 'pillars', 'hex', 'lolly', 'redPanel', 'pendulum', 'tri'],                            // 3: triangles and stars
   ['slab', 'tri', 'redPanel', 'ringStand', 'shapeWall', 'squareSpin', 'slab', 'rings'],                 // 4: slabs to fly over and under
@@ -586,7 +621,7 @@ const THEMES = [
   ['train', 'archTunnel', 'pylon', 'train', 'archTunnel', 'pylon', 'boxTunnel'],                        // 16: trains and tunnels
   ['chain', 'rocket', 'card', 'roundHole', 'chain', 'rocket', 'card'],                                  // 17: chains, rockets, cards
   ['burst', 'stripeWall', 'coneTower', 'bridge', 'burst', 'stripeWall', 'squareSpin'],                  // 18: bursts, stripes, bridges
-  ['whiteGears', 'lolly', 'rings', 'whiteGears', 'gear', 'ringTunnel'],                                 // 19: gears
+  ['whiteGears', 'lolly', 'rings', 'whiteGears', 'gear', 'boxTunnel'],                                 // 19: gears
   ['skull', 'shipWheel', 'halfPipe', 'spikeArch', 'cannon', 'skull', 'shipWheel', 'cannon'],            // 20: pirates
 ];
 // level n uses THEMES[THEME_OF[n - 1]] (levels below 1 count round from level 20 down)
@@ -598,6 +633,7 @@ function buildLevel(n, s) {
   const r = rng(n * 9973 + 17), diff = clamp((((n - 1) % 20) + 20) % 20 / 19, 0, 1);
   trailA = new THREE.Color(LIT[(n + 2) % 5]); trailB = new THREE.Color(LIT[(n + 4) % 5]);
   const theme = themeOf(n);
+  setPath(n);
   const beats = s.beats.filter(b => b.t >= START_T && b.t <= s.len - 2 && !b.quiet);
   const spb = 60 / s.bpm, every = spb * SPEED < 10 ? 2 : 1;            // fast songs: every other beat
   let last = '';
@@ -608,23 +644,33 @@ function buildLevel(n, s) {
     let kind = theme[Math.floor(r() * theme.length)]; if (kind === last && r() < .7) kind = theme[Math.floor(r() * theme.length)];
     last = kind;
     const made = makeObstacle(kind, b, beats, i, r, diff, spb);
-    for (const o of made.list) { obs.push(o); world.add(o.g); }
+    // things that would just sit there sway about (a tunnel's frames sway one after the other, like a snake)
+    const still = o => !(o.spinObj || o.pend || o.bounce || o.shut || o.darts || o.tumble || o.gears || o.flip || o.pist || o.sciss || o.drops || o.bob != null);
+    const sw = r() < .5 + diff * .35 ? { ax: (r() < .5 ? -1 : 1) * (.7 + r() * .9), ay: (r() - .5) * 1.4, w: 1.1 + r() * 1.1, ph: r() * 6.28 } : null;
+    made.list.forEach((o, j) => {
+      if (sw && still(o)) o.sway = { ...sw, ph: sw.ph + j * .7 };
+      obs.push(o); world.add(o.g);
+      o.zEnd = new THREE.Box3().setFromObject(o.g).min.z;     // its far end: once you're past that, it goes
+    });
     i += Math.max(every, made.skip || every);
   }
   // scenery out to the sides and below: paper bits of the level's world
   const total = s.len * SPEED + 300;
-  for (let z = 30; z > -total; z -= 12 + r() * 14) {
-    const side = r() < .5 ? -1 : 1, x = side * (14 + r() * 55), y = -20 + r() * 30;
-    const d = makeDecor(r, x, y, z, theme); if (d) { decor.push(d); world.add(d.g); }
+  for (let z = 30; z > -total; z -= 9 + r() * 12) {
+    const side = r() < .5 ? -1 : 1, x = side * (15 + r() * 55), y = -22 + r() * 34;
+    pathXY(-z, _pa);
+    const d = makeDecor(r, _pa.x + x, _pa.y + y, z, theme, side); if (d) { d.home = d.g.position.clone(); decor.push(d); world.add(d.g); }
   }
   // the end of the level: a big rainbow over two clouds
-  const fin = new THREE.Group(); fin.position.set(0, 0, -s.len * SPEED - 8); rainbow(fin, 10); world.add(fin); decor.push({ g: fin });
+  const fin = new THREE.Group(); frameAt(s.len * SPEED + 8); fin.position.copy(PF.position); fin.rotation.y = PF.rotation.y;
+  const finRain = rainbow(fin, 10); world.add(fin); decor.push({ g: fin, home: fin.position.clone(), rain: finRain, fixed: true });
 }
 
 function newObs(kind, t, r) {
-  const g = new THREE.Group(), z = -t * SPEED; g.position.z = z;
-  const mat = paintMat();
-  return { kind, t, z, g, parts: [], mats: [mat], mat, lit: false, litT: 0, col: new THREE.Color(LIT[Math.floor(r() * LIT.length)]), spin: 0, enter: null, home: new THREE.Vector3(0, 0, z), scraps: [] };
+  const g = new THREE.Group(); frameAt(t * SPEED);
+  g.position.copy(PF.position); g.rotation.order = 'YXZ'; g.rotation.set(PF.rotation.x, PF.rotation.y, 0);
+  const mat = paintMat(), z = g.position.z;
+  return { kind, t, z, g, parts: [], mats: [mat], mat, lit: false, litT: 0, col: new THREE.Color(LIT[Math.floor(r() * LIT.length)]), spin: 0, enter: null, home: g.position.clone(), scraps: [], zEnd: z };
 }
 // how a thing arrives: it drops from the sky, rises from below, or swings in from the side, and is in
 // its place a second before you get to it
@@ -648,7 +694,6 @@ function makeObstacle(kind, b, beats, i, r, diff, spb) {
       const R = lerp(5.2, 4, diff) + r() * .8, w = 1.3 + r() * .6;
       const inner = new THREE.Group(); inner.position.set(rx(.35), ry(.35), 0); g.add(inner);
       ring(o, inner, R, w, 1.2, 32);
-      if (r() < .5) { const R2 = R * .5; const off = R - R2 - w * .2; ring(o, inner, R2, w * .7, 1, 24).position.set(0, -off, -1.5); }
       o.spin = spinS() * .6; o.spinObj = inner; enter(o, r, r() < .5 ? 'none' : 'spinIn');
       break;
     }
@@ -1274,7 +1319,6 @@ function makeObstacle(kind, b, beats, i, r, diff, spb) {
       const x = rx(.5), y = ry(.35), hub = new THREE.Group(); hub.position.set(x, y, 1.4); g.add(hub);
       for (let j = 0; j < 2; j++) { const bl = add(hub, G.box, RED, 0, 0, 0, 10, 1, .3); bl.rotation.z = j * Math.PI / 2; o.parts.push({ mesh: bl, col: { type: 'box' } }); }
       cyl(o, g, x, y - 16, 0, 2.4, 32, null, 8, .55);
-      if (r() < .6) ring(o, g, 4.6, .7, .6, 28).position.set(x, y, -1.2);
       o.spin = spinS() * 1.5; o.spinObj = hub;
       break;
     }
@@ -1288,7 +1332,7 @@ function makeObstacle(kind, b, beats, i, r, diff, spb) {
     }
     case 'rainbow': {   // a rainbow on two clouds, coming down from the sky: fly under the arch
       const c = new THREE.Group(); c.position.set(rx(.3), 0, 0); g.add(c);
-      rainbow(c, 8.5);
+      o.rain = rainbow(c, 8.5);
       o.parts.push({ mesh: c.children[0], col: { type: 'ring', R: 8.5 - .93, w: 2.5 } });
       for (const sx of [-1, 1]) cyl(o, c, sx * 7.5, -6, 0, 2.3, 8);
       enter(o, r, 'drop'); o.noPaint = true;
@@ -1329,23 +1373,90 @@ function makeObstacle(kind, b, beats, i, r, diff, spb) {
 
 function rainbow(g, R) {
   const bands = ['#e8202a', '#ff9a12', '#22e07a', '#9a3cf0'], arc = new THREE.Group(); arc.position.y = -1.5; g.add(arc);
-  bands.forEach((c, k) => { const t = new THREE.Mesh(new THREE.TorusGeometry(R - k * .62, .3, 6, 40, Math.PI), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .15, flatShading: true })); arc.add(t); });
+  const mats = bands.map((c, k) => { const m = new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .15, flatShading: true }); arc.add(new THREE.Mesh(new THREE.TorusGeometry(R - k * .62, .3, 6, 40, Math.PI), m)); return m; });
   for (const s of [-1, 1]) { add(g, G.cyl8, PAPER, s * (R - 1), -2, 0, 2.2, 1.4, 2.2); add(g, G.sphere, PAPER, s * (R - 1), -1.2, 0, 1.6, .9, 1.6); }
+  return mats;
 }
 function windmill(g, x, y, z) {
   const hub = new THREE.Group(); hub.position.set(x, y, z);
   for (let k = 0; k < 2; k++) { const b = add(hub, G.box, PAPER_RED, 0, 0, 0, 10, 1, .3); b.rotation.z = k * Math.PI / 2; }
   g.add(hub); return hub;
 }
-function makeDecor(r, x, y, z, theme) {
+// ---------- the scenery: far-off paper things that keep time with the song ----------
+// Off to the sides and below the course. On the beat they light up in colour and jump, windows fling their
+// shutters open, rainbows come down out of the sky and light up band by band, paper planes loop about,
+// towers bounce, frames and cubes turn, windmills spin, balloons bob.
+const C_WHITE = new THREE.Color('#f6f8fc'), C_EM = new THREE.Color('#34383f');
+function makeDecor(r, x, y, z, theme, side) {
   const g = new THREE.Group(); g.position.set(x, y, z);
+  const mat = paperMat(), d = { g, mat, col: new THREE.Color(LIT[Math.floor(r() * LIT.length)]), every: [1, 2, 2, 4][Math.floor(r() * 4)], flash: 0, pop: 0, ph2: r() * 6.28 };
+  d.ph = Math.floor(r() * d.every);
   const sky = theme.includes('mill'), k = r();
-  if (sky && k < .3) { const s = .9 + r() * .8; g.scale.setScalar(s); add(g, G.cylTaper, PAPER, 0, -30, 0, 2.6, 60, 2.6); const hub = windmill(g, 0, 0, 1.2); return { g, hub, spin: (r() < .5 ? -1 : 1) * (.5 + r()) }; }
-  if (sky && k < .5) { const s = 1.6 + r(); add(g, G.balloon, PAPER, 0, 0, 0, s, s, s); add(g, G.box, PAPER, 0, -s * 1.5, 0, s * .6, s * .45, s * .6); return { g }; }
-  if (sky && k < .62) { g.scale.setScalar(.7 + r() * .5); rainbow(g, 7); return { g }; }
-  if (k < .45) { const s = 2 + r() * 3, n = theme.includes('tri') ? 3 : theme.includes('hex') ? 6 : theme.includes('rings') ? 24 : 4; const o = { parts: [], mat: PAPER }; frameP(o, g, n, s, s * .3, .6, r() * 3, PAPER); g.rotation.set(r() - .5, r() * 2, r() - .5); return { g, rot: (r() - .5) * .5 }; }
-  if (k < .75) { const w = 1.5 + r() * 2.5, h = 6 + r() * 18; add(g, G.box, PAPER, 0, 0, 0, w, h, w); return { g }; }
-  const o = { parts: [], mat: PAPER }; ring({ parts: [], mat: PAPER }, g, 2 + r() * 2, .8, .7, 24, PAPER); g.rotation.set(r(), r(), 0); return { g, rot: (r() - .5) * .6 };
+  if (sky && k < .26) { const s = .9 + r() * .8; g.scale.setScalar(s); add(g, G.cylTaper, mat, 0, -30, 0, 2.6, 60, 2.6); d.hub = windmill(g, 0, 0, 1.2); d.spin = (r() < .5 ? -1 : 1) * (.6 + r()); return d; }
+  if (sky && k < .42) { const s = 1.6 + r(); add(g, G.balloon, mat, 0, 0, 0, s, s, s); add(g, G.box, mat, 0, -s * 1.5, 0, s * .6, s * .45, s * .6); d.bob = 2.5; return d; }
+  if (k < (sky ? .58 : .1)) { g.scale.setScalar(.8 + r() * .6); g.rotation.y = -side * .35; d.rain = rainbow(g, 7); d.drop = 1; d.every = 1; return d; }
+  if (k < .28) {   // a window: on the beat its shutters fly open and it's bright inside
+    const W = 3 + r() * 2.5, H = W * (1 + r() * .4), T = .5;
+    add(g, G.box, mat, 0, H / 2, 0, W + T * 2, T, T); add(g, G.box, mat, 0, -H / 2, 0, W + T * 2, T, T);
+    add(g, G.box, mat, -W / 2 - T / 2, 0, 0, T, H, T); add(g, G.box, mat, W / 2 + T / 2, 0, 0, T, H, T);
+    d.glass = new THREE.MeshBasicMaterial({ color: d.col.clone(), fog: true }); add(g, G.box, d.glass, 0, 0, -.35, W, H, .1);
+    d.shut = [-1, 1].map(sg => { const h = new THREE.Group(); h.position.set(sg * W / 2, 0, .15); g.add(h); add(h, G.box, mat, -sg * W / 4, 0, 0, W / 2 - .05, H - .05, .18); return { h, sg }; });
+    d.open = 0; g.rotation.y = -side * (.3 + r() * .3); if (r() < .35) g.rotation.z = (r() - .5) * .5;
+    return d;
+  }
+  if (k < .4) {   // a paper plane looping about
+    const s = 2.2 + r() * 1.6; d.plane = add(g, G.dart, mat, 0, 0, 0, s, s, s); d.loop = { R: 8 + r() * 10, h: 2 + r() * 4, w: (r() < .5 ? -1 : 1) * (.5 + r() * .5) }; return d;
+  }
+  if (k < .58) {   // a frame (triangle, square or hexagon) turning
+    const n = [3, 4, 6][Math.floor(r() * 3)], sz = 2.2 + r() * 3; frameP({ parts: [], mat }, g, n, sz, sz * .3, .6, r() * 3, mat);
+    g.rotation.set((r() - .5) * .6, -side * .4, 0); d.rot = (r() - .5) * 1.4; d.zrot = (r() - .5) * 1.2; return d;
+  }
+  if (k < .84) {   // a tower that jumps on the beat
+    const w = 1.5 + r() * 2.5, h = 6 + r() * 18; const m = add(g, G.box, mat, 0, h / 2, 0, w, h, w); g.position.y -= h / 2; d.tower = m; d.h = h; return d;
+  }
+  // a cube, tumbling and bobbing
+  const s2 = 1.4 + r() * 2.4; d.cube = add(g, G.box, mat, 0, 0, 0, s2, s2, s2); d.cube.rotation.set(r() * 3, r() * 3, 0); d.cs = s2; d.tum = { x: (r() - .5) * 2, y: (r() - .5) * 2 }; d.bob = 1.2; return d;
+}
+// the beat: every far thing whose turn it is lights up (and opens, jumps, lights a band)
+function decorBeat(bi, strong) {
+  const gz = glider.position.z;
+  for (const d of decor) {
+    const ahead = gz - d.g.position.z; if (ahead < -10 || ahead > 600) continue;
+    if (d.rain) { d.band = bi % 4; d.bandT = 1; if (strong) d.allT = 1; continue; }
+    if (bi % d.every !== d.ph && !(strong && d.every === 4)) continue;
+    if (!d.mat) continue;
+    d.flash = 1; d.pop = 1; d.col.set(LIT[(LIT.indexOf('#' + d.col.getHexString()) + 1 + LIT.length) % LIT.length] || LIT[0]);
+    if (d.glass) { d.open = 1; d.glass.color.copy(d.col); }
+  }
+}
+const _dc = new THREE.Color();
+function updateDecor(dt, t) {
+  const gz = glider.position.z;
+  for (const d of decor) {
+    const ahead = gz - d.home.z;
+    d.g.visible = ahead > -40 && ahead < 650; if (!d.g.visible) continue;
+    if (d.hub) d.hub.rotation.z += d.spin * dt;
+    if (d.rot) d.g.rotation.y += d.rot * dt;
+    if (d.zrot) d.g.rotation.z += d.zrot * dt;
+    let y = d.home.y;
+    if (d.bob) y += Math.sin(t * 1.3 + d.ph2) * d.bob;
+    if (d.drop) { const k = clamp((ahead - 140) / 150, 0, 1); y += 85 * k * k * (3 - 2 * k); }       // rainbows come down out of the sky
+    if (d.tower) { d.tower.scale.y = d.h * (1 + d.pop * .35); }
+    d.g.position.y = y;
+    if (d.plane) { const a = t * d.loop.w + d.ph2; d.plane.position.set(Math.cos(a) * d.loop.R, Math.sin(a * 2) * d.loop.h, Math.sin(a) * d.loop.R); d.plane.rotation.set(Math.cos(a * 2) * .4, d.loop.w > 0 ? Math.PI - a : -a, Math.sin(a) * .5 * Math.sign(d.loop.w)); }
+    if (d.cube) { d.cube.rotation.x += d.tum.x * dt; d.cube.rotation.y += d.tum.y * dt; d.cube.scale.setScalar(d.cs * (1 + d.pop * .3)); }
+    if (d.shut) { d.open = Math.max(0, d.open - dt * 1.5); const e = Math.min(1, d.open * 1.6); for (const q of d.shut) q.h.rotation.y = q.sg * e * e * 1.9; }
+    if (d.rain) {
+      d.bandT = Math.max(0, (d.bandT || 0) - dt * 2.5); d.allT = Math.max(0, (d.allT || 0) - dt * 2);
+      d.rain.forEach((m, k) => { m.emissiveIntensity = .15 + Math.max(k === d.band ? d.bandT : 0, d.allT) * 1.1; });
+    }
+    if (d.mat && (d.flash > 0 || d.pop > 0)) {
+      d.flash = Math.max(0, d.flash - dt * 1.8); d.pop = Math.max(0, d.pop - dt * 4);
+      const f = d.flash * d.flash * (3 - 2 * d.flash);
+      d.mat.color.lerpColors(C_WHITE, d.col, f); d.mat.emissive.lerpColors(C_EM, _dc.copy(d.col).multiplyScalar(.55), f);
+      if (d.g.scale.x && !d.tower && !d.cube) { const s0 = d.s0 ?? (d.s0 = d.g.scale.x); d.g.scale.setScalar(s0 * (1 + d.pop * .12)); }
+    }
+  }
 }
 
 // the paper scraps: little white triangles that flutter round things (one mesh for all of them)
@@ -1356,7 +1467,7 @@ const dummy = new THREE.Object3D();
 function updateScraps(t) {
   let n = 0; const gz = glider.position.z;
   for (const o of obs) {
-    if (o.g.position.z > gz + 10 || o.g.position.z < gz - 220) continue;
+    if (!o.g.visible || o.g.position.z > gz + 10 || o.g.position.z < gz - 220) continue;
     for (const s of o.scraps) {
       if (n >= SCRAPS) break;
       const a = s.a + t * s.sp;
@@ -1373,15 +1484,20 @@ function updateObstacles(dt, t, st) {
   const gz = glider.position.z;
   for (const o of obs) {
     const ahead = (o.z - gz) / -SPEED;            // seconds till you reach it (minus: passed)
-    if (ahead > 9 || ahead < -2) { o.g.visible = ahead < 9 && ahead > -3; continue; }
+    // once you're past its far end it goes, so it's never between you and the camera
+    if (ahead > 11 || gz < o.zEnd - .4) { o.g.visible = false; continue; }
     o.g.visible = true;
+    let ex = 0, ey = 0;
     if (o.enter) {
       const k = clamp((ahead - 1) / 3, 0, 1), e = k * k * (3 - 2 * k);
-      o.g.position.set(o.enter.off.x * e, o.enter.off.y * e, o.z);
+      ex = o.enter.off.x * e; ey = o.enter.off.y * e;
       o.g.rotation.z = o.enter.rot * e;
     }
+    if (o.sway) { ex += Math.sin(t * o.sway.w + o.sway.ph) * o.sway.ax; ey += Math.sin(t * o.sway.w * .8 + o.sway.ph + 1) * o.sway.ay; }
+    if (o.bob != null) ey += Math.sin(t * 1.4 + o.bob) * .35;
+    if (o.enter || o.sway || o.bob != null) o.g.position.set(o.home.x + ex, o.home.y + ey, o.z);
+    if (o.rain) { const k = (t * 3) % 4 | 0; o.rain.forEach((m, j) => { m.emissiveIntensity = .15 + (j === k ? .8 : 0) + beatPulse * .5; }); }
     if (o.spinObj) o.spinObj.rotation.z += o.spin * dt;
-    if (o.bob != null) o.g.position.y += Math.sin(t * 1.4 + o.bob) * .4 * dt;
     if (o.drops) for (const d of o.drops) { const k = ((t * d.sp * .1 + d.ph) % 1); d.m.position.y = BY + 5 - k * (2 * BY + 10); }
     if (o.pend) o.pend.g.rotation.z = Math.sin(t * o.pend.w + o.pend.ph) * o.pend.amp;
     if (o.bounce) for (const b of o.bounce) b.m.position.y = b.base + Math.abs(Math.sin(t * b.w + b.ph)) * b.h;
@@ -1445,12 +1561,12 @@ function crashed() {
 function autoTarget() {
   const gz = glider.position.z, ahead = obs.filter(o => o.g.position.z < gz + 1 && o.g.position.z > gz - SPEED * 1.1).sort((a, b) => b.g.position.z - a.g.position.z);
   if (!ahead.length) return { x: P.x * .97, y: P.y * .97 };
-  const o = ahead[0]; o.g.updateMatrixWorld(true);
+  const o = ahead[0]; o.g.updateMatrixWorld(true); frameAt(-o.z);
   let best = null;
   for (let ix = -7; ix <= 7; ix++) for (let iy = -5; iy <= 5; iy++) {
     const x = ix / 7 * (BX - .6), y = iy / 5 * (BY - .5);
     let ok = true;
-    for (const dz of [-.8, 0, .8]) { for (const dx of [-1, 0, 1]) { tmpV.set(x + dx, y, o.g.position.z + dz); if (o.parts.some(p => partHit(p, tmpV, .25))) { ok = false; break; } } if (!ok) break; }
+    for (const dz of [-.8, 0, .8]) { for (const dx of [-1, 0, 1]) { tmpV.set(x + dx, y, dz).applyMatrix4(PF.matrixWorld); if (o.parts.some(p => partHit(p, tmpV, .25))) { ok = false; break; } } if (!ok) break; }
     if (!ok) continue;
     const cost = Math.hypot(x - P.x, y - P.y);
     if (!best || cost < best.c) best = { c: cost, x, y };
@@ -1470,15 +1586,19 @@ function steerTarget() {
 }
 // the camera: behind and a little above you, leaning into turns
 let shake = 0;
+const camLook = new THREE.Vector3();
 function placeCamera(dt) {
-  const gp = glider.position;
-  const cx = gp.x * .6, cy = gp.y * .55 + 2.1, cz = gp.z + (state === 'crash' ? 9.5 + Math.min(4, (now() - stT) * 5) : 9.5);
-  camera.position.set(cx + (Math.random() - .5) * shake, cy + (Math.random() - .5) * shake, cz);
-  camera.lookAt(gp.x * .78, gp.y * .74 + .9, gp.z - 14);
-  camera.rotateZ(-P.bank * .22);
+  // right behind you along the path (so it goes through the same gaps you do), looking on ahead round the bend
+  const back = state === 'crash' ? 7.5 + Math.min(4, (now() - stT) * 5) : 7.5;
+  frameAt(Gd - back); camera.position.set(P.x * .94, P.y * .94 + 1.35, 0).applyMatrix4(PF.matrixWorld);
+  camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake;
+  frameAt(Gd + 16); camLook.set(P.x * .9, P.y * .9 + .55, 0).applyMatrix4(PF.matrixWorld);
+  camera.up.set(0, 1, 0); camera.lookAt(camLook);
+  camera.rotateZ(-P.bank * .25 - pathBank(Gd) * .45);
   shake = Math.max(0, shake - dt * 2);
   sky.position.copy(camera.position);
-  sun.position.set(camera.position.x - 22, camera.position.y + 34, camera.position.z + 60);   // from behind you: things facing you are bright white sunTarget.position.copy(camera.position);
+  sun.position.set(camera.position.x - 22, camera.position.y + 34, camera.position.z + 60);   // from behind you: things facing you are bright white
+  sunTarget.position.copy(camera.position);
 }
 
 // ---------- states: the throw, flying, crashing, clearing a level ----------
@@ -1502,7 +1622,7 @@ async function startLevel(n, why = '') {
 }
 function resetGlider() {
   P.x = 0; P.y = -.5; P.vx = P.vy = 0; P.bank = 0; P.pitch = 0;
-  glider.position.set(P.x, P.y, 2.5); glider.rotation.set(0, 0, 0); glider.visible = true; gBody.rotation.set(0, 0, 0);
+  Gd = -2.5; glider.position.set(P.x, P.y, 2.5); glider.rotation.set(0, 0, 0); glider.visible = true; gBody.rotation.set(0, 0, 0);
   for (const t of trails) t.pts.length = 0;
   unpaint();
   if (crashBits) { scene.remove(crashBits.g); crashBits = null; }
@@ -1528,8 +1648,12 @@ function fly(dt, t) {
   P.x = clamp(nx, -BX, BX); P.y = clamp(ny, -BY, BY);
   P.bank = lerp(P.bank, clamp(-P.vx * .09, -1, 1), 1 - Math.exp(-dt * 8));
   P.pitch = lerp(P.pitch, clamp(P.vy * .05, -.6, .6), 1 - Math.exp(-dt * 8));
-  glider.position.set(P.x, P.y, -t * SPEED);
-  glider.rotation.set(P.pitch, 0, P.bank);
+  Gd = t * SPEED; placeGlider();
+}
+// put the glider on the path at Gd, P.x / P.y out from its middle, leaning into the turns
+function placeGlider() {
+  frameAt(Gd); glider.position.set(P.x, P.y, 0).applyMatrix4(PF.matrixWorld);
+  glider.rotation.order = 'YXZ'; glider.rotation.set(PF.rotation.x + P.pitch, PF.rotation.y, P.bank + pathBank(Gd) * .8);
 }
 function crash(o) {
   state = 'crash'; stT = now(); deaths++;
@@ -1608,20 +1732,21 @@ function loop(ts) {
     if (crashBits) for (const b of crashBits.bits) { b.v.y -= 14 * dt; b.m.position.addScaledVector(b.v, dt); b.m.rotation.x += b.w.x * dt; b.m.rotation.y += b.w.y * dt; }
     if (t - stT > 1.1) { $('left').hidden = true; resetGlider(); state = 'throw'; stT = now(); }
   } else if (state === 'end') {
-    glider.position.z -= SPEED * dt; glider.position.y = lerp(glider.position.y, 1.5, dt);
+    Gd += SPEED * dt; P.y = lerp(P.y, 1.5, dt); P.bank = lerp(P.bank, 0, dt * 3); placeGlider();
   } else if (state === 'clear') {
-    glider.position.z -= SPEED * dt; glider.position.y += dt * 2;
+    Gd += SPEED * dt; P.y += dt * 2; placeGlider();
     if (t - stT > 2.4 && level < LEVELS) { startLevel(level + 1); }
   }
   // a little pulse on every beat of the song, and the flash of whatever was on it
   const st = songTime();
   if (song && src) {
     const bi = song.beats.findIndex(b => b.t > st) - 1;
-    if (bi !== lastBeat && bi >= 0) { lastBeat = bi; beatPulse = Math.max(beatPulse, .35 + song.beats[bi].s * .65); }
+    if (bi !== lastBeat && bi >= 0) { lastBeat = bi; beatPulse = Math.max(beatPulse, .35 + song.beats[bi].s * .65); decorBeat(bi, song.beats[bi].s > .6 || bi % 4 === 0); }
   }
   beatPulse = Math.max(0, beatPulse - dt * 3.2);
+  sky.material.uniforms.uBeat.value = beatPulse;
   updateObstacles(dt, t, st);
-  for (const d of decor) { if (d.hub) d.hub.rotation.z += d.spin * dt; if (d.rot) d.g.rotation.y += d.rot * dt; }
+  updateDecor(dt, t);
   updateTrails();
   updateWorldBits(dt);
   placeCamera(dt);
@@ -1651,7 +1776,7 @@ function updateWorldBits(dt) {
   const pos = lineGeo.attributes.position.array, sp = state === 'fly' || state === 'clear' ? SPEED * 2.2 : 4;
   lineData.forEach((l, i) => {
     l.z += sp * dt; if (l.z > 6) { l.z = -100 - Math.random() * 30; l.a = Math.random() * 6.283; l.r = 2.5 + Math.random() * 16; }
-    const x = camera.position.x + Math.cos(l.a) * l.r, y = camera.position.y + Math.sin(l.a) * l.r * .8, zz = camera.position.z + l.z - 6;
+    const x = Math.cos(l.a) * l.r, y = Math.sin(l.a) * l.r * .8, zz = l.z - 6;
     pos.set([x, y, zz, x, y, zz - l.len], i * 6);
   });
   lineGeo.attributes.position.needsUpdate = true;
@@ -1722,10 +1847,10 @@ function updateSlap(dt) {
   if (slapT < 0 && slapQ.length && state === 'fly') { slapWho = slapQ.shift(); slapT = 0; SND.tone(200, 500, .4, 'sine', .05, busGift); }
   if (slapT < 0) { slapHand.visible = false; return; }
   slapT += dt;
-  const gp = glider.position, k = Math.min(1, slapT / .38);
-  slapHand.visible = true;
-  slapHand.position.set(gp.x + lerp(14, .5, k), gp.y + lerp(4, .4, k), gp.z - lerp(4, .4, k));
-  slapHand.rotation.set(-Math.PI / 2 * .2, -Math.PI / 2, lerp(-1.3, .2, k));
+  const k = Math.min(1, slapT / .38);
+  slapHand.visible = true; frameAt(Gd);
+  slapHand.position.set(P.x + lerp(14, .5, k), P.y + lerp(4, .4, k), -lerp(4, .4, k)).applyMatrix4(PF.matrixWorld);
+  slapHand.rotation.set(-Math.PI / 2 * .2, -Math.PI / 2 + PF.rotation.y, lerp(-1.3, .2, k));
   if (slapT >= .38 && state === 'fly') {
     SND.slap(); shake = .9;
     feed('SLAP RESTART!', '#ff8ad8', slapWho.from, slapWho.av);
@@ -1927,7 +2052,7 @@ function newRun() {
 }
 
 // the test hook (for checking the game works)
-window.__gl = { partHit, BX, BY, win, get state() { return state; }, get level() { return level; }, get obs() { return obs; }, get song() { return song; }, P, glider, camera, renderer, scene, startLevel, newRun, onEvent, findBeats, crash, get songTime() { return songTime(); }, setAuto: s => { autoUntil = performance.now() + s * 1000; } };
+window.__gl = { partHit, BX, BY, win, frameAt, PF, updateObstacles, buildLevel, builtInSong, get decor() { return decor; }, get state() { return state; }, get level() { return level; }, get obs() { return obs; }, get song() { return song; }, P, glider, camera, renderer, scene, startLevel, newRun, onEvent, findBeats, crash, get songTime() { return songTime(); }, setAuto: s => { autoUntil = performance.now() + s * 1000; } };
 
 (async () => {
   await load();
