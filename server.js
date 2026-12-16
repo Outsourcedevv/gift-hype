@@ -1825,7 +1825,10 @@ function glLegend() {
 }
 const GL_LEVELS = 20;
 const glSongs = () => Array.from({ length: GL_LEVELS }, (_, i) => { const f = Array.isArray(settings.glSongs) ? settings.glSongs[i] : ''; return typeof f === 'string' && soundFilePath(f) ? f : ''; });
-const glOptions = () => ({ songs: glSongs(), len: Number.isFinite(settings.glLen) ? settings.glLen : 45, goal: typeof settings.glGoal === 'string' ? settings.glGoal : 'BEAT ALL 20 LEVELS', vol: settings.glVol || { all: .8, fly: 1, lvl: 1, gift: 1 }, sens: Number.isFinite(settings.glSens) ? settings.glSens : 1.4 });
+// where the drop is in each level's song (seconds; null: the game finds it), and where the game found it
+const glDrops = () => Array.from({ length: GL_LEVELS }, (_, i) => { const v = Array.isArray(settings.glDrops) ? settings.glDrops[i] : null; return Number.isFinite(v) && v >= 0 ? v : null; });
+const glFound = () => { const f = settings.glFound && typeof settings.glFound === 'object' ? settings.glFound : {}; return Object.fromEntries(glSongs().filter(x => x && Number.isFinite(f[x])).map(x => [x, f[x]])); };
+const glOptions = () => ({ drops: glDrops(), found: glFound(), songs: glSongs(), len: Number.isFinite(settings.glLen) ? settings.glLen : 45, goal: typeof settings.glGoal === 'string' ? settings.glGoal : 'BEAT ALL 20 LEVELS', vol: settings.glVol || { all: .8, fly: 1, lvl: 1, gift: 1 }, sens: Number.isFinite(settings.glSens) ? settings.glSens : 1.4 });
 let glSeen = 0;
 setInterval(() => { if (status.gl?.open && Date.now() - glSeen > 9000) setStatus({ gl: { ...status.gl, open: false } }); }, 3000);
 function openGlWindow() {
@@ -2443,9 +2446,20 @@ const routes = {
     'POST /api/gl/wheel': b => glWheelLanded(b || {}),
     'GET /api/gl/legend': () => glLegend(),
     'GET /api/gl/options': () => glOptions(),
+    // the game found a song's drop: remember it, so the game's page can show it
+    'POST /api/gl/found': b => {
+        const f = String(b?.file || ''), at = +b?.at;
+        if (!soundFilePath(f) || !Number.isFinite(at) || at < 0 || at > 3600) return { ok: false };
+        const old = settings.glFound && typeof settings.glFound === 'object' ? settings.glFound : {};
+        const keep = Object.entries(old).filter(([k]) => k !== f).slice(-199);
+        settings.glFound = Object.fromEntries([...keep, [f, Math.round(at * 10) / 10]]);
+        saveSettings();
+        return { ok: true };
+    },
     'POST /api/gl/options': b => {
         if (Array.isArray(b.songs)) settings.glSongs = Array.from({ length: GL_LEVELS }, (_, i) => { const f = String(b.songs[i] || ''); return soundFilePath(f) ? f : ''; });
         if (b.len !== undefined && Number.isFinite(+b.len)) settings.glLen = Math.max(0, Math.min(600, Math.round(+b.len)));
+        if (Array.isArray(b.drops)) settings.glDrops = Array.from({ length: GL_LEVELS }, (_, i) => { const v = b.drops[i]; return v !== null && v !== '' && Number.isFinite(+v) && +v >= 0 && +v <= 3600 ? Math.round(+v * 10) / 10 : null; });
         if (typeof b.goal === 'string') settings.glGoal = b.goal.slice(0, 60);
         if (b.vol && typeof b.vol === 'object') settings.glVol = Object.fromEntries(['all', 'fly', 'lvl', 'gift'].map(k => [k, Number.isFinite(+b.vol[k]) ? Math.max(0, Math.min(1, +b.vol[k])) : 1]));
         if (b.sens !== undefined && Number.isFinite(+b.sens)) settings.glSens = Math.max(.4, Math.min(2.5, +b.sens));

@@ -2167,10 +2167,9 @@ function renderConnector() {
     box.innerHTML = `<div class="conn-box">
         <p class="wide" style="margin:0"><b>Fly a paper glider through the sky.</b> Steer with the mouse through a world of white ruled paper: rings, walls with shaped holes, tunnels, gears, windmills, castles, snowflakes, pirate ships and more, a new set of shapes every level. <b>Each level is a song:</b> everything sits on the song's beats and splashes with colour on its beat, just as you fly past it. Crash and a hand throws you again from the start of the song. 20 levels; Esc pauses.</p>
         <p class="wide" style="margin:0"><span class="pill" id="glState">${g2.open ? `Open: level ${g2.level} of 20` : 'Not open'}</span></p>
-        <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="How much of each song a level uses">Level length <select id="glLen"><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option><option value="90">1½ minutes</option><option value="0">The whole song</option></select></label>
-          <label class="check" style="flex-direction:row;gap:6px" title="The words at the top of the game, over the level">Top line <input type="text" id="glGoal" maxlength="60" style="width:260px" placeholder="e.g. STREAM ENDS WHEN I BEAT THE GAME"></label>
+        <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="The words at the top of the game, over the level">Top line <input type="text" id="glGoal" maxlength="60" style="width:260px" placeholder="e.g. STREAM ENDS WHEN I BEAT THE GAME"></label>
           <button class="small ghost danger" id="glReset" title="Start again from level 1" style="margin-left:auto">Back to level 1</button></div>
-        <div class="wide"><b>Songs</b> <span class="hint">Pick a song for each level. Add your own song files (mp3, wav, ogg or m4a, up to 15 MB) with <b>Add songs</b>; they stay on this PC. A level with no song gets a built-in beat.</span>
+        <div class="wide"><b>Songs</b> <span class="hint">Pick a song for each level. Add your own song files (mp3, wav, ogg or m4a, up to 15 MB) with <b>Add songs</b>; they stay on this PC. A level with no song gets a built-in beat. <b>Each level is the part of its song everyone knows:</b> from a few seconds before the drop (or chorus), through it, to a little after. The game finds the drop itself (it shows where, once it has played the level); if it picks the wrong bit, type where the drop starts in the box next to the song (like <b>1:02</b>), or clear it to let the game find it.</span>
           <div class="row" style="margin:8px 0"><button class="small" id="glAdd">Add songs…</button><input type="file" id="glFiles" accept=".mp3,.wav,.ogg,.m4a,audio/*" multiple hidden>
             <button class="small ghost" id="glFill" title="Puts your added songs on levels 1, 2, 3... in order">Fill levels with my songs</button></div>
           <div id="glSongs" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px"></div></div>
@@ -2180,15 +2179,26 @@ function renderConnector() {
     const songList = () => sounds.filter(x => x.custom);
     const drawSongs = () => {
       const opts = songList().map(x => `<option value="${esc(x.file)}">${esc(x.name)}</option>`).join('');
-      $('glSongs').innerHTML = Array.from({ length: 20 }, (_, i) => `<label class="check" style="flex-direction:row;gap:6px;align-items:center"><span style="width:62px">Level ${i + 1}</span><select data-gls="${i}" style="flex:1;min-width:0"><option value="">Built-in beat</option>${opts}</select></label>`).join('');
+      const mmss = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
+      $('glSongs').innerHTML = Array.from({ length: 20 }, (_, i) => {
+        const f = glOpts.songs[i] || '', d = (glOpts.drops || [])[i], fd = f && glOpts.found ? glOpts.found[f] : null;
+        return `<label class="check" style="flex-direction:row;gap:6px;align-items:center"><span style="width:62px">Level ${i + 1}</span><select data-gls="${i}" style="flex:1;min-width:0"><option value="">Built-in beat</option>${opts}</select><input type="text" data-gld="${i}" value="${d != null ? mmss(d) : ''}" placeholder="${fd != null ? 'drop ' + mmss(fd) : 'drop: auto'}" title="Where the drop starts in this song (like 1:02). Leave it empty and the game finds it." style="width:86px" ${f ? '' : 'disabled'}></label>`;
+      }).join('');
       document.querySelectorAll('[data-gls]').forEach(sel => { sel.value = glOpts.songs[+sel.dataset.gls] || ''; sel.onchange = () => saveSongs(); });
+      document.querySelectorAll('[data-gld]').forEach(inp => { inp.onchange = () => saveDrops(); });
+    };
+    // "1:02", "62" or "1:02.5" → seconds; empty → the game finds it
+    const parseDrop = v => { v = String(v).trim(); if (!v) return null; const m = v.match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); return m ? (+(m[1] || 0)) * 60 + +m[2] : NaN; };
+    const saveDrops = async () => {
+      const drops = [...document.querySelectorAll('[data-gld]')].map(x => parseDrop(x.value));
+      if (drops.some(v => Number.isNaN(v))) return toast('Type the drop like 1:02 (minutes:seconds), or leave it empty', true);
+      try { glOpts = await api('/api/gl/options', { drops }); drawSongs(); toast('Drop saved (from the next throw)'); } catch (e) { toast(e.message, true); }
     };
     const saveSongs = async (list) => {
       const songs = list || [...document.querySelectorAll('[data-gls]')].map(x => x.value);
       try { glOpts = await api('/api/gl/options', { songs }); drawSongs(); toast('Songs saved'); } catch (e) { toast(e.message, true); }
     };
-    api('/api/gl/options').then(o => { glOpts = o; if ($('glLen')) { $('glLen').value = String(o.len ?? 45); $('glGoal').value = o.goal || ''; drawSongs(); } }).catch(() => {});
-    $('glLen').onchange = async e => { try { await api('/api/gl/options', { len: +e.target.value }); toast('Level length saved (from the next throw)'); } catch (err) { toast(err.message, true); } };
+    api('/api/gl/options').then(o => { glOpts = o; if ($('glGoal')) { $('glGoal').value = o.goal || ''; drawSongs(); } }).catch(() => {});
     $('glGoal').onchange = async e => { try { await api('/api/gl/options', { goal: e.target.value.trim() }); toast('Top line saved'); } catch (err) { toast(err.message, true); } };
     $('glAdd').onclick = () => $('glFiles').click();
     $('glFiles').onchange = async e => {

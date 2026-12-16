@@ -122,12 +122,18 @@ SKY GLIDER (Unbound's own paper glider game)
   steer. Esc pauses (volume sliders, mouse sensitivity, frame rate, Start again from level 1).
   EACH LEVEL IS A SONG: on its page in Unbound, Add songs... (mp3, wav, ogg or m4a, up to 15 MB) and pick
   a song for each level, or Fill levels with my songs. A level with no song gets a built-in beat. The
-  song files stay on this PC. Level length: 30, 45, 60 or 90 seconds of the song, or the whole song.
-  The course never goes in a straight line: it swoops left and right and climbs and dives, and the camera
-  follows right behind you. Far off, paper things keep time: they light up on the beat, windows fling open,
-  rainbows come down out of the sky and light up band by band, towers jump, paper planes loop about.
-  Everything in your way is white ruled paper and sits on the song's beats: on its beat, just as you fly
-  past it, colour splashes over it. Crash and a hand throws you again from the start of the song. The
+  song files stay on this PC. Each level is just the song's drop (the part everyone knows): it starts a
+  few seconds before it, flies through it and ends a couple of bars after, about 20 to 35 seconds. The
+  drop is found by itself; if it picks the wrong part, type the drop's time (m:ss) next to that level.
+  It's fast and hard: a thing to dodge on every beat through the drop, and the course never goes in a
+  straight line: it swoops hard left and right and climbs and dives, and the camera follows right behind
+  you. Everything moves on the beat: things snap round a step on each beat, a squid's four arms lift one at
+  a time while you fly through its body, doors slam shut on one beat and fly open on the next, red
+  stompers stamp down leaving one lane open that moves every beat. There's always a way through when you
+  get there. Nothing has colour until you pass it (only the red things to dodge): everything in your way
+  is white ruled paper, and on its beat, just as you fly past it, colour splashes over it. Far off, white
+  paper things keep time: they glow on the beat, windows fling open, rainbows come down out of the sky,
+  towers jump, paper planes loop about. The big rainbow at the end splashes into colour as you fly under. Crash and a hand throws you again from the start of the song. The
   paper plane at the top counts down the seconds of autopilot left (it only shows while autopilot
   is on).
   LEVELS: 1 rings and tunnels, 2 walls with shaped holes, 3 triangles and stars, 4 slabs to fly over and
