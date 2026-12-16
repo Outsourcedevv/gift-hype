@@ -25,6 +25,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #goal { --sw: 6px; --fill: #ffe03a; font-size: 30px; line-height: 1.05; white-space: normal; }
 #lvl { --sw: 7px; font-size: 40px; line-height: 1.1; }
 #lvl b { font-weight: 400; display: inline-block; }
+#song { --sw: 5px; font-size: 22px; margin: 2px auto 0; max-width: 70vw; overflow: hidden; text-overflow: ellipsis; }
 #lvl b.bump { animation: bump .55s cubic-bezier(.2,1.6,.4,1); }
 #lvl b.up { color: #5cff9a; } #lvl b.down { color: #ff5a5a; }
 @keyframes bump { 0% { transform: scale(1.7); } }
@@ -114,6 +115,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 <div class="hud" id="top">
   <div class="ol" id="goal"></div>
   <div class="ol" id="lvl">LEVEL: <b id="lvlN">1</b>/<span id="lvlT">20</span></div>
+  <div class="ol" id="song" hidden></div>
   <div class="ol" id="left" hidden><svg viewBox="0 0 24 24"><path d="M2 11.5 22 3l-6.5 18-3.2-7.3L2 11.5z" fill="#ffe03a" stroke="#0b0d18" stroke-width="1.6" stroke-linejoin="round"/></svg><span id="leftN">14</span></div>
   <div id="feed"></div>
 </div>
@@ -406,9 +408,9 @@ function applyVol() { if (!ac) return; master.gain.value = vol.all; busFly.gain.
 // the built-in beat, for a level with no song of its own: a bouncy 130-ish bpm loop, its own key and tune.
 // It builds up for 12 beats, then the drop: the kick comes in.
 const BUILT_DROP = 12;
-async function builtInSong(n, secs) {
+async function builtInSong(n, secs, bpmIn) {
   // only 32 beats are made (rendering is slow on some PCs); the last 16 of them repeat to the song's length
-  const sr = 44100, bpm = 124 + ((n * 7) % 5) * 3, spb = 60 / bpm, len = secs + 4, made = Math.min(len, 32 * spb);
+  const sr = 44100, bpm = bpmIn || 124 + ((n * 7) % 5) * 3, spb = 60 / bpm, len = secs + 4, made = Math.min(len, 32 * spb);
   const oc = new OfflineAudioContext(2, Math.ceil(sr * (made + .6)), sr), out = oc.createGain(); out.gain.value = .7; out.connect(oc.destination);
   const r = rng(1000 + n * 31), root = 45 + Math.floor(r() * 10), scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -535,7 +537,7 @@ function cutToDrop(buf, fb, manual, file) {
 }
 
 const songCache = new Map();
-let drops = [];                   // where the drop is in each level's song (seconds), null: the game finds it
+let drops = [], songList = [], songTitles = [];   // the level list (the 20 songs), and the name of each level's song file                   // where the drop is in each level's song (seconds), null: the game finds it
 async function loadSong(n) {
   const idx = ((n - 1) % LEVELS + LEVELS) % LEVELS, file = songs[idx] || '';
   const key = file ? file + '|' + (drops[idx] ?? 'auto') : 'built|' + n;
@@ -558,8 +560,9 @@ async function loadSong2(idx, file) {
     } catch (e) { console.warn('song', file, e); }
   }
   if (!s) {
-    const bpm = 124 + (((idx + 1) * 7) % 5) * 3, spb = 60 / bpm, len = (BUILT_DROP + 48 + 8) * spb;
-    const b = await builtInSong(idx + 1, len); s = { ...b, off: 0, len, drop: BUILT_DROP * spb, dropEnd: (BUILT_DROP + 48) * spb, file: '' };
+    // no song file: a built-in beat at the speed of the level's song
+    const bpm = songList[idx]?.bpm || 124 + (((idx + 1) * 7) % 5) * 3, spb = 60 / bpm, len = (BUILT_DROP + 48 + 8) * spb;
+    const b = await builtInSong(idx + 1, len, bpm); s = { ...b, off: 0, len, drop: BUILT_DROP * spb, dropEnd: (BUILT_DROP + 48) * spb, file: '' };
   }
   return s;
 }
@@ -1947,8 +1950,10 @@ function feed(text, color, from, av, ms = 4500) {
   box.append(el); while (box.children.length > 4) box.firstChild.remove();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 650); }, ms);
 }
+// the song playing on this level, under the level (only once its file is added)
+function showSong() { const idx = ((level - 1) % LEVELS + LEVELS) % LEVELS, t = songTitles[idx]; $('song').textContent = t ? '\u266A ' + t : ''; $('song').hidden = !t; }
 function showLevel(dir = 0) {
-  const b = $('lvlN'); b.textContent = level; $('lvlT').textContent = LEVELS;
+  const b = $('lvlN'); b.textContent = level; $('lvlT').textContent = LEVELS; showSong();
   b.className = ''; void b.offsetWidth; b.className = 'bump' + (dir > 0 ? ' up' : dir < 0 ? ' down' : '');
 }
 const tally = (o, who, k, av) => { if (!who) return; o[who] = (o[who] || 0) + k; if (av) avatars[who] = av; };
@@ -2143,6 +2148,8 @@ function listen() {
 function setOptions(o) {
   if (Array.isArray(o.songs)) { const changed = JSON.stringify(o.songs) !== JSON.stringify(songs); songs = o.songs.slice(0, LEVELS); if (changed) songCache.clear(); }
   if (Array.isArray(o.drops)) { const nd = o.drops.slice(0, LEVELS).map(v => Number.isFinite(+v) && v !== null && v !== '' ? +v : null); if (JSON.stringify(nd) !== JSON.stringify(drops)) { drops = nd; songCache.clear(); } }
+  if (Array.isArray(o.list)) { const nb = o.list.map(x => x && x.bpm); if (JSON.stringify(nb) !== JSON.stringify(songList.map(x => x && x.bpm))) songCache.clear(); songList = o.list; }
+  if (Array.isArray(o.titles)) { songTitles = o.titles; showSong(); }
   if (typeof o.goal === 'string') { goalText = o.goal; $('goal').textContent = goalText; $('goal').hidden = !goalText; }
   if (o.vol && typeof o.vol === 'object') { for (const k of ['all', 'fly', 'lvl', 'gift']) if (Number.isFinite(+o.vol[k])) vol[k] = clamp(+o.vol[k], 0, 1); applyVol(); syncMenu(); }
   if (Number.isFinite(+o.sens)) { sens = clamp(+o.sens, .4, 2.5); syncMenu(); }

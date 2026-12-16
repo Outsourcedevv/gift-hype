@@ -120,9 +120,18 @@ SKY GLIDER (Unbound's own paper glider game)
   Fly a paper hang-glider through the sky, 20 levels. Press Play Sky Glider: it opens in a window of its
   own (capture it in TikTok LIVE Studio / OBS: Window capture, "Sky Glider · Unbound"). Move the mouse to
   steer. Esc pauses (volume sliders, mouse sensitivity, frame rate, Start again from level 1).
-  EACH LEVEL IS A SONG: on its page in Unbound, Add songs... (mp3, wav, ogg or m4a, up to 15 MB) and pick
-  a song for each level, or Fill levels with my songs. A level with no song gets a built-in beat. The
-  song files stay on this PC. Each level is just the song's drop (the part everyone knows): it starts a
+  EACH LEVEL IS A SONG, slowest first: 1 One More Time (Daft Punk), 2 Titanium (David Guetta & Sia),
+  3 Levels (Avicii), 4 We Found Love (Rihanna & Calvin Harris), 5 I Gotta Feeling (Black Eyed Peas),
+  6 Blue (Da Ba Dee) (Eiffel 65), 7 Animals (Martin Garrix), 8 Give Me Everything (Pitbull), 9 Don't You
+  Worry Child (Swedish House Mafia), 10 Party Rock Anthem (LMFAO), 11 Boy's a liar Pt. 2 (PinkPantheress &
+  Ice Spice), 12 Sandstorm (Darude), 13 Better Off Alone (Alice Deejay), 14 L'Amour Toujours (Gigi
+  D'Agostino), 15 Zombie Nation (Kernkraft 400), 16 Everytime We Touch (Cascada), 17 Mr. Brightside (The
+  Killers), 18 Shake It Off (Taylor Swift), 19 good 4 u (Olivia Rodrigo), 20 Blinding Lights (The Weeknd).
+  Unbound doesn't come with the songs: on Sky Glider's page, Add songs... (mp3, wav, ogg or m4a, up to
+  15 MB) and pick your copies, all at once if you like. Each goes to its level by its file name (like
+  "Darude - Sandstorm.mp3"); Match my songs to levels does it again for every song you've added. You can
+  still pick any song for any level. A level whose song isn't added yet gets a built-in beat at that song's
+  speed. The game shows the song's name under the level. The song files stay on this PC. Each level is just the song's drop (the part everyone knows): it starts a
   few seconds before it, flies through it and ends a couple of bars after, about 20 to 35 seconds. The
   drop is found by itself; if it picks the wrong part, type the drop's time (m:ss) next to that level.
   It's fast and hard: a thing to dodge on every beat through the drop, and the course never goes in a

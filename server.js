@@ -1824,11 +1824,48 @@ function glLegend() {
     return { list: list.slice(0, 12), reset };
 }
 const GL_LEVELS = 20;
+// The level list: one song a level, slowest first. Only the names live here: you add your own song files,
+// and each goes to its level by its name (any of "match", as whole words, in the file's name).
+const GL_SONG_LIST = [
+    { title: 'One More Time', artist: 'Daft Punk', bpm: 123, match: ['one more time'] },
+    { title: 'Titanium', artist: 'David Guetta & Sia', bpm: 126, match: ['titanium'] },
+    { title: 'Levels', artist: 'Avicii', bpm: 126, match: ['levels'] },
+    { title: 'We Found Love', artist: 'Rihanna & Calvin Harris', bpm: 128, match: ['we found love'] },
+    { title: 'I Gotta Feeling', artist: 'Black Eyed Peas', bpm: 128, match: ['gotta feeling', 'gotta feelin'] },
+    { title: 'Blue (Da Ba Dee)', artist: 'Eiffel 65', bpm: 128, match: ['da ba dee', 'dabadee', 'eiffel 65', 'eiffel65'] },
+    { title: 'Animals', artist: 'Martin Garrix', bpm: 128, match: ['animals'] },
+    { title: 'Give Me Everything', artist: 'Pitbull', bpm: 129, match: ['give me everything'] },
+    { title: "Don't You Worry Child", artist: 'Swedish House Mafia', bpm: 129, match: ['worry child'] },
+    { title: 'Party Rock Anthem', artist: 'LMFAO', bpm: 130, match: ['party rock'] },
+    { title: "Boy's a liar Pt. 2", artist: 'PinkPantheress & Ice Spice', bpm: 133, match: ['boys a liar', 'boy s a liar'] },
+    { title: 'Sandstorm', artist: 'Darude', bpm: 136, match: ['sandstorm', 'sand storm'] },
+    { title: 'Better Off Alone', artist: 'Alice Deejay', bpm: 137, match: ['better off alone'] },
+    { title: "L'Amour Toujours", artist: "Gigi D'Agostino", bpm: 139, match: ['lamour toujours', 'l amour toujours', 'amour toujours'] },
+    { title: 'Zombie Nation', artist: 'Kernkraft 400', bpm: 140, match: ['zombie nation', 'kernkraft'] },
+    { title: 'Everytime We Touch', artist: 'Cascada', bpm: 142, match: ['everytime we touch', 'every time we touch'] },
+    { title: 'Mr. Brightside', artist: 'The Killers', bpm: 148, match: ['brightside', 'bright side'] },
+    { title: 'Shake It Off', artist: 'Taylor Swift', bpm: 160, match: ['shake it off'] },
+    { title: 'good 4 u', artist: 'Olivia Rodrigo', bpm: 167, match: ['good 4 u', 'good4u'] },
+    { title: 'Blinding Lights', artist: 'The Weeknd', bpm: 171, match: ['blinding lights'] },
+];
+// which level a song file is for (by its file name or the name you gave it), or -1
+const glNorm = v => ' ' + String(v || '').toLowerCase().replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+function glLevelOf(file, name) {
+    const hay = glNorm(path.basename(String(file || ''), path.extname(String(file || '')))) + glNorm(name);
+    let best = -1, bestLen = 0;
+    GL_SONG_LIST.forEach((s, i) => { for (const m of s.match) { const k = glNorm(m); if (hay.includes(k) && k.length > bestLen) { best = i; bestLen = k.length; } } });
+    return best;
+}
 const glSongs = () => Array.from({ length: GL_LEVELS }, (_, i) => { const f = Array.isArray(settings.glSongs) ? settings.glSongs[i] : ''; return typeof f === 'string' && soundFilePath(f) ? f : ''; });
 // where the drop is in each level's song (seconds; null: the game finds it), and where the game found it
 const glDrops = () => Array.from({ length: GL_LEVELS }, (_, i) => { const v = Array.isArray(settings.glDrops) ? settings.glDrops[i] : null; return Number.isFinite(v) && v >= 0 ? v : null; });
 const glFound = () => { const f = settings.glFound && typeof settings.glFound === 'object' ? settings.glFound : {}; return Object.fromEntries(glSongs().filter(x => x && Number.isFinite(f[x])).map(x => [x, f[x]])); };
-const glOptions = () => ({ drops: glDrops(), found: glFound(), songs: glSongs(), len: Number.isFinite(settings.glLen) ? settings.glLen : 45, goal: typeof settings.glGoal === 'string' ? settings.glGoal : 'BEAT ALL 20 LEVELS', vol: settings.glVol || { all: .8, fly: 1, lvl: 1, gift: 1 }, sens: Number.isFinite(settings.glSens) ? settings.glSens : 1.4 });
+// the name shown in the game for each level's song: the list's name if the file is that song, or else the file's own name
+function glTitles() {
+    const names = Object.fromEntries(listSounds().filter(x => x.custom).map(x => [x.file, x.name]));
+    return glSongs().map((f, i) => !f ? '' : glLevelOf(f, names[f]) === i ? `${GL_SONG_LIST[i].title} · ${GL_SONG_LIST[i].artist}` : String(names[f] || path.basename(f, path.extname(f))).slice(0, 80));
+}
+const glOptions = () => ({ list: GL_SONG_LIST.map(({ title, artist, bpm }) => ({ title, artist, bpm })), titles: glTitles(), drops: glDrops(), found: glFound(), songs: glSongs(), len: Number.isFinite(settings.glLen) ? settings.glLen : 45, goal: typeof settings.glGoal === 'string' ? settings.glGoal : 'BEAT ALL 20 LEVELS', vol: settings.glVol || { all: .8, fly: 1, lvl: 1, gift: 1 }, sens: Number.isFinite(settings.glSens) ? settings.glSens : 1.4 });
 let glSeen = 0;
 setInterval(() => { if (status.gl?.open && Date.now() - glSeen > 9000) setStatus({ gl: { ...status.gl, open: false } }); }, 3000);
 function openGlWindow() {
@@ -2455,6 +2492,18 @@ const routes = {
         settings.glFound = Object.fromEntries([...keep, [f, Math.round(at * 10) / 10]]);
         saveSettings();
         return { ok: true };
+    },
+    // put song files on their levels by name: the files just added (any that match no song go on the first
+    // level without one), or with no list, every song you've added that matches a level
+    'POST /api/gl/match': b => {
+        const names = Object.fromEntries(listSounds().filter(x => x.custom).map(x => [x.file, x.name]));
+        const only = Array.isArray(b.files) ? b.files.map(String).filter(f => names[f] !== undefined) : null;
+        const songs = glSongs(), placed = [];
+        for (const f of only || Object.keys(names)) { const i = glLevelOf(f, names[f]); if (i >= 0) { songs[i] = f; placed.push({ file: f, level: i + 1, matched: true }); } }
+        if (only) for (const f of only) if (!placed.some(x => x.file === f)) { const i = songs.indexOf(''); if (i >= 0) { songs[i] = f; placed.push({ file: f, level: i + 1, matched: false }); } }
+        settings.glSongs = songs; saveSettings();
+        const o = glOptions(); broadcast('gl', { kind: 'options', ...o });
+        return { ...o, placed };
     },
     'POST /api/gl/options': b => {
         if (Array.isArray(b.songs)) settings.glSongs = Array.from({ length: GL_LEVELS }, (_, i) => { const f = String(b.songs[i] || ''); return soundFilePath(f) ? f : ''; });

@@ -2169,22 +2169,25 @@ function renderConnector() {
         <p class="wide" style="margin:0"><span class="pill" id="glState">${g2.open ? `Open: level ${g2.level} of 20` : 'Not open'}</span></p>
         <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="The words at the top of the game, over the level">Top line <input type="text" id="glGoal" maxlength="60" style="width:260px" placeholder="e.g. STREAM ENDS WHEN I BEAT THE GAME"></label>
           <button class="small ghost danger" id="glReset" title="Start again from level 1" style="margin-left:auto">Back to level 1</button></div>
-        <div class="wide"><b>Songs</b> <span class="hint">Pick a song for each level. Add your own song files (mp3, wav, ogg or m4a, up to 15 MB) with <b>Add songs</b>; they stay on this PC. A level with no song gets a built-in beat. <b>Each level is the part of its song everyone knows:</b> from a few seconds before the drop (or chorus), through it, to a little after. The game finds the drop itself (it shows where, once it has played the level); if it picks the wrong bit, type where the drop starts in the box next to the song (like <b>1:02</b>), or clear it to let the game find it.</span>
+        <div class="wide"><b>Songs</b> <span class="hint">Every level has its song, slowest first, below. Add your copies of the songs (mp3, wav, ogg or m4a, up to 15 MB) with <b>Add songs</b>, all at once if you like: each goes to its level by its file name (like <b>Darude - Sandstorm.mp3</b>). They stay on this PC. You can still pick any song for any level. A level whose song isn't added yet gets a built-in beat at the song's speed. <b>Each level is the part of its song everyone knows:</b> from a few seconds before the drop (or chorus), through it, to a little after. The game finds the drop itself (it shows where, once it has played the level); if it picks the wrong bit, type where the drop starts in the box next to the song (like <b>1:02</b>), or clear it to let the game find it.</span>
           <div class="row" style="margin:8px 0"><button class="small" id="glAdd">Add songs…</button><input type="file" id="glFiles" accept=".mp3,.wav,.ogg,.m4a,audio/*" multiple hidden>
-            <button class="small ghost" id="glFill" title="Puts your added songs on levels 1, 2, 3... in order">Fill levels with my songs</button></div>
+            <button class="small ghost" id="glFill" title="Puts every song you've added on its level, by its name">Match my songs to levels</button><span class="hint" id="glHave"></span></div>
           <div id="glSongs" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px"></div></div>
       </div>
       <p class="hint"><b>How to stream it:</b> press <b>Play Sky Glider</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Sky Glider · Unbound"). Your level, clock and crashes are saved, so next stream you carry on. Gifts sent while the game is closed wait (up to 15 minutes) and happen when you open it. The game shows your gifts top left, one at a time, and the reset gift bottom right.</p>`;
-    let glOpts = { songs: [], len: 45, goal: '' };
+    let glOpts = { songs: [], list: [], goal: '' };
     const songList = () => sounds.filter(x => x.custom);
     const drawSongs = () => {
       const opts = songList().map(x => `<option value="${esc(x.file)}">${esc(x.name)}</option>`).join('');
       const mmss = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
       $('glSongs').innerHTML = Array.from({ length: 20 }, (_, i) => {
         const f = glOpts.songs[i] || '', d = (glOpts.drops || [])[i], fd = f && glOpts.found ? glOpts.found[f] : null;
-        return `<label class="check" style="flex-direction:row;gap:6px;align-items:center"><span style="width:62px">Level ${i + 1}</span><select data-gls="${i}" style="flex:1;min-width:0"><option value="">Built-in beat</option>${opts}</select><input type="text" data-gld="${i}" value="${d != null ? mmss(d) : ''}" placeholder="${fd != null ? 'drop ' + mmss(fd) : 'drop: auto'}" title="Where the drop starts in this song (like 1:02). Leave it empty and the game finds it." style="width:86px" ${f ? '' : 'disabled'}></label>`;
+        const it = (glOpts.list || [])[i];
+        const head = `<div style="display:flex;gap:6px;align-items:baseline;min-width:0"><b style="white-space:nowrap">Level ${i + 1}</b>${it ? `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto" title="${esc(it.title)} · ${esc(it.artist)} · about ${it.bpm} BPM">${esc(it.title)} <span class="hint">${esc(it.artist)}</span></span>` : ''}<span class="pill" style="margin-left:auto;white-space:nowrap;flex-shrink:0;${f ? '' : 'opacity:.6'}">${f ? 'added' : 'not added'}</span></div>`;
+        return `<div style="display:flex;flex-direction:column;gap:3px;min-width:0">${head}<label class="check" style="flex-direction:row;gap:6px;align-items:center"><select data-gls="${i}" style="flex:1;min-width:0"><option value="">Built-in beat</option>${opts}</select><input type="text" data-gld="${i}" value="${d != null ? mmss(d) : ''}" placeholder="${fd != null ? 'drop ' + mmss(fd) : 'drop: auto'}" title="Where the drop starts in this song (like 1:02). Leave it empty and the game finds it." style="width:100px" ${f ? '' : 'disabled'}></label></div>`;
       }).join('');
       document.querySelectorAll('[data-gls]').forEach(sel => { sel.value = glOpts.songs[+sel.dataset.gls] || ''; sel.onchange = () => saveSongs(); });
+      $('glHave').textContent = `${glOpts.songs.filter(Boolean).length} of 20 levels have their song`;
       document.querySelectorAll('[data-gld]').forEach(inp => { inp.onchange = () => saveDrops(); });
     };
     // "1:02", "62" or "1:02.5" → seconds; empty → the game finds it
@@ -2209,12 +2212,18 @@ function renderConnector() {
         catch (err) { toast(`${f.name}: ${err.message}`, true); }
       }
       if (!added.length) return;
-      // put the new songs on the first levels that have none
-      const songs = Array.from({ length: 20 }, (_, i) => glOpts.songs[i] || '');
-      for (const f of added) { const i = songs.indexOf(''); if (i < 0) break; songs[i] = f; }
-      setTimeout(() => saveSongs(songs), 300);
+      // each new song goes to its level by its name (one that matches no song: the first level without one)
+      setTimeout(() => matchSongs(added), 400);
     };
-    $('glFill').onclick = () => { const l = songList(); if (!l.length) return toast('Add some songs first', true); saveSongs(Array.from({ length: 20 }, (_, i) => l[i % l.length].file)); };
+    const matchSongs = async files => {
+      try {
+        const r = await api('/api/gl/match', files ? { files } : {}); glOpts = r; drawSongs();
+        const hit = r.placed.filter(x => x.matched), miss = r.placed.filter(x => !x.matched);
+        if (!r.placed.length) return toast(files ? 'No empty level left for those songs: pick their levels below' : 'None of your songs match a level by name', true);
+        toast(hit.map(x => `Level ${x.level}: ${(r.list[x.level - 1] || {}).title}`).concat(miss.map(x => `Level ${x.level}: ${x.file.replace(/^custom\//, '')} (no name match)`)).join(' · '));
+      } catch (e) { toast(e.message, true); }
+    };
+    $('glFill').onclick = () => { if (!songList().length) return toast('Add some songs first', true); matchSongs(); };
     $('glReset').onclick = async () => { if (!confirm('Back to level 1?')) return; try { await api('/api/gl/level1', {}); toast('Back to level 1'); } catch (e) { toast(e.message, true); } };
   } else if (game.connector === 'keepquiet') {
     const k = status.kq || {};
