@@ -1726,18 +1726,19 @@ function loop(ts) {
     // the beats: whatever's on this beat lights up as you pass it
     if (performance.now() >= autoUntil) { const o = crashed(); if (o) crash(o); }
     if (state === 'fly' && st >= song.len) clearLevelDone();
-    // the last 15 seconds: count them down
-    const left = Math.ceil(song.len - st);
-    if (left > 0) { $('left').hidden = false; $('leftN').textContent = left; $('left').classList.toggle('red', left <= 3); } else $('left').hidden = true;
   } else if (state === 'crash') {
     if (crashBits) for (const b of crashBits.bits) { b.v.y -= 14 * dt; b.m.position.addScaledVector(b.v, dt); b.m.rotation.x += b.w.x * dt; b.m.rotation.y += b.w.y * dt; }
-    if (t - stT > 1.1) { $('left').hidden = true; resetGlider(); state = 'throw'; stT = now(); }
+    if (t - stT > 1.1) { resetGlider(); state = 'throw'; stT = now(); }
   } else if (state === 'end') {
     Gd += SPEED * dt; P.y = lerp(P.y, 1.5, dt); P.bank = lerp(P.bank, 0, dt * 3); placeGlider();
   } else if (state === 'clear') {
     Gd += SPEED * dt; P.y += dt * 2; placeGlider();
     if (t - stT > 2.4 && level < LEVELS) { startLevel(level + 1); }
   }
+  // the plane at the top: the seconds of autopilot left (only while it's on)
+  const autoLeft = Math.ceil((autoUntil - performance.now()) / 1000);
+  if (autoLeft > 0 && state !== 'end' && state !== 'title') { $('left').hidden = false; $('leftN').textContent = autoLeft; $('left').classList.toggle('red', autoLeft <= 3); }
+  else $('left').hidden = true;
   // a little pulse on every beat of the song, and the flash of whatever was on it
   const st = songTime();
   if (song && src) {

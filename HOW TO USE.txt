@@ -128,7 +128,8 @@ SKY GLIDER (Unbound's own paper glider game)
   rainbows come down out of the sky and light up band by band, towers jump, paper planes loop about.
   Everything in your way is white ruled paper and sits on the song's beats: on its beat, just as you fly
   past it, colour splashes over it. Crash and a hand throws you again from the start of the song. The
-  paper plane at the top counts down the seconds left in the level.
+  paper plane at the top counts down the seconds of autopilot left (it only shows while autopilot
+  is on).
   LEVELS: 1 rings and tunnels, 2 walls with shaped holes, 3 triangles and stars, 4 slabs to fly over and
   under, 5 gears, stars and flowers, 6 funnels, scissors and blocks, 7 hearts, windows and paper darts,
   8 winter, 9 the sea, 10 atoms and space, 11 the castle, 12 the windmill sky, 13 round signs,
