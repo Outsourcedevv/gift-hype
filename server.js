@@ -8,6 +8,7 @@
 //   keepquiet  - Keep Quiet, Unbound's own runner: a spider chases you, louder = faster (public/keepquiet.html)
 //   ocean      - Drink the Ocean, Unbound's own game: drink a lagoon dry with a straw (public/ocean.html)
 //   rooftop    - Rooftop Runner, Unbound's own free-runner: run up a skyscraper floor by floor (public/rooftop.html)
+//   glider     - Sky Glider, Unbound's own flying game: each level is a song, dodge to the beat (public/glider.html)
 //   keys      - key presses sent to whatever window is in front (works in many PC games)
 //   none      - sounds and overlay only
 //
@@ -157,7 +158,7 @@ function normalizeGame(g) {
         // Cover picture on the games screen: '' (none), 'file:<name>' (uploaded, in data/covers)
         // or a link to an official store picture (downloaded once, then kept in data/covers).
         cover: typeof g.cover === 'string' && (/^file:[\w.-]+$/.test(g.cover) || isCoverUrl(g.cover)) ? g.cover : '',
-        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean', 'rooftop'].includes(g.connector) ? g.connector : 'none',
+        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean', 'rooftop', 'glider'].includes(g.connector) ? g.connector : 'none',
         // serverFolder: a server found on this PC; its RCON port and password are read from its
         // server.properties. Without one, host/port/password are used as typed.
         // single: a singleplayer world (world = its folder name in .minecraft/saves) instead of a server
@@ -486,6 +487,41 @@ function rrCover() {
     } catch { return ''; }
 }
 const makeRrGame = (name = 'Rooftop Runner') => normalizeGame({ id: newId(), name, connector: 'rooftop', cover: rrCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(RR_RULES) }] });
+// ---------- Sky Glider: fly a paper glider through a sky of paper things (Unbound's own game, public/glider.html) ----------
+// 20 levels, each one a song: the level is built on the song's beats. Gifts slap you (the level starts
+// again), take you up and down levels, put you on autopilot, spin the wheel or start the reset (back to level 1).
+const GL_RULES = [
+    { gift: 'Rose', sound: 'builtin/bonk.mp3', label: 'Slap restart', actions: [{ type: 'glSlap' }] },
+    { gift: 'Finger Heart', sound: 'builtin/boing.mp3', label: 'Up 1 level', actions: [{ type: 'glUp', amount: 1 }] },
+    { gift: 'Paper Crane', sound: 'builtin/whoosh.mp3', label: 'Autopilot for 10s', actions: [{ type: 'glAuto', seconds: 10 }] },
+    { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: 'Down 1 level', actions: [{ type: 'glDown', amount: 1 }] },
+    { gift: 'Corgi', sound: 'builtin/boing.mp3', label: 'Spin the wheel', perCount: false, actions: [{ type: 'glWheel', slices: null }] },
+    { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'Back to level 1 in 60s', perCount: false, actions: [{ type: 'glReset', seconds: 60 }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you', perCount: false, actions: [{ type: 'glSave' }] },
+    { gift: 'Interstellar', sound: 'builtin/nooo.mp3', label: 'Back to level 1 (no save)', perCount: false, actions: [{ type: 'glLevel1' }] },
+];
+const GL_SLICE_KINDS = { up: { amount: 1, min: 1, max: 20 }, down: { amount: 1, min: 1, max: 20 }, autopilot: { amount: 10, min: 1, max: 300 }, reset: { amount: 60, min: 5, max: 600 }, slap: {}, instant: {}, text: {} };
+const GL_WHEEL_DEFAULT = [{ kind: 'up', amount: 1 }, { kind: 'down', amount: 1 }, { kind: 'slap' }, { kind: 'autopilot', amount: 10 }, { kind: 'down', amount: 2 }, { kind: 'up', amount: 2 }];
+GL_RULES.find(r => r.gift === 'Corgi').actions[0].slices = GL_WHEEL_DEFAULT;
+function glSlices(a) {
+    if (!Array.isArray(a.slices)) return GL_WHEEL_DEFAULT.map(x => ({ ...x }));
+    return a.slices.filter(x => x && GL_SLICE_KINDS[x.kind]).slice(0, 16).map(x => {
+        const k = GL_SLICE_KINDS[x.kind], out = { kind: x.kind };
+        if (k.min != null) out.amount = Math.max(k.min, Math.min(k.max, Math.round(+x.amount || k.amount)));
+        if (x.kind === 'text') out.text = String(x.text || '').slice(0, 40) || 'Nothing';
+        return out;
+    });
+}
+const GL_FILE = path.join(DATA, 'glider.json');
+function glCover() {
+    try {
+        fs.mkdirSync(COVERS_DIR, { recursive: true });
+        const to = path.join(COVERS_DIR, 'glider.jpg'), from = path.join(ROOT, 'public', 'img', 'game-glider.jpg');
+        if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+        return fs.existsSync(to) ? 'file:glider.jpg' : '';
+    } catch { return ''; }
+}
+const makeGlGame = (name = 'Sky Glider') => normalizeGame({ id: newId(), name, connector: 'glider', cover: glCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(GL_RULES) }] });
 const KQ_FILE = path.join(DATA, 'keepquiet.json');
 function kqCover() {
     try {
@@ -752,6 +788,11 @@ if (!settings.oceanRemoveCoins) {
 if (!settings.rrGame) {
     if (!Object.values(games).some(g => g.connector === 'rooftop')) { const r = makeRrGame(); games[r.id] = r; saveGame(r); }
     settings.rrGame = true; saveSettings();
+}
+// Sky Glider is added once (2.70)
+if (!settings.glGame) {
+    if (!Object.values(games).some(g => g.connector === 'glider')) { const r = makeGlGame(); games[r.id] = r; saveGame(r); }
+    settings.glGame = true; saveSettings();
 }
 // Keep Quiet is added once too
 if (!settings.kqGame) {
@@ -1542,6 +1583,7 @@ async function runAction(game, a, ctx) {
     if (game.connector === 'keepquiet' && /^kq/.test(a.type)) return kqAction(a, ctx);
     if (game.connector === 'ocean' && /^ocean/.test(a.type)) return oceanAction(a, ctx);
     if (game.connector === 'rooftop' && /^rr/.test(a.type)) return rrAction(a, ctx);
+    if (game.connector === 'glider' && /^gl/.test(a.type)) return glAction(a, ctx);
     if (a.type === 'command') {
         if (game.connector !== 'minecraft') return;
         for (let i = 0; i < times; i++) await mc(fill(a.command || '', ctx)).catch(e => log(`Command failed: ${e.message}`));
@@ -1726,6 +1768,73 @@ function openRrWindow() {
     spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
         { stdio: 'ignore', detached: true }).on('error', e => log(`Rooftop Runner's window couldn't open: ${e.message}`)).unref();
 }
+// A Sky Glider gift action, sent to the game's window (kept 15 minutes, like Rooftop Runner's)
+let glSeq = Date.now();
+const glLog = [];
+function glSend(ev) {
+    const e = { ...ev, seq: ++glSeq, at: Date.now() };
+    glLog.push(e);
+    while (glLog.length > 3000 || (glLog.length && Date.now() - glLog[0].at > 15 * 60e3)) glLog.shift();
+    broadcast('gl', e);
+}
+function glAction(a, ctx) {
+    const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
+    const base = { from: ctx.from, avatar: ctx.avatar || null, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
+    if (!status.gl?.open) log('Sky Glider is not open: the gift waits (up to 15 minutes) and happens when you open it (Play Sky Glider in Unbound).');
+    const amt = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v || d)));
+    if (a.type === 'glUp' || a.type === 'glDown') { const k = Math.min(40, amt(a.amount, 1, 40, 1) * n); glSend({ ...base, kind: 'levels', amount: a.type === 'glUp' ? k : -k }); }
+    else if (a.type === 'glSlap') glSend({ ...base, kind: 'slap' });
+    else if (a.type === 'glAuto') glSend({ ...base, kind: 'autopilot', seconds: Math.min(300, amt(a.seconds, 1, 300, 10) * n) });
+    else if (a.type === 'glWheel') { const slices = glSlices(a); for (let k = 0; k < Math.min(n, 5); k++) glSend({ ...base, kind: 'wheel', slices }); }
+    else if (a.type === 'glLevel1') glLevel1(`${ctx.from}'s reset`, ctx.from, ctx.avatar || null);
+    // (glReset / glSave: the reset countdown does those)
+}
+function glLevel1(why, by = null, avatar = null) {
+    try { const st = readJson(GL_FILE, {}); writeJson(GL_FILE, { ...st, level: 1, at: Date.now() }); } catch { }
+    glSend({ kind: 'level1', why: why || null, by, avatar });
+    log(`Sky Glider: back to level 1${why ? ` (${why})` : ''}.`);
+}
+function glWheelLanded(b) {
+    const game = Object.values(games).find(g => g.connector === 'glider'); if (!game) return { ok: false };
+    const from = String(b.from || 'Someone').slice(0, 60), secs = Math.max(5, Math.min(600, Math.round(+b.amount || 60)));
+    if (b.kind === 'reset') {
+        const ev = dropperResetGift(game, { actions: [{ type: 'glReset', seconds: secs }] }, from, b.avatar || null);
+        const rr = rulesOf(game).find(r => r.actions.some(x => x.type === 'glReset')), f = rr && pickSound(rr.sound);
+        if (ev === 'started' && f) broadcast('play', { file: f, volume: rr.volume * settings.masterVolume, id: 'reset', loopFor: dropperReset.total });
+        log(`Sky Glider wheel (${from}): back to level 1 in ${secs}s${ev && ev !== 'started' ? ` (${ev})` : ''}`);
+        return { ok: true, event: ev };
+    }
+    if (b.kind === 'instant') { glLevel1(`${from}'s wheel`, from, b.avatar || null); return { ok: true }; }
+    return { ok: false };
+}
+// the gifts the game shows, one at a time, top left (SLAP RESTART, AUTOPILOT...), and the reset gift (bottom right)
+function glLegend() {
+    const game = Object.values(games).find(g => g.id === settings.activeGame && g.connector === 'glider') || Object.values(games).find(g => g.connector === 'glider');
+    if (!game) return { list: [], reset: null };
+    const LABEL = { glSlap: 'SLAP RESTART', glUp: 'UP 1 LEVEL', glDown: 'DOWN LEVEL', glAuto: 'AUTOPILOT', glWheel: 'WHEEL SPIN', glReset: 'RESET', glSave: 'SAVE', glLevel1: 'RESET NO SAVE' };
+    const list = []; let reset = null;
+    for (const r of giftRules(game)) {
+        const a = r.actions.find(x => LABEL[x.type]); if (!a || r.gift === 'Follow' || r.gift === '*') continue;
+        const image = findGift(r.gift)?.image || r.image || null;
+        let label = LABEL[a.type];
+        if ((a.type === 'glUp' || a.type === 'glDown') && (+a.amount || 1) > 1) label = `${a.type === 'glUp' ? 'UP' : 'DOWN'} ${+a.amount} LEVELS`;
+        list.push({ label, image, gift: r.gift });
+        if (a.type === 'glReset' && !reset) reset = { image, gift: r.gift };
+    }
+    return { list: list.slice(0, 12), reset };
+}
+const GL_LEVELS = 20;
+const glSongs = () => Array.from({ length: GL_LEVELS }, (_, i) => { const f = Array.isArray(settings.glSongs) ? settings.glSongs[i] : ''; return typeof f === 'string' && soundFilePath(f) ? f : ''; });
+const glOptions = () => ({ songs: glSongs(), len: Number.isFinite(settings.glLen) ? settings.glLen : 45, goal: typeof settings.glGoal === 'string' ? settings.glGoal : 'BEAT ALL 20 LEVELS', vol: settings.glVol || { all: .8, fly: 1, lvl: 1, gift: 1 }, sens: Number.isFinite(settings.glSens) ? settings.glSens : 1.4 });
+let glSeen = 0;
+setInterval(() => { if (status.gl?.open && Date.now() - glSeen > 9000) setStatus({ gl: { ...status.gl, open: false } }); }, 3000);
+function openGlWindow() {
+    const url = `http://localhost:${settings.port}/glider`;
+    if (NO_OPEN) return;
+    if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
+    spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
+        { stdio: 'ignore', detached: true }).on('error', e => log(`Sky Glider's window couldn't open: ${e.message}`)).unref();
+}
 function kqLevel1(why) {
     try { const st = readJson(KQ_FILE, {}); writeJson(KQ_FILE, { ...st, level: 1, at: Date.now() }); } catch { }
     broadcast('kq', { kind: 'level1', why: why || null });
@@ -1799,7 +1908,7 @@ function resetPublic() {
     return { active: true, secondsLeft: Math.min(dropperReset.total, left), warn: left > dropperReset.total, total: dropperReset.total, saveGift: dropperReset.save, by: dropperReset.by, avatar: dropperReset.avatar || null };
 }
 // the reset and the save: the Dropper's / Wipeout's, and Bubble Wrap's (there a reset brings the whole sheet back)
-const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'rrReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'rrSave']);
+const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'rrReset', 'glReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'rrSave', 'glSave']);
 function saveGiftOf(game) {
     const r = giftRules(game).find(x => x.actions.some(a => SAVE_TYPES.has(a.type)));
     return r ? { name: r.gift, image: findGift(r.gift)?.image || r.image || null } : null;
@@ -1812,18 +1921,19 @@ function dropperResetGift(game, rule, from, avatar = null) {
         const secs = Math.max(5, Math.min(600, Math.round(+reset.seconds || 60)));
         // (Drink the Ocean: "THE KRAKEN IS COMING!" for 5 seconds first, then the countdown starts)
         const warn = game.connector === 'ocean' ? 5 : 0;
-        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean', rr: game.connector === 'rooftop' };
+        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean', rr: game.connector === 'rooftop', gl: game.connector === 'glider' };
         clearInterval(resetTicker);
         resetTicker = setInterval(() => {
             if (!dropperReset) return clearInterval(resetTicker);
             if (Date.now() >= dropperReset.endsAt) {
-                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean, rr = dropperReset.rr; dropperReset = null; clearInterval(resetTicker);
+                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean, rr = dropperReset.rr, gl = dropperReset.gl; dropperReset = null; clearInterval(resetTicker);
                 broadcast('stopSound', { id: 'reset' });
                 broadcast('reset', { active: false, event: 'done', by, avatar: av });
                 if (bubble) bubbleNewSheet(`${by}'s reset ran out`);
                 if (kq) kqLevel1(`${by}'s reset ran out`);
                 if (ocean) oceanLevel1(`${by}'s reset ran out`, by, av);
                 if (rr) rrFloor1(`${by}'s reset ran out`, by, av);
+                if (gl) glLevel1(`${by}'s reset ran out`, by, av);
                 return;
             }
             broadcast('reset', resetPublic());
@@ -1863,7 +1973,7 @@ async function handleGift(giftName, count, from, image, coins, avatar = null, fo
     log(`${from} ${entry.event === 'follow' ? 'followed you' : entry.event === 'key' ? `pressed ${giftName}` : `sent ${count > 1 ? count + ' x ' : ''}${giftName}`}${rule ? ` -> ${entry.did}` : ' (nothing set up for it)'}`);
     if (!rule) return;
 
-    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' ? dropperResetGift(game, rule, from, avatar) : null;
+    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' ? dropperResetGift(game, rule, from, avatar) : null;
     // a reset's sound plays on (looping) for the whole countdown, until it's saved or runs out
     const soundFile = pickSound(rule.sound);
     // the part that plays: the gift's own cut (not for random sounds: each is a different file), and the
@@ -2313,6 +2423,37 @@ const routes = {
         broadcast('rr', { kind: 'options', ...o });
         return o;
     },
+    // Sky Glider: the run (level, clock, crashes, who trolled and who saved), its window, its options (the songs)
+    'GET /api/gl/state': () => readJson(GL_FILE, { level: 1 }),
+    'POST /api/gl/save': b => {
+        const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
+        const names = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 20).map(([k, v]) => [String(k).slice(0, 60), Math.round(n(v, 0, 1e9, 0))]));
+        writeJson(GL_FILE, { level: Math.round(n(b.level, -19, GL_LEVELS, 1)), time: n(b.time, 0, 1e7, 0), deaths: Math.round(n(b.deaths, 0, 1e7, 0)), saves: Math.round(n(b.saves, 0, 1e6, 0)), running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), at: Date.now() });
+        return { ok: true };
+    },
+    'POST /api/gl/hello': b => {
+        glSeen = Date.now();
+        const next = { open: true, level: Number.isFinite(+b.level) ? Math.round(+b.level) : 1, deaths: Math.max(0, Math.round(+b.deaths || 0)) };
+        if (!status.gl?.open || status.gl.level !== next.level || status.gl.deaths !== next.deaths) setStatus({ gl: next });
+        return { ok: true };
+    },
+    'POST /api/gl/missed': b => { const after = +b.after || 0; return { seq: glSeq, events: after > 0 ? glLog.filter(e => e.seq > after) : [] }; },
+    'POST /api/gl/open': () => { openGlWindow(); return { ok: true }; },
+    'POST /api/gl/level1': () => { glLevel1(); return { ok: true }; },
+    'POST /api/gl/wheel': b => glWheelLanded(b || {}),
+    'GET /api/gl/legend': () => glLegend(),
+    'GET /api/gl/options': () => glOptions(),
+    'POST /api/gl/options': b => {
+        if (Array.isArray(b.songs)) settings.glSongs = Array.from({ length: GL_LEVELS }, (_, i) => { const f = String(b.songs[i] || ''); return soundFilePath(f) ? f : ''; });
+        if (b.len !== undefined && Number.isFinite(+b.len)) settings.glLen = Math.max(0, Math.min(600, Math.round(+b.len)));
+        if (typeof b.goal === 'string') settings.glGoal = b.goal.slice(0, 60);
+        if (b.vol && typeof b.vol === 'object') settings.glVol = Object.fromEntries(['all', 'fly', 'lvl', 'gift'].map(k => [k, Number.isFinite(+b.vol[k]) ? Math.max(0, Math.min(1, +b.vol[k])) : 1]));
+        if (b.sens !== undefined && Number.isFinite(+b.sens)) settings.glSens = Math.max(.4, Math.min(2.5, +b.sens));
+        saveSettings();
+        const o = glOptions();
+        broadcast('gl', { kind: 'options', ...o });
+        return o;
+    },
     'POST /api/kq/level1': () => { kqLevel1(); return { ok: true }; },
     'POST /api/kq/wheel': b => kqWheelLanded(b || {}),
     'GET /api/kq/options': () => kqOptions(),
@@ -2341,6 +2482,7 @@ const routes = {
     'POST /api/games/new': b => {
         if (b.connector === 'bubblewrap') { const bg = makeBubbleGame(String(b.name || 'Bubble Wrap').slice(0, 60)); games[bg.id] = bg; saveGame(bg); setActive(bg.id); return { ok: true, id: bg.id }; }
         if (b.connector === 'keepquiet') { const kg = makeKqGame(String(b.name || 'Keep Quiet').slice(0, 60)); games[kg.id] = kg; saveGame(kg); setActive(kg.id); return { ok: true, id: kg.id }; }
+        if (b.connector === 'glider') { const gg = makeGlGame(String(b.name || 'Sky Glider').slice(0, 60)); games[gg.id] = gg; saveGame(gg); setActive(gg.id); return { ok: true, id: gg.id }; }
         if (b.connector === 'rooftop') { const rg = makeRrGame(String(b.name || 'Rooftop Runner').slice(0, 60)); games[rg.id] = rg; saveGame(rg); setActive(rg.id); return { ok: true, id: rg.id }; }
         if (b.connector === 'ocean') { const og = makeOceanGame(String(b.name || 'Drink the Ocean').slice(0, 60)); games[og.id] = og; saveGame(og); setActive(og.id); return { ok: true, id: og.id }; }
         const g = normalizeGame({ id: newId(), name: b.name || 'New game', connector: b.connector || 'none', cover: /minecraft/i.test(b.name || '') && b.connector === 'minecraft' ? MINECRAFT_COVER : '', rules: [] });
@@ -2525,7 +2667,7 @@ function allowed(req) {
     return true;
 }
 
-const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html', '/rooftop': 'rooftop.html' };
+const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html', '/rooftop': 'rooftop.html', '/glider': 'glider.html' };
 
 // ---------- Covers ----------
 const coverVersion = g => g.cover ? crypto.createHash('md5').update(g.cover).digest('hex').slice(0, 8) : '';

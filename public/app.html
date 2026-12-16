@@ -1105,6 +1105,7 @@ ubIntro.start();
       <button class="type" data-ntype="bubblewrap" role="radio"><b>Bubble Wrap</b><span>Unbound's own game: pop 1,000,000 bubbles while gifts help and troll you.</span></button>
       <button class="type" data-ntype="ocean" role="radio"><b>Drink the Ocean</b><span>Unbound's own game: drink a whole lagoon dry with a straw while gifts pour water back in.</span></button>
       <button class="type" data-ntype="rooftop" role="radio"><b>Rooftop Runner</b><span>Unbound's own free-runner: run, jump, slide and wall run up a skyscraper while gifts drag you down floors.</span></button>
+      <button class="type" data-ntype="glider" role="radio"><b>Sky Glider</b><span>Unbound's own flying game: steer a paper glider with the mouse through 20 levels, each one a song, while gifts slap you and drag you down levels.</span></button>
       <button class="type" data-ntype="keepquiet" role="radio"><b>Keep Quiet</b><span>Unbound's own horror runner: a spider chases you, and gifts make noise that makes her faster.</span></button>
     </div>
     <p class="hint">You can give it a cover picture after it's made.</p>
@@ -1894,6 +1895,11 @@ function renderStatus() {
     dot = r?.open ? 'on' : '';
     text = r?.open ? `Rooftop Runner is open: floor ${r.floor} of ${r.target}` : 'Rooftop Runner: press Play Rooftop Runner';
   }
+  else if (c === 'glider') {
+    const g2 = status.gl;
+    dot = g2?.open ? 'on' : '';
+    text = g2?.open ? `Sky Glider is open: level ${g2.level} of 20` : 'Sky Glider: press Play Sky Glider';
+  }
   else if (c === 'keepquiet') {
     const k = status.kq;
     dot = k?.open ? 'on' : '';
@@ -1915,6 +1921,11 @@ function renderStatus() {
     if ($('rrState')) $('rrState').textContent = r.open ? `Open: floor ${r.floor} of ${r.target} · ${r.deaths || 0} deaths` : 'Not open';
     if ($('playRr')) $('playRr').textContent = r.open ? 'Rooftop Runner is open' : 'Play Rooftop Runner';
   }
+  if (c === 'glider') {
+    const g2 = status.gl || {};
+    if ($('glState')) $('glState').textContent = g2.open ? `Open: level ${g2.level} of 20 · ${g2.deaths || 0} crashes` : 'Not open';
+    if ($('playGl')) $('playGl').textContent = g2.open ? 'Sky Glider is open' : 'Play Sky Glider';
+  }
   if (c === 'keepquiet') {
     const k = status.kq || {};
     if ($('kqState')) $('kqState').textContent = k.open ? `Open: level ${k.level} (best ${k.best}${k.deepest < 1 ? `, deepest ${k.deepest}` : ''})` : 'Not open';
@@ -1935,7 +1946,7 @@ function renderStatus() {
 }
 
 // ----- Games screen (covers) and the game page -----
-const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner' };
+const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner', glider: 'Sky Glider' };
 let view = 'home';
 const coverHtml = g => g.cover
   ? `<img src="/cover/${encodeURIComponent(g.id)}?v=${g.cover}" alt="" onerror="this.outerHTML='<div class=blank>'+this.dataset.name+'</div>'" data-name="${esc(esc(g.name))}">`
@@ -2108,7 +2119,7 @@ connectGiftHype();`;
 function renderConnector() {
   renderPlay();
   // Bubble Wrap is its own game: nothing to pick
-  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop';
+  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider';
   document.querySelectorAll('[data-conn]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.conn === game.connector)));
   const box = $('connBox');
   const m = game.minecraft;
@@ -2151,6 +2162,50 @@ function renderConnector() {
     $('rrClock').onchange = async e => { try { await api('/api/rr/options', { clock: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('rrBob').onchange = async e => { try { await api('/api/rr/options', { bob: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('rrReset').onclick = async () => { if (!confirm('Back to floor 1?')) return; try { await api('/api/rr/floor1', {}); toast('Back to floor 1'); } catch (e) { toast(e.message, true); } };
+  } else if (game.connector === 'glider') {
+    const g2 = status.gl || {};
+    box.innerHTML = `<div class="conn-box">
+        <p class="wide" style="margin:0"><b>Fly a paper glider through the sky.</b> Steer with the mouse through a world of white ruled paper: rings, walls with shaped holes, tunnels, gears, windmills, castles, snowflakes, pirate ships and more, a new set of shapes every level. <b>Each level is a song:</b> everything sits on the song's beats and splashes with colour on its beat, just as you fly past it. Crash and a hand throws you again from the start of the song. 20 levels; Esc pauses.</p>
+        <p class="wide" style="margin:0"><span class="pill" id="glState">${g2.open ? `Open: level ${g2.level} of 20` : 'Not open'}</span></p>
+        <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="How much of each song a level uses">Level length <select id="glLen"><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option><option value="90">1½ minutes</option><option value="0">The whole song</option></select></label>
+          <label class="check" style="flex-direction:row;gap:6px" title="The words at the top of the game, over the level">Top line <input type="text" id="glGoal" maxlength="60" style="width:260px" placeholder="e.g. STREAM ENDS WHEN I BEAT THE GAME"></label>
+          <button class="small ghost danger" id="glReset" title="Start again from level 1" style="margin-left:auto">Back to level 1</button></div>
+        <div class="wide"><b>Songs</b> <span class="hint">Pick a song for each level. Add your own song files (mp3, wav, ogg or m4a, up to 15 MB) with <b>Add songs</b>; they stay on this PC. A level with no song gets a built-in beat.</span>
+          <div class="row" style="margin:8px 0"><button class="small" id="glAdd">Add songs…</button><input type="file" id="glFiles" accept=".mp3,.wav,.ogg,.m4a,audio/*" multiple hidden>
+            <button class="small ghost" id="glFill" title="Puts your added songs on levels 1, 2, 3... in order">Fill levels with my songs</button></div>
+          <div id="glSongs" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px"></div></div>
+      </div>
+      <p class="hint"><b>How to stream it:</b> press <b>Play Sky Glider</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Sky Glider · Unbound"). Your level, clock and crashes are saved, so next stream you carry on. Gifts sent while the game is closed wait (up to 15 minutes) and happen when you open it. The game shows your gifts top left, one at a time, and the reset gift bottom right.</p>`;
+    let glOpts = { songs: [], len: 45, goal: '' };
+    const songList = () => sounds.filter(x => x.custom);
+    const drawSongs = () => {
+      const opts = songList().map(x => `<option value="${esc(x.file)}">${esc(x.name)}</option>`).join('');
+      $('glSongs').innerHTML = Array.from({ length: 20 }, (_, i) => `<label class="check" style="flex-direction:row;gap:6px;align-items:center"><span style="width:62px">Level ${i + 1}</span><select data-gls="${i}" style="flex:1;min-width:0"><option value="">Built-in beat</option>${opts}</select></label>`).join('');
+      document.querySelectorAll('[data-gls]').forEach(sel => { sel.value = glOpts.songs[+sel.dataset.gls] || ''; sel.onchange = () => saveSongs(); });
+    };
+    const saveSongs = async (list) => {
+      const songs = list || [...document.querySelectorAll('[data-gls]')].map(x => x.value);
+      try { glOpts = await api('/api/gl/options', { songs }); drawSongs(); toast('Songs saved'); } catch (e) { toast(e.message, true); }
+    };
+    api('/api/gl/options').then(o => { glOpts = o; if ($('glLen')) { $('glLen').value = String(o.len ?? 45); $('glGoal').value = o.goal || ''; drawSongs(); } }).catch(() => {});
+    $('glLen').onchange = async e => { try { await api('/api/gl/options', { len: +e.target.value }); toast('Level length saved (from the next throw)'); } catch (err) { toast(err.message, true); } };
+    $('glGoal').onchange = async e => { try { await api('/api/gl/options', { goal: e.target.value.trim() }); toast('Top line saved'); } catch (err) { toast(err.message, true); } };
+    $('glAdd').onclick = () => $('glFiles').click();
+    $('glFiles').onchange = async e => {
+      const files = [...e.target.files]; e.target.value = '';
+      const added = [];
+      for (const f of files) {
+        try { const r = await fetch('/api/sounds/upload?name=' + encodeURIComponent(f.name), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: f }); const j = await r.json(); if (!r.ok) throw new Error(j.error); added.push(j.file); toast(`Added ${f.name}`); }
+        catch (err) { toast(`${f.name}: ${err.message}`, true); }
+      }
+      if (!added.length) return;
+      // put the new songs on the first levels that have none
+      const songs = Array.from({ length: 20 }, (_, i) => glOpts.songs[i] || '');
+      for (const f of added) { const i = songs.indexOf(''); if (i < 0) break; songs[i] = f; }
+      setTimeout(() => saveSongs(songs), 300);
+    };
+    $('glFill').onclick = () => { const l = songList(); if (!l.length) return toast('Add some songs first', true); saveSongs(Array.from({ length: 20 }, (_, i) => l[i % l.length].file)); };
+    $('glReset').onclick = async () => { if (!confirm('Back to level 1?')) return; try { await api('/api/gl/level1', {}); toast('Back to level 1'); } catch (e) { toast(e.message, true); } };
   } else if (game.connector === 'keepquiet') {
     const k = status.kq || {};
     box.innerHTML = `<div class="conn-box">
@@ -2213,6 +2268,11 @@ function renderPlay() {
   if (game?.connector === 'rooftop') {
     box.innerHTML = `<button class="hot play-btn" id="playRr" title="Opens Rooftop Runner in a window of its own">${status.rr?.open ? 'Rooftop Runner is open' : 'Play Rooftop Runner'}</button>`;
     $('playRr').onclick = async () => { try { await api('/api/rr/open', {}); toast('Rooftop Runner is opening in its own window'); } catch (e) { toast(e.message, true); } };
+    return;
+  }
+  if (game?.connector === 'glider') {
+    box.innerHTML = `<button class="hot play-btn" id="playGl" title="Opens Sky Glider in a window of its own">${status.gl?.open ? 'Sky Glider is open' : 'Play Sky Glider'}</button>`;
+    $('playGl').onclick = async () => { try { await api('/api/gl/open', {}); toast('Sky Glider is opening in its own window'); } catch (e) { toast(e.message, true); } };
     return;
   }
   if (game?.connector === 'keepquiet') {
@@ -2446,6 +2506,14 @@ const ACTION_TYPES = {
   rrReverse: { label: 'Controls reversed', conn: 'rooftop', desc: 'Forward goes back and left goes right (the mouse still works). More adds more time', fields: { seconds: { label: 'seconds', def: 8, min: 1, max: 120 } } },
   rrReset: { label: 'Back to floor 1 countdown', conn: 'rooftop', desc: 'A countdown starts in the game and on the stream overlay. You\'re trapped in a cage while it counts down. At 0 a vortex sucks you back to floor 1 (the lobby), unless someone sends the save gift. A shield blocks it', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
   rrSave: { label: 'Save from the countdown', conn: 'rooftop', desc: 'Stops the countdown. With no countdown running, you get a shield that blocks the next one' },
+  glSlap: { label: 'Slap restart', conn: 'glider', desc: 'A giant hand swats the glider out of the sky: the level (and its song) starts again' },
+  glUp: { label: 'Up levels', conn: 'glider', desc: 'Takes you up that many levels (to level 20 at most)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 20 } } },
+  glDown: { label: 'Down levels', conn: 'glider', desc: 'Takes you down that many levels. It can go below level 1 (level 0, then the minus levels)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 20 } } },
+  glAuto: { label: 'Autopilot', conn: 'glider', desc: 'The glider flies itself for that long and dodges everything. More autopilot adds more time', fields: { seconds: { label: 'seconds', def: 10, min: 1, max: 300 } } },
+  glWheel: { label: 'Spin the wheel', conn: 'glider', desc: 'A wheel spins in the game (the flight and the song wait while it spins) and lands on one of these at random: each option is one slice, so an option you add twice is twice as likely', fields: { slices: { wheel: 'gl', def: [{ kind: 'up', amount: 1 }, { kind: 'down', amount: 1 }, { kind: 'slap' }, { kind: 'autopilot', amount: 10 }, { kind: 'down', amount: 2 }, { kind: 'up', amount: 2 }] } } },
+  glReset: { label: 'Back to level 1 countdown', conn: 'glider', desc: 'A countdown starts in the game and on the stream overlay. At 0 you go back to level 1, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
+  glSave: { label: 'Save from the countdown', conn: 'glider', desc: 'Stops the countdown. With no countdown running, you get a shield that blocks the next one' },
+  glLevel1: { label: 'Back to level 1 (no save)', conn: 'glider', desc: 'Straight back to level 1, no countdown' },
   bubbleAdd: { label: 'Add bubble wrap', conn: 'bubblewrap', desc: 'Fresh bubble wrap lands round you: that many popped bubbles come back (more left to pop). It can go over 1,000,000 left: then every bubble you pop grows back (still 1 off the count) until it\'s under 1,000,000 again', fields: { amount: { label: 'bubbles', def: 1000, min: 1, max: 1000000 } } },
   bubbleRemove: { label: 'Pop bubbles for you', conn: 'bubblewrap', desc: 'A wave goes out from you and pops that many bubbles (fewer left). More of these stack: each wave runs at the same time on its own bubbles', fields: { amount: { label: 'bubbles', def: 1000, min: 1, max: 1000000 } } },
   bubbleTool: { label: 'Give a tool', conn: 'bubblewrap', desc: 'You get that tool for a while, then go back to the needle (or to the tool you had before, with its time left: a new tool never cancels one). Needle: 1 at a time (worst) · Boots: where you step · Rolling pin: 3 wide · Lawn roller: 5 wide · Steamroller: 11 wide, you drive it (best)', fields: { tool: { label: 'tool', def: 'steam', choices: [['hand', 'Needle (1 at a time)'], ['boots', 'Boots'], ['pin', 'Rolling pin (3 wide)'], ['roller', 'Lawn roller (5 wide)'], ['steam', 'Steamroller (11 wide)']] }, seconds: { label: 'seconds', def: 30, min: 1, max: 3600 } } },
@@ -2468,6 +2536,16 @@ const WHEEL_KINDS = {
   noise: { label: 'Noise', unit: 'noise (1-100)', def: 30, min: 1, max: 100, col: '#e04ab4' },
   text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#ffbf1a' },
 };
+// Sky Glider's wheel
+const GL_WHEEL_KINDS = {
+  up: { label: 'Up levels', unit: 'levels', def: 1, min: 1, max: 20, col: '#2fbf63' },
+  down: { label: 'Down levels', unit: 'levels', def: 1, min: 1, max: 20, col: '#ff4a4a' },
+  slap: { label: 'Slap restart', tip: 'Slapped out of the sky: the level starts again', col: '#e04ab4' },
+  autopilot: { label: 'Autopilot', tip: 'Flies itself, dodging everything', unit: 'seconds', def: 10, min: 1, max: 300, col: '#2f8dff' },
+  reset: { label: 'Reset countdown', tip: 'A countdown, then back to level 1 (the save gift stops it)', unit: 'seconds', def: 60, min: 5, max: 600, col: '#8b5cff' },
+  instant: { label: 'Back to level 1', tip: 'Straight back to level 1', col: '#2a0303' },
+  text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#ffbf1a' },
+};
 // Rooftop Runner's wheel
 const RR_WHEEL_KINDS = {
   up: { label: 'Up floors', unit: 'floors', def: 5, min: 1, max: 99, col: '#2fbf63' },
@@ -2484,7 +2562,7 @@ const RR_WHEEL_KINDS = {
   reverse: { label: 'Controls reversed', tip: 'Forward goes back, left goes right', unit: 'seconds', def: 8, min: 1, max: 120, col: '#e04ab4' },
   text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2f8dff' },
 };
-const wheelKinds = f => f && f.wheel === 'rr' ? RR_WHEEL_KINDS : WHEEL_KINDS;
+const wheelKinds = f => f && f.wheel === 'rr' ? RR_WHEEL_KINDS : f && f.wheel === 'gl' ? GL_WHEEL_KINDS : WHEEL_KINDS;
 function wheelEditor(key, list, KINDS = WHEEL_KINDS) {
   const rows = list.map((sl, i) => {
     const k = KINDS[sl.kind] || KINDS.text;
