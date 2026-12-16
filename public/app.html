@@ -2168,6 +2168,7 @@ function renderConnector() {
         <p class="wide" style="margin:0"><b>Fly a paper glider through the sky.</b> Steer with the mouse through a world of white ruled paper: rings, walls with shaped holes, tunnels, gears, windmills, castles, snowflakes, pirate ships and more, a new set of shapes every level. <b>Each level is a song:</b> everything sits on the song's beats and splashes with colour on its beat, just as you fly past it. Crash and a hand throws you again from the start of the song. 20 levels; Esc pauses.</p>
         <p class="wide" style="margin:0"><span class="pill" id="glState">${g2.open ? `Open: level ${g2.level} of 20` : 'Not open'}</span></p>
         <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="The words at the top of the game, over the level">Top line <input type="text" id="glGoal" maxlength="60" style="width:260px" placeholder="e.g. STREAM ENDS WHEN I BEAT THE GAME"></label>
+          <label class="check" style="flex-direction:row;gap:6px" title="What plays while you fly">You hear <select id="glHear"><option value="pings">Pings: the song's tune, a ping as you pass each thing</option><option value="song">The song</option><option value="both">The song and the pings</option></select></label>
           <button class="small ghost danger" id="glReset" title="Start again from level 1" style="margin-left:auto">Back to level 1</button></div>
         <div class="wide"><b>Songs</b> <span class="hint">Every level has its song, slowest first, below. Add your copies of the songs (mp3, wav, ogg or m4a, up to 15 MB) with <b>Add songs</b>, all at once if you like: each goes to its level by its file name (like <b>Darude - Sandstorm.mp3</b>). They stay on this PC. You can still pick any song for any level. A level whose song isn't added yet gets a built-in beat at the song's speed. <b>Each level is the part of its song everyone knows:</b> from a few seconds before the drop (or chorus), through it, to a little after. The game finds the drop itself (it shows where, once it has played the level); if it picks the wrong bit, type where the drop starts in the box next to the song (like <b>1:02</b>), or clear it to let the game find it.</span>
           <div class="row" style="margin:8px 0"><button class="small" id="glAdd">Add songs…</button><input type="file" id="glFiles" accept=".mp3,.wav,.ogg,.m4a,audio/*" multiple hidden>
@@ -2201,8 +2202,9 @@ function renderConnector() {
       const songs = list || [...document.querySelectorAll('[data-gls]')].map(x => x.value);
       try { glOpts = await api('/api/gl/options', { songs }); drawSongs(); toast('Songs saved'); } catch (e) { toast(e.message, true); }
     };
-    api('/api/gl/options').then(o => { glOpts = o; if ($('glGoal')) { $('glGoal').value = o.goal || ''; drawSongs(); } }).catch(() => {});
+    api('/api/gl/options').then(o => { glOpts = o; if ($('glGoal')) { $('glGoal').value = o.goal || ''; $('glHear').value = o.hear || 'pings'; drawSongs(); } }).catch(() => {});
     $('glGoal').onchange = async e => { try { await api('/api/gl/options', { goal: e.target.value.trim() }); toast('Top line saved'); } catch (err) { toast(err.message, true); } };
+    $('glHear').onchange = async e => { try { glOpts = await api('/api/gl/options', { hear: e.target.value }); toast(e.target.value === 'pings' ? "Pings: each thing you pass plays the song's note" : e.target.value === 'song' ? 'The song plays' : 'The song and the pings'); } catch (err) { toast(err.message, true); } };
     $('glAdd').onclick = () => $('glFiles').click();
     $('glFiles').onchange = async e => {
       const files = [...e.target.files]; e.target.value = '';

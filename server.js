@@ -1860,12 +1860,7 @@ const glSongs = () => Array.from({ length: GL_LEVELS }, (_, i) => { const f = Ar
 // where the drop is in each level's song (seconds; null: the game finds it), and where the game found it
 const glDrops = () => Array.from({ length: GL_LEVELS }, (_, i) => { const v = Array.isArray(settings.glDrops) ? settings.glDrops[i] : null; return Number.isFinite(v) && v >= 0 ? v : null; });
 const glFound = () => { const f = settings.glFound && typeof settings.glFound === 'object' ? settings.glFound : {}; return Object.fromEntries(glSongs().filter(x => x && Number.isFinite(f[x])).map(x => [x, f[x]])); };
-// the name shown in the game for each level's song: the list's name if the file is that song, or else the file's own name
-function glTitles() {
-    const names = Object.fromEntries(listSounds().filter(x => x.custom).map(x => [x.file, x.name]));
-    return glSongs().map((f, i) => !f ? '' : glLevelOf(f, names[f]) === i ? `${GL_SONG_LIST[i].title} · ${GL_SONG_LIST[i].artist}` : String(names[f] || path.basename(f, path.extname(f))).slice(0, 80));
-}
-const glOptions = () => ({ list: GL_SONG_LIST.map(({ title, artist, bpm }) => ({ title, artist, bpm })), titles: glTitles(), drops: glDrops(), found: glFound(), songs: glSongs(), len: Number.isFinite(settings.glLen) ? settings.glLen : 45, goal: typeof settings.glGoal === 'string' ? settings.glGoal : 'BEAT ALL 20 LEVELS', vol: settings.glVol || { all: .8, fly: 1, lvl: 1, gift: 1 }, sens: Number.isFinite(settings.glSens) ? settings.glSens : 1.4 });
+const glOptions = () => ({ list: GL_SONG_LIST.map(({ title, artist, bpm }) => ({ title, artist, bpm })), hear: ['pings', 'song', 'both'].includes(settings.glHear) ? settings.glHear : 'pings', drops: glDrops(), found: glFound(), songs: glSongs(), len: Number.isFinite(settings.glLen) ? settings.glLen : 45, goal: typeof settings.glGoal === 'string' ? settings.glGoal : 'BEAT ALL 20 LEVELS', vol: settings.glVol || { all: .8, fly: 1, lvl: 1, gift: 1 }, sens: Number.isFinite(settings.glSens) ? settings.glSens : 1.4 });
 let glSeen = 0;
 setInterval(() => { if (status.gl?.open && Date.now() - glSeen > 9000) setStatus({ gl: { ...status.gl, open: false } }); }, 3000);
 function openGlWindow() {
@@ -2510,6 +2505,7 @@ const routes = {
         if (b.len !== undefined && Number.isFinite(+b.len)) settings.glLen = Math.max(0, Math.min(600, Math.round(+b.len)));
         if (Array.isArray(b.drops)) settings.glDrops = Array.from({ length: GL_LEVELS }, (_, i) => { const v = b.drops[i]; return v !== null && v !== '' && Number.isFinite(+v) && +v >= 0 && +v <= 3600 ? Math.round(+v * 10) / 10 : null; });
         if (typeof b.goal === 'string') settings.glGoal = b.goal.slice(0, 60);
+        if (['pings', 'song', 'both'].includes(b.hear)) settings.glHear = b.hear;
         if (b.vol && typeof b.vol === 'object') settings.glVol = Object.fromEntries(['all', 'fly', 'lvl', 'gift'].map(k => [k, Number.isFinite(+b.vol[k]) ? Math.max(0, Math.min(1, +b.vol[k])) : 1]));
         if (b.sens !== undefined && Number.isFinite(+b.sens)) settings.glSens = Math.max(.4, Math.min(2.5, +b.sens));
         saveSettings();

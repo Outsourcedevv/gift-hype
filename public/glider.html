@@ -25,7 +25,6 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #goal { --sw: 6px; --fill: #ffe03a; font-size: 30px; line-height: 1.05; white-space: normal; }
 #lvl { --sw: 7px; font-size: 40px; line-height: 1.1; }
 #lvl b { font-weight: 400; display: inline-block; }
-#song { --sw: 5px; font-size: 22px; margin: 2px auto 0; max-width: 70vw; overflow: hidden; text-overflow: ellipsis; }
 #lvl b.bump { animation: bump .55s cubic-bezier(.2,1.6,.4,1); }
 #lvl b.up { color: #5cff9a; } #lvl b.down { color: #ff5a5a; }
 @keyframes bump { 0% { transform: scale(1.7); } }
@@ -115,7 +114,6 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 <div class="hud" id="top">
   <div class="ol" id="goal"></div>
   <div class="ol" id="lvl">LEVEL: <b id="lvlN">1</b>/<span id="lvlT">20</span></div>
-  <div class="ol" id="song" hidden></div>
   <div class="ol" id="left" hidden><svg viewBox="0 0 24 24"><path d="M2 11.5 22 3l-6.5 18-3.2-7.3L2 11.5z" fill="#ffe03a" stroke="#0b0d18" stroke-width="1.6" stroke-linejoin="round"/></svg><span id="leftN">14</span></div>
   <div id="feed"></div>
 </div>
@@ -537,7 +535,7 @@ function cutToDrop(buf, fb, manual, file) {
 }
 
 const songCache = new Map();
-let drops = [], songList = [], songTitles = [];   // the level list (the 20 songs), and the name of each level's song file                   // where the drop is in each level's song (seconds), null: the game finds it
+let drops = [], songList = [], hear = 'pings';    // the level list (the 20 songs); what you hear: 'pings', 'song' or 'both'                   // where the drop is in each level's song (seconds), null: the game finds it
 async function loadSong(n) {
   const idx = ((n - 1) % LEVELS + LEVELS) % LEVELS, file = songs[idx] || '';
   const key = file ? file + '|' + (drops[idx] ?? 'auto') : 'built|' + n;
@@ -564,8 +562,59 @@ async function loadSong2(idx, file) {
     const bpm = songList[idx]?.bpm || 124 + (((idx + 1) * 7) % 5) * 3, spb = 60 / bpm, len = (BUILT_DROP + 48 + 8) * spb;
     const b = await builtInSong(idx + 1, len, bpm); s = { ...b, off: 0, len, drop: BUILT_DROP * spb, dropEnd: (BUILT_DROP + 48) * spb, file: '' };
   }
+  s.notes = tuneOf(s.buf, s.beats.map(b => (s.off || 0) + b.t));
   return s;
 }
+// The song's tune, one note a beat: at each beat, listen to a short bit of the song and find the note
+// that rings out most (its harmonics added up, kicks and bass left out). Only the user's own song file is
+// used, on this PC.
+function fftMag(re) {
+  const n = re.length, im = new Float32Array(n);
+  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { const t = re[i]; re[i] = re[j]; re[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) {
+      const p = i + k, q = p + len / 2, tr = re[q] * cr - im[q] * ci, ti = re[q] * ci + im[q] * cr;
+      re[q] = re[p] - tr; im[q] = im[p] - ti; re[p] += tr; im[p] += ti; const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr; } }
+  }
+  const m = new Float32Array(n / 2); for (let i = 0; i < n / 2; i++) m[i] = Math.hypot(re[i], im[i]); return m;
+}
+function tuneOf(buf, times) {
+  const N = 4096, sr = buf.sampleRate, chs = [...Array(buf.numberOfChannels)].map((_, c) => buf.getChannelData(c)), out = [];
+  const bin = f => f * N / sr, at = (m, f) => { const b = bin(f), i = Math.floor(b), k = b - i; return i + 1 < m.length ? m[i] * (1 - k) + m[i + 1] * k : 0; };
+  for (const t of times) {
+    const s0 = Math.floor((t + .01) * sr), x = new Float32Array(N);
+    for (let i = 0; i < N; i++) { let v = 0; for (const c of chs) v += c[s0 + i] || 0; x[i] = v * (.5 - .5 * Math.cos(2 * Math.PI * i / (N - 1))); }
+    const m = fftMag(x); let best = -1, bs = 0;
+    for (let note = 55; note <= 88; note++) {            // G3 to E6: where tunes sit
+      const f = 440 * Math.pow(2, (note - 69) / 12);
+      const sc = at(m, f) + .5 * at(m, 2 * f) + .33 * at(m, 3 * f) + .25 * at(m, 4 * f) - .3 * at(m, f / 2);
+      if (sc > bs) { bs = sc; best = note; }
+    }
+    // up or down an octave into the ping's range, so it rings clearly
+    if (best > 0) { while (best < 67) best += 12; while (best > 91) best -= 12; }
+    out.push(best);
+  }
+  return out;
+}
+// the note of the beat nearest song time t
+function noteAt(t) {
+  const b = song && song.beats, n = song && song.notes; if (!b || !n || !b.length) return 76;
+  let lo = 0, hi = b.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (b[mid].t < t) lo = mid; else hi = mid; }
+  const k = Math.abs(b[hi].t - t) < Math.abs(b[lo].t - t) ? hi : lo; return n[k] > 0 ? n[k] : 76;
+}
+// a ping: a short bell-like note
+function ping(note, strong) {
+  if (!ac) return;
+  const f = 440 * Math.pow(2, (note - 69) / 12), t0 = ac.currentTime + .005, out = ac.createGain();
+  out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(strong ? .32 : .26, t0 + .004); out.gain.exponentialRampToValueAtTime(.001, t0 + .55);
+  out.connect(busLvl);
+  for (const [mul, g, type] of [[1, 1, 'sine'], [2, .28, 'sine'], [3.01, .1, 'triangle']]) {
+    const o = ac.createOscillator(), og = ac.createGain(); o.type = type; o.frequency.value = f * mul; og.gain.value = g;
+    o.connect(og).connect(out); o.start(t0); o.stop(t0 + .6);
+  }
+}
+const songVol = () => hear === 'pings' ? 0 : hear === 'both' ? .55 : 1;
 let song = null, src = null, songT0 = 0, songGain = null;
 function playSong() {
   stopSong();
@@ -575,8 +624,9 @@ function playSong() {
   songT0 = ac.currentTime + .03;
   // just this level's part of the song: in quickly, out over the last second and a half
   const gn = songGain.gain, off = song.off || 0, L = song.len;
-  gn.setValueAtTime(off > .5 ? 0 : 1, songT0); gn.linearRampToValueAtTime(1, songT0 + .35);
-  gn.setValueAtTime(1, songT0 + Math.max(.4, L - 1.5)); gn.linearRampToValueAtTime(0, songT0 + L + .4);
+  const V = songVol();
+  gn.setValueAtTime(off > .5 ? 0 : V, songT0); gn.linearRampToValueAtTime(V, songT0 + .35);
+  gn.setValueAtTime(V, songT0 + Math.max(.4, L - 1.5)); gn.linearRampToValueAtTime(0, songT0 + L + .4);
   src.start(songT0, off); src.stop(songT0 + L + .6);
 }
 function stopSong(fade = 0) {
@@ -1656,6 +1706,8 @@ function updateObstacles(dt, t, st) {
     if (ahead > 9 || gz < o.zEnd - .4) { o.g.visible = false; continue; }
     o.g.visible = true;
     poseObs(o, st, ahead);
+    // its ping: the song's note on its beat, as you pass it
+    if (!o.pinged && state === 'fly' && o.kind !== 'fin' && st >= o.t) { o.pinged = true; if (hear !== 'song' && st - o.t < .15) ping(noteAt(o.t), o.strong); }
     // the paint: it splashes on at its beat, from the spot nearest you, and spreads over the whole thing
     if (!o.lit && (state === 'fly' || state === 'clear') && st >= o.t - .3) {
       o.lit = true; o.litT = t;
@@ -1665,7 +1717,7 @@ function updateObstacles(dt, t, st) {
   }
   updateScraps(t);
 }
-function unpaint() { for (const o of obs) { o.lit = false; for (const m of o.mats) if (m.userData.u) m.userData.u.uR.value = -1; } }
+function unpaint() { for (const o of obs) { o.lit = false; o.pinged = false; for (const m of o.mats) if (m.userData.u) m.userData.u.uR.value = -1; } }
 
 // ---------- hitting things ----------
 const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
@@ -1950,10 +2002,8 @@ function feed(text, color, from, av, ms = 4500) {
   box.append(el); while (box.children.length > 4) box.firstChild.remove();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 650); }, ms);
 }
-// the song playing on this level, under the level (only once its file is added)
-function showSong() { const idx = ((level - 1) % LEVELS + LEVELS) % LEVELS, t = songTitles[idx]; $('song').textContent = t ? '\u266A ' + t : ''; $('song').hidden = !t; }
 function showLevel(dir = 0) {
-  const b = $('lvlN'); b.textContent = level; $('lvlT').textContent = LEVELS; showSong();
+  const b = $('lvlN'); b.textContent = level; $('lvlT').textContent = LEVELS;
   b.className = ''; void b.offsetWidth; b.className = 'bump' + (dir > 0 ? ' up' : dir < 0 ? ' down' : '');
 }
 const tally = (o, who, k, av) => { if (!who) return; o[who] = (o[who] || 0) + k; if (av) avatars[who] = av; };
@@ -2066,7 +2116,7 @@ let pausedAt = 0;
 function pauseFlight(on) {
   if (on && state === 'fly') { pausedAt = songTime(); stopSong(); state = 'wheel'; }
   else if (!on && state === 'wheel') {
-    src = ac.createBufferSource(); src.buffer = song.buf; songGain = ac.createGain(); src.connect(songGain).connect(busLvl);
+    src = ac.createBufferSource(); src.buffer = song.buf; songGain = ac.createGain(); songGain.gain.value = songVol(); src.connect(songGain).connect(busLvl);
     songT0 = ac.currentTime + .03 - pausedAt; src.start(ac.currentTime + .03, pausedAt); state = 'fly';
   }
 }
@@ -2149,7 +2199,7 @@ function setOptions(o) {
   if (Array.isArray(o.songs)) { const changed = JSON.stringify(o.songs) !== JSON.stringify(songs); songs = o.songs.slice(0, LEVELS); if (changed) songCache.clear(); }
   if (Array.isArray(o.drops)) { const nd = o.drops.slice(0, LEVELS).map(v => Number.isFinite(+v) && v !== null && v !== '' ? +v : null); if (JSON.stringify(nd) !== JSON.stringify(drops)) { drops = nd; songCache.clear(); } }
   if (Array.isArray(o.list)) { const nb = o.list.map(x => x && x.bpm); if (JSON.stringify(nb) !== JSON.stringify(songList.map(x => x && x.bpm))) songCache.clear(); songList = o.list; }
-  if (Array.isArray(o.titles)) { songTitles = o.titles; showSong(); }
+  if (['pings', 'song', 'both'].includes(o.hear)) { hear = o.hear; if (songGain && src) songGain.gain.value = songVol(); }
   if (typeof o.goal === 'string') { goalText = o.goal; $('goal').textContent = goalText; $('goal').hidden = !goalText; }
   if (o.vol && typeof o.vol === 'object') { for (const k of ['all', 'fly', 'lvl', 'gift']) if (Number.isFinite(+o.vol[k])) vol[k] = clamp(+o.vol[k], 0, 1); applyVol(); syncMenu(); }
   if (Number.isFinite(+o.sens)) { sens = clamp(+o.sens, .4, 2.5); syncMenu(); }

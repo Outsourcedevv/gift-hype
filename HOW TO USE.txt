@@ -131,7 +131,10 @@ SKY GLIDER (Unbound's own paper glider game)
   15 MB) and pick your copies, all at once if you like. Each goes to its level by its file name (like
   "Darude - Sandstorm.mp3"); Match my songs to levels does it again for every song you've added. You can
   still pick any song for any level. A level whose song isn't added yet gets a built-in beat at that song's
-  speed. The game shows the song's name under the level. The song files stay on this PC. Each level is just the song's drop (the part everyone knows): it starts a
+  speed. The song files stay on this PC.
+  WHAT YOU HEAR (You hear, on Sky Glider's page): Pings (the normal way): the song itself is quiet, and
+  each thing you fly past plays a ping on its beat, on the note the song is on right then, so the pings
+  play the song's tune. The game listens to your song file to find the notes. Or The song, or both. Each level is just the song's drop (the part everyone knows): it starts a
   few seconds before it, flies through it and ends a couple of bars after, about 20 to 35 seconds. The
   drop is found by itself; if it picks the wrong part, type the drop's time (m:ss) next to that level.
   It's fast and hard: a thing to dodge on every beat through the drop, and the course never goes in a
