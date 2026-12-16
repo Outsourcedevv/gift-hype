@@ -133,16 +133,17 @@ SKY GLIDER (Unbound's own paper glider game)
   still pick any song for any level. A level whose song isn't added yet gets a built-in beat at that song's
   speed. The song files stay on this PC.
   WHAT YOU HEAR (You hear, on Sky Glider's page): Pings (the normal way): the song itself is quiet, and
-  each thing you fly past plays a ping on its beat, on the note the song is on right then, so the pings
-  play the song's tune. The game listens to your song file to find the notes. Or The song, or both. Each level is just the song's drop (the part everyone knows): it starts a
+  each thing you fly past plays a ping on its beat, on the note the song is on right then (its own pitch and
+  tuning), so the pings play the song's tune. The game listens to your song file to find the notes. Or The song, or both. Each level is just the song's drop (the part everyone knows): it starts a
   few seconds before it, flies through it and ends a couple of bars after, about 20 to 35 seconds. The
   drop is found by itself; if it picks the wrong part, type the drop's time (m:ss) next to that level.
   It's fast and hard: a thing to dodge on every beat through the drop, and the course never goes in a
   straight line: it swoops hard left and right and climbs and dives, and the camera follows right behind
   you. Everything moves on the beat: things snap round a step on each beat, a squid's four arms lift one at
   a time while you fly through its body, doors slam shut on one beat and fly open on the next, red
-  stompers stamp down leaving one lane open that moves every beat. There's always a way through when you
-  get there. Nothing has colour until you pass it (only the red things to dodge): everything in your way
+  stompers stamp down leaving one lane open that moves every beat. There's always a way through: before
+  each level starts, the game flies it the way a player can and moves anything that would trap you (doors
+  included) by a beat. Autopilot flies that way through. Nothing has colour until you pass it (only the red things to dodge): everything in your way
   is white ruled paper, and on its beat, just as you fly past it, colour splashes over it. Far off, white
   paper things keep time: they glow on the beat, windows fling open, rainbows come down out of the sky,
   towers jump, paper planes loop about. The big rainbow at the end splashes into colour as you fly under. Crash and a hand throws you again from the start of the song. The

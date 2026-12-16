@@ -580,28 +580,40 @@ function fftMag(re) {
   const m = new Float32Array(n / 2); for (let i = 0; i < n / 2; i++) m[i] = Math.hypot(re[i], im[i]); return m;
 }
 function tuneOf(buf, times) {
-  const N = 4096, sr = buf.sampleRate, chs = [...Array(buf.numberOfChannels)].map((_, c) => buf.getChannelData(c)), out = [];
-  const bin = f => f * N / sr, at = (m, f) => { const b = bin(f), i = Math.floor(b), k = b - i; return i + 1 < m.length ? m[i] * (1 - k) + m[i + 1] * k : 0; };
+  // a long window (8192 samples) so low notes are told apart; the spectrum is evened out first, so the
+  // bass and drums don't drown the tune; each note's score is its harmonics added up
+  const N = 8192, sr = buf.sampleRate, chs = [...Array(buf.numberOfChannels)].map((_, c) => buf.getChannelData(c)), notes = [];
+  const hz = sr / N, pk = (m, f) => { const b = Math.round(f / hz), w = Math.max(1, Math.round(f * .02 / hz)); let v = 0; for (let i = b - w; i <= b + w; i++) if (i > 0 && i < m.length) v = Math.max(v, m[i]); return v; };
+  let tc = 0, ts = 0;
   for (const t of times) {
-    const s0 = Math.floor((t + .01) * sr), x = new Float32Array(N);
+    const s0 = Math.floor((t + .02) * sr), x = new Float32Array(N);
     for (let i = 0; i < N; i++) { let v = 0; for (const c of chs) v += c[s0 + i] || 0; x[i] = v * (.5 - .5 * Math.cos(2 * Math.PI * i / (N - 1))); }
-    const m = fftMag(x); let best = -1, bs = 0;
-    for (let note = 55; note <= 88; note++) {            // G3 to E6: where tunes sit
+    const m = fftMag(x), w = new Float32Array(m.length);
+    { let acc = 0; const R = 24; for (let i = 0; i < Math.min(m.length, R); i++) acc += m[i];
+      for (let i = 0; i < m.length; i++) { if (i + R < m.length) acc += m[i + R]; if (i - R - 1 >= 0) acc -= m[i - R - 1]; w[i] = m[i] / (acc / (2 * R + 1) + 1e-9); } }
+    let best = -1, bs = 0;
+    for (let note = 50; note <= 86; note++) {            // D3 to D6: where tunes sit
       const f = 440 * Math.pow(2, (note - 69) / 12);
-      const sc = at(m, f) + .5 * at(m, 2 * f) + .33 * at(m, 3 * f) + .25 * at(m, 4 * f) - .3 * at(m, f / 2);
+      let sc = 0; for (let h = 1; h <= 5; h++) sc += Math.pow(.8, h - 1) * pk(w, f * h);
       if (sc > bs) { bs = sc; best = note; }
     }
-    // up or down an octave into the ping's range, so it rings clearly
-    if (best > 0) { while (best < 67) best += 12; while (best > 91) best -= 12; }
-    out.push(best);
+    notes.push(best);
+    // the song's tuning: how far its notes sit from A440 (most songs are spot on, some are a bit off)
+    if (best > 0) {
+      const f = 440 * Math.pow(2, (best - 69) / 12), b0 = Math.round(f / hz); let bi = b0;
+      for (let i = b0 - 2; i <= b0 + 2; i++) if (m[i] > m[bi]) bi = i;
+      const y0 = m[bi - 1], y1 = m[bi], y2 = m[bi + 1], dd = (y0 - y2) / (2 * (y0 - 2 * y1 + y2) || 1), fr = (bi + clamp(dd, -.5, .5)) * hz;
+      const cents = 1200 * Math.log2(fr / 440), ang = 2 * Math.PI * cents / 100; tc += Math.cos(ang) * y1; ts += Math.sin(ang) * y1;
+    }
   }
-  return out;
+  notes.tune = (tc || ts) ? Math.atan2(ts, tc) / (2 * Math.PI) : 0;      // in semitones, -.5 to .5
+  return notes;
 }
 // the note of the beat nearest song time t
 function noteAt(t) {
   const b = song && song.beats, n = song && song.notes; if (!b || !n || !b.length) return 76;
   let lo = 0, hi = b.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (b[mid].t < t) lo = mid; else hi = mid; }
-  const k = Math.abs(b[hi].t - t) < Math.abs(b[lo].t - t) ? hi : lo; return n[k] > 0 ? n[k] : 76;
+  const k = Math.abs(b[hi].t - t) < Math.abs(b[lo].t - t) ? hi : lo; return (n[k] > 0 ? n[k] : 76) + (n.tune || 0);
 }
 // a ping: a short bell-like note
 function ping(note, strong) {
@@ -609,7 +621,7 @@ function ping(note, strong) {
   const f = 440 * Math.pow(2, (note - 69) / 12), t0 = ac.currentTime + .005, out = ac.createGain();
   out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(strong ? .32 : .26, t0 + .004); out.gain.exponentialRampToValueAtTime(.001, t0 + .55);
   out.connect(busLvl);
-  for (const [mul, g, type] of [[1, 1, 'sine'], [2, .28, 'sine'], [3.01, .1, 'triangle']]) {
+  for (const [mul, g, type] of [[1, 1, 'sine'], [2, .3, 'sine'], [3, .08, 'sine']]) {
     const o = ac.createOscillator(), og = ac.createGain(); o.type = type; o.frequency.value = f * mul; og.gain.value = g;
     o.connect(og).connect(out); o.start(t0); o.stop(t0 + .6);
   }
@@ -780,7 +792,7 @@ function buildLevel(n, s) {
   }
   // every thing must have a way through at the moment you get to it: if its moving parts are in the way
   // then, it moves on a beat (or half a beat); if there's still no way through, it goes
-  obs = obs.filter(o => { if (fairAt(o)) return true; world.remove(o.g); for (const m of o.mats) m.dispose(); return false; });
+  makeFair();
   // the end: a big white rainbow over two clouds, that splashes into colour as you fly under it
   { const fo = newObs('fin', s.len + 10 / SPEED, r); fo.mats.push(...rainbow(fo.g, 10, 'paint')); fo.snap = false; obs.push(fo); world.add(fo.g); fo.zEnd = fo.z - 2; }
   // scenery out to the sides and below: paper bits of the level's world
@@ -1680,22 +1692,113 @@ function poseObs(o, st, ahead) {
   if (o.stomp) { const s2 = x + .3, n2 = Math.floor(s2), f = sstep((s2 - n2) / .3), K = o.stomp.length;
     for (const q of o.stomp) { const up = n => ((((n * o.stompDir + q.j) % K) + K) % K === 0 ? 1 : 0); q.g.position.y = lerp(up(n2 - 1), up(n2), f) * (2 * BY + 8); } }
 }
-const _fv = new THREE.Vector3();
-function clearAt(o) {
-  o.g.updateMatrixWorld(true); frameAt(-o.z);
-  for (let ix = 0; ix <= 20; ix++) for (let iy = 0; iy <= 14; iy++) {
-    // from the middle outwards
-    const x = (ix % 2 ? -1 : 1) * Math.ceil(ix / 2) / 10 * (BX - .4), y = (iy % 2 ? -1 : 1) * Math.ceil(iy / 2) / 7 * (BY - .4);
-    let hit = false;
-    for (const dz of [-.5, .5]) { for (const dx of [-.65, 0, .65]) { _fv.set(x + dx, y, dz).applyMatrix4(PF.matrixWorld); if (o.parts.some(q => partHit(q, _fv, .1))) { hit = true; break; } } if (hit) break; }
-    if (!hit) return true;
+// ---------- every level can be flown ----------
+// Before a level starts, fly it in your head the way a player can: along the path in small steps, steering
+// only so fast. At each step, which spots (a grid across the path) are clear of every part of everything
+// near, posed where it is at that moment of the song? Wherever no spot you can reach is clear, the thing in
+// the way moves its timing on a beat (or half a beat); if nothing works, it goes.
+const FNX = 17, FNY = 13, FN = FNX * FNY, FSTEP = .5, FMOVE = 3;     // a move of one spot every 1.5 units forward
+const fairX = i => (i / (FNX - 1) * 2 - 1) * (BX - .3), fairY = j => (j / (FNY - 1) * 2 - 1) * (BY - .3);
+// the glider's hit points, level and leaning either way
+const FPROBE = [[0, 0, -.3], [-.5, 0, .26], [.5, 0, .26], [0, 0, .08], [-.4, .32, .26], [.4, -.32, .26], [-.4, -.32, .26], [.4, .32, .26]].map(a => new THREE.Vector3(...a));
+const _fp = new THREE.Vector3(), _fw = new THREE.Vector3(), _fs = new THREE.Vector3();
+let fairPath = [], fairInfo = {};
+function partRad(p) {
+  if (p.rad == null) {
+    const g = p.mesh.geometry;
+    if (g) { if (!g.boundingSphere) g.computeBoundingSphere(); p.mesh.getWorldScale(_fs); p.rad = g.boundingSphere.radius * Math.max(_fs.x, _fs.y, _fs.z) + .7; p.ctr = g.boundingSphere.center.clone(); }
+    else { const sp = new THREE.Box3().setFromObject(p.mesh).getBoundingSphere(new THREE.Sphere()); p.rad = sp.radius + .7; p.ctr = p.mesh.worldToLocal(sp.center.clone()); }   // a group of shapes
   }
-  return false;
+  return p.rad;
 }
-function fairAt(o) {
-  if (!o.parts.length) return true;
-  for (const sh of [0, 1, 2, .5, 1.5, 3, .25, .75]) { o.bph = sh * SB.spb; poseObs(o, o.t, 0); if (clearAt(o)) return true; }
-  o.bph = 0; return false;
+// how far along the path a part is: measured in its thing's own frame (the path turns, so the world's
+// z isn't the way along it once you're out to the side)
+function partD(o, q) { _fw.copy(q.ctr).applyMatrix4(q.mesh.matrixWorld); o.g.worldToLocal(_fw); return -o.z - _fw.z; }
+function makeFair() {
+  const list = obs.filter(o => o.parts.length);
+  fairPath = []; fairInfo = { moved: 0, removed: 0, steps: 0 };
+  if (!list.length) return;
+  const SH = [0, 1, .5, 2, 1.5, 3, .25, .75, 2.5, 3.5];
+  // how far along the path each thing reaches (its parts' spheres, posed on its beat)
+  for (const o of list) {
+    o.tries = 0; o.dead = false; poseObs(o, o.t, 0); o.g.updateMatrixWorld(true);
+    let a = 1e9, b = -1e9;
+    for (const q of o.parts) { const r = partRad(q), dq = partD(o, q); a = Math.min(a, dq - r); b = Math.max(b, dq + r); }
+    o.d0 = a - .7; o.d1 = b + .7;
+  }
+  const D0 = Math.max(0, Math.min(...list.map(o => o.d0)) - 1), steps = Math.ceil((Math.max(...list.map(o => o.d1)) + 1 - D0) / FSTEP);
+  const hist = new Array(steps + 1), fhist = new Array(steps + 1), ONES = new Uint8Array(FN).fill(1), cand = new Uint8Array(FN), parts = [];
+  const nb = (c, f) => { const i = Math.floor(c / FNY), j = c % FNY; for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const a = i + di, b = j + dj; if ((di || dj) && a >= 0 && a < FNX && b >= 0 && b < FNY && f(a * FNY + b)) return a * FNY + b; } return -1; };
+  const blockers = new Array(FN);
+  let k = 0, guard = 0;
+  while (k <= steps && guard++ < 60000) {
+    fairInfo.steps++;
+    const d = D0 + k * FSTEP, tt = d / SPEED, base = k ? hist[k - 1] : null;
+    // where you can be by now, before looking at what's here
+    if (!base) cand.fill(1);
+    else if (k % FMOVE) cand.set(base);
+    else { cand.fill(0); for (let i = 0; i < FNX; i++) for (let j = 0; j < FNY; j++) if (base[i * FNY + j]) for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const a = i + di, b = j + dj; if (a >= 0 && a < FNX && b >= 0 && b < FNY) cand[a * FNY + b] = 1; } }
+    const near = list.filter(o => !o.dead && d >= o.d0 && d <= o.d1);
+    const cur = new Uint8Array(FN);
+    if (!near.length) { cur.set(cand); fhist[k] = ONES; hist[k++] = cur; continue; }
+    frameAt(d);
+    parts.length = 0;
+    for (const o of near) {
+      poseObs(o, tt, (-o.z - d) / SPEED); o.g.updateMatrixWorld(true);
+      for (const q of o.parts) {
+        if (!q.mesh.visible) continue;
+        const r = partRad(q);
+        if (Math.abs(partD(o, q) - d) > r + 1) continue;
+        _fw.copy(q.ctr).applyMatrix4(q.mesh.matrixWorld);
+        parts.push({ q, o, r, c: _fw.clone(), inv: q.mesh.matrixWorld.clone().invert(), open: q.col.type === 'halfpipe' || q.col.type === 'funnel' });   // these two are solid all round the outside
+      }
+    }
+    const free = new Uint8Array(FN);
+    for (let i = 0; i < FNX; i++) for (let j = 0; j < FNY; j++) {
+      const c = i * FNY + j; blockers[c] = null;
+      let hitBy = null;
+      for (const pr of FPROBE) {
+        _fp.set(fairX(i) + pr.x, fairY(j) + pr.y, pr.z).applyMatrix4(PF.matrixWorld);
+        for (const e of parts) {
+          if (!e.open && _fp.distanceToSquared(e.c) > e.r * e.r) continue;
+          _fw.copy(_fp).applyMatrix4(e.inv);
+          if (hitLocal(e.q, _fw.x, _fw.y, _fw.z, .5)) { hitBy = e.o; break; }
+        }
+        if (hitBy) break;
+      }
+      blockers[c] = hitBy; free[c] = hitBy ? 0 : 1;
+    }
+    // where you can be: clear here, and either where you were, or (on a step you can move) one spot over
+    // from where you were, with both spots clear before and after (so the slide between them is clear too)
+    const fp = k ? fhist[k - 1] : null; let any = false;
+    for (let c = 0; c < FN; c++) {
+      if (!free[c]) continue;
+      if (!base || base[c] || (k % FMOVE === 0 && fp[c] && nb(c, a => base[a] && free[a]) >= 0)) { cur[c] = 1; any = true; }
+    }
+    if (any) { fhist[k] = free; hist[k++] = cur; continue; }
+    // stuck: the thing blocking the most of the spots you could be in changes its timing, or goes
+    const count = new Map();
+    for (let c = 0; c < FN; c++) if (cand[c] && blockers[c]) count.set(blockers[c], (count.get(blockers[c]) || 0) + 1);
+    if (!count.size) for (let c = 0; c < FN; c++) if (blockers[c]) count.set(blockers[c], (count.get(blockers[c]) || 0) + 1);
+    let o = null, most = -1; for (const [ob, n] of count) if (n > most) { most = n; o = ob; }
+    if (!o) { fhist[k] = free; hist[k++] = cand.slice(); continue; }
+    o.tries++;
+    if (o.tries < SH.length) { o.bph = SH[o.tries] * SB.spb; fairInfo.moved++; } else { o.dead = true; fairInfo.removed++; }
+    // fly it again from just before it
+    k = Math.max(0, Math.min(k, Math.floor((o.d0 - 3 - D0) / FSTEP)));
+  }
+  // the way through (for testing): from the end back to the start
+  let c = hist[steps] ? hist[steps].indexOf(1) : -1;
+  for (let kk = steps; kk >= 0 && c >= 0; kk--) {
+    fairPath.push({ d: D0 + kk * FSTEP, x: fairX(Math.floor(c / FNY)), y: fairY(c % FNY) });
+    if (kk === 0) break;
+    const pv = hist[kk - 1];
+    if (pv[c]) continue;
+    const fk = fhist[kk], cc = c;
+    c = kk % FMOVE === 0 ? nb(cc, a => pv[a] && fk[a]) : -1;
+  }
+  fairPath.reverse();
+  obs = obs.filter(o => { if (!o.dead) return true; world.remove(o.g); for (const m of o.mats) m.dispose(); return false; });
 }
 // moving things, and the paint, on the beat, just before you pass
 function updateObstacles(dt, t, st) {
@@ -1727,7 +1830,10 @@ function segDist(px, py, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, l =
 function partHit(p, wp, pad) {
   if (!p.mesh.visible) return false;
   tmpL.copy(wp); p.mesh.worldToLocal(tmpL);
-  const c = p.col, x = tmpL.x, y = tmpL.y, z = tmpL.z;
+  return hitLocal(p, tmpL.x, tmpL.y, tmpL.z, pad);
+}
+function hitLocal(p, x, y, z, pad) {
+  const c = p.col;
   switch (c.type) {
     case 'poly': if (Math.abs(z) > c.d + pad) return false; if (!inPoly(x, y, c.outer) && polyDist(x, y, c.outer) > pad) return false; for (const h of c.holes) if (inPoly(x, y, h) && polyDist(x, y, h) > pad) return false; return true;
     case 'box': return Math.abs(x) < .5 + pad / Math.max(.3, p.mesh.scale.x) && Math.abs(y) < .5 + pad / Math.max(.3, p.mesh.scale.y) && Math.abs(z) < .5 + pad / Math.max(.3, p.mesh.scale.z);
@@ -1759,7 +1865,14 @@ function crashed() {
   return null;
 }
 // autopilot: look at the next thing and steer for the nearest spot (of a grid of them) that's clear
+// autopilot: follow the way through the level that was worked out before it started (aiming a little
+// ahead, as the glider takes a moment to get where it's steered)
 function autoTarget() {
+  const fp = fairPath;
+  if (fp.length) { const i = Math.round((Gd + 3.8 - fp[0].d) / FSTEP); if (i >= 0 && i < fp.length) return { x: fp[i].x, y: fp[i].y }; }
+  return autoTargetGrid();
+}
+function autoTargetGrid() {
   const gz = glider.position.z, ahead = obs.filter(o => o.g.position.z < gz + 1 && o.g.position.z > gz - SPEED * 1.1).sort((a, b) => b.g.position.z - a.g.position.z);
   if (!ahead.length) return { x: P.x * .97, y: P.y * .97 };
   const o = ahead[0]; o.g.updateMatrixWorld(true); frameAt(-o.z);
@@ -1924,6 +2037,7 @@ function loop(ts) {
     const st = songTime();
     fly(dt, Math.max(0, st));
     // the beats: whatever's on this beat lights up as you pass it
+    for (const o of obs) if (o.g.visible) poseObs(o, st, (o.z - glider.position.z) / -SPEED);
     if (performance.now() >= autoUntil) { const o = crashed(); if (o) crash(o); }
     if (!dropFired && song.drop != null && st >= song.drop) { dropFired = true; dropFx(); }
     if (state === 'fly' && st >= song.len) clearLevelDone();
@@ -2258,7 +2372,7 @@ function newRun() {
 }
 
 // the test hook (for checking the game works)
-window.__gl = { partHit, BX, BY, win, frameAt, PF, updateObstacles, buildLevel, builtInSong, get decor() { return decor; }, get state() { return state; }, get level() { return level; }, get obs() { return obs; }, get song() { return song; }, P, glider, camera, renderer, scene, startLevel, newRun, onEvent, findBeats, crash, get songTime() { return songTime(); }, setAuto: s => { autoUntil = performance.now() + s * 1000; } };
+window.__gl = { partHit, BX, BY, win, frameAt, PF, updateObstacles, buildLevel, builtInSong, get decor() { return decor; }, get state() { return state; }, get level() { return level; }, get obs() { return obs; }, get fairPath() { return fairPath; }, get fairInfo() { return fairInfo; }, poseObs, placeGlider, crashed, get Gd() { return Gd; }, set Gd(v) { Gd = v; }, get song() { return song; }, P, glider, camera, renderer, scene, startLevel, newRun, onEvent, findBeats, crash, get songTime() { return songTime(); }, setAuto: s => { autoUntil = performance.now() + s * 1000; } };
 
 (async () => {
   await load();
