@@ -563,6 +563,7 @@ async function loadSong2(idx, file) {
     const b = await builtInSong(idx + 1, len, bpm); s = { ...b, off: 0, len, drop: BUILT_DROP * spb, dropEnd: (BUILT_DROP + 48) * spb, file: '' };
   }
   s.notes = tuneOf(s.buf, s.beats.map(b => (s.off || 0) + b.t));
+  s.mel = melodyOf(s);
   return s;
 }
 // The song's tune, one note a beat: at each beat, listen to a short bit of the song and find the note
@@ -609,6 +610,58 @@ function tuneOf(buf, times) {
   notes.tune = (tc || ts) ? Math.atan2(ts, tc) / (2 * Math.PI) : 0;      // in semitones, -.5 to .5
   return notes;
 }
+// The song's melody, note by note: every quarter of a beat, the note that rings out most, and whether
+// something new starts there (a jump in the sound, or the note changing). Each new note is a ping.
+function melodyOf(s) {
+  const buf = s.buf, off = s.off || 0, B = s.beats, spb = 60 / s.bpm, ts = [];
+  if (!B.length) return [];
+  for (let t = B[0].t - spb; t > 0; t -= spb / 4) ts.unshift(t);
+  for (let i = 0; i < B.length; i++) { const a = B[i].t, b = i + 1 < B.length ? B[i + 1].t : a + spb; for (let j = 0; j < 4; j++) ts.push(a + (b - a) * j / 4); }
+  const N = 4096, sr = buf.sampleRate, hz = sr / N, chs = [...Array(buf.numberOfChannels)].map((_, c) => buf.getChannelData(c));
+  const pk = (m, f) => { const b = Math.round(f / hz), w = Math.max(1, Math.round(f * .02 / hz)); let v = 0; for (let i = b - w; i <= b + w; i++) if (i > 0 && i < m.length) v = Math.max(v, m[i]); return v; };
+  const lo = Math.round(150 / hz), hi = Math.round(4000 / hz), notes = [], sal = [], flux = [], tt = [];
+  let prev = null;
+  for (const t of ts) {
+    if (t > s.len) break;
+    const s0 = Math.floor((off + t + .005) * sr), x = new Float32Array(N);
+    for (let i = 0; i < N; i++) { let v = 0; for (const c of chs) v += c[s0 + i] || 0; x[i] = v * (.5 - .5 * Math.cos(2 * Math.PI * i / (N - 1))); }
+    const m = fftMag(x);
+    let fl = 0; if (prev) for (let i = lo; i < hi; i++) { const d = m[i] - prev[i]; if (d > 0) fl += d; }
+    prev = m;
+    const w = new Float32Array(m.length);
+    { let acc = 0; const R = 12; for (let i = 0; i < Math.min(m.length, R); i++) acc += m[i];
+      for (let i = 0; i < m.length; i++) { if (i + R < m.length) acc += m[i + R]; if (i - R - 1 >= 0) acc -= m[i - R - 1]; w[i] = m[i] / (acc / (2 * R + 1) + 1e-9); } }
+    let best = -1, bs = 0, sum = 0;
+    for (let note = 50; note <= 86; note++) {
+      const f = 440 * Math.pow(2, (note - 69) / 12);
+      let sc = 0; for (let h = 1; h <= 5; h++) sc += Math.pow(.8, h - 1) * pk(w, f * h);
+      sum += sc; if (sc > bs) { bs = sc; best = note; }
+    }
+    notes.push(best); sal.push(bs / (sum / 37 + 1e-9)); flux.push(fl); tt.push(t);
+  }
+  const med = a => { const b = a.filter(v => v > 0).sort((p, q) => p - q); return b[b.length >> 1] || 1; };
+  const mf = med(flux), ms = med(sal), out = [];
+  let last = -1, lastT = -9;
+  for (let k = 0; k < tt.length; k++) {
+    let n = notes[k]; if (n < 0) continue;
+    if (last > 0 && Math.abs(n - last) === 12) n = last;          // an octave slip: it's the same note
+    const onset = flux[k] > mf * 1.2, change = n !== last && sal[k] > ms;
+    // and never a gap: while a note is sounding, it pings at least every half beat
+    const keep = tt[k] - lastT > spb * .45 && sal[k] > ms * .45;
+    if (((onset || change) && sal[k] > ms * .55) || keep) { out.push({ t: tt[k], note: n, v: clamp(sal[k] / ms * .6, .45, 1) }); last = n; lastT = tt[k]; }
+  }
+  return out;
+}
+// play the melody's pings a moment ahead, right on time with the song (louder where you pass something)
+let melI = 0;
+function schedulePings(st) {
+  const M = song && song.mel; if (hear === 'song' || !M || !src) return;
+  while (melI < M.length && M[melI].t < st + .12) {
+    const e = M[melI++]; if (e.t < st - .03) continue;
+    const acc = obs.some(o => o.parts.length && Math.abs(o.t - e.t) < .07);
+    ping(e.note + (song.notes && song.notes.tune || 0), acc, songT0 + e.t, acc ? 1 : e.v);
+  }
+}
 // the note of the beat nearest song time t
 function noteAt(t) {
   const b = song && song.beats, n = song && song.notes; if (!b || !n || !b.length) return 76;
@@ -616,10 +669,10 @@ function noteAt(t) {
   const k = Math.abs(b[hi].t - t) < Math.abs(b[lo].t - t) ? hi : lo; return (n[k] > 0 ? n[k] : 76) + (n.tune || 0);
 }
 // a ping: a short bell-like note
-function ping(note, strong) {
+function ping(note, strong, when = 0, v = 1) {
   if (!ac) return;
-  const f = 440 * Math.pow(2, (note - 69) / 12), t0 = ac.currentTime + .005, out = ac.createGain();
-  out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(strong ? .32 : .26, t0 + .004); out.gain.exponentialRampToValueAtTime(.001, t0 + .55);
+  const f = 440 * Math.pow(2, (note - 69) / 12), t0 = Math.max(ac.currentTime + .005, when), out = ac.createGain();
+  out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime((strong ? .3 : .19) * v, t0 + .004); out.gain.exponentialRampToValueAtTime(.001, t0 + (strong ? .55 : .38));
   out.connect(busLvl);
   for (const [mul, g, type] of [[1, 1, 'sine'], [2, .3, 'sine'], [3, .08, 'sine']]) {
     const o = ac.createOscillator(), og = ac.createGain(); o.type = type; o.frequency.value = f * mul; og.gain.value = g;
@@ -639,7 +692,7 @@ function playSong() {
   const V = songVol();
   gn.setValueAtTime(off > .5 ? 0 : V, songT0); gn.linearRampToValueAtTime(V, songT0 + .35);
   gn.setValueAtTime(V, songT0 + Math.max(.4, L - 1.5)); gn.linearRampToValueAtTime(0, songT0 + L + .4);
-  src.start(songT0, off); src.stop(songT0 + L + .6);
+  src.start(songT0, off); src.stop(songT0 + L + .6); melI = 0;
 }
 function stopSong(fade = 0) {
   if (!src) return;
@@ -1810,7 +1863,7 @@ function updateObstacles(dt, t, st) {
     o.g.visible = true;
     poseObs(o, st, ahead);
     // its ping: the song's note on its beat, as you pass it
-    if (!o.pinged && state === 'fly' && o.kind !== 'fin' && st >= o.t) { o.pinged = true; if (hear !== 'song' && st - o.t < .15) ping(noteAt(o.t), o.strong); }
+    if (!o.pinged && state === 'fly' && o.kind !== 'fin' && st >= o.t) { o.pinged = true; if (hear !== 'song' && !(song && song.mel && song.mel.length) && st - o.t < .15) ping(noteAt(o.t), true); }
     // the paint: it splashes on at its beat, from the spot nearest you, and spreads over the whole thing
     if (!o.lit && (state === 'fly' || state === 'clear') && st >= o.t - .3) {
       o.lit = true; o.litT = t;
@@ -2036,6 +2089,7 @@ function loop(ts) {
   } else if (state === 'fly') {
     const st = songTime();
     fly(dt, Math.max(0, st));
+    schedulePings(st);
     // the beats: whatever's on this beat lights up as you pass it
     for (const o of obs) if (o.g.visible) poseObs(o, st, (o.z - glider.position.z) / -SPEED);
     if (performance.now() >= autoUntil) { const o = crashed(); if (o) crash(o); }
@@ -2231,7 +2285,7 @@ function pauseFlight(on) {
   if (on && state === 'fly') { pausedAt = songTime(); stopSong(); state = 'wheel'; }
   else if (!on && state === 'wheel') {
     src = ac.createBufferSource(); src.buffer = song.buf; songGain = ac.createGain(); songGain.gain.value = songVol(); src.connect(songGain).connect(busLvl);
-    songT0 = ac.currentTime + .03 - pausedAt; src.start(ac.currentTime + .03, pausedAt); state = 'fly';
+    songT0 = ac.currentTime + .03 - pausedAt; src.start(ac.currentTime + .03, (song.off || 0) + pausedAt); state = 'fly'; melI = 0;   // from where it stopped (the level starts partway into the song)
   }
 }
 
@@ -2372,7 +2426,7 @@ function newRun() {
 }
 
 // the test hook (for checking the game works)
-window.__gl = { partHit, BX, BY, win, frameAt, PF, updateObstacles, buildLevel, builtInSong, get decor() { return decor; }, get state() { return state; }, get level() { return level; }, get obs() { return obs; }, get fairPath() { return fairPath; }, get fairInfo() { return fairInfo; }, poseObs, placeGlider, crashed, get Gd() { return Gd; }, set Gd(v) { Gd = v; }, get song() { return song; }, P, glider, camera, renderer, scene, startLevel, newRun, onEvent, findBeats, crash, get songTime() { return songTime(); }, setAuto: s => { autoUntil = performance.now() + s * 1000; } };
+window.__gl = { partHit, BX, BY, win, frameAt, PF, updateObstacles, buildLevel, builtInSong, get decor() { return decor; }, get state() { return state; }, get level() { return level; }, get obs() { return obs; }, melodyOf, get fairPath() { return fairPath; }, get fairInfo() { return fairInfo; }, poseObs, placeGlider, crashed, get Gd() { return Gd; }, set Gd(v) { Gd = v; }, get song() { return song; }, P, glider, camera, renderer, scene, startLevel, newRun, onEvent, findBeats, crash, get songTime() { return songTime(); }, setAuto: s => { autoUntil = performance.now() + s * 1000; } };
 
 (async () => {
   await load();
