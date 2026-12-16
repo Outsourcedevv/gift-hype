@@ -116,6 +116,27 @@ DRINK THE OCEAN (Unbound's own game)
   Your level, water, coins, straws and upgrades are saved. "Back to level 1" on its page in Unbound starts
   again from scratch.
 
+SKY GLIDER (Unbound's own paper glider game)
+  Fly a paper hang-glider through the sky, 20 levels. Press Play Sky Glider: it opens in a window of its
+  own (capture it in TikTok LIVE Studio / OBS: Window capture, "Sky Glider · Unbound"). Move the mouse to
+  steer. Esc pauses (volume sliders, mouse sensitivity, frame rate, Start again from level 1).
+  EACH LEVEL IS A SONG: on its page in Unbound, Add songs... (mp3, wav, ogg or m4a, up to 15 MB) and pick
+  a song for each level, or Fill levels with my songs. A level with no song gets a built-in beat. The
+  song files stay on this PC. Level length: 30, 45, 60 or 90 seconds of the song, or the whole song.
+  Everything in your way is white ruled paper and sits on the song's beats: on its beat, just as you fly
+  past it, colour splashes over it. Crash and a hand throws you again from the start of the song. The
+  paper plane at the top counts down the seconds left in the level.
+  LEVELS: 1 rings and tunnels, 2 walls with shaped holes, 3 triangles and stars, 4 slabs to fly over and
+  under, 5 gears, stars and flowers, 6 funnels, scissors and blocks, 7 hearts, windows and paper darts,
+  8 winter, 9 the sea, 10 atoms and space, 11 the castle, 12 the windmill sky, 13 round signs,
+  14 honeycomb and mushrooms, 15 games (noughts and crosses, pinball flippers, chess), 16 trains and
+  tunnels, 17 chains, rockets and cards, 18 bursts, stripes and bridges, 19 gears, 20 pirates. Beat level
+  20 and it's YOU BEAT THE GAME! with paper confetti.
+  GIFTS: Slap restart (a giant hand swats you, the level starts again), Up a level / Down a level (down
+  goes below level 1), Autopilot (seconds), Spin the wheel, Reset countdown (back to level 1 at 0; the
+  save gift stops it, and SAVES: counts the saves), Back to level 1 (no save). The gift list shows top
+  left one gift at a time; the reset gift is bottom right.
+
 ROOFTOP RUNNER (Unbound's own free-runner)
   Run up a skyscraper, floor by floor, in first person. Press Play Rooftop Runner: it opens in a window of
   its own (capture it in TikTok LIVE Studio / OBS: Window capture, "Rooftop Runner · Unbound"). On its
