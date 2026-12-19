@@ -1,0 +1,7 @@
+Last Torch's textures are photos from Poly Haven (https://polyhaven.com), released under CC0 (public domain).
+They were downloaded at 1K and saved again smaller.
+
+rock.jpg, rock_n.jpg       Quarry Wall 02       https://polyhaven.com/a/quarry_wall_02
+dirt.jpg, dirt_n.jpg       Dirt Floor           https://polyhaven.com/a/dirt_floor
+planks.jpg, planks_n.jpg   Old Planks 02        https://polyhaven.com/a/old_planks_02
+stone.jpg, stone_n.jpg     Old Stone Wall 02    https://polyhaven.com/a/old_stone_wall_02

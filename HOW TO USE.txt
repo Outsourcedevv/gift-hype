@@ -162,6 +162,38 @@ SKY GLIDER (Unbound's own paper glider game)
   save gift stops it, and SAVES: counts the saves), Back to level 1 (no save). The gift list shows top
   left one gift at a time; the reset gift is bottom right.
 
+LAST TORCH (Unbound's own mine run)
+  Run down a dark mine before your torch burns out, in first person. Press Play Last Torch: it opens in a
+  window of its own (capture it in TikTok LIVE Studio / OBS: Window capture, "Last Torch · Unbound"). On
+  its title screen pick 30 LEVELS (about 15 minutes) or 60 LEVELS, or any number in ANY LEVELS (Enter
+  carries on your run, N starts a new 30, H a new 60). The top shows REACH LEVEL 30 and LEVEL 12/30, and
+  under it your torch: the flame and the seconds it has left. The clock and your deaths are top left.
+  Controls: W A S D run, mouse look, Space jump, Ctrl or C slide, and jump next to a timber wall over a
+  pit to WALL RUN along it. M turns the sound off, Esc opens the menu and pauses the game.
+  YOUR TORCH IS YOUR CLOCK: it burns down as you run, and the less it has the less you can see (the dark
+  closes in and the flame shrinks and goes red). Run past a TORCH ON THE WALL to relight it (+ seconds).
+  If it goes out the dark gets you (breathing, eyes open, it takes you) and the level starts again; so do
+  falls and traps. Each level ends at a lift: run into the cage and it drops you down to the next level.
+  THE MINE, deeper and harder: THE OLD WORKINGS (timber, rails, carts), THE CRYSTAL CAVES (glowing
+  crystals, spikes, crushers), THE FLOODED DEEP (water slows you, pits of black water), THE LAVA VEIN
+  (lava, fire vents) and THE ANCIENT BOTTOM (old stone, everything at once). Obstacles: pits (jump them,
+  wall run over the long ones, or cross a rope bridge or a bridge that falls away under you), cave-ins to
+  slide under, crates, mine carts rolling up and down the rails, swinging rocks, falling rocks (their
+  shadow warns you), spikes, crushers, fire vents, lava, water and rolling boulders. On the last level you
+  run to the great brazier and light THE LAST TORCH: THE BOTTOM shows your time, deaths, levels lost, the
+  TOP GRIEFER and the TOP HELPER. PLAY AGAIN (Enter).
+  GIFTS: Gust (wind howls down the tunnel: the flame's blown flat, you lose some of it, and you're knocked
+  back; strength 1 to 10), Up levels / Down levels (down goes below level 1 into the minus levels), Spin
+  the wheel (its slices: Up levels, Down levels, Gust, Reset countdown, Back to level 1, or Just words),
+  Back to level 1 countdown (THE DARK IS COMING: you're frozen while eyes gather round you in the dark and
+  come closer as it counts down; at 0 every torch blows out and you're dragged back to level 1) and Save
+  from the countdown (a bonfire roars up and lights the whole cave, the dark runs: SAVED!). The gifts show
+  down the left of the game ("Gift pictures" in the menu hides them).
+  Starting gifts: Rose = gust, Finger Heart = up 1 level, Paper Crane = down 1 level, Corgi = spin the
+  wheel (up 3, down 3, gust, up 1, down 1, gust), Money Gun = up 5 levels, Prince = down 5 levels, Galaxy
+  = back to level 1 in 60s, Glowing Jellyfish = saves you (bonfire), Interstellar = up 10 levels.
+  The rock, dirt, plank and stone textures are photos from Poly Haven (CC0): public/torch/tex/CREDITS.txt.
+
 ROOFTOP RUNNER (Unbound's own free-runner)
   Run up a skyscraper, floor by floor, in first person. Press Play Rooftop Runner: it opens in a window of
   its own (capture it in TikTok LIVE Studio / OBS: Window capture, "Rooftop Runner · Unbound"). On its
