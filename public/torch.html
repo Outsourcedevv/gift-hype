@@ -1237,6 +1237,8 @@ function armGear(m) {
   m.onBeforeCompile = (sh, r) => {
     prev && prev.call(m, sh, r);
     sh.uniforms.tLeather = { value: LEATHER };
+    // drawn in front of the world the same way as the torch, so the two still hide each other properly: the fingers close over the handle
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tgl_Position.z = mix(-gl_Position.w, gl_Position.z, 0.04);');
     sh.vertexShader = 'varying vec3 vGP; varying vec3 vGN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGP = position; vGN = normal;');
     sh.fragmentShader = 'uniform sampler2D tLeather; varying vec3 vGP; varying vec3 vGN;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       {
@@ -1253,9 +1255,12 @@ function armGear(m) {
 }
 // a torch: a bark stick with a head of pitch-soaked cloth, wound on and tied with cord (in the hand's size)
 const BARK = { d: tTex('bark_d.jpg'), n: tTex('bark_n.jpg', false) };
-function torchModel() {
+function torchModel(held = false) {
   const out = new THREE.Group(), barkT = BARK.d, barkN = BARK.n;
-  const stickG = new THREE.CylinderGeometry(.021, .017, .56, 14, 12); { const a = stickG.attributes.position; for (let i = 0; i < a.count; i++) { const y = a.getY(i), k = 1 + .08 * Math.sin(y * 23 + 1.3) * Math.sin(Math.atan2(a.getZ(i), a.getX(i)) * 3); a.setX(i, a.getX(i) * k + Math.sin(y * 4) * .004); a.setZ(i, a.getZ(i) * k); } stickG.computeVertexNormals(); }
+  const stickG = new THREE.CylinderGeometry(.021, .017, .56, 14, 12); { const a = stickG.attributes.position; for (let i = 0; i < a.count; i++) { const y = a.getY(i), k = 1 + .08 * Math.sin(y * 23 + 1.3) * Math.sin(Math.atan2(a.getZ(i), a.getX(i)) * 3); a.setX(i, a.getX(i) * k + Math.sin(y * 4) * .004); a.setZ(i, a.getZ(i) * k); }
+    // held: worn thinner where the hand grips it (torch y 0, the stick's y +.08), so it fits right through the curled fingers
+    if (held) for (let i = 0; i < a.count; i++) { const g = Math.min(1, Math.max(0, (Math.abs(a.getY(i) - .08) - .045) / .035)), f = .62 + .38 * g * g * (3 - 2 * g); a.setX(i, a.getX(i) * f); a.setZ(i, a.getZ(i) * f); }
+    stickG.computeVertexNormals(); }
   { const uv = stickG.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .35, uv.getY(i) * 1.4); }
   const stick = new THREE.Mesh(stickG, new THREE.MeshStandardMaterial({ map: barkT, normalMap: barkN, normalScale: new THREE.Vector2(1.6, 1.6), color: '#8a7462', roughness: .92 })); stick.position.y = -.08; out.add(stick);
   // the head: cloth soaked in pitch, wound round and round (a lathe, lumpy), charred black and glowing in its cracks
@@ -1277,7 +1282,7 @@ function torchModel() {
 }
 // the torch in your hand
 const handTorch = new THREE.Group();
-{ const tm = torchModel(); handTorch.userData.wrapM = tm.userData.wrapM; while (tm.children.length) handTorch.add(tm.children[0]);
+{ const tm = torchModel(true); handTorch.userData.wrapM = tm.userData.wrapM; while (tm.children.length) handTorch.add(tm.children[0]);
   const f = flame(0); f.position.y = .28; f.scale.set(.26, .34, .26); handTorch.add(f); handTorch.userData.flame = f;
   // its own flame materials, drawn in front, and the wood and iron too
   f.userData.outer.material = flameShader(false, .7); f.userData.core.material = flameShader(true, 5.3);
@@ -2456,7 +2461,7 @@ function frame(now) {
 }
 // the torch hand. The hole through the curled fingers runs along the fist's own x axis: the torch's handle goes
 // through it, so the hand is turned to hold that axis upright (tilted a little forwards and in)
-const GRIP = new THREE.Vector3(.007, -.006, -.356), ARM_S = 1.18, GRIP_SIGN = 1;
+const GRIP = new THREE.Vector3(.005, -.027, -.358), ARM_S = 1.18, GRIP_SIGN = 1;
 const _ax = new THREE.Vector3(), _ay = new THREE.Vector3(), _az = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _tq = new THREE.Quaternion(), _hp = new THREE.Vector3(), _up = new THREE.Vector3(), _bk = new THREE.Vector3(), _fc = new THREE.Vector3();
 const HOLD = { hole: new THREE.Vector3(-.2, -.25, -.48), up: new THREE.Vector3(.16, 1, -.22).normalize(), back: new THREE.Vector3(-.3, -.85, .45).normalize() };
 function handQ(up, back, out) {
