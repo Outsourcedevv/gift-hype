@@ -171,7 +171,9 @@ LAST TORCH (Unbound's own mine run)
   Controls: W A S D run, mouse look, Space jump, Ctrl or C slide, and jump next to a timber wall over a
   pit to WALL RUN along it. M turns the sound off, Esc opens the menu and pauses the game.
   YOUR TORCH IS YOUR CLOCK: it burns down as you run, and the less it has the less you can see (the dark
-  closes in and the flame shrinks and goes red). Run past a TORCH ON THE WALL to relight it (+ seconds).
+  closes in and the flame shrinks and goes red). A full torch lasts 15 seconds and never more. To relight
+  it, go over to a TORCH ON THE WALL (you see their glow far down the tunnel; everything else is black
+  until your light reaches it): you slow, hold your torch out into its flame and it catches, back to full.
   If it goes out the dark gets you (breathing, eyes open, it takes you) and the level starts again; so do
   falls and traps. Each level ends at a lift: run into the cage and it drops you down to the next level.
   THE MINE, deeper and harder: THE OLD WORKINGS (timber, rails, carts), THE CRYSTAL CAVES (glowing
@@ -182,6 +184,9 @@ LAST TORCH (Unbound's own mine run)
   shadow warns you), spikes, crushers, fire vents, lava, water and rolling boulders. On the last level you
   run to the great brazier and light THE LAST TORCH: THE BOTTOM shows your time, deaths, levels lost, the
   TOP GRIEFER and the TOP HELPER. PLAY AGAIN (Enter).
+  SOUND: real recordings (all CC0). Your footsteps change with what you're on (dirt, stone, wooden bridges
+  and crates, water, the lift's metal floor), and you hear the traps from where they are, before you see
+  them in the dark: carts rattling, rocks swinging past, boulders rolling, crushers slamming, fire vents.
   GIFTS: Gust (wind howls down the tunnel: the flame's blown flat, you lose some of it, and you're knocked
   back; strength 1 to 10), Up levels / Down levels (down goes below level 1 into the minus levels), Spin
   the wheel (its slices: Up levels, Down levels, Gust, Reset countdown, Back to level 1, or Just words),

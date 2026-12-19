@@ -376,7 +376,7 @@ html, body { background: #050302; }
     <button class="opt" id="oFov">Field of view <b></b></button><button class="opt" id="oClock">Run clock <b></b></button>
     <button class="opt" id="oFloors" title="How many levels the next run has: pick any number with the ANY LEVELS box above">Levels <b></b></button><button class="opt" id="oLegend">Gift pictures <b></b></button>
   </div>
-  <div class="keys"><kbd>W A S D</kbd> run &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Ctrl</kbd> / <kbd>C</kbd> slide<br>Your <b>torch is your clock</b>: run past the <b>torches on the walls</b> to relight it<br>Jump next to a <b>timber wall</b> to <b>wall run</b> over a pit &nbsp; <b>Slide</b> under cave-ins<br><kbd>Enter</kbd> continue &nbsp; <kbd>N</kbd> new 30 &nbsp; <kbd>H</kbd> new 60 &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Esc</kbd> menu</div>
+  <div class="keys"><kbd>W A S D</kbd> run &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Ctrl</kbd> / <kbd>C</kbd> slide<br>Your <b>torch is your clock</b>: go up to a <b>torch on the wall</b> to relight it<br>Jump next to a <b>timber wall</b> to <b>wall run</b> over a pit &nbsp; <b>Slide</b> under cave-ins<br><kbd>Enter</kbd> continue &nbsp; <kbd>N</kbd> new 30 &nbsp; <kbd>H</kbd> new 60 &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Esc</kbd> menu</div>
 </div></div>
 <div class="hud" id="nogl" hidden><div><h2>3D doesn't work on this PC</h2><p>Last Torch needs WebGL. Update your graphics driver, or turn on hardware acceleration in Microsoft Edge's settings.</p></div></div>
 
@@ -463,18 +463,19 @@ const CRYSTAL = [['#b07aff', '#6a2aff'], ['#5ae8ff', '#0a8aaa'], ['#ff6ad8', '#a
 const waterMat = new THREE.MeshStandardMaterial({ color: '#0b2228', roughness: .04, metalness: .2, transparent: true, opacity: .86, normalMap: waterN, normalScale: new THREE.Vector2(.35, .35), envMap: ENV, envMapIntensity: .25, depthWrite: false });
 waterN.repeat.set(1, 1);
 const shadowMat = new THREE.MeshBasicMaterial({ map: glowDot, color: '#000', transparent: true, opacity: 0, depthWrite: false });
-const lavaMat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } }, toneMapped: false, fog: false,
-  vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `uniform float t; varying vec2 vUv; varying vec3 vW; float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+const lavaMat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, fogK: null }, toneMapped: false, fog: false,
+  vertexShader: `varying vec2 vUv; varying vec3 vW; varying float vD; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; vec4 mv = viewMatrix * w; vD = length(mv.xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform float t; uniform float fogK; varying vec2 vUv; varying vec3 vW; varying float vD; float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   void main(){ vec2 p = vW.xz * .9; float v = n(p+vec2(t*.25,t*.4))*.6+n(p*2.3-vec2(t*.35,0.))*.4; float crust = smoothstep(.38,.3,v);
-    vec3 c = mix(vec3(.9,.12,.01), vec3(2.6,1.1,.12), smoothstep(.45,.85,v)); c = mix(c, vec3(.06,.03,.02), crust * .85); gl_FragColor = vec4(c,1.); }` });
+    vec3 c = mix(vec3(.9,.12,.01), vec3(2.6,1.1,.12), smoothstep(.45,.85,v)); c = mix(c, vec3(.06,.03,.02), crust * .85); float fd = fogK * vD * .8; gl_FragColor = vec4(c * exp(-fd * fd),1.); }` });
 // fire: a flickering fbm flame (Rooftop Runner's)
-const FIRE_T = { value: 0 };
-const FLAME_VS = `uniform float t; uniform float seed; uniform float bend; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+const FIRE_T = { value: 0 }, FOG_K = { value: .08 };
+lavaMat.uniforms.fogK = FOG_K;
+const FLAME_VS = `uniform float t; uniform float seed; uniform float bend; uniform float near; varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying float vD;
   void main(){ vUv = uv; vec3 p = position; float h = uv.y;
     p.x += sin(t * 9. + h * 5. + seed) * .07 * h; p.z += cos(t * 7.3 + h * 4. + seed * 1.7) * .07 * h + bend * h * h * .5;
-    vec4 mv = modelViewMatrix * vec4(p, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
-const FLAME_FS = `uniform float t; uniform float seed; uniform float core; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+    vec4 mv = modelViewMatrix * vec4(p, 1.); vD = length(mv.xyz); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; if (near > .5) gl_Position.z = mix(-gl_Position.w, gl_Position.z, .04); }`;
+const FLAME_FS = `uniform float t; uniform float seed; uniform float core; uniform float fogK; uniform float far; varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying float vD;
   float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }
   float fbm(vec2 p){ return ns(p) * .55 + ns(p * 2.1 + 3.7) * .3 + ns(p * 4.3 + 7.1) * .15; }
@@ -487,23 +488,27 @@ const FLAME_FS = `uniform float t; uniform float seed; uniform float core; varyi
     vec3 c = core > .5 ? mix(vec3(1., .86, .42), vec3(1., .5, .08), smoothstep(.1, .6, heat)) : mix(vec3(1., .55, .1), vec3(.9, .2, .03), smoothstep(.15, .55, heat));
     c = mix(c, vec3(.45, .06, .02), smoothstep(.6, 1., heat));
     float a = top * bot * rim * (.45 + .7 * n * n2 * 2.) * (core > .5 ? .9 : .75);
+    float fd = fogK * far * vD; a *= exp(-fd * fd);
     gl_FragColor = vec4(c * a * (core > .5 ? 1.5 : 1.2), a); }`;
-const HALO = [0, 1, 2, 3].map(() => new THREE.SpriteMaterial({ map: glowDot, color: new THREE.Color(1.0, .45, .12), transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+const HALO = [0, 1, 2, 3].map(() => new THREE.SpriteMaterial({ map: glowDot, color: new THREE.Color(1.0, .45, .12), transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: true }));
 const torchHead = new THREE.MeshStandardMaterial({ color: '#2a1a10', roughness: 1, emissive: '#ff4a10', emissiveIntensity: .6 });
 const lanternMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.3, .5), toneMapped: false });
-function flameShader(core, seed) {
-  const m = new THREE.ShaderMaterial({ uniforms: { t: FIRE_T, seed: { value: seed }, core: { value: core ? 1 : 0 }, bend: { value: 0 } }, vertexShader: FLAME_VS, fragmentShader: FLAME_FS,
+function flameShader(core, seed, beacon) {
+  const m = new THREE.ShaderMaterial({ uniforms: { t: FIRE_T, seed: { value: seed }, core: { value: core ? 1 : 0 }, bend: { value: 0 }, fogK: FOG_K, far: { value: beacon ? .38 : 1 }, near: { value: 0 } }, vertexShader: FLAME_VS, fragmentShader: FLAME_FS,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
   return m;
 }
 const FLAME_OUT = [0, 1, 2, 3].map(k => flameShader(false, k * 2.7)), FLAME_CORE = [0, 1, 2, 3].map(k => flameShader(true, k * 1.9 + 5));
+// the wall torches you relight from: you see their glow from much further off
+const BEACON_OUT = [0, 1, 2, 3].map(k => flameShader(false, k * 2.7, true)), BEACON_CORE = [0, 1, 2, 3].map(k => flameShader(true, k * 1.9 + 5, true));
+const BEACON_HALO = [0, 1, 2, 3].map(() => new THREE.SpriteMaterial({ map: glowDot, color: new THREE.Color(1.0, .45, .12), transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
 // a flame: an outer cone and a hot core, 1 m tall (scale it), its base at 0
 const flameGeo = (() => { const g = new THREE.CylinderGeometry(0.02, 0.32, 1, 14, 6, true); g.translate(0, 0.5, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = Math.sin(Math.min(1, y * 1.6) * Math.PI * .5); p.setX(i, p.getX(i) * (0.35 + .65 * k)); p.setZ(i, p.getZ(i) * (0.35 + .65 * k)); } g.computeVertexNormals(); return g; })();
-function flame(k = 0) {
+function flame(k = 0, beacon = false) {
   const g = new THREE.Group();
-  const o = new THREE.Mesh(flameGeo, FLAME_OUT[k % 4]); g.add(o);
-  const c = new THREE.Mesh(flameGeo, FLAME_CORE[k % 4]); c.scale.set(.55, .72, .55); g.add(c);
-  const hal = new THREE.Sprite(HALO[k % 4]);
+  const o = new THREE.Mesh(flameGeo, (beacon ? BEACON_OUT : FLAME_OUT)[k % 4]); g.add(o);
+  const c = new THREE.Mesh(flameGeo, (beacon ? BEACON_CORE : FLAME_CORE)[k % 4]); c.scale.set(.55, .72, .55); g.add(c);
+  const hal = new THREE.Sprite((beacon ? BEACON_HALO : HALO)[k % 4]);
   hal.scale.set(1.4, 1.6, 1); hal.position.y = .35; g.add(hal);
   g.userData = { outer: o, core: c, halo: hal };
   return g;
@@ -558,17 +563,20 @@ const CW = 1.15;          // half the lift cage's width
 const EYE = 1.62, SLIDE_EYE = 0.68;
 const MIN_FLOOR = -99, MAX_FLOORS = 1000;
 const THEMES = [
-  { name: 'THE OLD WORKINGS', rock: '#b4a28c', floor: '#a8957e', fog: '#0a0604', den: .07, timber: 1, rails: true, pool: ['gap', 'gap', 'beam', 'block', 'cart', 'swing', 'rocks', 'rope', 'wallrun'] },
-  { name: 'THE CRYSTAL CAVES', rock: '#8a8aa0', floor: '#7a7a8a', fog: '#05040b', den: .062, timber: .35, crystals: true, pool: ['gap', 'spikes', 'swing', 'rocks', 'beam', 'crusher', 'collapse', 'wallrun', 'boulder'] },
-  { name: 'THE FLOODED DEEP', rock: '#7a8a88', floor: '#6a7470', fog: '#030809', den: .068, timber: .6, rails: true, wet: true, pool: ['water', 'water', 'gap', 'cart', 'beam', 'rope', 'swing', 'boulder', 'wallrun'] },
-  { name: 'THE LAVA VEIN', rock: '#8a6a5c', floor: '#6a4e44', fog: '#0e0302', den: .058, timber: .3, rails: true, hot: true, pool: ['lava', 'lava', 'gap', 'fire', 'crusher', 'collapse', 'cart', 'rocks', 'wallrun'] },
-  { name: 'THE ANCIENT BOTTOM', rock: '#9a9088', floor: '#8a8078', fog: '#060509', den: .064, timber: 0, ancient: true, pool: ['spikes', 'crusher', 'swing', 'fire', 'gap', 'collapse', 'boulder', 'beam', 'wallrun'] },
+  { name: 'THE OLD WORKINGS', rock: '#b4a28c', floor: '#a8957e', fog: '#0a0604', den: .085, timber: 1, rails: true, pool: ['gap', 'gap', 'beam', 'block', 'cart', 'swing', 'rocks', 'rope', 'wallrun'] },
+  { name: 'THE CRYSTAL CAVES', rock: '#8a8aa0', floor: '#7a7a8a', fog: '#05040b', den: .075, timber: .35, crystals: true, pool: ['gap', 'spikes', 'swing', 'rocks', 'beam', 'crusher', 'collapse', 'wallrun', 'boulder'] },
+  { name: 'THE FLOODED DEEP', rock: '#7a8a88', floor: '#6a7470', fog: '#030809', den: .082, timber: .6, rails: true, wet: true, pool: ['water', 'water', 'gap', 'cart', 'beam', 'rope', 'swing', 'boulder', 'wallrun'] },
+  { name: 'THE LAVA VEIN', rock: '#8a6a5c', floor: '#6a4e44', fog: '#0e0302', den: .07, timber: .3, rails: true, hot: true, pool: ['lava', 'lava', 'gap', 'fire', 'crusher', 'collapse', 'cart', 'rocks', 'wallrun'] },
+  { name: 'THE ANCIENT BOTTOM', rock: '#9a9088', floor: '#8a8078', fog: '#060509', den: .077, timber: 0, ancient: true, pool: ['spikes', 'crusher', 'swing', 'fire', 'gap', 'collapse', 'boulder', 'beam', 'wallrun'] },
 ];
 const SIDEWAYS = new Set(['wallrun', 'rope', 'collapse', 'block', 'cart', 'boulder', 'swing', 'rocks', 'fire']);
 const EASY = new Set(['gap', 'beam', 'block', 'rope', 'water', 'lava', 'spikes']);
 function themeOf(n) { if (n < 1) return 0; return Math.min(4, Math.floor((n - 1) / Math.max(1, target) * 5)); }
 function diffOf(n) { if (n < 1) return 0; return clamp((n - 1) / Math.max(1, Math.min(target, 60) - 1), 0, 1); }
 const RUN = 9.2, STRAFE = 5.8, JUMP = 6.9, GRAV = 17, RAD = 0.32;
+const FUEL_MAX = 15;        // a full torch: seconds. It never holds more than this
+const RELIGHT_COST = 1.6;   // going over to a wall torch and lighting yours off it
+const REACH = 1.7, TORCH_Y = 1.78;         // how close you have to get to a wall torch's flame to light yours
 
 // what a level is: obstacles down the tunnel, wall torches between them, the lift at the end
 function spec(n) {
@@ -578,28 +586,35 @@ function spec(n) {
   if (!pool.length) pool.push('gap', 'beam');
   const obs = [], torches = [], est = [];
   const segs = n < 1 ? 2 : d < .3 ? 2 : 3;
-  let z = -8, prev = '', segStart = 0;
-  for (let s = 0; s < segs; s++) {
-    let extra = 0;
-    const count = Math.max(2, 2 + Math.round(d * 1.5) + (r() < .35 ? 1 : 0) - (n < 1 ? 1 : 0));
-    for (let k = 0; k < count; k++) {
-      let kind = pool[Math.floor(r() * pool.length)];
-      for (let tries = 0; tries < 4 && kind === prev; tries++) kind = pool[Math.floor(r() * pool.length)];
-      // two things in a row that each want you in a different lane: room to cross over
-      if ((SIDEWAYS.has(kind) && SIDEWAYS.has(prev)) || prev === 'wallrun') z -= 3.5;   // and after a wall run, room to land
-      prev = kind;
-      const made = makeObs(kind, z, r, d, th);
-      for (const o of made.list) obs.push(o);
-      extra += made.extra;
-      z = made.end - (5.5 + r() * 3.5 - d * 1.8);
+  let total = 0;
+  for (let s = 0; s < segs; s++) total += Math.max(2, 2 + Math.round(d * 1.5) + (r() < .35 ? 1 : 0) - (n < 1 ? 1 : 0));
+  // how much torch a stretch takes: the run, the traps you wait for, a margin that shrinks deeper down, and the stop at the wall torch
+  const need = e => e * (1.75 - .45 * d) + 3.5 + RELIGHT_COST;
+  let z = -8, prev = '', segStart = 0, extra = 0, inSeg = 0, seg = 0;
+  for (let k = 0; k < total; k++) {
+    let kind = pool[Math.floor(r() * pool.length)];
+    for (let tries = 0; tries < 4 && kind === prev; tries++) kind = pool[Math.floor(r() * pool.length)];
+    // two things in a row that each want you in a different lane: room to cross over (and after a wall run, room to land)
+    const room = (SIDEWAYS.has(kind) && SIDEWAYS.has(prev)) || prev === 'wallrun' ? 3.5 : 0;
+    let made = makeObs(kind, z - room, r, d, th);
+    // a full torch wouldn't last to the end of this one: a torch on the wall first
+    const gap = 5.5 + r() * 3.5 - d * 1.8, tail = k === total - 1 ? 2 + 3.5 : gap;   // the run on to the next thing (or to the lift)
+    if (inSeg > 0 && need((segStart - made.end + tail) / RUN + extra + made.extra) > FUEL_MAX) {
+      z -= 2; est.push((segStart - z) / RUN + extra);
+      torches.push({ z, side: r() < .5 ? -1 : 1, seg }); seg++;
+      z -= 6; segStart = z + 6; extra = 0; inSeg = 0;
+      made = makeObs(kind, z, r, d, th);
     }
-    z -= 2;
-    est.push((segStart - z) / RUN + extra);
-    if (s < segs - 1) { torches.push({ z, side: r() < .5 ? -1 : 1, seg: s }); z -= 6; segStart = z + 6; }
+    prev = kind;
+    for (const o of made.list) obs.push(o);
+    extra += made.extra; inSeg++;
+    z = made.end - gap;
   }
+  z -= 2;
+  est.push((segStart - z) / RUN + extra);
   const len = Math.ceil(-z + 2);
-  const fuel = est.map(e => Math.round((e * (1.75 - .45 * d) + 3.5) * 2) / 2);
-  return { obs, torches, len, fuel, th, d };
+  const fuel = est.map(() => FUEL_MAX);
+  return { obs, torches, len, fuel, th, d, need: est.map(e => +need(e).toFixed(1)) };
 }
 function makeObs(kind, z, r, d, th) {
   const pitKind = () => th === 2 ? 'water' : th === 3 ? 'lava' : th === 1 ? 'spikes' : th === 4 ? 'void' : (r() < .55 ? 'void' : 'spikes');
@@ -767,13 +782,13 @@ function makeCage() {
 const cageA = makeCage(), cageB = makeCage();
 scene.add(cageA, cageB);
 // a torch on the wall: an iron bracket and a burning head
-function wallTorch(x, y, z, side, k) {
+function wallTorch(x, y, z, side, k, beacon = false) {
   const g = new THREE.Group(); g.position.set(x, y, z);
   const geos = [boxGeo(.08, .3, .16, side * .02, 0, 0, [.3, .3]), boxGeo(.4, .05, .05, -side * .18, -.05, 0, [.3, .3], 0, 0, side * .6)];
   const br = new THREE.Mesh(mergeGeometries(geos.map(b => b.toNonIndexed())), ironMat); g.add(br);
   const stick = new THREE.Mesh(new THREE.CylinderGeometry(.035, .028, .62, 8), oldWood); stick.position.set(-side * .3, .12, 0); stick.rotation.z = side * .42; g.add(stick);
   const head = new THREE.Mesh(new THREE.CylinderGeometry(.07, .055, .16, 10), torchHead); head.position.set(-side * .42, .38, 0); head.rotation.z = side * .42; g.add(head);
-  const f = flame(k); f.position.set(-side * .46, .44, 0); f.scale.set(.75, .95, .75); g.add(f);
+  const f = flame(k, beacon); f.position.set(-side * .46, .44, 0); f.scale.set(.75, .95, .75); g.add(f);
   g.userData = { flame: f };
   return g;
 }
@@ -874,7 +889,7 @@ function buildLevel(n) {
   // water dripping, puddles
   if (T.wet) for (let z = -3; z > -len; z -= 4 + r() * 6) { if (overGap(z)) continue; const p = new THREE.Mesh(G(new THREE.CircleGeometry(.6 + r() * .9, 18)), waterMat); p.rotation.x = -Math.PI / 2; p.position.set((r() - .5) * 5, .012, z); p.scale.y = .6 + r() * .4; g.add(p); }
   // the wall torches
-  L.torches.forEach((t, k) => { const x = t.side * (WX + .04); mergeInto(g, [boxGeo(.3, 3.6, .3, t.side * (WX + .2), 1.8, t.z, [.6, 2.4])], woodMat); const wt = wallTorch(x, 2.05, t.z, t.side, k); g.add(wt); t.mesh = wt; L.lights.push({ x: t.side * (WR - .7), y: 2.5, z: t.z, color: 0xff8a3a, int: 9, dist: 14, torch: t }); t.passed = false; });
+  L.torches.forEach((t, k) => { const x = t.side * (WX + .04); mergeInto(g, [boxGeo(.3, 3.6, .3, t.side * (WX + .2), 1.8, t.z, [.6, 2.4])], woodMat); const wt = wallTorch(x, TORCH_Y, t.z, t.side, k, true); g.add(wt); t.mesh = wt; L.lights.push({ x: t.side * (WR - .7), y: 2.5, z: t.z, color: 0xff8a3a, int: 9, dist: 14, torch: t }); t.passed = false; });
   // the end: the lift down to the next level (and its torch), or at the very bottom, the last torch
   cageA.position.set(0, 0, 1.5); cageA.userData.gate.position.y = 2.6; cageA.visible = true;
   if (!L.last) {
@@ -1029,7 +1044,7 @@ let state = 'title';                     // title, play, menu, dead, move (the l
 let floor = 1, target = 30, runTime = 0, deaths = 0, floorsLost = 0;
 let trolls = {}, savers = {}, avatars = {}, running = false;
 let gt = 0;
-let fuel = 15, fuelMax = 15, flare = 0, flameBend = 0, fuelShown = -1;
+let fuel = FUEL_MAX, fuelMax = FUEL_MAX, flare = 0, flameBend = 0, fuelShown = -1;
 
 // ---------- your arms (Keep Quiet's), in a miner's canvas jacket; the left one holds the torch ----------
 const arms = new THREE.Group(); camera.add(arms);
@@ -1076,13 +1091,18 @@ function inFront(root) {
 }
 // the torch in your hand
 const handTorch = new THREE.Group();
-{ const stick = new THREE.Mesh(new THREE.CylinderGeometry(.026, .022, .62, 10), oldWood); stick.position.y = -.12; handTorch.add(stick);
+{ const stick = new THREE.Mesh(new THREE.CylinderGeometry(.02, .017, .56, 10), oldWood); stick.position.y = -.08; handTorch.add(stick);
   const wrap = new THREE.Mesh(new THREE.CylinderGeometry(.05, .04, .15, 12), new THREE.MeshStandardMaterial({ map: TX.planks, color: '#3a2618', roughness: 1, emissive: '#ff3a0a', emissiveIntensity: .12 })); wrap.position.y = .22; handTorch.add(wrap);
   for (const y of [.17, .27]) { const band = new THREE.Mesh(new THREE.TorusGeometry(.048, .007, 6, 16), ironMat); band.rotation.x = Math.PI / 2; band.position.y = y; handTorch.add(band); }
   const f = flame(0); f.position.y = .28; f.scale.set(.26, .34, .26); handTorch.add(f); handTorch.userData.flame = f;
+  // its own flame materials, drawn in front, and the wood and iron too
+  f.userData.outer.material = flameShader(false, .7); f.userData.core.material = flameShader(true, 5.3);
+  for (const m of [f.userData.outer.material, f.userData.core.material]) m.uniforms.near.value = 1;
+
   handTorch.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } }); }
 const torchTip = new THREE.Vector3();
-handTorch.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial) { o.material = o.material.clone(); dimNear(o.material, .18); } });
+handTorch.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial) { const c = o.material = o.material.clone(); o.renderOrder = 5;
+  c.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tgl_Position.z = mix(-gl_Position.w, gl_Position.z, 0.04);'); }; c.customProgramCacheKey = () => 'lt-in-front'; dimNear(c, .18); } });
 // embers off your torch, and dust hanging in the air
 const EMB_N = 40, embGeo = new THREE.BufferGeometry(), embPos = new Float32Array(EMB_N * 3), embV = [];
 embGeo.setAttribute('position', new THREE.BufferAttribute(embPos, 3));
@@ -1165,6 +1185,7 @@ const SND = {
   gift: () => tone(880, .07, 'square', .04),
 };
 Object.assign(SND, {
+  reach: () => {},
   relight: () => { burst(.7, 300, .5, .5, 'lowpass', 1400); burst(.4, 2200, .8, .18, 'bandpass', 600); for (let k = 0; k < 6; k++) burst(.03, 2500 + Math.random() * 3000, 3, .12, 'bandpass'); },
   snuff: () => { burst(.9, 5000, .6, .35, 'highpass', 900); burst(.5, 400, .5, .25, 'lowpass', 100); },
   breath: (delay = 0) => { if (muted || !audio()) return; const t = ac.currentTime + delay, s = ac.createBufferSource(); s.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(420, t); f.frequency.linearRampToValueAtTime(650, t + .9); f.Q.value = 1.4; const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.32, t + .5); g.gain.linearRampToValueAtTime(.05, t + .9); g.gain.linearRampToValueAtTime(.26, t + 1.2); g.gain.exponentialRampToValueAtTime(.0001, t + 1.9); s.connect(f).connect(g).connect(sfx); s.start(t, Math.random()); s.stop(t + 2); },
@@ -1188,8 +1209,97 @@ function caveVerb() {
   const len = ac.sampleRate * 2.6, buf = ac.createBuffer(2, len, ac.sampleRate);
   for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
   verb = ac.createConvolver(); verb.buffer = buf; const vg = ac.createGain(); vg.gain.value = .32; sfx.connect(verb).connect(vg).connect(master);
+  loadSamples();
 }
 let dripT = 2;
+// ---------- real sounds: recordings (all CC0, from Freesound: see /torch/snd/CREDITS.txt) ----------
+// name -> how many takes (name1, name2, ...); 0 = one file called just name
+const SAMPLES = { step_dirt: 6, step_stone: 6, step_wood: 6, step_water: 5, step_metal: 5, thud: 2, woosh: 2, slide: 2, splash: 2, relight: 0, ignite: 0, fireball: 0, snuff: 2, gust: 2, drop: 2,
+  creak: 4, rope: 3, crumble: 0, rocks: 4, slam: 2, gate: 0, clang: 0, lift: 0, chain: 3, heart: 4, breath: 2, scream: 0, roar: 0, beast: 0, boom: 0, steam: 0, flame: 3, cart: 4, boulder: 3,
+  bonfire: 0, fire_loop: 0, cave_loop: 0, lava_loop: 0, breath_loop: 0 };
+const BUF = {};
+let sampLoad = null;
+function loadSamples() {
+  if (sampLoad || !ac) return;
+  sampLoad = Promise.all(Object.entries(SAMPLES).flatMap(([n, k]) => (k ? Array.from({ length: k }, (_, i) => n + (i + 1)) : [n]).map(f =>
+    fetch(`/torch/snd/${f}.ogg`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(f)).then(b => ac.decodeAudioData(b)).then(b => { (BUF[n] ||= []).push(b); }).catch(() => {}))))
+    .then(startLoops);
+}
+const lastTake = {};
+// play a recording: vol, rate (pitch), vary (random pitch either way), at (where it is: further = quieter, and from that side)
+function smp(n, vol = 1, o = {}) {
+  if (muted || !ac || !sfx) return null;
+  const list = BUF[n]; if (window.__ltSndLog) window.__ltSndLog.push(n + (list ? '' : '?')); if (!list || !list.length) return null;
+  let k = Math.floor(Math.random() * list.length); if (list.length > 1 && k === lastTake[n]) k = (k + 1) % list.length; lastTake[n] = k;
+  let v = vol, pan = 0;
+  if (o.at) {
+    const dx = o.at.x - P.x, dz = o.at.z - P.z, d = Math.hypot(dx, dz), far = o.far || 18;
+    if (d > far) return null;
+    v *= Math.pow(1 - d / far, 1.6) / (1 + d * .08);
+    pan = clamp((dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw)) / Math.max(1.5, d), -1, 1) * .75;
+  }
+  const s = ac.createBufferSource(); s.buffer = list[k]; s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() * 2 - 1) * (o.vary ?? .06));
+  const g = ac.createGain(); g.gain.value = v; s.connect(g);
+  let out = g; if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
+  out.connect(sfx); s.start(ac.currentTime + (o.delay || 0), o.offset || 0); return { s, g };
+}
+// a recording that loops forever; its g is turned up and down like the old ones
+function smpLoop(n, scale = 1) {
+  const b = BUF[n]?.[0]; if (!b) return null;
+  const s = ac.createBufferSource(); s.buffer = b; s.loop = true; const g = ac.createGain(); g.gain.value = 0; const sc = ac.createGain(); sc.gain.value = scale;
+  s.connect(g).connect(sc).connect(sfx); s.start(0, Math.random() * b.duration); return { g, s };
+}
+let lavaLoop = null, breathLoop = null;
+function startLoops() {
+  const swap = (old, n, scale) => { const nu = smpLoop(n, scale); if (!nu) return old; if (old?.g) { old.g.gain.cancelScheduledValues(0); old.g.gain.value = 0; try { old.g.disconnect(); } catch {} } return nu; };
+  fireLoop = swap(fireLoop, 'fire_loop', 1.6);
+  wind = swap(wind, 'cave_loop', 1.4);
+  lavaLoop = smpLoop('lava_loop', 1);
+  // the reset countdown: something breathing in the dark
+  const br = smpLoop('breath_loop', 1.3);
+  if (br) { if (siren?.g) { siren.g.gain.value = 0; try { siren.g.disconnect(); } catch {} } siren = { g: br.g, o: { frequency: { setTargetAtTime() {} } } }; }
+}
+// what you're standing on
+function surface() {
+  if (!L) return 'dirt';
+  if (inWater() && P.y < .3) return 'water';
+  if (P.z > -.1 || P.z < -L.len - .1) return 'metal';
+  if (P.y > .3) return 'wood';                              // on the crates
+  for (const o of L.obs) if (o.kind === 'gap' && o.bridge && P.z <= o.z0 + .2 && P.z >= o.z1 - .2 && Math.abs(P.x - o.bridge.x) < o.bridge.w / 2 + .3) return 'wood';
+  const th = THEMES[L.th] || {};
+  return th.crystals || th.ancient || th.hot ? 'stone' : 'dirt';
+}
+const STEP_VOL = { dirt: .55, stone: .5, wood: .6, water: .55, metal: .5 };
+Object.assign(SND, {
+  step: () => { const s = surface(); if (!smp('step_' + s, STEP_VOL[s], { vary: .08 })) burst(.06, 300 + Math.random() * 100, .8, .22, 'lowpass'); },
+  jump: () => { smp('woosh', .16, { rate: 1.25, vary: .1 }); const s = surface(); smp('step_' + s, STEP_VOL[s] * .7, { rate: .9 }); },
+  land: () => { const s = surface(); if (!smp('step_' + s, STEP_VOL[s] * 1.2, { rate: .8 })) burst(.14, 180, .7, .4, 'lowpass'); smp('thud', s === 'water' ? .25 : .55, { vary: .08 }); },
+  slide: () => { if (!smp('slide', .55)) burst(.6, 2400, .6, .2, 'bandpass', 600); },
+  wall: () => { smp('step_' + (THEMES[L?.th]?.timber ? 'wood' : 'stone'), .6, { rate: .85 }); smp('slide', .25, { rate: 1.3 }); },
+  splash: () => { if (!smp('splash', .6, { vary: .1 })) burst(.25, 1400, .6, .22, 'bandpass', 500); },
+  reach: () => { smp('woosh', .12, { rate: .8 }); },
+  relight: () => { if (!smp('relight', .9)) burst(.7, 300, .5, .5, 'lowpass', 1400); smp('fireball', .35, { rate: 1.3 }); },
+  snuff: () => { if (!smp('snuff', .9)) burst(.9, 5000, .6, .35, 'highpass', 900); },
+  gust: () => { if (!smp('gust', .9)) burst(1.1, 300, .5, .55, 'bandpass', 2600); },
+  drip: () => { smp('drop', .1 + Math.random() * .12, { vary: .25, rate: .8 }); },
+  creak: () => { smp('creak', .7, { vary: .1 }); },
+  crumble: () => { smp('crumble', .8); },
+  crush: () => { smp('slam', .9); },
+  gate: () => { smp('gate', .7); },
+  lift: () => { if (!smp('lift', .8)) burst(1.2, 120, .7, .4, 'lowpass'); smp('chain', .4); },
+  floor: () => { smp('clang', .5); },
+  heart: () => { if (!smp('heart', .9, { vary: .02 })) { tone(58, .14, 'sine', .4, 38); tone(52, .14, 'sine', .3, 34, .2); } },
+  breath: (delay = 0) => { smp('breath', .7, { delay, vary: .1 }); },
+  shriek: () => { if (!smp('scream', .9)) tone(900, .7, 'sawtooth', .14, 180); smp('roar', .5, { rate: .8 }); },
+  roar: () => { smp('beast', .7, { rate: .9 }); },
+  bonfire: () => { smp('fireball', 1); smp('ignite', .7, { delay: .1 }); },
+  win: () => { smp('fireball', 1, { rate: .8 }); smp('bonfire', .8, { delay: .3 }); },
+  die: () => { smp('thud', .9); },
+  crash: () => { smp('thud', 1); smp('boom', .6, { rate: .9 }); },
+  burn: () => { smp('fireball', .7); smp('steam', .5); },
+});
+// the traps: sounds from where they are (you hear them before you see them, in the dark)
+const trapSnd = (n, at, vol = 1, o = {}) => smp(n, vol, { at, far: 16, ...o });
 
 // ---------- input ----------
 addEventListener('keydown', e => { if (/^F([1-9]|10|12)$/.test(e.key)) e.preventDefault(); }, true);
@@ -1271,7 +1381,7 @@ function move(dt, now) {
   const st = stuck ? 0 : ((keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0));
   if (!stuck) { if (keys.has('arrowleft')) P.yaw += 2.4 * dt; if (keys.has('arrowright')) P.yaw -= 2.4 * dt; }
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = -fz, rz = fx, wet = inWater() && P.y < .3;
-  const speed = (P.slide ? RUN * 1.18 : RUN) * (wet ? .58 : 1);
+  const speed = (P.slide ? RUN * 1.18 : RUN) * (wet ? .58 : 1) * (reach && reach.t < .7 ? .22 : 1);
   let tx = (fx * f * speed + rx * st * STRAFE * (wet ? .7 : 1)), tz = (fz * f * speed + rz * st * STRAFE * (wet ? .7 : 1));
   if (f < 0) { tx *= .55; tz *= .55; }
   const acc = P.ground ? (P.slide ? 2 : (P.knock > 0 ? 2.5 : 11)) : (P.knock > 0 ? 0.6 : 6);
@@ -1323,7 +1433,7 @@ function move(dt, now) {
     const lim = g?.pit === 'water' ? -1.5 : g?.pit === 'lava' ? -1.9 : g?.pit === 'spikes' ? -2.9 : -2.4;
     if (P.y < lim) die(g?.pit === 'water' ? 'DROWNED!' : g?.pit === 'spikes' ? 'SPIKED!' : g?.pit === 'lava' ? 'BURNT!' : 'YOU FELL!', g?.pit === 'lava' ? 'burn' : g?.pit === 'water' ? 'splash' : 'die');
   }
-  if (P.ground && !P.still && !P.slide) { const prev = P.step; P.step += Math.hypot(P.vx, P.vz) * dt * 0.42; if (Math.floor(prev) !== Math.floor(P.step)) { if (wet) SND.splash(); else SND.step(); } }
+  if (P.ground && !P.still && !P.slide) { const prev = P.step; P.step += Math.hypot(P.vx, P.vz) * dt * 0.42; if (Math.floor(prev) !== Math.floor(P.step)) SND.step(); }
 }
 
 // ---------- the traps, and what kills you ----------
@@ -1350,12 +1460,16 @@ function updateObstacles(dt, t) {
       o.carts.forEach((c, i) => {
         const z = cartZ(o, c, t), m = o.meshes[i]; m.position.set(c.x, 0, z); const prev = c.lz ?? z; c.lz = z;
         m.children.forEach(ch => { if (ch.geometry?.type === 'CylinderGeometry') ch.rotation.x -= (z - prev) / .2; });
+        c.st = (c.st ?? Math.random() * .4) - dt; if (c.st <= 0 && Math.abs(z - prev) > dt * .5) { c.st = .42 + Math.random() * .25; trapSnd('cart', { x: c.x, z }, .75); }
         if (Math.abs(P.x - c.x) < .66 + RAD && Math.abs(P.z - z) < .88 + RAD && py0 < 1.12) kill = kill || ['RUN OVER!', 'crash'];
       });
     } else if (o.kind === 'swing') {
       for (const it of o.items) {
         const a = swingA(it, t); it.piv.rotation.z = a;
         const bx = Math.sin(a) * it.L, by = 4.05 - Math.cos(a) * it.L;
+        if (it.la !== undefined && Math.sign(a) !== Math.sign(it.la)) trapSnd('woosh', { x: bx, z: it.z }, .75, { rate: .75 });
+        if (it.la !== undefined && it.lv !== undefined && Math.sign(a - it.la) !== Math.sign(it.lv) && Math.random() < .6) trapSnd('rope', { x: 0, z: it.z }, .35);
+        if (it.la !== undefined) it.lv = a - it.la; it.la = a;
         if (hitBall(bx, by, it.z, .58, py0, py1)) kill = kill || ['SMASHED!', 'die'];
       }
     } else if (o.kind === 'rocks') {
@@ -1366,26 +1480,27 @@ function updateObstacles(dt, t) {
         it.dust.material.opacity = c > .62 && c < .9 ? .25 * Math.sin((c - .62) / .28 * Math.PI) : (c >= .9 ? .55 * (1 - (c - .9) / .1) : 0);
         it.dust.position.y = c >= .9 ? .5 + (c - .9) * 6 : 3.4 - warn * 2;
         it.rock.visible = y !== null && c < .905; if (it.rock.visible) { it.rock.position.set(it.x, y, it.z); it.rock.rotation.x += dt * 3; }
-        if (c >= .9) { if (!it.burst) { it.burst = 1; if (Math.abs(P.z - it.z) < 25) SND.crumble(); if (Math.abs(P.z - it.z) < 5) shake = Math.max(shake, .2); it.bits.forEach(b => { b.visible = true; b.userData.v = [(Math.random() - .5) * 4, 2 + Math.random() * 3, (Math.random() - .5) * 4]; b.position.set(it.x, .5, it.z); }); } }
+        if (c >= .9) { if (!it.burst) { it.burst = 1; trapSnd('rocks', { x: it.x, z: it.z }, 1, { far: 20 }); if (Math.abs(P.z - it.z) < 5) shake = Math.max(shake, .2); it.bits.forEach(b => { b.visible = true; b.userData.v = [(Math.random() - .5) * 4, 2 + Math.random() * 3, (Math.random() - .5) * 4]; b.position.set(it.x, .5, it.z); }); } }
         else it.burst = 0;
         it.bits.forEach(b => { if (!b.visible) return; const v = b.userData.v; v[1] -= 12 * dt; b.position.x += v[0] * dt; b.position.y = Math.max(.08, b.position.y + v[1] * dt); b.position.z += v[2] * dt; if (c < .9) b.visible = false; });
         if (y !== null && c < .905 && hitBall(it.x, y, it.z, .7, py0, py1)) kill = kill || ['CRUSHED!', 'crush'];
       }
     } else if (o.kind === 'spikes') {
       const k = spikesUp(o, t); o.field.position.y = -.5 + k * .5;
-      if (k > .5 && !o.wasUp && Math.abs(P.z - o.z0) < 15) burst(.08, 3000, 2, .15); o.wasUp = k > .5;
+      if (k > .5 && !o.wasUp) trapSnd('chain', { x: 0, z: o.z0 }, .55, { rate: 1.3 }); o.wasUp = k > .5;
       if (k > .3 && P.z <= o.z0 + .1 && P.z >= o.z1 - .1 && py0 < .3 + k * .1) kill = kill || ['SPIKED!', 'die'];
     } else if (o.kind === 'crusher') {
       for (const it of o.items) {
         const y = crusherY(it, t); it.mesh.position.y = y; const prev = it.lastY ?? y; it.lastY = y;
         it.shadow.material.opacity = .1 + (1 - y / CR_TOP) * .5;
-        if (prev > .5 && y <= .01 && Math.abs(P.z - it.z) < 30) { SND.crush(); if (Math.abs(P.z - it.z) < 8) shake = Math.max(shake, .3); }
+        if (prev > .5 && y <= .01 && Math.abs(P.z - it.z) < 30) { trapSnd('slam', { x: 0, z: it.z }, 1, { far: 22 }); if (Math.abs(P.z - it.z) < 8) shake = Math.max(shake, .3); }
         if (Math.abs(P.z - it.z) < .8 + RAD && y < py1 && y + 1.0 > py0) kill = kill || ['CRUSHED!', 'crush'];
       }
     } else if (o.kind === 'fire') {
       let any = 0;
       for (const v of o.vents) {
         const k = ventK(o, v, t); any = Math.max(any, k);
+        if (k > .15 && !(v.on > .15) && Math.abs(P.x - v.x) < 2.2 && !(o.sndAt > t - .33)) { o.sndAt = t; trapSnd('flame', { x: v.x, z: v.z }, .6, { far: 14, vary: .12 }); } v.on = k;
         v.f.scale.set(1.4 + k * .4, Math.max(.01, k * 2.9 * (.9 + Math.random() * .15)), 1.4 + k * .4); v.f.visible = k > .02;
         v.hole.material.color.setRGB(.5 + k * 2, .12 + k * .7, .02);
         if (k > .1) { const H = 2.9 * k, h = Math.hypot(P.x - v.x, P.z - v.z) - RAD; if (py0 < H && h < .5 * (1 - Math.max(0, py0) / H) + .14) kill = kill || ['BURNT!', 'burn']; }
@@ -1395,7 +1510,7 @@ function updateObstacles(dt, t) {
       if (P.ground && py0 < .2 && P.z <= o.z0 + .05 && P.z >= o.z1 - .05) kill = kill || ['BURNT!', 'burn'];
     } else if (o.kind === 'boulder') {
       const x = boulderX(o, t), prev = o.lx ?? x; o.lx = x; o.mesh.position.x = x; o.mesh.rotation.z -= (x - prev) / 1.1;
-      if (Math.abs(x - prev) > 0 && Math.abs(P.z - o.z) < 20 && Math.random() < dt * 2) burst(.3, 120, .7, .15, 'lowpass');
+      o.st = (o.st || 0) - dt; if (Math.abs(x - prev) > dt * .5 && o.st <= 0) { o.st = .55 + Math.random() * .2; trapSnd('boulder', { x, z: o.z }, .9, { far: 20 }); }
       if (hitBall(x, 1.1, o.z, 1.1, py0, py1)) kill = kill || ['FLATTENED!', 'crush'];
     }
   }
@@ -1403,12 +1518,34 @@ function updateObstacles(dt, t) {
 }
 
 // ---------- the torch: your clock ----------
-function setFuel(v, max) { fuelMax = max ?? fuelMax; fuel = clamp(v, 0, fuelMax); }
+// a wall torch's flame, where you light yours from
+const flameAt = (tc, v) => v.set(tc.side * (WX + .04 - .46), TORCH_Y + .6, tc.z);
+let reach = null, lookTurn = 0;             // lighting your torch off a wall torch: { tc, t, lit }
+const _fw = new THREE.Vector3();
+function updateReach(dt) {
+  if (!reach) {
+    if (state !== 'play' || trapped || fallBusy || P.y < -.3) return;
+    for (const tc of L.torches) {
+      if (tc.passed) continue;
+      flameAt(tc, _fw);
+      // it's just ahead of you (or right beside you) and you're over on its side of the tunnel
+      const dz = P.z - _fw.z;
+      if (dz > -.5 && dz < 2.6 && Math.abs(P.x - _fw.x) < REACH) { reach = { tc, t: 0, lit: false }; SND.reach(); break; }
+    }
+    return;
+  }
+  reach.t += dt;
+  if (!reach.lit && reach.t >= .42) { reach.lit = true; reach.tc.passed = true; relight(reach.tc); }
+  if (reach.t >= .95) reach = null;
+}
+// 0 → 1 → 0: how far the torch arm is reaching out
+const reachK = () => !reach ? 0 : reach.t < .42 ? Math.sin(reach.t / .42 * Math.PI / 2) : reach.t < .6 ? 1 : Math.max(0, Math.cos((reach.t - .6) / .35 * Math.PI / 2));
+function setFuel(v) { fuelMax = FUEL_MAX; fuel = clamp(v, 0, FUEL_MAX); }
 function relight(t) {
-  setFuel(L.fuel[t.seg + 1] ?? fuelMax, L.fuel[t.seg + 1] ?? fuelMax);
+  const before = fuel; setFuel(FUEL_MAX);
   flare = 1; SND.relight();
   const el = $('cpmsg'); el.textContent = 'TORCH RELIT'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-  pop(`+${Math.round(fuelMax)}s`, '#ffcf5a');
+  pop(`+${Math.max(1, Math.round(FUEL_MAX - before))}s`, '#ffcf5a');
   if (t.mesh) { const f = t.mesh.userData.flame; f.userData.flare = 1; }
 }
 function pop(txt, col) {
@@ -1456,8 +1593,9 @@ function updateDark(dt) {
 function restartLevel() {
   P.x = 0; P.z = 1.4; P.y = 0; P.vx = P.vy = P.vz = 0; P.yaw = 0; P.pitch = -0.05; P.slide = 0; P.wall = 0; P.ground = true;
   for (const t of L.torches) t.passed = false;
+  reach = null;
   for (const o of L.obs) if (o.bridge?.planks) for (const p of o.bridge.planks) { p.t = -1; p.drop = 0; p.mesh.position.y = -.05; p.mesh.rotation.x = 0; p.mesh.visible = true; }
-  setFuel(L.fuel[0], L.fuel[0]); flare = .6;
+  setFuel(FUEL_MAX); flare = .6;
   cageA.userData.gate.position.y = 2.6;
 }
 function startFloor(n, how) {
@@ -2003,6 +2141,7 @@ const isPaused = () => menuOpen() || wheelBusy || (!document.hasFocus() && !wind
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (ac && !verb) caveVerb();             // the cave echo and the recordings, as soon as there's sound
   const paused = isPaused();
   $('paused').hidden = !paused || menuOpen() || wheelBusy || !running;
   if (!paused && L) {
@@ -2013,7 +2152,7 @@ function frame(now) {
     if (state === 'play') {
       runTime += dt;
       move(dt, now);
-      for (const tc of L.torches) if (!tc.passed && P.z < tc.z) { tc.passed = true; relight(tc); }
+      updateReach(dt);
       if (!L.last && P.z < -L.len - 1.25) liftDown();
       if (L.last && P.z < -L.len + .6) win();
       if (!trapped && !fallBusy && !window.__ltGod) {
@@ -2043,6 +2182,10 @@ function frame(now) {
   const bump = Math.max(0, 1 - (now - bumpAt) / 250);
   camera.position.set(P.x, P.y + camera.userData.eye + bob - bump * 0.06, P.z);
   camera.rotation.set(P.pitch, P.yaw, camera.userData.roll, 'YXZ');
+  { const rk = reachK(); lookTurn += ((rk > 0 && reach ? 1 : 0) - lookTurn) * Math.min(1, dt * 7);
+    if (lookTurn > .002 && reach) { flameAt(reach.tc, _fw); const a = Math.atan2(-(_fw.x - P.x), -(_fw.z - P.z)), d = Math.atan2(Math.sin(a - P.yaw), Math.cos(a - P.yaw));
+      const pt = Math.atan2(_fw.y - camera.position.y, Math.hypot(_fw.x - P.x, _fw.z - P.z));
+      camera.rotation.y += clamp(d, -.7, .7) * .6 * lookTurn; camera.rotation.x += clamp(pt - P.pitch, -.2, .8) * .6 * lookTurn; } }
   if (cine && cine.yank) { const y = cine.yank; camera.position.z += y * y * 6; camera.position.y -= y * .9; camera.rotation.x += y * .7; camera.rotation.z += Math.sin(y * 20) * .06; }
   if (dark && dark.kind === 'out' && dark.t > 2) camera.rotation.z += (dark.t - 2) * .8;
   if (shake > 0) { camera.position.x += (Math.random() - .5) * shake * .25; camera.position.y += (Math.random() - .5) * shake * .25; camera.rotation.z += (Math.random() - .5) * shake * .05; shake = Math.max(0, shake - dt * 1.6); }
@@ -2057,7 +2200,6 @@ function frame(now) {
   const fk = clamp(fuel / 12, 0, 1), low = fuel < 5 && running, out = (dark && dark.kind === 'out') || state === 'title' && false;
   flare = Math.max(0, flare - dt * 1.5); flameBend = Math.max(0, flameBend - dt * 1.4);
   const run = P.ground && !P.still && !P.slide ? 1 : 0, ph = P.step * Math.PI;
-  if (ARM.L) { handTorch.position.set(.006, .004, -.33); _q.setFromEuler(_e.set(-.18 + flameBend * .35, .2, .14 + Math.sin(ph) * .04 * run)); handTorch.quaternion.copy(ARM.L.g.quaternion).invert().multiply(_q); }
   const fl = handTorch.userData.flame, alive = !(dark && dark.kind === 'out') && blowOut < 1 && !(state === 'title' && !running && false);
   const fs = alive ? (.35 + .65 * Math.sqrt(fk)) * (1 + flare * .5) * (1 - blowOut) * (trapped ? .6 + .15 * Math.sin(gt / 90) : 1) : 0;
   fl.scale.set(.26 * fs, .34 * fs * (1 + flameBend * -.4), .26 * fs); fl.visible = fs > .01;
@@ -2072,6 +2214,7 @@ function frame(now) {
   // the dark closes in as it burns down
   const den = (L?.den || .07) * (state === 'title' && !running ? 1 : 1 + (1 - fk) * 1.1 + (trapped ? .6 : 0) + blowOut * 2) * (fire ? .45 : 1);
   if (state !== 'win') scene.fog.density += (den - scene.fog.density) * Math.min(1, dt * 3);
+  FOG_K.value = scene.fog.density;
   const darkV = (running ? (1 - fk) * .55 : 0) + (trapped ? .35 : 0) + blowOut * .6 + (dark && dark.kind === 'out' ? Math.min(1, dark.t) * .7 : 0);
   grade.uniforms.dark.value += (clamp(darkV, 0, 1) - grade.uniforms.dark.value) * Math.min(1, dt * 4);
   grade.uniforms.red.value += ((resetUp ? 0.2 + 0.15 * Math.sin(now / 300) : 0) - grade.uniforms.red.value) * Math.min(1, dt * 6);
@@ -2090,7 +2233,9 @@ function frame(now) {
   if (L) {
     const near = L.lights.map(l => [Math.abs(l.z - P.z + 4) - (l.torch ? 6 : 0), l]).sort((a, b) => a[0] - b[0]).slice(0, spots.length);
     spots.forEach((s, i) => { const e = near[i]; if (!e) { s.intensity = 0; return; } const l = e[1]; s.position.set(l.x, l.y, l.z); s.color.setHex(l.color); s.distance = l.dist;
-      let k = l.int * (.88 + Math.random() * .2); if (l.fire) k = 16 * (l.fire.heat || 0); if (l.torch && l.torch.mesh) k *= 1 + (l.torch.mesh.userData.flame.userData.flare || 0) * 1.5; s.intensity = k * (1 - blowOut) * (trapped ? .55 : 1); });
+      const away = Math.abs(l.z - P.z);
+      if (l.torch && away > 14) s.distance = 4.5;            // a far wall torch only lights the wall round it
+      let k = l.int * (.88 + Math.random() * .2) * (l.torch ? 1 : clamp(1.5 - away / 14, 0, 1)); if (l.fire) k = 16 * (l.fire.heat || 0) * clamp(1.5 - away / 14, 0, 1); if (l.torch && l.torch.mesh) k *= 1 + (l.torch.mesh.userData.flame.userData.flare || 0) * 1.5; s.intensity = k * (1 - blowOut) * (trapped ? .55 : 1); });
     for (const tc of L.torches) if (tc.mesh) { const f = tc.mesh.userData.flame; f.userData.flare = Math.max(0, (f.userData.flare || 0) - dt); const sc = (1 - blowOut) * (1 + (f.userData.flare || 0) * .8); f.scale.set(.75 * sc, .95 * sc, .75 * sc); f.visible = sc > .02; }
   }
   // the cage bulbs glow while they move
@@ -2099,11 +2244,47 @@ function frame(now) {
   handTorch.visible = !(state === 'title' && !running);
   poseArm(ARM.R, dt, now); poseArm(ARM.L, dt, now);
   if (ac && fireLoop) fireLoop.g.gain.setTargetAtTime(muted ? 0 : (fl.visible ? .05 + .12 * fk : 0) + (fire ? .4 : 0) + (state === 'win' ? .5 : 0), ac.currentTime, .2);
-  if (ac && wind) wind.g.gain.setTargetAtTime(muted ? 0 : .02 + gustFx * .3, ac.currentTime, .2);
+  if (ac && wind) wind.g.gain.setTargetAtTime(muted ? 0 : (lavaLoop ? .12 : .02) + gustFx * .3, ac.currentTime, .2);
+  if (ac && lavaLoop && L) { let hot = 0; for (const o of L.obs) if (o.kind === 'lava' || (o.kind === 'fire' && o.heat > .1)) { const d = P.z > o.z0 ? P.z - o.z0 : P.z < o.z1 ? o.z1 - P.z : 0; hot = Math.max(hot, clamp(1 - d / 14, 0, 1)); }
+    lavaLoop.g.gain.setTargetAtTime(muted || state === 'title' ? 0 : .45 * hot * hot, ac.currentTime, .3); }
   if (resetUp && siren && ac) siren.o.frequency.setTargetAtTime(55 + Math.sin(now / 900) * 12, ac.currentTime, .1);
   if (quality.high) composer.render(); else renderer.render(scene, camera);
   if (quality.auto && !quality.checked && state === 'play') { quality.frames++; quality.time += dt; if (quality.time > 6) { quality.checked = true; if (quality.frames / quality.time < 30) setQuality(false); } }
   requestAnimationFrame(frame);
+}
+// the torch hand. The hole through the curled fingers runs along the fist's own x axis: the torch's handle goes
+// through it, so the hand is turned to hold that axis upright (tilted a little forwards and in)
+const GRIP = new THREE.Vector3(.007, -.006, -.356), ARM_S = 1.18, GRIP_SIGN = 1;
+const _ax = new THREE.Vector3(), _ay = new THREE.Vector3(), _az = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _tq = new THREE.Quaternion(), _hp = new THREE.Vector3(), _up = new THREE.Vector3(), _bk = new THREE.Vector3(), _fc = new THREE.Vector3();
+const HOLD = { hole: new THREE.Vector3(-.2, -.25, -.48), up: new THREE.Vector3(.16, 1, -.22).normalize(), back: new THREE.Vector3(-.3, -.85, .45).normalize() };
+function handQ(up, back, out) {
+  _ax.copy(up).multiplyScalar(GRIP_SIGN).normalize();
+  _az.copy(back).addScaledVector(_ax, -back.dot(_ax)).normalize();
+  _ay.crossVectors(_az, _ax);
+  return out.setFromRotationMatrix(_m4.makeBasis(_ax, _ay, _az));
+}
+function poseTorchArm(a, t, run, ph) {
+  _hp.copy(HOLD.hole); _up.copy(HOLD.up); _bk.copy(HOLD.back);
+  if (run) { _hp.y += Math.abs(Math.cos(ph)) * .018; _hp.z -= Math.sin(ph) * .025; _hp.x += Math.sin(ph) * .008; }
+  if (!P.ground && !P.wall) _hp.y += .03;
+  // reaching out to a wall torch: the arm goes out to its flame (as far as an arm goes) and tips your torch's head into it
+  const rk = reachK();
+  if (rk > 0 && reach) {
+    flameAt(reach.tc, _fc); _fc.y -= .12; camera.worldToLocal(_fc);
+    const ray = _fc.normalize();
+    if (ray.z > -.25) { ray.z = -.25; ray.normalize(); }          // never round behind you
+    _up.lerp(_v.copy(ray).add(_ax.set(0, .9, 0)).normalize(), .75 * rk).normalize();
+    const head = _v.copy(ray).multiplyScalar(.6);                  // the torch head, on the line to the flame
+    head.addScaledVector(_up, -.2);                                // so the hand is a bit below it
+    _hp.lerp(head, rk);
+    _bk.lerp(_ay.set(-.2, -.6, .75).normalize(), .4 * rk).normalize();
+  }
+  handQ(_up, _bk, _tq);
+  // the hand's origin, so the hole lands where it should
+  const k = Math.min(1, t * (rk > 0 ? 18 : 14));
+  _v.copy(GRIP).multiplyScalar(ARM_S).applyQuaternion(_tq);
+  a.g.position.lerp(_hp.sub(_v), k); a.g.quaternion.slerp(_tq, k);
+  if (a.fist) a.fist.visible = true; if (a.open) a.open.visible = false;
 }
 function poseArm(a, t, now) {
   if (!a) return;
@@ -2111,11 +2292,7 @@ function poseArm(a, t, now) {
   const ph = P.step * Math.PI + (s > 0 ? 0 : Math.PI);
   let px = s * 0.29, py = -0.3, pz = -0.12, rx = 0.5, ry = s * 0.3, rz = -s * Math.PI * 0.36;
   let open = false;
-  if (s < 0) {
-    // the torch hand: held out, steady
-    px = -0.27; py = -0.4; pz = -0.16; rx = 0.75; ry = -0.2; rz = 0.25;
-    if (run) { py += Math.abs(Math.cos(ph)) * .02; pz -= Math.sin(ph) * .03; }
-  } else {
+  if (s < 0) { poseTorchArm(a, t, run, ph); return; } else {
     if (run) { const k = Math.sin(ph), c = Math.cos(ph); pz -= k * 0.17; py += k * 0.075 + Math.abs(c) * 0.02 - 0.04; px -= s * Math.max(0, k) * 0.06; rx += k * 0.38; ry += s * Math.max(0, k) * 0.12; rz += s * k * 0.16; }
     if (!P.ground && !P.wall) { py += 0.05; rx += 0.25; pz -= 0.06; px += s * 0.04; }
     if (P.slide) { open = false; px = 0.3; py = -0.12; pz = -0.12; rx = 0.85; ry = -0.08; rz = -0.12; }
@@ -2129,11 +2306,11 @@ function poseArm(a, t, now) {
 }
 
 window.__lt = { P, onEvent, get L() { return L; }, get state() { return state; }, set state(v) { state = v; }, get floor() { return floor; }, startFloor, newRun, die, keys, camera, scene, renderer, onReset, get gt() { return gt; }, set gt(v) { gt = v; }, win, floor1, savedFx, move, updateObstacles, jump, slide, spec, wallX, floorAt, overPit, get target() { return target; }, set target(v) { target = v; },
-  get fuel() { return fuel; }, set fuel(v) { fuel = v; }, cartZ, swingA, rockY, spikesUp, ventK, boulderX, crusherY, cycle, liftDown, get lift() { return lift; }, darkOut, bonfireSave, darkStart, darkTake, DRK, get trapped() { return trapped; }, set trapped(v) { trapped = v; }, handTorch, ARM, RUN, JUMP, GRAV, RAD, WX, CW, HTC };
+  get fuel() { return fuel; }, set fuel(v) { fuel = v; }, updateReach, get reach() { return reach; }, get sounds() { return Object.fromEntries(Object.entries(BUF).map(([k, v]) => [k, v.length])); }, surface, FUEL_MAX, REACH, flameAt, cartZ, swingA, rockY, spikesUp, ventK, boulderX, crusherY, cycle, liftDown, get lift() { return lift; }, darkOut, bonfireSave, darkStart, darkTake, DRK, get trapped() { return trapped; }, set trapped(v) { trapped = v; }, handTorch, ARM, RUN, JUMP, GRAV, RAD, WX, CW, HTC };
 
 const glb = n => new Promise(res => new GLTFLoader().load(`/kq/models/${n}.glb`, g => res(g.scene), undefined, () => res(null)));
 Promise.all([load(), glb('arms')]).then(([, armScn]) => {
-  setupArms(armScn); inFront(arms); arms.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => dimNear(m)); }); if (ARM.L) { ARM.L.g.add(handTorch); handTorch.scale.setScalar(.72 / 1.18); } else camera.add(handTorch);
+  setupArms(armScn); inFront(arms); arms.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => dimNear(m)); }); if (ARM.L) { ARM.L.g.add(handTorch); handTorch.scale.setScalar(.72 / ARM_S); handTorch.position.copy(GRIP); handTorch.quaternion.setFromUnitVectors(_v.set(0, 1, 0), new THREE.Vector3(GRIP_SIGN, 0, 0)); } else camera.add(handTorch);
   arms.traverse(o => { if (o.isMesh) o.castShadow = false; });
   startFloor(floor, 'load-quiet');
   state = 'title'; menuOpts(); hudFloor('load');

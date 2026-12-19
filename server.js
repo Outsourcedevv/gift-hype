@@ -2951,6 +2951,11 @@ const server = http.createServer(async (req, res) => {
         const f = path.join(ROOT, 'public', url.pathname);
         if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': url.pathname.endsWith('.glb') ? 'model/gltf-binary' : 'image/jpeg', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(f)); }
     }
+    // Last Torch's sounds (recordings from Freesound, all CC0: see CREDITS.txt there)
+    if (req.method === 'GET' && /^\/torch\/snd\/[\w-]+\.ogg$/.test(url.pathname)) {
+        const f = path.join(ROOT, 'public', url.pathname);
+        if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': 'audio/ogg', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(f)); }
+    }
     // Last Torch's textures (photos of rock, dirt, planks and stone from Poly Haven, CC0: see CREDITS.txt there)
     if (req.method === 'GET' && /^\/torch\/tex\/[\w-]+\.jpg$/.test(url.pathname)) {
         const f = path.join(ROOT, 'public', url.pathname);
