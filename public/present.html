@@ -23,29 +23,35 @@ body.looking canvas#game { cursor: grabbing; }
 .ol { font-family: 'Lilita', 'Fredoka', 'Arial Black', sans-serif; paint-order: stroke fill; -webkit-text-stroke: var(--sw, 6px) var(--ink); color: var(--fill, #fff); white-space: nowrap; letter-spacing: .5px; }
 
 /* top: the title, LAYERS LEFT and the number */
-#top { top: 6px; left: 50%; transform: translateX(-50%); text-align: center; width: min(760px, 94vw); }
-#ttl { --sw: 7px; font-size: 34px; line-height: 1.05; text-shadow: 0 3px 0 #000, 0 0 24px rgba(120,170,255,.35); }
-#lab { --sw: 6px; --fill: #ffd23a; font-size: 26px; line-height: 1; margin-top: 2px; text-shadow: 0 3px 0 #000; display: inline-flex; align-items: center; gap: 10px; }
-#lab::before, #lab::after { content: ''; width: 46px; height: 6px; border-radius: 3px; background: repeating-linear-gradient(135deg, #ff3b3b 0 7px, #fff 7px 14px); box-shadow: 0 0 0 2px #000; }
-#num { --sw: 10px; font-size: 76px; line-height: .95; text-shadow: 0 5px 0 #000, 0 0 30px rgba(255,255,255,.25); font-variant-numeric: tabular-nums; display: inline-block; transition: color .25s; }
-#num.down { color: #4dff86; } #num.up { color: #ff5a5a; }
-#num.bump { animation: nbump .45s cubic-bezier(.2,1.7,.4,1); }
-@keyframes nbump { 0% { transform: scale(1.35); } }
-#layerBar { width: 220px; height: 10px; margin: 4px auto 0; border-radius: 99px; background: rgba(0,0,0,.45); box-shadow: 0 0 0 2px rgba(0,0,0,.7); overflow: hidden; }
-#layerBar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ffe7a0, #ffc21a 50%, #ff8a1a); box-shadow: 0 0 12px rgba(255,200,60,.8); transition: width .12s linear; }
-#toolChip { margin: 8px auto 0; display: inline-flex; align-items: center; gap: 10px; padding: 4px 16px 4px 6px; border-radius: 99px; background: linear-gradient(180deg, rgba(20,28,60,.85), rgba(8,10,24,.85)); box-shadow: 0 0 0 3px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.15), 0 0 24px rgba(120,170,255,.25); }
-#toolChip svg { width: 38px; height: 38px; filter: drop-shadow(0 2px 0 #000); }
-#toolChip .nm { --sw: 5px; font-size: 22px; }
-#toolChip .sp { --sw: 4px; font-size: 15px; --fill: #9fe8ff; }
-#toolChip .ring { width: 26px; height: 26px; border-radius: 50%; background: conic-gradient(#ffd23a var(--p, 100%), rgba(255,255,255,.15) 0); -webkit-mask: radial-gradient(circle, transparent 7px, #000 8px); mask: radial-gradient(circle, transparent 7px, #000 8px); }
+#top { top: 10px; left: 50%; transform: translateX(-50%); text-align: center; width: min(760px, 94vw); }
+.fr { font-family: 'Fredoka', 'Lilita', sans-serif; font-weight: 700; paint-order: stroke fill; -webkit-text-stroke: var(--sw, 5px) #0b0d18; color: var(--fill, #fff); white-space: nowrap; }
+#ttl { --sw: 6px; font-size: 40px; line-height: 1.05; text-shadow: 0 3px 0 rgba(0,0,0,.55); }
+#lab { --sw: 5px; --fill: #ffd84a; font-size: 30px; line-height: 1.05; text-shadow: 0 3px 0 rgba(0,0,0,.55); }
+#num { --sw: 6px; font-size: 44px; line-height: 1.05; text-shadow: 0 3px 0 rgba(0,0,0,.55); font-variant-numeric: tabular-nums; display: inline-block; transition: color .25s; }
+#num.down { color: #4dff7a; } #num.up { color: #ff6060; }
+#num.bump { animation: nbump .4s cubic-bezier(.2,1.7,.4,1); }
+@keyframes nbump { 0% { transform: scale(1.25); } }
+#spinTxt { --sw: 5px; --fill: #ffd84a; font-size: 38px; margin-top: 4px; text-shadow: 0 3px 0 rgba(0,0,0,.55); }
+/* the tool you hold: only shown for a moment when it changes */
+#toolChip { margin: 6px auto 0; display: inline-flex; align-items: center; gap: 8px; opacity: 0; transition: opacity .4s; }
+#toolChip.show { opacity: 1; }
+#toolChip svg { width: 34px; height: 34px; filter: drop-shadow(0 2px 0 #000); }
+#toolChip .nm { --sw: 4px; font-size: 24px; }
+#toolChip .sp, #toolChip .ring { display: none; }
 #toolChip.pop { animation: nbump .5s cubic-bezier(.2,1.7,.4,1); }
-#feed { margin-top: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-#feed .g { display: flex; align-items: center; gap: 8px; animation: gin .35s cubic-bezier(.2,1.5,.4,1); }
-#feed .g .t { --sw: 6px; font-size: 26px; }
-#feed .g .who { --sw: 4px; font-size: 17px; --fill: #fff; }
-#feed .g img, #feed .g .av { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px #000; background: #333; }
-#feed .g.out { opacity: 0; transition: opacity .6s; }
-@keyframes gin { from { transform: scale(.3); opacity: 0; } }
+#layerBar { display: none; }
+/* gift alerts, down the left: the gift, its name and x1 */
+#alerts { position: fixed; left: 110px; top: 40%; display: flex; flex-direction: column; gap: 8px; pointer-events: none; z-index: 5; }
+#alerts .a { display: flex; align-items: center; gap: 10px; animation: ain .35s cubic-bezier(.2,1.4,.4,1); }
+#alerts .pill { display: flex; align-items: center; gap: 8px; padding: 4px 16px 4px 4px; border-radius: 99px; background: rgba(20,20,28,.55); }
+#alerts .pill img, #alerts .pill .av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #333; }
+#alerts .who { font: 700 15px 'Fredoka', sans-serif; color: #fff; line-height: 1.1; }
+#alerts .who small { display: block; font-size: 13px; color: #ffd84a; }
+#alerts .gi { width: 52px; height: 52px; object-fit: contain; margin-left: -6px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+#alerts .x { --sw: 5px; font-size: 40px; font-style: italic; }
+#alerts .a.out { opacity: 0; transform: translateX(-30px); transition: opacity .5s, transform .5s; }
+@keyframes ain { from { transform: translateX(-60px); opacity: 0; } }
+#feed { display: none; }
 #clock { top: 12px; left: 14px; --sw: 5px; font-size: 26px; --fill: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 3px 0 #000; }
 #clock small { display: block; font-size: 15px; --sw: 3px; --fill: #bfe0ff; }
 #legend { left: 14px; top: 24%; display: flex; flex-direction: column; gap: 10px; align-items: center; }
@@ -113,28 +119,24 @@ body.looking canvas#game { cursor: grabbing; }
 @keyframes wspin { to { transform: rotate(360deg); } }
 
 /* the tool wheel */
-#wheel { inset: 0; display: grid; place-items: center; z-index: 15; }
-#wheel .wback { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(10,10,40,.25) 0, rgba(0,0,0,.72) 70%); animation: wfade .35s ease-out; }
-#wheel .wrays { position: absolute; width: 1100px; height: 1100px; left: 50%; top: 50%; margin: -550px 0 0 -550px; border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, rgba(255,226,140,.2) 0deg 7deg, rgba(255,226,140,0) 7deg 18deg); -webkit-mask: radial-gradient(circle, #000 18%, transparent 62%); mask: radial-gradient(circle, #000 18%, transparent 62%); animation: wspin 14s linear infinite, wfade .6s ease-out; }
-@keyframes wfade { from { opacity: 0; } }
+#wheel { left: 0; right: 0; top: 0; bottom: 0; display: grid; place-items: center; z-index: 15; padding-top: 22vh; }
+#wheel .wback, #wheel .wrays, #wheel .wtitle { display: none; }
 #wheel .wcol { position: relative; text-align: center; }
-#wheel .wtitle { --sw: 9px; --fill: #ffe066; font-size: 58px; line-height: 1; text-shadow: 0 5px 0 #000; margin-bottom: 4px; animation: wtpulse .5s ease-in-out infinite alternate; }
-@keyframes wtpulse { to { transform: scale(1.05); } }
-#wheel .wwrap { width: 480px; height: 480px; margin: 0 auto; animation: wheelin .55s cubic-bezier(.2,1.45,.4,1); }
+#wheel .wwrap { width: min(56vh, 520px); height: min(56vh, 520px); margin: 0 auto; animation: wheelin .5s cubic-bezier(.2,1.45,.4,1); }
 @keyframes wheelin { from { transform: scale(.15) rotate(-120deg); opacity: 0; } }
-#wheel svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 18px 30px rgba(0,0,0,.6)); }
-#wheel .wfrom { --sw: 6px; font-size: 30px; margin-top: 6px; --fill: #fff; }
-#wheel .wfrom b { color: #ffd84a; font-weight: 400; }
-#wheel .bulb { fill: #fff3c4; }
+@keyframes wspin { to { transform: rotate(360deg); } }
+#wheel svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 22px rgba(0,0,0,.5)); }
+#wheel .wfrom { font: 700 26px 'Fredoka', sans-serif; -webkit-text-stroke: 5px #0b0d18; paint-order: stroke fill; color: #fff; margin-top: 4px; }
+#wheel .wfrom b { color: #ffd84a; }
+#wheel .bulb { fill: #fff6d0; }
 #wheel.spinning .bulb.a { animation: bulb .2s steps(1) infinite; }
 #wheel.spinning .bulb.b { animation: bulb .2s steps(1) infinite .1s; }
 #wheel.won .bulb { animation: bulb .1s steps(1) infinite; }
-@keyframes bulb { 50% { fill: #ff8a2e; } }
+@keyframes bulb { 50% { fill: #ffb02e; } }
 #wheel .wedge, #wheel .wlabel, #wheel .wicon { transition: filter .25s, opacity .25s; }
-#wheel.won .lose { filter: brightness(.45) saturate(.6); }
+#wheel.won .lose { filter: brightness(.8); }
 #wheel.won .win { filter: brightness(1.25) drop-shadow(0 0 6px #fff); }
-#wheel .wlabel { font: 400 10px 'Lilita', 'Fredoka', sans-serif; fill: #fff; stroke: rgba(0,0,0,.75); stroke-width: 3px; paint-order: stroke; letter-spacing: .3px; }
+#wheel .wlabel { font: 700 10px 'Fredoka', sans-serif; fill: #fff; stroke: rgba(0,0,0,.55); stroke-width: 2.2px; paint-order: stroke; letter-spacing: .3px; }
 #wheel .sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 #wheel .sparks i { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: radial-gradient(circle, #fff, #ffd84a 50%, rgba(255,160,40,0) 70%); animation: spark .9s ease-out forwards; }
 
@@ -167,8 +169,8 @@ body.looking canvas#game { cursor: grabbing; }
 body.ending #top, body.ending #legend, body.ending #clock, body.ending #cur, body.ending #reset, body.ending #alarm, body.ending #hint { visibility: hidden; }
 
 /* title screen and menu */
-#menu { inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(10,30,80,.25), rgba(0,0,0,.78)); pointer-events: auto; z-index: 20; }
-#menu .box { width: min(580px, calc(100vw - 32px)); padding: 20px 26px 18px; border-radius: 26px; background: linear-gradient(180deg, rgba(14,22,52,.94), rgba(6,8,20,.95)); border: 2px solid rgba(255,210,90,.35); box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12); text-align: center; animation: menuin .3s cubic-bezier(.2,1.4,.4,1); position: relative; }
+#menu { inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(60,10,10,.2), rgba(0,0,0,.7)); pointer-events: auto; z-index: 20; }
+#menu .box { width: min(580px, calc(100vw - 32px)); padding: 20px 26px 18px; border-radius: 26px; background: linear-gradient(180deg, rgba(120,30,34,.95), rgba(66,14,18,.96)); border: 3px solid #e8b64a; box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12); text-align: center; animation: menuin .3s cubic-bezier(.2,1.4,.4,1); position: relative; }
 @keyframes menuin { from { transform: scale(.85); opacity: 0; } }
 #menu h1 { margin: 0; --sw: 11px; font-size: 62px; line-height: .92; text-shadow: 0 6px 0 #000; font-weight: 400; }
 #menu h1 span { display: block; --fill: #ffd23a; font-size: 78px; text-shadow: 0 6px 0 #000, 0 0 40px rgba(255,200,40,.5); }
@@ -177,9 +179,9 @@ body.ending #top, body.ending #legend, body.ending #clock, body.ending #cur, bod
 #menu .btn { display: block; width: 100%; margin: 0 0 10px; padding: 12px; border: 0; border-radius: 14px; font: 400 26px 'Lilita', sans-serif; color: #fff; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,.45); -webkit-text-stroke: 5px #000; paint-order: stroke fill; letter-spacing: .5px; }
 #menu .btn:hover { filter: brightness(1.12); }
 #menu .btn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.4); }
-#menu .go { background: linear-gradient(180deg, #3dff7a, #14a84a); }
-#menu .b1 { background: linear-gradient(180deg, #4aa8ff, #1c5fe0); }
-#menu .b5 { background: linear-gradient(180deg, #ff5a6e, #d0203a); }
+#menu .go { background: linear-gradient(180deg, #ffe27a, #f2b52a); color: #5a1a10; -webkit-text-stroke: 0; }
+#menu .b1 { background: linear-gradient(180deg, #3fae5a, #1f7a3a); }
+#menu .b5 { background: linear-gradient(180deg, #e8443a, #a81c22); }
 #menu .ghost { background: rgba(255,255,255,.1); font-size: 19px; -webkit-text-stroke: 0; }
 #menu .rs { background: linear-gradient(180deg, #ff9a4a, #c8501e); font-size: 20px; }
 #menu .sure { margin: 0 0 10px; padding: 12px; border-radius: 14px; background: rgba(255,90,90,.14); border: 1px solid rgba(255,90,90,.45); font-weight: 800; }
@@ -194,7 +196,7 @@ body.ending #top, body.ending #legend, body.ending #clock, body.ending #cur, bod
 #menu .pick input:focus { outline: none; border-color: #ffd23a; }
 #menu .pick .bpick { width: auto; margin: 0; padding: 8px 18px; font-size: 22px; white-space: nowrap; background: linear-gradient(180deg, #c77dff, #7a2fd0); }
 #menu .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
-#menu .opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,.07); border: 0; color: #fff; font: 700 14px 'Segoe UI', sans-serif; cursor: pointer; }
+#menu .opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,.22); border: 0; color: #fff; font: 700 14px 'Segoe UI', sans-serif; cursor: pointer; }
 #menu .opt b { font-size: 12px; padding: 2px 9px; border-radius: 99px; background: rgba(255,210,58,.22); color: #ffe08a; }
 #menu .opt b.off { background: rgba(255,255,255,.1); color: #bbb; }
 #menu .keys { color: #aab3cf; font-size: 13px; font-weight: 600; line-height: 1.9; }
@@ -204,7 +206,7 @@ body.ending #top, body.ending #legend, body.ending #clock, body.ending #cur, bod
 #paused small { display: block; font-size: 20px; --sw: 4px; }
 #loading { inset: 0; display: grid; place-items: center; background: #070b18; z-index: 40; --sw: 7px; font-size: 40px; }
 #nogl { inset: 0; display: grid; place-items: center; background: #101010; pointer-events: auto; text-align: center; padding: 20px; z-index: 30; }
-@media (max-width: 1000px) { #ttl { font-size: 24px; } #lab { font-size: 20px; } #num { font-size: 54px; } #banner .big { font-size: 54px; } #legend img { width: 42px; height: 42px; } #wheel .wwrap { width: 380px; height: 380px; } }
+@media (max-width: 1000px) { #ttl { font-size: 30px; } #lab { font-size: 23px; } #num { font-size: 34px; } #banner .big { font-size: 54px; } #legend img { width: 42px; height: 42px; } #wheel .wwrap { width: 380px; height: 380px; } }
 </style>
 <script type="importmap">{ "imports": { "three": "/vendor/three.module.min.js" } }</script>
 </head>
@@ -213,14 +215,16 @@ body.ending #top, body.ending #legend, body.ending #clock, body.ending #cur, bod
 <div class="hud" id="alarm"></div>
 <div class="hud" id="redflash"></div>
 <div class="hud" id="top">
-  <div class="ol" id="ttl">What's in the Present?</div>
-  <div class="ol" id="lab">LAYERS LEFT</div>
-  <div><span class="ol" id="num">1,000</span></div>
+  <div class="fr" id="ttl">What's in the Present?</div>
+  <div class="fr" id="lab">Layers Left</div>
+  <div><span class="fr" id="num">1,000</span></div>
+  <div class="fr" id="spinTxt" hidden>Spin the Wheel!</div>
   <div id="layerBar"><i id="layerFill"></i></div>
-  <div id="toolChip"><svg id="toolIco" viewBox="0 0 48 48"></svg><span class="ol nm" id="toolNm">BARE HANDS</span><span class="ol sp" id="toolSp"></span><span class="ring" id="toolRing" hidden></span></div>
+  <div id="toolChip"><svg id="toolIco" viewBox="0 0 48 48"></svg><span class="fr nm" id="toolNm">BARE HANDS</span><span class="ol sp" id="toolSp"></span><span class="ring" id="toolRing" hidden></span></div>
   <div id="feed"></div>
 </div>
 <div class="hud ol" id="clock" hidden>0:00</div>
+<div id="alerts"></div>
 <div class="hud" id="legend"></div>
 <div class="hud ol" id="hint"></div>
 <div class="hud" id="cur"></div>
@@ -350,8 +354,8 @@ const skyMat = new THREE.ShaderMaterial({
   fragmentShader: `uniform float t, red, gold; varying vec3 vD; ${GLSL_NOISE}
     void main(){
       vec3 d = normalize(vD); float y = d.y;
-      vec3 col = mix(vec3(.05, .08, .2), vec3(.006, .01, .04), smoothstep(-.05, .7, y));
-      col += vec3(.12, .1, .22) * exp(-abs(y) * 9.);                         // a glow along the horizon
+      vec3 col = mix(vec3(.07, .08, .22), vec3(.01, .014, .06), smoothstep(-.05, .6, y));
+      col += vec3(.42, .2, .38) * exp(-abs(y) * 7.) + vec3(.2, .08, .2) * exp(-abs(y) * 2.5) * .5;   // the pink twilight along the horizon, as in the stream
       // stars, twinkling
       vec3 sd = d * 300.; vec2 cell = floor(sd.xy + sd.z * .37); float r = hh(cell);
       if (r > .985 && y > .02) { vec2 f = fract(sd.xy + sd.z * .37) - .5; float s = smoothstep(.12, 0., length(f)); col += vec3(.9, .95, 1.) * s * (.6 + .4 * sin(t * (1. + r * 4.) + r * 60.)) * smoothstep(.02, .2, y) * 2.; }
@@ -364,7 +368,7 @@ const skyMat = new THREE.ShaderMaterial({
         float curtain = exp(-pow((y - yc) * (9. - fk * 2.), 2.)) * smoothstep(.05, .25, y);
         float rays = .55 + .45 * fb(vec2(az * 40. + fk * 10., t * .2));
         vec3 ac = mix(vec3(.1, 1., .55), vec3(.45, .3, 1.), fk / 2.);
-        col += ac * curtain * rays * .38 * smoothstep(-.6, .6, sin(az * 1.3 + fk + 1.7));
+        col += ac * curtain * rays * .1 * smoothstep(-.6, .6, sin(az * 1.3 + fk + 1.7));
       }
       // the moon and its halo
       vec3 md = normalize(vec3(-.55, .42, -.72)); float m = dot(d, md);
@@ -597,7 +601,7 @@ const present = new THREE.Group(); scene.add(present);
 // ----- wrapping papers, drawn: each a tile that repeats -----
 const PAPER = [];
 const PS = 512;
-function paper(name, draw, o = {}) { PAPER.push({ name, draw, rep: o.rep || 1.6, rough: o.rough ?? .55, metal: o.metal ?? 0, foil: !!o.foil }); }
+function paper(name, draw, o = {}) { PAPER.push({ name, draw, rep: o.rep || 1.6, rough: Math.min(o.rough ?? .42, .5), metal: o.metal ?? 0, foil: !!o.foil }); }
 const star5 = (g, x, y, r, rot = 0) => { g.beginPath(); for (let k = 0; k < 10; k++) { const a = rot + k / 10 * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? r * .42 : r; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); };
 const heart = (g, x, y, s) => { g.beginPath(); g.moveTo(x, y + s * .35); g.bezierCurveTo(x - s * .9, y - s * .25, x - s * .45, y - s * .95, x, y - s * .45); g.bezierCurveTo(x + s * .45, y - s * .95, x + s * .9, y - s * .25, x, y + s * .35); g.fill(); };
 function flake(g, x, y, r, lw = 3) { g.save(); g.translate(x, y); g.lineWidth = lw; g.lineCap = 'round'; for (let k = 0; k < 6; k++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r); g.moveTo(0, -r * .55); g.lineTo(-r * .25, -r * .78); g.moveTo(0, -r * .55); g.lineTo(r * .25, -r * .78); g.moveTo(0, -r * .3); g.lineTo(-r * .18, -r * .45); g.moveTo(0, -r * .3); g.lineTo(r * .18, -r * .45); g.stroke(); } g.restore(); }
@@ -651,8 +655,9 @@ function getPaper(i) {
 // crinkles: creases where the paper was folded and smoothed out, and fine wrinkles
 const crinkle = (() => {
   const N = 512, hgt = new Float32Array(N * N);
-  for (let k = 0; k < 26; k++) { const a = rnd(Math.PI), nx = Math.cos(a), ny = Math.sin(a), c0 = rnd(N), amp = rnd(.4, 1.2) * (rnd() < .5 ? -1 : 1), w = rnd(1.5, 5);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = (x * nx + y * ny) - c0 - N * Math.round(((x * nx + y * ny) - c0) / N); hgt[y * N + x] += amp * Math.exp(-Math.abs(d) / w) * (.6 + .4 * vnoise(x / 60, y / 60 + k)); } }
+  // crumpled: long sharp creases crossing every way (tent-shaped, so the paper breaks into flat shiny facets), then fine ones
+  for (let k = 0; k < 64; k++) { const a = rnd(Math.PI), nx = Math.cos(a), ny = Math.sin(a), c0 = rnd(N), big = k < 22, amp = (big ? rnd(.8, 2) : rnd(.25, .7)) * (rnd() < .5 ? -1 : 1), w = big ? rnd(10, 26) : rnd(2, 6);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = (x * nx + y * ny) - c0 - N * Math.round(((x * nx + y * ny) - c0) / N); const t = 1 - Math.abs(d) / w; if (t > 0) hgt[y * N + x] += amp * t * (.55 + .45 * vnoise(x / 70, y / 70 + k)); } }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) hgt[y * N + x] += (fbm(x / 22, y / 22, 3) - .5) * 1.2;
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), id = g.createImageData(N, N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, dx = hgt[y * N + (x + 1) % N] - hgt[y * N + (x + N - 1) % N], dy = hgt[((y + 1) % N) * N + x] - hgt[((y + N - 1) % N) * N + x];
@@ -698,7 +703,7 @@ outer.faces.forEach((fc, i) => {
 });
 function setPaper(layer, idx) {
   const p = getPaper(idx); layer.paper = p;
-  for (const fc of layer.faces) { fc.mat.map = p.tex; fc.mat.roughness = p.P.rough; fc.mat.metalness = p.P.metal; fc.mat.envMapIntensity = p.P.foil ? 2.2 : .6; fc.mat.normalScale.setScalar(p.P.foil ? .9 : .35); fc.mat.needsUpdate = true; }
+  for (const fc of layer.faces) { fc.mat.map = p.tex; fc.mat.roughness = p.P.rough; fc.mat.metalness = p.P.metal; fc.mat.envMapIntensity = p.P.foil ? 2.2 : .6; fc.mat.normalScale.setScalar(p.P.foil ? 1.1 : .6); fc.mat.needsUpdate = true; }
 }
 function clearMasks() {
   for (const fc of outer.faces) { fc.ctx.globalCompositeOperation = 'source-over'; fc.ctx.fillStyle = '#fff'; fc.ctx.fillRect(0, 0, MASK, MASK); fc.cov.fill(0); fc.tex.needsUpdate = true; }
@@ -748,6 +753,9 @@ function sleeveMat(m) {
         float fur = fb(vAP.xy * 260. + vAP.z * 300.);
         if (isSleeve > .5) { float v = .82 + .18 * fb(vAP.xy * 90. + zz * 40.); diffuseColor.rgb = vec3(.62, .03, .05) * v; }
         if (isCuff > .5) diffuseColor.rgb = vec3(.96, .95, .93) * (.8 + .25 * fur);
+        float goldSet = step(.5, hKind) * (1. - step(1.5, hKind));
+        if (goldSet > .5 && isSleeve > .5) diffuseColor.rgb = vec3(.92, .9, .85) * (.9 + .1 * fb(vAP.xy * 90. + zz * 40.));
+        if (goldSet > .5 && isCuff > .5) diffuseColor.rgb = vec3(1., .76, .3);
         if (isHand > .5) {
           if (hKind > .5 && hKind < 1.5) diffuseColor.rgb = vec3(1., .78, .32);
           else if (hKind > 1.5 && hKind < 2.5) { vec2 q = vAP.xy * 70. + vAP.z * 50.; float quilt = abs(fract(q.x + q.y) - .5) + abs(fract(q.x - q.y) - .5); diffuseColor.rgb = vec3(.75, .06, .08) * (.75 + .3 * smoothstep(.2, .6, quilt)) + vec3(.15) * step(.95, fract(vAP.z * 90.)); }
@@ -755,13 +763,14 @@ function sleeveMat(m) {
           else if (hKind > 3.5) diffuseColor.rgb = vec3(.32, .34, .38);
         }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        if (isSleeve > .5) roughnessFactor = .85; if (isCuff > .5) roughnessFactor = 1.;
+        if (isSleeve > .5) roughnessFactor = .85; if (isCuff > .5) roughnessFactor = (hKind > .5 && hKind < 1.5) ? .2 : 1.;
         if (isHand > .5 && hKind > .5 && hKind < 1.5) roughnessFactor = .22; if (isHand > .5 && hKind > 1.5 && hKind < 2.5) roughnessFactor = .95; if (isHand > .5 && hKind > 3.5) roughnessFactor = .3;`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-        metalnessFactor = (isHand > .5 && ((hKind > .5 && hKind < 1.5) || hKind > 3.5)) ? 1. : 0.;`)
+        metalnessFactor = ((isHand > .5 || isCuff > .5) && hKind > .5 && hKind < 1.5) || (isHand > .5 && hKind > 3.5) ? 1. : 0.;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (isHand > .5 && hKind > 2.5 && hKind < 3.5) { float f = pow(1. - abs(dot(normalize(vNormal), vec3(0, 0, 1))), 2.); totalEmissiveRadiance += vec3(.3, .7, 1.6) * (.6 + f * 2.5) * (.85 + .15 * sin(hT * 9.)); }
-        if (isSleeve > .5) { float f = pow(1. - abs(dot(normalize(vNormal), vec3(0, 0, 1))), 3.); totalEmissiveRadiance += vec3(.25, .02, .03) * f; }`);
+        if ((isHand > .5 || isCuff > .5) && hKind > .5 && hKind < 1.5) totalEmissiveRadiance += vec3(.2, .13, .02);
+        if (isSleeve > .5 && !(hKind > .5 && hKind < 1.5)) { float f = pow(1. - abs(dot(normalize(vNormal), vec3(0, 0, 1))), 3.); totalEmissiveRadiance += vec3(.25, .02, .03) * f; }`);
   };
   c.customProgramCacheKey = () => 'wp-sleeve';
   return c;
@@ -811,6 +820,16 @@ function setupArm(scn) {
 // ---------- tearing ----------
 // a ragged blob: a ring of points, the radius wobbling at two scales (a rip is never round), stretched along the pull
 function raggedBlob(cx, cy, r, dirx = 1, diry = 0, stretch = 1.35) {
+  // paper tears in straight runs that change direction: a shard with sharp corners and long points, not a round hole
+  const m = 6 + Math.floor(rnd(6)), l = Math.hypot(dirx, diry) || 1, ux = dirx / l, uy = diry / l, corners = [], a0 = rnd(Math.PI * 2);
+  for (let k = 0; k < m; k++) { const a = a0 + (k + rnd(-.35, .35)) / m * Math.PI * 2, spike = rnd() < .3 ? rnd(1.25, 1.7) : rnd(.45, 1.05); let x = Math.cos(a) * r * spike, y = Math.sin(a) * r * spike;
+    const along = x * ux + y * uy, across = -x * uy + y * ux, al2 = along * stretch, ac2 = across / Math.sqrt(stretch); corners.push([al2 * ux - ac2 * uy, al2 * uy + ac2 * ux]); }
+  const pts = [];
+  for (let k = 0; k < m; k++) { const [x0, y0] = corners[k], [x1, y1] = corners[(k + 1) % m], len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(len / 7)), nx = -(y1 - y0) / (len || 1), ny = (x1 - x0) / (len || 1);
+    for (let i = 0; i < n; i++) { const t = i / n, j = i ? (i % 2 ? 1 : -1) * rnd(.8, 2.6) : 0; pts.push([cx + lerp(x0, x1, t) + nx * j, cy + lerp(y0, y1, t) + ny * j]); } }
+  return pts;
+}
+function roundBlob(cx, cy, r, dirx = 1, diry = 0, stretch = 1.35) {
   const n = Math.round(clamp(18 + r * .35, 18, 90)), pts = [], ph = rnd(10), ph2 = rnd(10), l = Math.hypot(dirx, diry) || 1, ux = dirx / l, uy = diry / l;
   for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, wob = 1 + .28 * Math.sin(a * 3 + ph) * Math.sin(a * 2 + ph2) + .16 * (vnoise(a * 2.5 + ph, ph2) - .5) * 2 + (Math.random() - .5) * .16;
     let x = Math.cos(a) * r * wob, y = Math.sin(a) * r * wob; const along = x * ux + y * uy, across = -x * uy + y * ux; const al2 = along * stretch, ac2 = across / Math.sqrt(stretch);
@@ -863,7 +882,7 @@ function tearLine(fi, x0, y0, x1, y1, w, rimW = 4, k = 1) {
 const shreds = [];
 const shredBackMat = new THREE.MeshStandardMaterial({ color: 0xf0ece2, roughness: .9, side: THREE.DoubleSide });
 function shredMaterial(tex, P) {
-  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: P.rough, metalness: P.metal, envMapIntensity: P.foil ? 2 : .6, side: THREE.DoubleSide, normalMap: crinkle, normalScale: new THREE.Vector2(.4, .4), transparent: true });
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: P.rough, metalness: P.metal, envMapIntensity: P.foil ? 2 : .6, side: THREE.DoubleSide, normalMap: crinkle, normalScale: new THREE.Vector2(.6, .6), transparent: true });
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb = vec3(.78, .76, .72);'); };
   m.customProgramCacheKey = () => 'wp-shred'; return m;
 }
@@ -896,7 +915,7 @@ function spawnShred(fi, pts, cx, cy, dx, dy, r) {
 // a whole side of what's left of a layer peeling away as one sheet
 const sheets = [];
 function sheetMaterial(p, maskTex) {
-  const m = new THREE.MeshStandardMaterial({ map: p.tex, roughness: p.P.rough, metalness: p.P.metal, envMapIntensity: p.P.foil ? 2 : .6, side: THREE.DoubleSide, normalMap: crinkle, normalScale: new THREE.Vector2(.4, .4) });
+  const m = new THREE.MeshStandardMaterial({ map: p.tex, roughness: p.P.rough, metalness: p.P.metal, envMapIntensity: p.P.foil ? 2 : .6, side: THREE.DoubleSide, normalMap: crinkle, normalScale: new THREE.Vector2(.6, .6) });
   m.userData.u = { uMask: { value: maskTex }, uCurl: { value: 0 }, uT: { value: 0 }, uHinge: { value: new THREE.Vector2(0, -1) } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, m.userData.u);
@@ -927,7 +946,42 @@ function spawnSheet(fi, viaCopy = true) {
   sheets.push({ mesh, mat, tex: t, v, w: new THREE.Vector3(rnd(-2, 2), rnd(-2, 2), rnd(-2, 2)), life: 0, landed: false, S: outer.S });
   while (sheets.length > 12) killSheet(sheets.shift());
 }
-function killSheet(s) { scene.remove(s.mesh); s.tex.dispose(); s.mat.dispose(); }
+function killSheet(s) { scene.remove(s.root || s.mesh); s.tex.dispose(); s.mat.dispose(); }
+// a flap: a torn sheet left hanging off the box by one edge (the real thing never comes off clean)
+const flaps = [];
+function spawnFlap(fi) {
+  const fc = outer.faces[fi]; if (!outer.paper) return;
+  const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(fc.canvas, 0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c), mat = sheetMaterial(outer.paper, t), S = outer.S, f = FACES[fi];
+  // which edge it hangs from: a side hangs from its top (it flops up and over) or its bottom (it falls out onto the snow)
+  const side = f.w.y === 0, psi = side ? (rnd() < .6 ? Math.PI : 0) : Math.floor(rnd(4)) * Math.PI / 2;
+  const root = new THREE.Group(); root.position.copy(f.c).addScaledVector(f.w, OFF_OUT + .003 + flaps.length * .002); root.quaternion.setFromRotationMatrix(_m1.makeBasis(f.u, f.v, f.w));
+  const spin = new THREE.Group(); spin.rotation.z = psi; root.add(spin);
+  const hinge = new THREE.Group(); hinge.position.y = -S / 2; spin.add(hinge);
+  const mesh = new THREE.Mesh(sheetGeo, mat); mesh.scale.setScalar(S); mesh.position.y = S / 2; mesh.rotation.z = -psi; mesh.castShadow = true; hinge.add(mesh);
+  mat.userData.u.uHinge.value.set(-Math.sin(psi), Math.cos(psi)); mat.userData.u.uCurl.value = .001;
+  scene.add(root);
+  const goal = side ? (psi ? rnd(2.65, 2.95) : rnd(1.2, 1.45)) : rnd(.9, 1.8);
+  flaps.push({ root, hinge, mesh, mat, tex: t, life: 0, goal, a: 0, va: 0, curl: rnd(.9, 1.8), ph: rnd(10), age: 0, falling: false });
+  const up = flaps.filter(f => !f.falling); for (let k = 0; k < up.length - 3; k++) dropFlap(up[k]);
+}
+function dropFlap(fl) { if (!fl.falling) { fl.falling = true; fl.fall = 0; } }
+function updateFlaps(dt, t) {
+  for (const fl of flaps) {
+    fl.life += dt; const u = fl.mat.userData.u; u.uT.value = fl.life;
+    if (!fl.falling) {
+      // springs out to where it hangs, then sways a little in the wind
+      fl.va += ((fl.goal + Math.sin(t * 1.7 + fl.ph) * .05) - fl.a) * 60 * dt; fl.va *= 1 - Math.min(1, 7 * dt); fl.a += fl.va * dt;
+      u.uCurl.value = Math.min(fl.curl, fl.life * 3);
+      if (fl.life > 9) dropFlap(fl);
+    } else {
+      // it lets go: tips the rest of the way over and shrinks away
+      fl.fall += dt; fl.a += dt * 2.5; u.uCurl.value = fl.curl + fl.fall * 2; const k = 1 - fl.fall / .6; fl.root.scale.setScalar(Math.max(.001, k)); if (k <= 0) fl.dead = true;
+    }
+    fl.hinge.rotation.x = fl.a;
+  }
+  for (let i = flaps.length - 1; i >= 0; i--) if (flaps[i].dead) { killSheet(flaps[i]); flaps.splice(i, 1); }
+}
 function updatePaperBits(dt) {
   for (const s of shreds) {
     s.life += dt;
@@ -963,14 +1017,14 @@ let trolls = {}, savers = {}, avatars = {};
 let tool = 'hands', toolUntil = 0, toolEnds = 0;
 let muted = false, musicVol = 60, shakeOn = true, faceOn = true, showClock = true, showLegend = true, fovBase = 72;
 let shake = 0, stun = 0;
-const P = { x: 0, z: 4.1, eye: 2.0, eyeT: 2.0, yaw: 0, pitch: -.08, vx: 0, vz: 0 };
+const P = { x: 0, z: 3.6, eye: 2.3, eyeT: 2.3, yaw: 0, pitch: -.2, vx: 0, vz: 0 };
 const keys = new Set();
 const mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false, right: false, lastX: 0, lastY: 0, hit: null, prevHit: null, dragAcc: 0, ripT: 0, lookT: 0 };
 
 function startLayer() { setPaper(outer, inner.paper ? inner.paper.i : nextPaperIdx(-1)); setPaper(inner, nextPaperIdx(outer.paper.i)); clearMasks(); }
 // a layer rips away: what's left of it peels off in sheets (the sides you can see), and the next one is on top
 function popLayer(quiet = false) {
-  if (!quiet) { const seen = visibleFaces(); (quiet === false && popLayer.fast ? seen.slice(0, 1) : seen).forEach(fi => spawnSheet(fi)); SND.bigRip(); shake = Math.max(shake, .18); }
+  if (!quiet) { const seen = visibleFaces(); if (popLayer.fast) seen.slice(0, 1).forEach(fi => spawnSheet(fi)); else seen.forEach((fi, k) => (k === 0 && rnd() < .7 ? spawnFlap(fi) : spawnSheet(fi))); SND.bigRip(); shake = Math.max(shake, .18); }
   if (bow.visible && !bowFly.on) launchBow();
   torn++;
   setLeft(left - 1, 'down');
@@ -1112,7 +1166,7 @@ function move(dt) {
   if (faceOn && state === 'play' && !mouse.right && !keys.has('KeyQ') && !keys.has('KeyE') && performance.now() - mouse.lookT > 2500) {
     const ty = Math.atan2(-(0 - P.x), -(0 - P.z)), d2 = Math.atan2(Math.sin(ty - P.yaw), Math.cos(ty - P.yaw));
     P.yaw += d2 * Math.min(1, dt * 2.2);
-    const look = P.eye > SIZE + .4 ? SIZE : 1.75, tp = Math.atan2(look - P.eye, Math.max(.5, Math.hypot(P.x, P.z) - H * .5));
+    const look = P.eye > SIZE + .4 ? SIZE : 1.6, tp = Math.atan2(look - P.eye, Math.max(.5, Math.hypot(P.x, P.z) - H * .5));
     P.pitch += (clamp(tp, -1.3, .4) - P.pitch) * Math.min(1, dt * 2);
   }
 }
@@ -1127,9 +1181,16 @@ function feed(text, color, from, av, ms = 4500) {
   box.append(el); while (box.children.length > 4) box.firstChild.remove();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 650); }, ms);
 }
+function giftAlert(m) {
+  const box = $('alerts'), el = document.createElement('div'); el.className = 'a';
+  const from = m.from || 'Someone', n = Math.max(1, m.count | 0);
+  el.innerHTML = `<div class="pill">${avatar(m.avatar || null, from)}<div class="who">${esc(from)}<small>${esc(m.gift ? 'sent ' + m.gift : '')}</small></div></div>${m.image ? `<img class="gi" src="${esc(m.image)}" alt="">` : ''}<span class="fr x">x${n}</span>`;
+  box.append(el); while (box.children.length > 4) box.firstChild.remove();
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 550); }, 4000);
+}
 function banner(big, sm, color = '#ffd23a', ms = 2200, who = null) {
   const b = $('banner'); b.classList.remove('out');
-  b.innerHTML = `<div class="big ol" style="--fill:${color}">${esc(big)}</div>${sm || who ? `<div class="sm ol">${who ? avatar(who.av, who.from) : ''}${esc(sm || '')}</div>` : ''}`;
+  b.innerHTML = `<div class="big fr" style="--fill:${color}">${esc(big)}</div>${sm || who ? `<div class="sm fr">${who ? avatar(who.av, who.from) : ''}${esc(sm || '')}</div>` : ''}`;
   clearTimeout(banner.t); banner.t = setTimeout(() => { b.classList.add('out'); setTimeout(() => { if (b.classList.contains('out')) b.innerHTML = ''; }, 500); }, ms);
 }
 const hintShown = {};
@@ -1142,7 +1203,7 @@ function onEvent(m) {
   if (m.kind === 'options') return setOptions(m);
   if (state === 'end' || !running) { if (m.kind === 'full') { left = total; save(); } return; }
   if (state === 'title' || state === 'menu') { pending.push(m); return; }
-  SND.gift();
+  SND.gift(); if (m.gift || m.from) giftAlert(m);
   if (m.kind === 'layers') {
     const d = Math.round(+m.amount || 0); if (!d) return;
     if (d < 0) tally(savers, from, -d, av); else tally(trolls, from, d, av);
@@ -1161,7 +1222,7 @@ function runLayers() {
   layerBusy = true;
   const { d, from, av } = layerQ.shift();
   if (d > 0) {
-    feed(`+${fmtN(d)} LAYER${d > 1 ? 'S' : ''}`, '#ff5a5a', from, av); banner(`+${fmtN(d)} LAYER${d > 1 ? 'S' : ''}`, from, '#ff5a5a', 1800, { from, av });
+    if (d >= 10) banner(`+${fmtN(d)}`, '', '#ff5a5a', 1400);
     wrapped += d;
     const shown = Math.min(d, 10); let k = 0;
     const one = () => {
@@ -1172,7 +1233,7 @@ function runLayers() {
     one();
   } else {
     const n = Math.min(-d, left);
-    feed(`-${fmtN(n)} LAYER${n > 1 ? 'S' : ''}`, '#4dff86', from, av); banner(`-${fmtN(n)} LAYER${n > 1 ? 'S' : ''}`, from, '#4dff86', 1800, { from, av });
+    if (n >= 10) banner(`-${fmtN(n)}`, '', '#4dff7a', 1400);
     const shown = Math.min(n, 14); let k = 0;
     const one = () => {
       if (left <= 0 || state === 'win' || state === 'end') { layerBusy = false; return; }
@@ -1254,7 +1315,7 @@ function toolHud() {
   const T = TOOLS[tool]; $('toolIco').innerHTML = ICONS[T.icon] || ''; $('toolNm').textContent = T.name;
   const sp = T.mode === 'none' ? "CAN'T TEAR!" : { hands: '', scissors: 'SLOW', knife: 'SLASH', pizza: 'ROLL', razor: 'SHAVE', chopsticks: 'VERY SLOW', gold: 'HUGE RIPS', claws: 'x3', hero: 'MEGA', carrot: 'POKE' }[tool] || '';
   $('toolSp').textContent = sp; $('toolSp').hidden = !sp;
-  const c = $('toolChip'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+  const c = $('toolChip'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop', 'show'); clearTimeout(toolHud.t); toolHud.t = setTimeout(() => c.classList.remove('show'), 3000);
 }
 function giveTool(t, secs = 0, from = null, av = null) {
   tool = t; const T = TOOLS[t];
@@ -1266,6 +1327,8 @@ function giveTool(t, secs = 0, from = null, av = null) {
 
 // ---- the tool wheel ----
 const WCOLS = { hands: ['#ffe0c8', '#ff9a5a', '#8a3a10'], scissors: ['#c2e6ff', '#2f8dff', '#123f8a'], knife: ['#e2e6ee', '#7b8494', '#2a3040'], pizza: ['#ffe0c2', '#ff8a2e', '#9a4200'], razor: ['#d2fbff', '#2ed1e0', '#0c6a74'], chopsticks: ['#ffe9a8', '#c98a1a', '#6a4000'], mitts: ['#ffc2c2', '#ff4a4a', '#9a1414'], gold: ['#fff3b0', '#ffbf1a', '#a86f00'], claws: ['#e0d2ff', '#8b5cff', '#3e1f8a'], hero: ['#ffd0f0', '#e04ab4', '#7a1660'], carrot: ['#ffe0c2', '#ff7a1a', '#9a4200'], text: ['#c8ffd4', '#2fbf63', '#13703a'] };
+// the slices go round the rainbow like the real wheel: green, blue, purple, pink, red, orange, yellow
+const RAINBOW = [['#9dffb0', '#2ecc55', '#137a30'], ['#a8dcff', '#2f8dff', '#14498f'], ['#dcc2ff', '#8b4dff', '#45198f'], ['#ffc2ec', '#ff4fb8', '#8f1462'], ['#ffb0b0', '#ff3b3b', '#8f1010'], ['#ffd2a8', '#ff8a1a', '#8f4200'], ['#fff3a8', '#ffd21a', '#8f7000']];
 let wheelAngle = 0, ptrAng = 0, ptrVel = 0, wheelBusy = false;
 const wheelQueue = [];
 const sliceLabel = o => o.kind === 'text' ? (o.text || 'NOTHING') : (TOOLS[o.kind]?.name || 'NOTHING');
@@ -1273,7 +1336,7 @@ function buildWheel(opts) {
   const R0 = 100, seg = 360 / opts.length, pt = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r], f2 = n => n.toFixed(2);
   let defs = '', wedges = '', labels = '', seps = '';
   opts.forEach((o, k) => {
-    const a0 = k * seg, a1 = a0 + seg, [x0, y0] = pt(a0, R0), [x1, y1] = pt(a1, R0), mid = a0 + seg / 2, [mx, my] = pt(mid, R0 * .55), c = WCOLS[o.kind] || WCOLS.text;
+    const a0 = k * seg, a1 = a0 + seg, [x0, y0] = pt(a0, R0), [x1, y1] = pt(a1, R0), mid = a0 + seg / 2, [mx, my] = pt(mid, R0 * .55), c = RAINBOW[k % RAINBOW.length];
     defs += `<radialGradient id="wg${k}" cx="${f2(mx)}" cy="${f2(my)}" r="${R0 * 1.05}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`;
     const d = `M0 0 L${f2(x0)} ${f2(y0)} A${R0} ${R0} 0 ${seg > 180 ? 1 : 0} 1 ${f2(x1)} ${f2(y1)} Z`;
     wedges += `<path class="wedge" data-k="${k}" d="${d}" fill="url(#wg${k})"/><path class="wedge" data-k="${k}" d="${d}" fill="url(#bevel)" opacity=".5"/>`;
@@ -1310,7 +1373,7 @@ function spinWheel(opts, from, av) {
   if (opts.length < 2) opts = ['knife', 'mitts', 'gold', 'pizza', 'hands', 'razor', 'hero', 'scissors', 'chopsticks', 'claws'].map(kind => ({ kind }));
   wheelBusy = true; buildWheel(opts);
   const box = $('wheel'), rot = $('wheelRot'), ptr = $('pointerG'), blur = $('mblurAmt');
-  box.hidden = false; box.className = 'hud spinning';
+  box.hidden = false; box.className = 'hud spinning'; $('spinTxt').hidden = false;
   $('wFrom').innerHTML = `${esc(String(from).toUpperCase())} IS SPINNING…`;
   const k = Math.floor(Math.random() * opts.length), seg = 360 / opts.length;
   const target2 = -(k * seg + seg / 2) + (Math.random() - .5) * seg * .6, start = wheelAngle % 360;
@@ -1329,7 +1392,7 @@ function spinWheel(opts, from, av) {
     blur.setAttribute('stdDeviation', '0'); ptr.setAttribute('transform', 'translate(0 -122)'); box.className = 'hud won';
     box.querySelectorAll('[data-k]').forEach(w => w.classList.add(+w.dataset.k === k ? 'win' : 'lose'));
     $('wFrom').innerHTML = `<b>${esc(sliceLabel(opts[k]).toUpperCase())}!</b>`; wheelSparks(34); SND.chime();
-    setTimeout(() => { box.hidden = true; wheelBusy = false; const o = opts[k];
+    setTimeout(() => { box.hidden = true; $('spinTxt').hidden = true; wheelBusy = false; const o = opts[k];
       if (o.kind === 'text') banner(sliceLabel(o).toUpperCase(), `${from} spun the wheel`, '#ffd84a'); else { giveTool(o.kind, 0, from, av); if (o.kind === 'mitts') hint("Oven mitts can't tear anything!", '#ffd23a', 2600); }
       const n = wheelQueue.shift(); if (n) setTimeout(() => spinWheel(...n), 400); }, 2000);
   };
@@ -1367,7 +1430,7 @@ function rewrap(why, by, av) {
   if (rewrapAnim) return;
   if (by) tally(trolls, by, 50, av);
   machine.on = false;
-  rewrapAnim = { t: 0, by, av, from: left, step: 0 };
+  rewrapAnim = { t: 0, by, av, from: left, step: 0 }; flaps.forEach(dropFlap);
   state = 'move'; mouse.down = false;
   SND.machine();
   banner('EVERY LAYER BACK!', by ? `${by}'s reset` : why, '#ff4a5e', 3200, by ? { from: by, av } : null);
@@ -1501,7 +1564,7 @@ const trophy = (() => {
 function win() {
   if (winAnim || state === 'end') return;
   state = 'win'; running = false; mouse.down = false;
-  winAnim = { t: 0, a0: Math.atan2(P.x, P.z), r0: Math.hypot(P.x, P.z) };
+  winAnim = { t: 0, a0: Math.atan2(P.x, P.z), r0: Math.hypot(P.x, P.z) }; flaps.forEach(dropFlap);
   for (const fc of outer.faces) fc.mesh.visible = false; for (const fc of inner.faces) fc.mesh.visible = false;
   visibleFaces().forEach(fi => spawnSheet(fi));
   coreBox.visible = true; lid.visible = true; lid.position.set(0, SIZE * .925, 0); lid.rotation.set(0, 0, 0); boxInside.visible = true; bow.visible = false;
@@ -1679,12 +1742,14 @@ function menuOpts() {
   $('mStat').textContent = running ? `${fmtN(left)} of ${fmtN(total)} layers left · ${fmtTime(runTime)} · ${TOOLS[tool].name.toLowerCase()}` : 'Gifts come in from Unbound';
   $('mResume').textContent = state === 'title' ? `CONTINUE (${fmtN(left)} LEFT)` : 'RESUME';
 }
-function openMenu() { if (!menuEl.hidden || state === 'end' || state === 'win') return; menuEl.hidden = false; $('mSure').hidden = true; keys.clear(); mouse.down = false; if (state === 'play') state = 'menu'; document.body.classList.remove('playing'); menuOpts(); }
+const menuH1 = menuEl.querySelector('h1'), menuTitle = menuH1.innerHTML;
+function openMenu() { if (!menuEl.hidden || state === 'end' || state === 'win') return; menuEl.hidden = false; menuH1.innerHTML = running && state === 'play' ? '<span class="ol">Paused</span>' : menuTitle; $('mSure').hidden = true; keys.clear(); mouse.down = false; if (state === 'play') state = 'menu'; document.body.classList.remove('playing'); menuOpts(); }
 function resume() { if (!running) return; menuEl.hidden = true; audio(); if (state === 'menu' || state === 'title') state = 'play'; document.body.classList.add('playing'); runPending(); }
 function newRun(n) {
   total = n; left = n; nextTotal = n; running = true; runTime = 0; torn = 0; wrapped = 0; trolls = {}; savers = {}; avatars = {};
   tool = 'hands'; toolEnds = 0; toolHud();
-  winAnim = null; rewrapAnim = null; present.position.set(0, 0, 0); present.rotation.set(0, 0, 0);
+  winAnim = null; rewrapAnim = null; present.position.set(0, 0, 0); present.rotation.set(0, 0, 0); flaps.forEach(dropFlap);
+  { const a0 = Math.atan2(P.x, P.z); P.x = Math.sin(a0) * 3.6; P.z = Math.cos(a0) * 3.6; P.eye = P.eyeT = 2.3; P.yaw = a0; P.pitch = -.2; P.vx = P.vz = 0; }  // you start up close, like the real game
   for (const fc of outer.faces) fc.mesh.visible = true; for (const fc of inner.faces) fc.mesh.visible = true;
   coreBox.visible = lid.visible = boxInside.visible = beams.visible = trophy.visible = false; resetBow();
   fxLight.intensity = 0; SKY.gold.value = 0; grade.uniforms.gold.value = 0;
@@ -1768,7 +1833,7 @@ function step(now) {
     updateSlaps(dt);
     if (!layerBusy && layerQ.length) runLayers();
   }
-  updatePaperBits(dt); updateBow(dt); updateFlyers(dt); updatePuffs(dt); updateRings(dt); updateStar(dt); updateMachine(dt, t); updateRewrap(dt, t); updateWin(dt);
+  updatePaperBits(dt); updateFlaps(dt, t); updateBow(dt); updateFlyers(dt); updatePuffs(dt); updateRings(dt); updateStar(dt); updateMachine(dt, t); updateRewrap(dt, t); updateWin(dt);
   // the camera: your eyes, where you stand
   if (state === 'title' || (state === 'menu' && !running)) { const a = t * .12; P.x = Math.sin(a) * 5.2; P.z = Math.cos(a) * 5.2; P.eye = 2.2; P.yaw = a; P.pitch = -.12; }
   if ((state === 'win' || state === 'end') && winAnim) { // step back and circle slowly round the open present
