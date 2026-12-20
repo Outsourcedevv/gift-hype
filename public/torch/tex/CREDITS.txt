@@ -1,0 +1,15 @@
+Last Torch's textures are photos from Poly Haven (https://polyhaven.com), released under CC0 (public domain).
+Only the image files were downloaded (JPG and PNG maps, no programs), checked as images, and saved again at the sizes the game uses.
+_d = colour, _n = surface detail (normal map), _r = roughness and crevice shading (Poly Haven's "ARM" map), _h = height.
+
+cliff_*      Cliff Side            https://polyhaven.com/a/cliff_side          (rock walls: The Workings, The Flooded Deep)
+dkrock_*     Dark Rock             https://polyhaven.com/a/dark_rock           (rock walls: The Lava Vents)
+paleRock_*   Rock Face 03          https://polyhaven.com/a/rock_face_03        (rock walls: The Crystal Caves, The Ancient Bottom)
+trail_*      Rocky Trail           https://polyhaven.com/a/rocky_trail         (gravel floor)
+ground_*     Rocks Ground 02       https://polyhaven.com/a/rocks_ground_02     (stony floor)
+timber_*     Rough Wood            https://polyhaven.com/a/rough_wood          (timber props, crates)
+wplank_*     Weathered Planks      https://polyhaven.com/a/weathered_planks    (sleepers, bridges)
+bark_*       Bark Brown 02         https://polyhaven.com/a/bark_brown_02       (torch sticks and their charred heads)
+leather_d    Brown Leather         https://polyhaven.com/a/brown_leather       (gloves)
+rust_*       Rusty Metal 02        https://polyhaven.com/a/rusty_metal_02      (rails, iron)
+stone*       Old Stone Wall 02     https://polyhaven.com/a/old_stone_wall_02   (carved stone)

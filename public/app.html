@@ -1105,6 +1105,7 @@ ubIntro.start();
       <button class="type" data-ntype="bubblewrap" role="radio"><b>Bubble Wrap</b><span>Unbound's own game: pop 1,000,000 bubbles while gifts help and troll you.</span></button>
       <button class="type" data-ntype="ocean" role="radio"><b>Drink the Ocean</b><span>Unbound's own game: drink a whole lagoon dry with a straw while gifts pour water back in.</span></button>
       <button class="type" data-ntype="rooftop" role="radio"><b>Rooftop Runner</b><span>Unbound's own free-runner: run, jump, slide and wall run up a skyscraper while gifts drag you down floors.</span></button>
+      <button class="type" data-ntype="torch" role="radio"><b>Last Torch</b><span>Unbound's own mine run: run, jump, slide and wall run down a dark mine before your torch burns out, while gifts blow it down and drag you back.</span></button>
       <button class="type" data-ntype="glider" role="radio"><b>Sky Glider</b><span>Unbound's own flying game: steer a paper glider with the mouse through 20 levels, each one a song, while gifts slap you and drag you down levels.</span></button>
       <button class="type" data-ntype="keepquiet" role="radio"><b>Keep Quiet</b><span>Unbound's own horror runner: a spider chases you, and gifts make noise that makes her faster.</span></button>
     </div>
@@ -1895,6 +1896,11 @@ function renderStatus() {
     dot = r?.open ? 'on' : '';
     text = r?.open ? `Rooftop Runner is open: floor ${r.floor} of ${r.target}` : 'Rooftop Runner: press Play Rooftop Runner';
   }
+  else if (c === 'torch') {
+    const t = status.lt;
+    dot = t?.open ? 'on' : '';
+    text = t?.open ? `Last Torch is open: level ${t.floor} of ${t.target}` : 'Last Torch: press Play Last Torch';
+  }
   else if (c === 'glider') {
     const g2 = status.gl;
     dot = g2?.open ? 'on' : '';
@@ -1921,6 +1927,11 @@ function renderStatus() {
     if ($('rrState')) $('rrState').textContent = r.open ? `Open: floor ${r.floor} of ${r.target} · ${r.deaths || 0} deaths` : 'Not open';
     if ($('playRr')) $('playRr').textContent = r.open ? 'Rooftop Runner is open' : 'Play Rooftop Runner';
   }
+  if (c === 'torch') {
+    const t = status.lt || {};
+    if ($('ltState')) $('ltState').textContent = t.open ? `Open: level ${t.floor} of ${t.target} · ${t.deaths || 0} deaths` : 'Not open';
+    if ($('playLt')) $('playLt').textContent = t.open ? 'Last Torch is open' : 'Play Last Torch';
+  }
   if (c === 'glider') {
     const g2 = status.gl || {};
     if ($('glState')) $('glState').textContent = g2.open ? `Open: level ${g2.level} of 20 · ${g2.deaths || 0} crashes` : 'Not open';
@@ -1946,7 +1957,7 @@ function renderStatus() {
 }
 
 // ----- Games screen (covers) and the game page -----
-const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner', glider: 'Sky Glider' };
+const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner', glider: 'Sky Glider', torch: 'Last Torch' };
 let view = 'home';
 const coverHtml = g => g.cover
   ? `<img src="/cover/${encodeURIComponent(g.id)}?v=${g.cover}" alt="" onerror="this.outerHTML='<div class=blank>'+this.dataset.name+'</div>'" data-name="${esc(esc(g.name))}">`
@@ -2119,7 +2130,7 @@ connectGiftHype();`;
 function renderConnector() {
   renderPlay();
   // Bubble Wrap is its own game: nothing to pick
-  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider';
+  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch';
   document.querySelectorAll('[data-conn]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.conn === game.connector)));
   const box = $('connBox');
   const m = game.minecraft;
@@ -2162,6 +2173,22 @@ function renderConnector() {
     $('rrClock').onchange = async e => { try { await api('/api/rr/options', { clock: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('rrBob').onchange = async e => { try { await api('/api/rr/options', { bob: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('rrReset').onclick = async () => { if (!confirm('Back to floor 1?')) return; try { await api('/api/rr/floor1', {}); toast('Back to floor 1'); } catch (e) { toast(e.message, true); } };
+  } else if (game.connector === 'torch') {
+    const t = status.lt || {};
+    box.innerHTML = `<div class="conn-box">
+        <p class="wide" style="margin:0"><b>Run down a dark mine before your torch burns out.</b> First person: run, jump (<b>Space</b>), <b>slide</b> (Ctrl or C) and <b>wall run</b> (jump next to a timber wall over a pit). <b>Your torch is your clock:</b> it burns down as you go and lights less and less; run past a <b>torch on the wall</b> to relight it. If it goes out, the dark gets you and the level starts again. Each level ends at a lift down to the next. Five parts of the mine, deeper and harder: the old wooden workings, the crystal caves, the flooded deep, the lava vein and the ancient bottom. Pits, cave-ins, mine carts, swinging rocks, falling rocks, spikes, crushers, fire vents, lava, water and rolling boulders. At the very bottom you light the last torch. Gifts blow a gust down the tunnel at you (the flame's blown flat and you lose some of it), move you up or down levels (into the minus levels below level 1), spin a wheel, or start the dark coming: eyes close in round you while a countdown runs, and at 0 every torch blows out and you're dragged back to level 1, unless someone sends the save gift and a bonfire lights the cave.</p>
+        <p class="wide" style="margin:0"><span class="pill" id="ltState">${t.open ? `Open: level ${t.floor} of ${t.target}` : 'Not open'}</span></p>
+        <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="How many levels a new run has: any number from 1 to 1000 (the game's title screen has a box for this too). 30 takes about 15 minutes">Levels <input type="number" id="ltLevels" min="1" max="1000" step="1" style="width:80px"></label>
+          <label class="check" style="flex-direction:row"><input type="checkbox" id="ltClock" checked> Show the run clock</label>
+          <label class="check" style="flex-direction:row" title="The camera bobs up and down as you run. Turn it off for a steady view"><input type="checkbox" id="ltBob" checked> View bobbing</label>
+          <button class="small ghost danger" id="ltReset" title="Start again from level 1" style="margin-left:auto">Back to level 1</button></div>
+      </div>
+      <p class="hint"><b>How to stream it:</b> press <b>Play Last Torch</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Last Torch · Unbound"). Your level, clock and deaths are saved, so next stream you carry on. Gifts sent while the game is closed wait (up to 15 minutes) and happen when you open it. The gifts show down the left of the game, so chat knows what to send. At the bottom you get the end screen: your time, deaths, levels lost, the top griefer and the top helper.</p>`;
+    api('/api/lt/options').then(o => { if ($('ltLevels')) { $('ltLevels').value = String(o.floors ?? 30); $('ltClock').checked = o.clock !== false; $('ltBob').checked = o.bob !== false; } }).catch(() => {});
+    $('ltLevels').onchange = async e => { const v = Math.max(1, Math.min(1000, Math.round(+e.target.value) || 30)); e.target.value = String(v); try { await api('/api/lt/options', { floors: v }); toast(`A new run has ${v} level${v === 1 ? '' : 's'}`); } catch (err) { toast(err.message, true); } };
+    $('ltClock').onchange = async e => { try { await api('/api/lt/options', { clock: e.target.checked }); } catch (err) { toast(err.message, true); } };
+    $('ltBob').onchange = async e => { try { await api('/api/lt/options', { bob: e.target.checked }); } catch (err) { toast(err.message, true); } };
+    $('ltReset').onclick = async () => { if (!confirm('Back to level 1?')) return; try { await api('/api/lt/level1', {}); toast('Back to level 1'); } catch (e) { toast(e.message, true); } };
   } else if (game.connector === 'glider') {
     const g2 = status.gl || {};
     box.innerHTML = `<div class="conn-box">
@@ -2289,6 +2316,11 @@ function renderPlay() {
   if (game?.connector === 'rooftop') {
     box.innerHTML = `<button class="hot play-btn" id="playRr" title="Opens Rooftop Runner in a window of its own">${status.rr?.open ? 'Rooftop Runner is open' : 'Play Rooftop Runner'}</button>`;
     $('playRr').onclick = async () => { try { await api('/api/rr/open', {}); toast('Rooftop Runner is opening in its own window'); } catch (e) { toast(e.message, true); } };
+    return;
+  }
+  if (game?.connector === 'torch') {
+    box.innerHTML = `<button class="hot play-btn" id="playLt" title="Opens Last Torch in a window of its own">${status.lt?.open ? 'Last Torch is open' : 'Play Last Torch'}</button>`;
+    $('playLt').onclick = async () => { try { await api('/api/lt/open', {}); toast('Last Torch is opening in its own window'); } catch (e) { toast(e.message, true); } };
     return;
   }
   if (game?.connector === 'glider') {
@@ -2527,6 +2559,13 @@ const ACTION_TYPES = {
   rrReverse: { label: 'Controls reversed', conn: 'rooftop', desc: 'Forward goes back and left goes right (the mouse still works). More adds more time', fields: { seconds: { label: 'seconds', def: 8, min: 1, max: 120 } } },
   rrReset: { label: 'Back to floor 1 countdown', conn: 'rooftop', desc: 'A countdown starts in the game and on the stream overlay. You\'re trapped in a cage while it counts down. At 0 a vortex sucks you back to floor 1 (the lobby), unless someone sends the save gift. A shield blocks it', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
   rrSave: { label: 'Save from the countdown', conn: 'rooftop', desc: 'Stops the countdown. With no countdown running, you get a shield that blocks the next one' },
+  ltSlap: { label: 'Gust (slap)', conn: 'torch', desc: 'A gust howls down the tunnel at you: the flame is blown flat (you lose some of your torch) and you are knocked back. Strength 1 is a breeze, 10 nearly blows it out and sends you flying. Gusts queue up', fields: { amount: { label: 'gusts', def: 1, min: 1, max: 10 }, power: { label: 'strength (1-10)', def: 5, min: 1, max: 10 } } },
+  ltUp: { label: 'Up levels', conn: 'torch', desc: 'Takes you that many levels deeper (to the bottom at most)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 1000 } } },
+  ltDown: { label: 'Down levels', conn: 'torch', desc: 'Drags you back up that many levels. It can go past level 1 into the minus levels (down to -99)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 1000 } } },
+  ltWheel: { label: 'Spin the wheel', conn: 'torch', desc: 'A wheel spins in the game (the game waits while it spins) and lands on one of these at random: each option is one slice, so an option you add twice is twice as likely', fields: { slices: { wheel: 'lt', def: [{ kind: 'up', amount: 3 }, { kind: 'down', amount: 3 }, { kind: 'slap' }, { kind: 'up', amount: 1 }, { kind: 'down', amount: 1 }, { kind: 'slap' }] } } },
+  ltReset: { label: 'Back to level 1 countdown', conn: 'torch', desc: 'The dark comes: you are frozen while eyes close in round you and a countdown runs in the game and on the stream overlay. At 0 every torch blows out and you are dragged back to level 1, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
+  ltSave: { label: 'Save from the countdown (bonfire)', conn: 'torch', desc: 'A bonfire roars up and lights the whole cave: the dark runs and the countdown stops. With no countdown running, you get a shield that blocks the next one' },
+  ltLevel1: { label: 'Back to level 1 (no save)', conn: 'torch', desc: 'Straight back to level 1, no countdown' },
   glSlap: { label: 'Slap restart', conn: 'glider', desc: 'A giant hand swats the glider out of the sky: the level (and its song) starts again' },
   glUp: { label: 'Up levels', conn: 'glider', desc: 'Takes you up that many levels (to level 20 at most)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 20 } } },
   glDown: { label: 'Down levels', conn: 'glider', desc: 'Takes you down that many levels. It can go below level 1 (level 0, then the minus levels)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 20 } } },
@@ -2583,7 +2622,16 @@ const RR_WHEEL_KINDS = {
   reverse: { label: 'Controls reversed', tip: 'Forward goes back, left goes right', unit: 'seconds', def: 8, min: 1, max: 120, col: '#e04ab4' },
   text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2f8dff' },
 };
-const wheelKinds = f => f && f.wheel === 'rr' ? RR_WHEEL_KINDS : f && f.wheel === 'gl' ? GL_WHEEL_KINDS : WHEEL_KINDS;
+// Last Torch's wheel
+const LT_WHEEL_KINDS = {
+  up: { label: 'Up levels', unit: 'levels', def: 3, min: 1, max: 99, col: '#2fbf63' },
+  down: { label: 'Down levels', unit: 'levels', def: 3, min: 1, max: 99, col: '#ff4a4a' },
+  slap: { label: 'Gust', tip: 'Blows the flame down and knocks you back', col: '#e04ab4' },
+  reset: { label: 'Reset countdown', tip: 'The dark comes, then back to level 1 (the save gift stops it)', unit: 'seconds', def: 60, min: 5, max: 600, col: '#8b5cff' },
+  instant: { label: 'Back to level 1', tip: 'Straight back to level 1', col: '#2a0303' },
+  text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#ffbf1a' },
+};
+const wheelKinds = f => f && f.wheel === 'rr' ? RR_WHEEL_KINDS : f && f.wheel === 'gl' ? GL_WHEEL_KINDS : f && f.wheel === 'lt' ? LT_WHEEL_KINDS : WHEEL_KINDS;
 function wheelEditor(key, list, KINDS = WHEEL_KINDS) {
   const rows = list.map((sl, i) => {
     const k = KINDS[sl.kind] || KINDS.text;
