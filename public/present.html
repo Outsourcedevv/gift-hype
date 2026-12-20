@@ -293,7 +293,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { $('nogl').hidden = false; $('loading').hidden = true; throw new Error('no webgl'); }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
@@ -308,7 +308,7 @@ const quality = { high: true, auto: true, checked: false, frames: 0, time: 0 };
 const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
 const composer = new EffectComposer(renderer, rt);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.75, 0.55, 0.82);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.38, 0.45, 0.92);
 composer.addPass(bloom);
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, t: { value: 0 }, red: { value: 0 }, gold: { value: 0 }, vig: { value: 1 } },
@@ -373,8 +373,8 @@ const skyMat = new THREE.ShaderMaterial({
       }
       // the moon and its halo
       vec3 md = normalize(vec3(-.55, .42, -.72)); float m = dot(d, md);
-      col += vec3(.55, .65, .9) * pow(max(m, 0.), 90.) * .9 + vec3(.25, .3, .5) * pow(max(m, 0.), 12.) * .25;
-      if (m > .9993) { vec2 mp = vec2(dot(d, normalize(cross(md, vec3(0, 1, 0)))), d.y - md.y) * 900.; float cr = fb(mp * .08) * .35; col = mix(col, vec3(1.9, 1.95, 2.1) * (1. - cr), smoothstep(.9993, .9995, m)); }
+      col += vec3(.55, .65, .9) * pow(max(m, 0.), 160.) * .45 + vec3(.25, .3, .5) * pow(max(m, 0.), 24.) * .08;
+      if (m > .9993) { vec2 mp = vec2(dot(d, normalize(cross(md, vec3(0, 1, 0)))), d.y - md.y) * 900.; float cr = fb(mp * .08) * .35; col = mix(col, vec3(1.15, 1.18, 1.25) * (1. - cr), smoothstep(.9993, .9995, m)); }
       col = mix(col, col * vec3(2.4, .5, .45) + vec3(.08, 0., 0.), red);
       col += gold * vec3(.6, .45, .1) * smoothstep(-.1, .6, y);
       gl_FragColor = vec4(col, 1.);
@@ -407,10 +407,10 @@ Object.assign(moon.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, 
 moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.02; moon.shadow.radius = 3;
 scene.add(moon, moon.target);
 // warm light on the present from the lamps and the fairy lights, so the papers look like themselves
-const key = new THREE.SpotLight(0xffc98a, 1.9, 0, 0.62, 0.7, 0);
+const key = new THREE.SpotLight(0xffc98a, 1.05, 0, 0.62, 0.7, 0);
 key.position.set(16, 24, 19); key.target.position.set(0, 1.2, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = .02;
 scene.add(key, key.target);
-const rim = new THREE.SpotLight(0x8fb0ff, 1.2, 0, 0.6, 0.8, 0);
+const rim = new THREE.SpotLight(0x8fb0ff, .7, 0, 0.6, 0.8, 0);
 rim.position.set(-19, 21, -16); rim.target.position.set(0, 1.3, 0); scene.add(rim, rim.target);
 const fxLight = new THREE.PointLight(0xffd070, 0, 18, 1.4); fxLight.position.set(0, 3, 0); scene.add(fxLight);
 
@@ -548,7 +548,7 @@ for (const [x, z] of [[7.6 * WS, 3.5 * WS], [-7.2 * WS, 4.2 * WS], [3.5 * WS, -8
   const y0 = groundY(x, z), g = new THREE.Group(); g.position.set(x, y0, z); scene.add(g);
   const iron = new THREE.MeshStandardMaterial({ color: 0x111418, roughness: .45, metalness: .7 });
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .09, 3.2, 10), iron); pole.position.y = 1.6; pole.castShadow = true; g.add(pole);
-  const cage = new THREE.Mesh(new THREE.CylinderGeometry(.22, .16, .45, 6, 1, true), new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffb040, emissiveIntensity: 3.5, side: THREE.DoubleSide, transparent: true, opacity: .9 })); cage.position.y = 3.35; g.add(cage);
+  const cage = new THREE.Mesh(new THREE.CylinderGeometry(.22, .16, .45, 6, 1, true), new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffb040, emissiveIntensity: 1.6, side: THREE.DoubleSide, transparent: true, opacity: .9 })); cage.position.y = 3.35; g.add(cage);
   const cap = new THREE.Mesh(new THREE.ConeGeometry(.3, .25, 6), iron); cap.position.y = 3.7; g.add(cap);
   const snowCap = new THREE.Mesh(new THREE.SphereGeometry(.26, 10, 6, 0, 6.3, 0, 1.2), snowMat); snowCap.position.y = 3.76; snowCap.scale.y = .5; g.add(snowCap);
   const l = new THREE.PointLight(0xffb060, 9, 11, 1.7); l.position.y = 3.3; g.add(l); lamps.push(l);
@@ -779,18 +779,21 @@ function sleeveMat(m) {
 function inFrontMat(m) { const c = m.clone(); c.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z = mix(-gl_Position.w, gl_Position.z, .04);'); }; c.customProgramCacheKey = () => 'wp-front'; return c; }
 // the tools, held in the fist (built along -z: the tip is at the far end)
 const steel = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, metalness: 1, roughness: .18 });
+// how good each tool is (layers a minute, sweeping corner to corner, with 1,000 layers on):
+// oven mitts 0, chopsticks 3, carrot 6, bare hands 9, scissors 20, knife 25, pizza cutter 39, razor 51, steel claws 105, golden hands 280, super hands 390
+// need: how much of each corner it has to tear (more = slower); hole: tear this much of one side and the layer's off (the good ones)
 const TOOLS = {
-  hands: { name: 'BARE HANDS', mode: 'rip', r: 120, every: 70, cap: 6, hand: 0, icon: 'hand' },
-  scissors: { name: 'SCISSORS', mode: 'cut', w: 7, cov: 5, hand: 0, held: 1, icon: 'scissors' },
-  knife: { name: 'KNIFE', mode: 'cut', w: 18, cov: 3, hand: 0, held: 1, icon: 'knife', flap: 1 },
-  pizza: { name: 'PIZZA CUTTER', mode: 'cut', w: 28, cov: 2.4, hand: 0, held: 1, icon: 'pizza', flap: 1 },
-  razor: { name: 'SHAVING RAZOR', mode: 'cut', w: 56, cov: 3.5, hand: 0, held: 1, icon: 'razor', curl: 1 },
-  chopsticks: { name: 'CHOPSTICKS', mode: 'rip', r: 40, every: 45, cap: 4, hand: 0, held: 1, icon: 'chopsticks' },
+  hands: { name: 'BARE HANDS', mode: 'rip', r: 36, every: 170, cap: 2.5, need: 1.5, hand: 0, icon: 'hand' },
+  scissors: { name: 'SCISSORS', mode: 'cut', w: 12, cov: 6, need: .85, hand: 0, held: 1, icon: 'scissors' },
+  knife: { name: 'KNIFE', mode: 'cut', w: 18, cov: 6, need: 1.3, hand: 0, held: 1, icon: 'knife', flap: 1 },
+  pizza: { name: 'PIZZA CUTTER', mode: 'cut', w: 34, cov: 6, need: 1.1, hand: 0, held: 1, icon: 'pizza', flap: 1 },
+  razor: { name: 'SHAVING RAZOR', mode: 'cut', w: 80, cov: 6, need: .8, hole: .33, hand: 0, held: 1, icon: 'razor', curl: 1 },
+  chopsticks: { name: 'CHOPSTICKS', mode: 'rip', r: 20, every: 90, cap: 2, hand: 0, held: 1, icon: 'chopsticks' },
   mitts: { name: 'OVEN MITTS', mode: 'none', hand: 2, icon: 'mitt', maxSec: 20 },
-  gold: { name: 'GOLDEN HANDS', mode: 'rip', r: 200, every: 60, cap: 7, hand: 1, icon: 'gold' },
-  claws: { name: 'STEEL CLAWS', mode: 'claw', w: 30, cov: 3.5, hand: 4, icon: 'claws' },
-  hero: { name: 'SUPER HANDS', mode: 'rip', r: 330, every: 60, cap: 6, hand: 3, icon: 'hero' },
-  carrot: { name: 'CARROT', mode: 'rip', r: 55, every: 60, cap: 4, hand: 0, held: 1, icon: 'carrot' },
+  gold: { name: 'GOLDEN HANDS', mode: 'rip', r: 200, every: 60, cap: 7, hole: .21, hand: 1, icon: 'gold' },
+  claws: { name: 'STEEL CLAWS', mode: 'claw', w: 30, cov: 5, need: .7, hole: .25, hand: 4, icon: 'claws' },
+  hero: { name: 'SUPER HANDS', mode: 'rip', r: 360, every: 60, cap: 8, hole: .15, hand: 3, icon: 'hero' },
+  carrot: { name: 'CARROT', mode: 'rip', r: 28, every: 110, cap: 2.5, need: 1.4, hand: 0, held: 1, icon: 'carrot' },
 };
 const toolMesh = {};
 function buildTools() {
@@ -857,16 +860,16 @@ function coverLine(fc, x0, y0, x1, y1, w, k = 1) {
 const LAYER_CELLS = 5 * GRID * GRID, POP_AT = .2, POP_FACE = .3;     // a layer rips away when a big hole is torn in one side (or a fifth of it all is gone)
 function faceCover(fc) { let a = 0; for (let i = 0; i < fc.cov.length; i++) a += fc.cov[i]; return a / fc.cov.length; }
 // by hand, a side's paper only comes away once you've torn near all four of its corners; the good hands and tools rip it off with one big hole
-const GOOD_TOOLS = { gold: 1, hero: 1, claws: 1 }, CORNER = 11, CORNER_NEED = .18;
+const CORNER = 11, CORNER_NEED = .18;
 function cornerCov(fc) {
   const c = [0, 0, 0, 0], G = GRID - 1;
   for (let j = 0; j < CORNER; j++) for (let i = 0; i < CORNER; i++) { c[0] += fc.cov[j * GRID + i]; c[1] += fc.cov[j * GRID + G - i]; c[2] += fc.cov[(G - j) * GRID + i]; c[3] += fc.cov[(G - j) * GRID + G - i]; }
   return c.map(v => v / (CORNER * CORNER));
 }
-const faceFree = fc => Math.min(...cornerCov(fc)) / CORNER_NEED;
+const faceFree = fc => Math.min(...cornerCov(fc)) / (CORNER_NEED * (TOOLS[tool].need || 1));   // a weak tool has to tear more of each corner
 function layerProgress() {
   let m = 0; for (const fc of outer.faces) m = Math.max(m, faceFree(fc));
-  if (GOOD_TOOLS[tool]) for (const fc of outer.faces) m = Math.max(m, faceCover(fc) / POP_FACE);
+  const hole = TOOLS[tool].hole; if (hole) for (const fc of outer.faces) m = Math.max(m, faceCover(fc) / hole);   // good tools: one big enough hole and it's off
   return m;
 }
 function cornersDone(fc) { return cornerCov(fc).filter(v => v >= CORNER_NEED).length; }
@@ -1033,7 +1036,6 @@ const SIZE_MIN = 1.4, SIZE_CAP = 24;
 const sizeFor = () => Math.min(SIZE_CAP, SIZE_MIN + .42 * Math.sqrt(Math.max(0, left)));
 let PSC = sizeFor() / SIZE;
 function updateSize(dt, snap = false) { const tgt = sizeFor() / SIZE; PSC = snap ? tgt : PSC + (tgt - PSC) * Math.min(1, dt * 2.5); present.scale.setScalar(PSC);
-  REACH = Math.max(4.4, SIZE * PSC * 1.5);   // you can tear anything on the side you're looking at
   key.target.position.y = rim.target.position.y = SIZE * PSC * .45;
   // the paper's pattern stays the same size: a bigger box just has more of it
   for (const L of [outer, inner]) if (L.paper) L.paper.tex.repeat.setScalar(L.paper.P.rep * PSC); crinkle.repeat.setScalar(PSC); }
@@ -1090,7 +1092,7 @@ function hitPresent(mx, my) {
   const u = _v1.dot(f.u) / S + .5, v = _v1.dot(f.v) / S + .5;
   return { fi, u, v, px: u * MASK, py: (1 - v) * MASK, p: p.multiplyScalar(PSC), dist: tmin * PSC };
 }
-let REACH = 4.4;
+const REACH = Infinity;   // you tear wherever you look on the present, however far away you are
 let lastCutSnd = 0, cutLoopGain = 0;
 function updateTearing(dt) {
   mouse.ripT = Math.max(0, mouse.ripT - dt);
@@ -1133,7 +1135,7 @@ function updateTearing(dt) {
   if (ac && slice) slice.f.frequency.setTargetAtTime(tool === 'razor' ? 2600 : tool === 'pizza' ? 1300 : 3400, ac.currentTime, .05);
   // a fifth of the layer gone: the rest rips away
   const prog = layerProgress();
-  if (h && mouse.down && prog < 1 && !GOOD_TOOLS[tool] && !hintShown.corners && faceCover(outer.faces[h.fi]) > .12) { hintShown.corners = 1; hint('Tear all 4 corners to rip the layer off!', '#ffd23a', 3200); }
+  if (h && mouse.down && prog < 1 && !TOOLS[tool].hole && !hintShown.corners && faceCover(outer.faces[h.fi]) > .12) { hintShown.corners = 1; hint('Tear all 4 corners to rip the layer off!', '#ffd23a', 3200); }
   $('layerFill').style.width = `${clamp(prog, 0, 1) * 100}%`;
   if (prog >= 1 && left > 0 && state === 'play') popLayer();
   for (const fc of outer.faces) if (fc.tex.needsUpdate) { /* uploaded on render */ }
