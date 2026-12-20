@@ -169,14 +169,16 @@ WHAT'S IN THE PRESENT? (Unbound's own present opening)
   1,000 LAYERS (about 15 minutes) or 5,000 LAYERS, or any number in ANY LAYERS (Enter carries on). The top
   shows Layers Left and the number (green when it drops, red when chat wraps more on); the tool's name
   shows for a moment when it changes, and gifts pop up down the left. The clock and how many layers
-  you've torn are top left. The present is huge with every layer on and gets smaller as they come off.
-  Controls: first person. Click the game and the mouse turns you (Esc lets the mouse go and pauses); you
+  you've torn are top left. The present is huge with a lot of layers on (about 15 m tall at 1,000, up to
+  24 m at 5,000) and gets smaller as they come off; the garden is big, so you can stand well back.
+  Controls: first person. Moving the mouse turns you (click the game to lock the mouse in; Esc lets it go and pauses); you
   tear wherever you're looking, the dot in the middle. HOLD THE LEFT MOUSE BUTTON AND SWEEP YOUR VIEW
   across the paper to tear it, and your hand (bottom right) reaches in and rips: each
   rip comes away with a white torn edge and flies off into the snow, and the next layer's paper shows
-  through. Tear a big hole in one side and the rest of that layer rips away and the next one is on top
+  through. By hand, a layer only rips away once you've torn near ALL FOUR CORNERS of one side (golden hands,
+  super hands and steel claws rip it off with one big hole), and the next one is on top
   (every layer is a different paper: snowflakes, tartan, gingerbread men, reindeer, gold and holographic
-  foil and more). W A S D walk round the present, Q E turn, the mouse wheel moves your eyes up and down
+  foil and more). W A S D walk round the present (Shift runs), Q E turn, the mouse wheel moves your eyes up and down
   (to see the top). "Mouse speed" in the menu sets how fast the mouse turns you.
   The snowman's carrot nose can be taken (look at it close up and click): it's your tool till the next spin. M turns the sound
   off, Esc opens the menu and pauses the game.
