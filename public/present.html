@@ -779,21 +779,21 @@ function sleeveMat(m) {
 function inFrontMat(m) { const c = m.clone(); c.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z = mix(-gl_Position.w, gl_Position.z, .04);'); }; c.customProgramCacheKey = () => 'wp-front'; return c; }
 // the tools, held in the fist (built along -z: the tip is at the far end)
 const steel = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, metalness: 1, roughness: .18 });
-// how good each tool is (layers a minute, sweeping corner to corner, with 1,000 layers on):
-// oven mitts 0, chopsticks 3, carrot 6, bare hands 9, scissors 20, knife 25, pizza cutter 39, razor 51, steel claws 105, golden hands 280, super hands 390
-// need: how much of each corner it has to tear (more = slower); hole: tear this much of one side and the layer's off (the good ones)
+// how good each tool is (layers a minute, sweeping round the edges of a side, with 1,000 layers on):
+// oven mitts 0, chopsticks 4, carrot 6, bare hands 8, scissors 14, knife 20, pizza cutter 32, razor 48, steel claws 100, golden hands 265, super hands 450
+// w: how wide the tear is; need: how much of each edge it has to tear (more = slower); hole: tear this much of one side and the layer's off (the good ones)
 const TOOLS = {
-  hands: { name: 'BARE HANDS', mode: 'rip', r: 36, every: 170, cap: 2.5, need: 1.5, hand: 0, icon: 'hand' },
-  scissors: { name: 'SCISSORS', mode: 'cut', w: 12, cov: 6, need: .85, hand: 0, held: 1, icon: 'scissors' },
-  knife: { name: 'KNIFE', mode: 'cut', w: 18, cov: 6, need: 1.3, hand: 0, held: 1, icon: 'knife', flap: 1 },
-  pizza: { name: 'PIZZA CUTTER', mode: 'cut', w: 34, cov: 6, need: 1.1, hand: 0, held: 1, icon: 'pizza', flap: 1 },
-  razor: { name: 'SHAVING RAZOR', mode: 'cut', w: 80, cov: 6, need: .8, hole: .33, hand: 0, held: 1, icon: 'razor', curl: 1 },
-  chopsticks: { name: 'CHOPSTICKS', mode: 'rip', r: 20, every: 90, cap: 2, hand: 0, held: 1, icon: 'chopsticks' },
+  hands: { name: 'BARE HANDS', mode: 'rip', w: 22, cov: 1, need: 1.5, hand: 0, icon: 'hand' },
+  scissors: { name: 'SCISSORS', mode: 'cut', w: 12, cov: 6, need: 1, hand: 0, held: 1, icon: 'scissors' },
+  knife: { name: 'KNIFE', mode: 'cut', w: 18, cov: 6, need: 1.1, hand: 0, held: 1, icon: 'knife', flap: 1 },
+  pizza: { name: 'PIZZA CUTTER', mode: 'cut', w: 34, cov: 6, need: .9, hand: 0, held: 1, icon: 'pizza', flap: 1 },
+  razor: { name: 'SHAVING RAZOR', mode: 'cut', w: 80, cov: 6, need: .8, hole: .3, hand: 0, held: 1, icon: 'razor', curl: 1 },
+  chopsticks: { name: 'CHOPSTICKS', mode: 'rip', w: 8, cov: 1, need: 1.3, hand: 0, held: 1, icon: 'chopsticks' },
   mitts: { name: 'OVEN MITTS', mode: 'none', hand: 2, icon: 'mitt', maxSec: 20 },
-  gold: { name: 'GOLDEN HANDS', mode: 'rip', r: 200, every: 60, cap: 7, hole: .21, hand: 1, icon: 'gold' },
+  gold: { name: 'GOLDEN HANDS', mode: 'rip', w: 200, cov: 3, hole: .1, hand: 1, icon: 'gold' },
   claws: { name: 'STEEL CLAWS', mode: 'claw', w: 30, cov: 5, need: .7, hole: .25, hand: 4, icon: 'claws' },
-  hero: { name: 'SUPER HANDS', mode: 'rip', r: 360, every: 60, cap: 8, hole: .15, hand: 3, icon: 'hero' },
-  carrot: { name: 'CARROT', mode: 'rip', r: 28, every: 110, cap: 2.5, need: 1.4, hand: 0, held: 1, icon: 'carrot' },
+  hero: { name: 'SUPER HANDS', mode: 'rip', w: 300, cov: 3, hole: .07, hand: 3, icon: 'hero' },
+  carrot: { name: 'CARROT', mode: 'rip', w: 12, cov: 1, need: 1.4, hand: 0, held: 1, icon: 'carrot' },
 };
 const toolMesh = {};
 function buildTools() {
@@ -860,19 +860,19 @@ function coverLine(fc, x0, y0, x1, y1, w, k = 1) {
 const LAYER_CELLS = 5 * GRID * GRID, POP_AT = .2, POP_FACE = .3;     // a layer rips away when a big hole is torn in one side (or a fifth of it all is gone)
 function faceCover(fc) { let a = 0; for (let i = 0; i < fc.cov.length; i++) a += fc.cov[i]; return a / fc.cov.length; }
 // by hand, a side's paper only comes away once you've torn near all four of its corners; the good hands and tools rip it off with one big hole
-const CORNER = 11, CORNER_NEED = .18;
-function cornerCov(fc) {
-  const c = [0, 0, 0, 0], G = GRID - 1;
-  for (let j = 0; j < CORNER; j++) for (let i = 0; i < CORNER; i++) { c[0] += fc.cov[j * GRID + i]; c[1] += fc.cov[j * GRID + G - i]; c[2] += fc.cov[(G - j) * GRID + i]; c[3] += fc.cov[(G - j) * GRID + G - i]; }
-  return c.map(v => v / (CORNER * CORNER));
+const EDGE = 7, EDGE_NEED = .2;   // the strip along each edge (7 of 32 cells) and how much of it has to be torn
+function edgeCov(fc) {
+  const c = [0, 0, 0, 0], G = GRID;
+  for (let j = 0; j < G; j++) for (let i = 0; i < EDGE; i++) { c[0] += fc.cov[j * G + i]; c[1] += fc.cov[j * G + G - 1 - i]; c[2] += fc.cov[i * G + j]; c[3] += fc.cov[(G - 1 - i) * G + j]; }
+  return c.map(v => v / (G * EDGE));   // left, right, top, bottom
 }
-const faceFree = fc => Math.min(...cornerCov(fc)) / (CORNER_NEED * (TOOLS[tool].need || 1));   // a weak tool has to tear more of each corner
+const faceFree = fc => Math.min(...edgeCov(fc)) / (EDGE_NEED * (TOOLS[tool].need || 1));   // a weak tool has to tear more of each edge
 function layerProgress() {
   let m = 0; for (const fc of outer.faces) m = Math.max(m, faceFree(fc));
   const hole = TOOLS[tool].hole; if (hole) for (const fc of outer.faces) m = Math.max(m, faceCover(fc) / hole);   // good tools: one big enough hole and it's off
   return m;
 }
-function cornersDone(fc) { return cornerCov(fc).filter(v => v >= CORNER_NEED).length; }
+
 function tearBlob(fi, cx, cy, r, dx, dy, shred = true) {
   const fc = outer.faces[fi], g = fc.ctx, pts = raggedBlob(cx, cy, r, dx, dy);
   g.globalCompositeOperation = 'darken';
@@ -1047,7 +1047,7 @@ let locked = false, lockLostAt = 0, mouseSpeed = 100;
 try { const v = +localStorage.getItem('wpMouse'); if (v) mouseSpeed = v; } catch { }
 const P = { x: 0, z: 3.6, eye: 2.3, eyeT: 2.3, yaw: 0, pitch: -.2, vx: 0, vz: 0 };
 const keys = new Set();
-const mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false, right: false, lastX: 0, lastY: 0, hit: null, prevHit: null, dragAcc: 0, ripT: 0, lookT: 0 };
+const mouse = { stillT: 0, digA: 0, x: innerWidth / 2, y: innerHeight / 2, down: false, right: false, lastX: 0, lastY: 0, hit: null, prevHit: null, dragAcc: 0, ripT: 0, lookT: 0 };
 
 function startLayer() { setPaper(outer, inner.paper ? inner.paper.i : nextPaperIdx(-1)); setPaper(inner, nextPaperIdx(outer.paper.i)); clearMasks(); }
 // a layer rips away: what's left of it peels off in sheets (the sides you can see), and the next one is on top
@@ -1106,14 +1106,17 @@ function updateTearing(dt) {
     const dx = ph ? h.px - ph.px : 0, dy = ph ? h.py - ph.py : 0, dl = Math.hypot(dx, dy);
     if (T.mode === 'none') { if (dl > 2) { handBump = 1; if (!hintShown.mitts || performance.now() - hintShown.mitts > 4000) { hint("Oven mitts can't tear anything!", '#ffd23a'); hintShown.mitts = performance.now(); SND.thud(); } } }
     else if (T.mode === 'rip') {
-      mouse.dragAcc += dl;
-      const need = T.every;
-      if ((mouse.dragAcc >= need || !ph) && mouse.ripT <= 0 && (ph || mouse.justDown)) {
-        const r = T.r * rnd(.8, 1.2);
-        tearBlob(h.fi, h.px, h.py, r, dx || rnd(-1, 1), dy || rnd(-1, 1));
-        mouse.dragAcc = 0; mouse.ripT = 1 / T.cap; handYank = 1; SND.rip(r / 120); mouse.justDown = false;
-        if (T === TOOLS.hero) { shake = Math.max(shake, .12); }
-      }
+      // one continuous tear: it follows where you look, and if you hold still your hand keeps worrying at the spot, the hole growing
+      if (dl < 1.5) { mouse.stillT += dt; mouse.digA += dt * 11; } else mouse.stillT = Math.max(0, mouse.stillT - dt * 3);
+      let x0 = ph ? ph.px : h.px, y0 = ph ? ph.py : h.py;
+      if (dl < 1.5) { const j = T.w * (.35 + Math.min(2.2, mouse.stillT * .9)); x0 = h.px + Math.cos(mouse.digA) * j; y0 = h.py + Math.sin(mouse.digA * 1.37) * j; }
+      ripStroke(h.fi, x0, y0, h.px, h.py, T.w, T.cov || 1);
+      const moved = Math.max(dl, Math.hypot(h.px - x0, h.py - y0) * .5);
+      mouse.dragAcc += moved; cutting = moved / dt;
+      if (mouse.dragAcc > 55 + T.w) { mouse.dragAcc = 0; spawnStrip(h, h.px - x0 || rnd(-1, 1), h.py - y0 || rnd(-1, 1), T.w); }
+      handYank = Math.max(handYank, Math.min(.6, cutting / 900));
+      if (rnd() < Math.min(.9, cutting / 500)) SND.crackle(Math.min(1.4, T.w / 40));
+      if (T === TOOLS.hero) shake = Math.max(shake, .06);
     } else if (T.mode === 'cut' && ph && dl > .5) {
       const steps = Math.ceil(dl / 40);
       for (let s = 0; s < steps; s++) { const a = s / steps, b = (s + 1) / steps; tearLine(h.fi, lerp(ph.px, h.px, a), lerp(ph.py, h.py, a), lerp(ph.px, h.px, b), lerp(ph.py, h.py, b), T.w * rnd(.85, 1.15), T.w > 40 ? 6 : 3, T.cov || 1); }
@@ -1131,15 +1134,37 @@ function updateTearing(dt) {
   } else { mouse.prevHit = mouse.down && h ? h : null; }
   // the slicing sound follows how fast you cut
   cutLoopGain += ((cutting > 0 ? clamp(cutting / 1500, .15, 1) : 0) - cutLoopGain) * Math.min(1, dt * 12);
-  if (ac && slice) slice.g.gain.setTargetAtTime(muted ? 0 : cutLoopGain * (tool === 'razor' ? .22 : tool === 'scissors' ? 0 : .16), ac.currentTime, .03);
-  if (ac && slice) slice.f.frequency.setTargetAtTime(tool === 'razor' ? 2600 : tool === 'pizza' ? 1300 : 3400, ac.currentTime, .05);
+  const ripping = TOOLS[tool].mode === 'rip';
+  if (ac && slice) slice.g.gain.setTargetAtTime(muted ? 0 : cutLoopGain * (ripping ? .2 : tool === 'razor' ? .22 : tool === 'scissors' ? 0 : .16), ac.currentTime, .03);
+  if (ac && slice) slice.f.frequency.setTargetAtTime(ripping ? 1700 : tool === 'razor' ? 2600 : tool === 'pizza' ? 1300 : 3400, ac.currentTime, .05);
   // a fifth of the layer gone: the rest rips away
   const prog = layerProgress();
-  if (h && mouse.down && prog < 1 && !TOOLS[tool].hole && !hintShown.corners && faceCover(outer.faces[h.fi]) > .12) { hintShown.corners = 1; hint('Tear all 4 corners to rip the layer off!', '#ffd23a', 3200); }
+  if (h && mouse.down && prog < 1 && !TOOLS[tool].hole && !hintShown.corners && faceCover(outer.faces[h.fi]) > .12) { hintShown.corners = 1; hint('Tear all the way round: left, right, top and bottom!', '#ffd23a', 3400); }
   $('layerFill').style.width = `${clamp(prog, 0, 1) * 100}%`;
   if (prog >= 1 && left > 0 && state === 'play') popLayer();
   for (const fc of outer.faces) if (fc.tex.needsUpdate) { /* uploaded on render */ }
 }
+// a stretch of a continuous rip: a thick jagged trench with a white torn rim, little shards bitten out of both edges
+function ripStroke(fi, x0, y0, x1, y1, w, k = 1) {
+  const fc = outer.faces[fi], g = fc.ctx, len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(len / 5));
+  const nx = len ? -(y1 - y0) / len : 0, ny = len ? (x1 - x0) / len : 1, pts = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, j = (rnd() - .5) * w * .45; pts.push([lerp(x0, x1, t) + nx * j, lerp(y0, y1, t) + ny * j]); }
+  g.globalCompositeOperation = 'darken'; g.lineCap = 'round'; g.lineJoin = 'round';
+  const line = (wd, col) => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.stroke(); };
+  line(w * rnd(.95, 1.15) + Math.max(4, w * .16) * 2, 'rgb(255,0,255)'); line(w * rnd(.85, 1.05), 'rgb(0,0,0)');
+  // shards bitten out of the edges, so it reads as torn, not cut
+  const bites = Math.max(1, Math.round(len / 9) + (len < 2 ? 1 : 0));
+  for (let b = 0; b < bites; b++) { const t = rnd(), side = rnd() < .5 ? -1 : 1, cx = lerp(x0, x1, t) + nx * side * w * .5, cy = lerp(y0, y1, t) + ny * side * w * .5, r = w * rnd(.25, .6), a = rnd(6.28);
+    const tri = [[cx + Math.cos(a) * r, cy + Math.sin(a) * r], [cx + Math.cos(a + 2.1) * r * rnd(.4, 1), cy + Math.sin(a + 2.1) * r * rnd(.4, 1)], [cx + Math.cos(a + 4.2) * r, cy + Math.sin(a + 4.2) * r]];
+    g.fillStyle = 'rgb(255,0,255)'; polyPath(g, tri, Math.max(3, w * .12), cx, cy); g.fill(); g.fillStyle = 'rgb(0,0,0)'; polyPath(g, tri); g.fill(); }
+  fc.tex.needsUpdate = true;
+  outer.covered += coverLine(fc, x0, y0, x1 + (len < 1 ? .5 : 0), y1, w * 1.1, k);
+}
+// a strip of paper peeling off along the rip, curling as it falls
+function spawnStrip(h, dx, dy, w) { const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, L = 40 + w * 1.2, pts = [];
+  for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([h.px - ux * L * t - uy * w * (.45 + rnd(-.1, .1)), h.py - uy * L * t + ux * w * (.45 + rnd(-.1, .1))]); }
+  for (let k = 8; k >= 0; k--) { const t = k / 8; pts.push([h.px - ux * L * t + uy * w * (.45 + rnd(-.1, .1)), h.py - uy * L * t - ux * w * (.45 + rnd(-.1, .1))]); }
+  spawnShred(h.fi, pts, h.px, h.py, dx, dy, Math.max(w, 40)); }
 // a curl shaved off by the razor
 function spawnCurl(h, dx, dy, w) { const pts = []; const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([h.px - ux * 60 * t - uy * w * .5, h.py - uy * 60 * t + ux * w * .5]); } for (let k = 8; k >= 0; k--) { const t = k / 8; pts.push([h.px - ux * 60 * t + uy * w * .5, h.py - uy * 60 * t - ux * w * .5]); } spawnShred(h.fi, pts, h.px, h.py, dx, dy, w); }
 
@@ -1667,6 +1692,7 @@ function ripSound(size = 1, len = .22) {
 }
 const SND = {
   rip: (s = 1) => ripSound(s, .16 + s * .06),
+  crackle: (s = 1) => { for (let k = 0; k < 2; k++) burst(rnd(.006, .02), rnd(1600, 5200), rnd(.8, 2.5), rnd(.03, .08) * s, 'bandpass', null, rnd(.03)); },
   bigRip: () => { ripSound(2, .45); burst(.5, 700, .6, .12, 'bandpass', 3200); },
   snip: () => { burst(.018, 6500, 3, .25, 'highpass'); tone(2400, .03, 'square', .025); burst(.03, 3800, 4, .14, 'bandpass', null, .045); },
   thud: () => { burst(.18, 160, .7, .4, 'lowpass'); tone(80, .16, 'sine', .25, 45); },

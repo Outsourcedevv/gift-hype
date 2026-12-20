@@ -173,19 +173,20 @@ WHAT'S IN THE PRESENT? (Unbound's own present opening)
   24 m at 5,000) and gets smaller as they come off; the garden is big, so you can stand well back.
   Controls: first person. Moving the mouse turns you (click the game to lock the mouse in; Esc lets it go and pauses); you
   tear wherever you're looking, the dot in the middle. HOLD THE LEFT MOUSE BUTTON AND SWEEP YOUR VIEW
-  across the paper to tear it, and your hand (bottom right) reaches in and rips: each
-  rip comes away with a white torn edge and flies off into the snow, and the next layer's paper shows
-  through. By hand, a layer only rips away once you've torn near ALL FOUR CORNERS of one side (golden hands,
-  super hands, steel claws and the razor rip it off with one big hole), and the next one is on top
+  across the paper to tear it: it's one continuous rip that follows your view (hold still and your hand
+  keeps digging, the hole growing), with a white torn edge, strips peeling off into the snow and the next
+  layer's paper showing through. A layer only rips away once you've torn ALL THE WAY ROUND one side: along
+  its left, right, top and bottom edges (golden hands, super hands, steel claws and the razor rip it off
+  with one big hole instead), and the next one is on top
   (every layer is a different paper: snowflakes, tartan, gingerbread men, reindeer, gold and holographic
   foil and more). W A S D walk round the present (Shift runs), Q E turn, the mouse wheel moves your eyes up and down
   (to see the top). "Mouse speed" in the menu sets how fast the mouse turns you.
   The snowman's carrot nose can be taken (look at it close up and click): it's your tool till the next spin. M turns the sound
   off, Esc opens the menu and pauses the game.
   TOOLS: you start with your bare hands, which are slow. The wheel gives you another, until the next spin,
-  and the tool decides how fast it goes (layers a minute, sweeping corner to corner, roughly): Super hands
-  390, Golden hands 280, Steel claws 105 (these three rip a layer off with one big hole), Shaving razor 51,
-  Pizza cutter 39, Knife 25, Scissors 20, bare hands 9, the snowman's Carrot 6, Chopsticks 3, and Oven mitts
+  and the tool decides how fast it goes (layers a minute, sweeping round the edges, roughly): Super hands
+  450, Golden hands 265, Steel claws 100, Shaving razor 48 (these four rip a layer off with one big hole),
+  Pizza cutter 32, Knife 20, Scissors 14, bare hands 8, the snowman's Carrot 6, Chopsticks 4, and Oven mitts
   0 (they can't tear anything: 20 seconds of nothing, then your hands are back). You can tear from any
   distance: wherever you look on the present.
   When the last layer comes off the lid blasts off, light pours out, fireworks go up and a golden trophy
