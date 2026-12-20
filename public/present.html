@@ -258,7 +258,7 @@ body.ending #top, body.ending #legend, body.ending #clock, body.ending #cur, bod
   <div class="opts">
     <button class="opt" id="oSound">Sound <b></b></button><button class="opt" id="oMusic">Music <b></b></button>
     <button class="opt" id="oQuality">Graphics <b></b></button><button class="opt" id="oShake">Camera shake <b></b></button>
-    <button class="opt" id="oFace">Face the present <b></b></button><button class="opt" id="oFov">Field of view <b></b></button><button class="opt" id="oMouse">Mouse speed <b></b></button>
+    <button class="opt" id="oFace" hidden>Face the present <b></b></button><button class="opt" id="oFov">Field of view <b></b></button><button class="opt" id="oMouse">Mouse speed <b></b></button>
     <button class="opt" id="oClock">Clock <b></b></button><button class="opt" id="oLegend">Gift pictures <b></b></button>
   </div>
   <div class="keys"><b>Move the mouse to look, hold the left button</b> and sweep your view across the paper to tear it<br><kbd>W A S D</kbd> walk round &nbsp; <kbd>Q</kbd> <kbd>E</kbd> turn &nbsp; <kbd>Mouse wheel</kbd> up and down<br><kbd>Enter</kbd> continue &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Esc</kbd> menu</div>
@@ -293,13 +293,14 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { $('nogl').hidden = false; $('loading').hidden = true; throw new Error('no webgl'); }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x0b1430, 0.022);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.03, 400);
+scene.fog = new THREE.FogExp2(0x0b1430, 0.0085);
+const WS = 3.2;   // how far everything round the present is spread out (the present gets huge)
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.03, 700);
 scene.add(camera);
 
 // post: bloom (fairy lights, the moon, the star, sparkles on the snow), then a grade: vignette, warmth, film grain, the alarm's red
@@ -307,7 +308,7 @@ const quality = { high: true, auto: true, checked: false, frames: 0, time: 0 };
 const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
 const composer = new EffectComposer(renderer, rt);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.75, 0.55, 0.82);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.38, 0.45, 0.92);
 composer.addPass(bloom);
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, t: { value: 0 }, red: { value: 0 }, gold: { value: 0 }, vig: { value: 1 } },
@@ -372,8 +373,8 @@ const skyMat = new THREE.ShaderMaterial({
       }
       // the moon and its halo
       vec3 md = normalize(vec3(-.55, .42, -.72)); float m = dot(d, md);
-      col += vec3(.55, .65, .9) * pow(max(m, 0.), 90.) * .9 + vec3(.25, .3, .5) * pow(max(m, 0.), 12.) * .25;
-      if (m > .9993) { vec2 mp = vec2(dot(d, normalize(cross(md, vec3(0, 1, 0)))), d.y - md.y) * 900.; float cr = fb(mp * .08) * .35; col = mix(col, vec3(1.9, 1.95, 2.1) * (1. - cr), smoothstep(.9993, .9995, m)); }
+      col += vec3(.55, .65, .9) * pow(max(m, 0.), 160.) * .45 + vec3(.25, .3, .5) * pow(max(m, 0.), 24.) * .08;
+      if (m > .9993) { vec2 mp = vec2(dot(d, normalize(cross(md, vec3(0, 1, 0)))), d.y - md.y) * 900.; float cr = fb(mp * .08) * .35; col = mix(col, vec3(1.15, 1.18, 1.25) * (1. - cr), smoothstep(.9993, .9995, m)); }
       col = mix(col, col * vec3(2.4, .5, .45) + vec3(.08, 0., 0.), red);
       col += gold * vec3(.6, .45, .1) * smoothstep(-.1, .6, y);
       gl_FragColor = vec4(col, 1.);
@@ -400,17 +401,17 @@ const MOON_DIR = new THREE.Vector3(-.55, .42, -.72).normalize();
 // ---------- lights ----------
 const hemi = new THREE.HemisphereLight(0x5a74c8, 0x2a3350, 0.65); scene.add(hemi);
 const moon = new THREE.DirectionalLight(0xa9c2ff, 1.25);
-moon.position.copy(MOON_DIR).multiplyScalar(30); moon.target.position.set(0, 0, 0);
+moon.position.copy(MOON_DIR).multiplyScalar(80); moon.target.position.set(0, 0, 0);
 moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
-Object.assign(moon.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 70 });
+Object.assign(moon.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 180 });
 moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.02; moon.shadow.radius = 3;
 scene.add(moon, moon.target);
 // warm light on the present from the lamps and the fairy lights, so the papers look like themselves
-const key = new THREE.SpotLight(0xffc98a, 60, 26, 0.62, 0.7, 1.6);
-key.position.set(5, 7.5, 6); key.target.position.set(0, 1.2, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = .02;
+const key = new THREE.SpotLight(0xffc98a, 1.05, 0, 0.62, 0.7, 0);
+key.position.set(16, 24, 19); key.target.position.set(0, 1.2, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = .02;
 scene.add(key, key.target);
-const rim = new THREE.SpotLight(0x8fb0ff, 40, 26, 0.6, 0.8, 1.6);
-rim.position.set(-6, 6.5, -5); rim.target.position.set(0, 1.3, 0); scene.add(rim, rim.target);
+const rim = new THREE.SpotLight(0x8fb0ff, .7, 0, 0.6, 0.8, 0);
+rim.position.set(-19, 21, -16); rim.target.position.set(0, 1.3, 0); scene.add(rim, rim.target);
 const fxLight = new THREE.PointLight(0xffd070, 0, 18, 1.4); fxLight.position.set(0, 3, 0); scene.add(fxLight);
 
 // ---------- the ground: snow, drifts away from the middle, glitter ----------
@@ -427,12 +428,12 @@ snowMat.onBeforeCompile = sh => {
         float tw = step(.9965, r) * pow(max(0., sin(dot(vdir, vec3(r * 40., 19., r * 77.)) + tT * .3)), 24.);
         float dist = length(cameraPosition - vWP); totalEmissiveRadiance += vec3(.9, .95, 1.2) * tw * 2.6 * smoothstep(14., 2., dist); }`);
 };
-const groundGeo = new THREE.PlaneGeometry(200, 200, 220, 220); groundGeo.rotateX(-Math.PI / 2);
+const groundGeo = new THREE.PlaneGeometry(600, 600, 300, 300); groundGeo.rotateX(-Math.PI / 2);
 { const p = groundGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z);
-  p.setY(i, (fbm(x * .06, z * .06, 4) - .45) * 2.2 * clamp((d - 9) / 10, 0, 1) + (fbm(x * .3, z * .3, 3) - .5) * .12 * clamp((d - 3.5) / 3, 0, 1)); } groundGeo.computeVertexNormals(); }
+  p.setY(i, (fbm(x * .03, z * .03, 4) - .45) * 4 * clamp((d - 36) / 20, 0, 1) + (fbm(x * .3, z * .3, 3) - .5) * .12 * clamp((d - 14) / 3, 0, 1)); } groundGeo.computeVertexNormals(); }
 const ground = new THREE.Mesh(groundGeo, snowMat); ground.receiveShadow = true; scene.add(ground);
 // a ring of trampled snow round the present, darker and lumpier
-const groundY = (x, z) => { const d = Math.hypot(x, z); return (fbm(x * .06, z * .06, 4) - .45) * 2.2 * clamp((d - 9) / 10, 0, 1) + (fbm(x * .3, z * .3, 3) - .5) * .12 * clamp((d - 3.5) / 3, 0, 1); };
+const groundY = (x, z) => { const d = Math.hypot(x, z); return (fbm(x * .03, z * .03, 4) - .45) * 4 * clamp((d - 36) / 20, 0, 1) + (fbm(x * .3, z * .3, 3) - .5) * .12 * clamp((d - 14) / 3, 0, 1); };
 
 // ---------- pine trees: a forest round the garden ----------
 function pineGeo(seed) {
@@ -456,8 +457,8 @@ const pineMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 
 {
   const geos = [pineGeo(1), pineGeo(2), pineGeo(3)];
   const spots = [];
-  for (let k = 0; k < 420; k++) { const a = rnd(Math.PI * 2), d = 15 + Math.pow(Math.random(), .8) * 60; const x = Math.cos(a) * d, z = Math.sin(a) * d;
-    if (x > 7 && x < 16 && z < -8 && z > -18) continue;            // the cabin's clearing
+  for (let k = 0; k < 900; k++) { const a = rnd(Math.PI * 2), d = 15 * WS + Math.pow(Math.random(), .8) * 90; const x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (x > 7 * WS && x < 16 * WS && z < -8 * WS && z > -18 * WS) continue;            // the cabin's clearing
     spots.push([x, z, .8 + Math.random() * .9 + d / 70]); }
   geos.forEach((g, gi) => {
     const mine = spots.filter((_, i) => i % 3 === gi), im = new THREE.InstancedMesh(g, pineMat, mine.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
@@ -468,7 +469,7 @@ const pineMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 
 
 // ---------- the big Christmas tree, fairy lights, the star ----------
 const BULB_COLS = [0xff3030, 0xffc030, 0x30ff60, 0x3080ff, 0xff50e0, 0xffffff, 0xff8020];
-const bigTree = new THREE.Group(); bigTree.position.set(-8.5, 0, -7.5); scene.add(bigTree);
+const bigTree = new THREE.Group(); bigTree.position.set(-8.5 * WS, 0, -7.5 * WS); scene.add(bigTree);
 {
   const t = new THREE.Mesh(pineGeo(9), pineMat); t.scale.set(1.9, 2.1, 1.9); t.castShadow = true; t.receiveShadow = true; bigTree.add(t);
 }
@@ -499,7 +500,7 @@ const treeLight = new THREE.PointLight(0xffb060, 14, 14, 1.6); treeLight.positio
 function canvasTex(w, h, draw, rep = [1, 1]) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO; return t; }
 const logTex = canvasTex(256, 256, (g, w, h) => { for (let y = 0; y < h; y += 32) { const gr = g.createLinearGradient(0, y, 0, y + 32); gr.addColorStop(0, '#3a2414'); gr.addColorStop(.25, '#7a4e2c'); gr.addColorStop(.6, '#5e3a20'); gr.addColorStop(1, '#24150b'); g.fillStyle = gr; g.fillRect(0, y, w, 32);
   for (let k = 0; k < 40; k++) { g.strokeStyle = `rgba(30,15,5,${rnd(.1, .3)})`; g.beginPath(); const yy = y + rnd(4, 28); g.moveTo(0, yy); g.bezierCurveTo(w * .3, yy + rnd(-3, 3), w * .6, yy + rnd(-3, 3), w, yy); g.stroke(); } } }, [3, 2]);
-const cabin = new THREE.Group(); cabin.position.set(11.5, 0, -12.5); cabin.rotation.y = -.75; scene.add(cabin);
+const cabin = new THREE.Group(); cabin.position.set(11.5 * WS, 0, -12.5 * WS); cabin.rotation.y = -.75; scene.add(cabin);
 {
   const wallM = new THREE.MeshStandardMaterial({ map: logTex, roughness: .85 });
   const walls = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 4.5), wallM); walls.position.y = 1.5; walls.castShadow = walls.receiveShadow = true; cabin.add(walls);
@@ -522,7 +523,7 @@ for (let k = 0; k < 18; k++) { const s = new THREE.Sprite(new THREE.SpriteMateri
 const chimneyTop = new THREE.Vector3(); cabin.updateMatrixWorld(true); chimneyTop.set(1.7, 5.8, -.6).applyMatrix4(cabin.matrixWorld);
 
 // ---------- fairy lights on candy-cane posts round the present, and lamp posts ----------
-const POSTS = 12, POST_R = 7.8;
+const POSTS = 28, POST_R = 30;
 const caneTex = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#d4142a'; for (let y = -64; y < h + 64; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 32); g.lineTo(w, y + 52); g.lineTo(0, y + 20); g.fill(); } }, [1, 2]);
 const caneMat = new THREE.MeshStandardMaterial({ map: caneTex, roughness: .35 });
 const postTops = [];
@@ -543,18 +544,18 @@ const fairy = (() => {
   return { im, base, n };
 })();
 const lamps = [];
-for (const [x, z] of [[7.6, 3.5], [-7.2, 4.2], [3.5, -8]]) {
+for (const [x, z] of [[7.6 * WS, 3.5 * WS], [-7.2 * WS, 4.2 * WS], [3.5 * WS, -8 * WS], [-2 * WS, 8.2 * WS], [8.3 * WS, -2.5 * WS]]) {
   const y0 = groundY(x, z), g = new THREE.Group(); g.position.set(x, y0, z); scene.add(g);
   const iron = new THREE.MeshStandardMaterial({ color: 0x111418, roughness: .45, metalness: .7 });
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .09, 3.2, 10), iron); pole.position.y = 1.6; pole.castShadow = true; g.add(pole);
-  const cage = new THREE.Mesh(new THREE.CylinderGeometry(.22, .16, .45, 6, 1, true), new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffb040, emissiveIntensity: 3.5, side: THREE.DoubleSide, transparent: true, opacity: .9 })); cage.position.y = 3.35; g.add(cage);
+  const cage = new THREE.Mesh(new THREE.CylinderGeometry(.22, .16, .45, 6, 1, true), new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffb040, emissiveIntensity: 1.6, side: THREE.DoubleSide, transparent: true, opacity: .9 })); cage.position.y = 3.35; g.add(cage);
   const cap = new THREE.Mesh(new THREE.ConeGeometry(.3, .25, 6), iron); cap.position.y = 3.7; g.add(cap);
   const snowCap = new THREE.Mesh(new THREE.SphereGeometry(.26, 10, 6, 0, 6.3, 0, 1.2), snowMat); snowCap.position.y = 3.76; snowCap.scale.y = .5; g.add(snowCap);
   const l = new THREE.PointLight(0xffb060, 9, 11, 1.7); l.position.y = 3.3; g.add(l); lamps.push(l);
 }
 
 // ---------- the snowman (grab his carrot nose...) ----------
-const snowman = new THREE.Group(); snowman.position.set(4.6, 0, -4.2); snowman.lookAt(0, 0, 0); scene.add(snowman);
+const snowman = new THREE.Group(); snowman.position.set(4.6 * WS, 0, -4.2 * WS); snowman.lookAt(0, 0, 0); scene.add(snowman);
 let carrot;
 {
   const sm = new THREE.MeshStandardMaterial({ color: 0xf4f7ff, roughness: .9 });
@@ -778,18 +779,21 @@ function sleeveMat(m) {
 function inFrontMat(m) { const c = m.clone(); c.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z = mix(-gl_Position.w, gl_Position.z, .04);'); }; c.customProgramCacheKey = () => 'wp-front'; return c; }
 // the tools, held in the fist (built along -z: the tip is at the far end)
 const steel = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, metalness: 1, roughness: .18 });
+// how good each tool is (layers a minute, sweeping round the edges of a side, with 1,000 layers on):
+// oven mitts 0, chopsticks 4, carrot 6, bare hands 8, scissors 14, knife 20, pizza cutter 32, razor 48, steel claws 100, golden hands 265, super hands 450
+// w: how wide the tear is; need: how much of each edge it has to tear (more = slower); hole: tear this much of one side and the layer's off (the good ones)
 const TOOLS = {
-  hands: { name: 'BARE HANDS', mode: 'rip', r: 120, every: 70, cap: 6, hand: 0, icon: 'hand' },
-  scissors: { name: 'SCISSORS', mode: 'cut', w: 7, cov: 5, hand: 0, held: 1, icon: 'scissors' },
-  knife: { name: 'KNIFE', mode: 'cut', w: 18, cov: 3, hand: 0, held: 1, icon: 'knife', flap: 1 },
-  pizza: { name: 'PIZZA CUTTER', mode: 'cut', w: 28, cov: 2.4, hand: 0, held: 1, icon: 'pizza', flap: 1 },
-  razor: { name: 'SHAVING RAZOR', mode: 'cut', w: 56, cov: 3.5, hand: 0, held: 1, icon: 'razor', curl: 1 },
-  chopsticks: { name: 'CHOPSTICKS', mode: 'rip', r: 40, every: 45, cap: 4, hand: 0, held: 1, icon: 'chopsticks' },
+  hands: { name: 'BARE HANDS', mode: 'rip', w: 22, cov: 1, need: 1.5, hand: 0, icon: 'hand' },
+  scissors: { name: 'SCISSORS', mode: 'cut', w: 12, cov: 6, need: 1, hand: 0, held: 1, icon: 'scissors' },
+  knife: { name: 'KNIFE', mode: 'cut', w: 18, cov: 6, need: 1.1, hand: 0, held: 1, icon: 'knife', flap: 1 },
+  pizza: { name: 'PIZZA CUTTER', mode: 'cut', w: 34, cov: 6, need: .9, hand: 0, held: 1, icon: 'pizza', flap: 1 },
+  razor: { name: 'SHAVING RAZOR', mode: 'cut', w: 80, cov: 6, need: .8, hole: .3, hand: 0, held: 1, icon: 'razor', curl: 1 },
+  chopsticks: { name: 'CHOPSTICKS', mode: 'rip', w: 8, cov: 1, need: 1.3, hand: 0, held: 1, icon: 'chopsticks' },
   mitts: { name: 'OVEN MITTS', mode: 'none', hand: 2, icon: 'mitt', maxSec: 20 },
-  gold: { name: 'GOLDEN HANDS', mode: 'rip', r: 200, every: 60, cap: 7, hand: 1, icon: 'gold' },
-  claws: { name: 'STEEL CLAWS', mode: 'claw', w: 30, cov: 3.5, hand: 4, icon: 'claws' },
-  hero: { name: 'SUPER HANDS', mode: 'rip', r: 330, every: 60, cap: 6, hand: 3, icon: 'hero' },
-  carrot: { name: 'CARROT', mode: 'rip', r: 55, every: 60, cap: 4, hand: 0, held: 1, icon: 'carrot' },
+  gold: { name: 'GOLDEN HANDS', mode: 'rip', w: 200, cov: 3, hole: .1, hand: 1, icon: 'gold' },
+  claws: { name: 'STEEL CLAWS', mode: 'claw', w: 30, cov: 5, need: .7, hole: .25, hand: 4, icon: 'claws' },
+  hero: { name: 'SUPER HANDS', mode: 'rip', w: 300, cov: 3, hole: .07, hand: 3, icon: 'hero' },
+  carrot: { name: 'CARROT', mode: 'rip', w: 12, cov: 1, need: 1.4, hand: 0, held: 1, icon: 'carrot' },
 };
 const toolMesh = {};
 function buildTools() {
@@ -855,7 +859,20 @@ function coverLine(fc, x0, y0, x1, y1, w, k = 1) {
 }
 const LAYER_CELLS = 5 * GRID * GRID, POP_AT = .2, POP_FACE = .3;     // a layer rips away when a big hole is torn in one side (or a fifth of it all is gone)
 function faceCover(fc) { let a = 0; for (let i = 0; i < fc.cov.length; i++) a += fc.cov[i]; return a / fc.cov.length; }
-function layerProgress() { let m = 0; for (const fc of outer.faces) m = Math.max(m, faceCover(fc)); return Math.max(m / POP_FACE, outer.covered / (LAYER_CELLS * POP_AT)); }
+// by hand, a side's paper only comes away once you've torn near all four of its corners; the good hands and tools rip it off with one big hole
+const EDGE = 7, EDGE_NEED = .2;   // the strip along each edge (7 of 32 cells) and how much of it has to be torn
+function edgeCov(fc) {
+  const c = [0, 0, 0, 0], G = GRID;
+  for (let j = 0; j < G; j++) for (let i = 0; i < EDGE; i++) { c[0] += fc.cov[j * G + i]; c[1] += fc.cov[j * G + G - 1 - i]; c[2] += fc.cov[i * G + j]; c[3] += fc.cov[(G - 1 - i) * G + j]; }
+  return c.map(v => v / (G * EDGE));   // left, right, top, bottom
+}
+const faceFree = fc => Math.min(...edgeCov(fc)) / (EDGE_NEED * (TOOLS[tool].need || 1));   // a weak tool has to tear more of each edge
+function layerProgress() {
+  let m = 0; for (const fc of outer.faces) m = Math.max(m, faceFree(fc));
+  const hole = TOOLS[tool].hole; if (hole) for (const fc of outer.faces) m = Math.max(m, faceCover(fc) / hole);   // good tools: one big enough hole and it's off
+  return m;
+}
+
 function tearBlob(fi, cx, cy, r, dx, dy, shred = true) {
   const fc = outer.faces[fi], g = fc.ctx, pts = raggedBlob(cx, cy, r, dx, dy);
   g.globalCompositeOperation = 'darken';
@@ -1014,10 +1031,12 @@ const inBox = (p, m = 0) => Math.abs(p.x) < H * PSC + m && Math.abs(p.z) < H * P
 // ================= THE GAME =================
 let left = 1000, total = 1000, nextTotal = 1000, running = false, state = 'loading', runTime = 0, torn = 0, wrapped = 0;
 // every layer is paper on the box: with them all on it towers over you, and it shrinks as they come off
-const SIZE_MAX = 5.6, SIZE_MIN = 1.4;
-let PSC = SIZE_MAX / SIZE;
-const sizeFor = () => SIZE_MIN + (SIZE_MAX - SIZE_MIN) * (total > 0 ? clamp(left / total, 0, 1) : 0);
+const SIZE_MIN = 1.4, SIZE_CAP = 24;
+// 10 layers: 2.7 m, 100: 5.6 m, 1,000: 14.7 m, 5,000 and up: 24 m
+const sizeFor = () => Math.min(SIZE_CAP, SIZE_MIN + .42 * Math.sqrt(Math.max(0, left)));
+let PSC = sizeFor() / SIZE;
 function updateSize(dt, snap = false) { const tgt = sizeFor() / SIZE; PSC = snap ? tgt : PSC + (tgt - PSC) * Math.min(1, dt * 2.5); present.scale.setScalar(PSC);
+  key.target.position.y = rim.target.position.y = SIZE * PSC * .45;
   // the paper's pattern stays the same size: a bigger box just has more of it
   for (const L of [outer, inner]) if (L.paper) L.paper.tex.repeat.setScalar(L.paper.P.rep * PSC); crinkle.repeat.setScalar(PSC); }
 let trolls = {}, savers = {}, avatars = {};
@@ -1028,7 +1047,7 @@ let locked = false, lockLostAt = 0, mouseSpeed = 100;
 try { const v = +localStorage.getItem('wpMouse'); if (v) mouseSpeed = v; } catch { }
 const P = { x: 0, z: 3.6, eye: 2.3, eyeT: 2.3, yaw: 0, pitch: -.2, vx: 0, vz: 0 };
 const keys = new Set();
-const mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false, right: false, lastX: 0, lastY: 0, hit: null, prevHit: null, dragAcc: 0, ripT: 0, lookT: 0 };
+const mouse = { stillT: 0, digA: 0, x: innerWidth / 2, y: innerHeight / 2, down: false, right: false, lastX: 0, lastY: 0, hit: null, prevHit: null, dragAcc: 0, ripT: 0, lookT: 0 };
 
 function startLayer() { setPaper(outer, inner.paper ? inner.paper.i : nextPaperIdx(-1)); setPaper(inner, nextPaperIdx(outer.paper.i)); clearMasks(); }
 // a layer rips away: what's left of it peels off in sheets (the sides you can see), and the next one is on top
@@ -1073,7 +1092,7 @@ function hitPresent(mx, my) {
   const u = _v1.dot(f.u) / S + .5, v = _v1.dot(f.v) / S + .5;
   return { fi, u, v, px: u * MASK, py: (1 - v) * MASK, p: p.multiplyScalar(PSC), dist: tmin * PSC };
 }
-const REACH = 4.4;
+const REACH = Infinity;   // you tear wherever you look on the present, however far away you are
 let lastCutSnd = 0, cutLoopGain = 0;
 function updateTearing(dt) {
   mouse.ripT = Math.max(0, mouse.ripT - dt);
@@ -1087,14 +1106,17 @@ function updateTearing(dt) {
     const dx = ph ? h.px - ph.px : 0, dy = ph ? h.py - ph.py : 0, dl = Math.hypot(dx, dy);
     if (T.mode === 'none') { if (dl > 2) { handBump = 1; if (!hintShown.mitts || performance.now() - hintShown.mitts > 4000) { hint("Oven mitts can't tear anything!", '#ffd23a'); hintShown.mitts = performance.now(); SND.thud(); } } }
     else if (T.mode === 'rip') {
-      mouse.dragAcc += dl;
-      const need = T.every;
-      if ((mouse.dragAcc >= need || !ph) && mouse.ripT <= 0 && (ph || mouse.justDown)) {
-        const r = T.r * rnd(.8, 1.2);
-        tearBlob(h.fi, h.px, h.py, r, dx || rnd(-1, 1), dy || rnd(-1, 1));
-        mouse.dragAcc = 0; mouse.ripT = 1 / T.cap; handYank = 1; SND.rip(r / 120); mouse.justDown = false;
-        if (T === TOOLS.hero) { shake = Math.max(shake, .12); }
-      }
+      // one continuous tear: it follows where you look, and if you hold still your hand keeps worrying at the spot, the hole growing
+      if (dl < 1.5) { mouse.stillT += dt; mouse.digA += dt * 11; } else mouse.stillT = Math.max(0, mouse.stillT - dt * 3);
+      let x0 = ph ? ph.px : h.px, y0 = ph ? ph.py : h.py;
+      if (dl < 1.5) { const j = T.w * (.35 + Math.min(2.2, mouse.stillT * .9)); x0 = h.px + Math.cos(mouse.digA) * j; y0 = h.py + Math.sin(mouse.digA * 1.37) * j; }
+      ripStroke(h.fi, x0, y0, h.px, h.py, T.w, T.cov || 1);
+      const moved = Math.max(dl, Math.hypot(h.px - x0, h.py - y0) * .5);
+      mouse.dragAcc += moved; cutting = moved / dt;
+      if (mouse.dragAcc > 55 + T.w) { mouse.dragAcc = 0; spawnStrip(h, h.px - x0 || rnd(-1, 1), h.py - y0 || rnd(-1, 1), T.w); }
+      handYank = Math.max(handYank, Math.min(.6, cutting / 900));
+      if (rnd() < Math.min(.9, cutting / 500)) SND.crackle(Math.min(1.4, T.w / 40));
+      if (T === TOOLS.hero) shake = Math.max(shake, .06);
     } else if (T.mode === 'cut' && ph && dl > .5) {
       const steps = Math.ceil(dl / 40);
       for (let s = 0; s < steps; s++) { const a = s / steps, b = (s + 1) / steps; tearLine(h.fi, lerp(ph.px, h.px, a), lerp(ph.py, h.py, a), lerp(ph.px, h.px, b), lerp(ph.py, h.py, b), T.w * rnd(.85, 1.15), T.w > 40 ? 6 : 3, T.cov || 1); }
@@ -1112,14 +1134,37 @@ function updateTearing(dt) {
   } else { mouse.prevHit = mouse.down && h ? h : null; }
   // the slicing sound follows how fast you cut
   cutLoopGain += ((cutting > 0 ? clamp(cutting / 1500, .15, 1) : 0) - cutLoopGain) * Math.min(1, dt * 12);
-  if (ac && slice) slice.g.gain.setTargetAtTime(muted ? 0 : cutLoopGain * (tool === 'razor' ? .22 : tool === 'scissors' ? 0 : .16), ac.currentTime, .03);
-  if (ac && slice) slice.f.frequency.setTargetAtTime(tool === 'razor' ? 2600 : tool === 'pizza' ? 1300 : 3400, ac.currentTime, .05);
+  const ripping = TOOLS[tool].mode === 'rip';
+  if (ac && slice) slice.g.gain.setTargetAtTime(muted ? 0 : cutLoopGain * (ripping ? .2 : tool === 'razor' ? .22 : tool === 'scissors' ? 0 : .16), ac.currentTime, .03);
+  if (ac && slice) slice.f.frequency.setTargetAtTime(ripping ? 1700 : tool === 'razor' ? 2600 : tool === 'pizza' ? 1300 : 3400, ac.currentTime, .05);
   // a fifth of the layer gone: the rest rips away
   const prog = layerProgress();
+  if (h && mouse.down && prog < 1 && !TOOLS[tool].hole && !hintShown.corners && faceCover(outer.faces[h.fi]) > .12) { hintShown.corners = 1; hint('Tear all the way round: left, right, top and bottom!', '#ffd23a', 3400); }
   $('layerFill').style.width = `${clamp(prog, 0, 1) * 100}%`;
   if (prog >= 1 && left > 0 && state === 'play') popLayer();
   for (const fc of outer.faces) if (fc.tex.needsUpdate) { /* uploaded on render */ }
 }
+// a stretch of a continuous rip: a thick jagged trench with a white torn rim, little shards bitten out of both edges
+function ripStroke(fi, x0, y0, x1, y1, w, k = 1) {
+  const fc = outer.faces[fi], g = fc.ctx, len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(len / 5));
+  const nx = len ? -(y1 - y0) / len : 0, ny = len ? (x1 - x0) / len : 1, pts = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, j = (rnd() - .5) * w * .45; pts.push([lerp(x0, x1, t) + nx * j, lerp(y0, y1, t) + ny * j]); }
+  g.globalCompositeOperation = 'darken'; g.lineCap = 'round'; g.lineJoin = 'round';
+  const line = (wd, col) => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.stroke(); };
+  line(w * rnd(.95, 1.15) + Math.max(4, w * .16) * 2, 'rgb(255,0,255)'); line(w * rnd(.85, 1.05), 'rgb(0,0,0)');
+  // shards bitten out of the edges, so it reads as torn, not cut
+  const bites = Math.max(1, Math.round(len / 9) + (len < 2 ? 1 : 0));
+  for (let b = 0; b < bites; b++) { const t = rnd(), side = rnd() < .5 ? -1 : 1, cx = lerp(x0, x1, t) + nx * side * w * .5, cy = lerp(y0, y1, t) + ny * side * w * .5, r = w * rnd(.25, .6), a = rnd(6.28);
+    const tri = [[cx + Math.cos(a) * r, cy + Math.sin(a) * r], [cx + Math.cos(a + 2.1) * r * rnd(.4, 1), cy + Math.sin(a + 2.1) * r * rnd(.4, 1)], [cx + Math.cos(a + 4.2) * r, cy + Math.sin(a + 4.2) * r]];
+    g.fillStyle = 'rgb(255,0,255)'; polyPath(g, tri, Math.max(3, w * .12), cx, cy); g.fill(); g.fillStyle = 'rgb(0,0,0)'; polyPath(g, tri); g.fill(); }
+  fc.tex.needsUpdate = true;
+  outer.covered += coverLine(fc, x0, y0, x1 + (len < 1 ? .5 : 0), y1, w * 1.1, k);
+}
+// a strip of paper peeling off along the rip, curling as it falls
+function spawnStrip(h, dx, dy, w) { const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, L = 40 + w * 1.2, pts = [];
+  for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([h.px - ux * L * t - uy * w * (.45 + rnd(-.1, .1)), h.py - uy * L * t + ux * w * (.45 + rnd(-.1, .1))]); }
+  for (let k = 8; k >= 0; k--) { const t = k / 8; pts.push([h.px - ux * L * t + uy * w * (.45 + rnd(-.1, .1)), h.py - uy * L * t - ux * w * (.45 + rnd(-.1, .1))]); }
+  spawnShred(h.fi, pts, h.px, h.py, dx, dy, Math.max(w, 40)); }
 // a curl shaved off by the razor
 function spawnCurl(h, dx, dy, w) { const pts = []; const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([h.px - ux * 60 * t - uy * w * .5, h.py - uy * 60 * t + ux * w * .5]); } for (let k = 8; k >= 0; k--) { const t = k / 8; pts.push([h.px - ux * 60 * t + uy * w * .5, h.py - uy * 60 * t - ux * w * .5]); } spawnShred(h.fi, pts, h.px, h.py, dx, dy, w); }
 
@@ -1168,7 +1213,7 @@ function move(dt) {
   if (state !== 'play' || stun) { P.vx *= .9; P.vz *= .9; }
   let f = 0, s = 0;
   if (state === 'play' && !stun) { if (keys.has('KeyW') || keys.has('ArrowUp')) f++; if (keys.has('KeyS') || keys.has('ArrowDown')) f--; if (keys.has('KeyD') || keys.has('ArrowRight')) s++; if (keys.has('KeyA') || keys.has('ArrowLeft')) s--; }
-  const sp = 3.4, cy = Math.cos(P.yaw), sy = Math.sin(P.yaw);
+  const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 10 : 5.5, cy = Math.cos(P.yaw), sy = Math.sin(P.yaw);
   const tx = (-sy * f + cy * s) * sp, tz = (-cy * f - sy * s) * sp;
   P.vx += (tx - P.vx) * Math.min(1, dt * 9); P.vz += (tz - P.vz) * Math.min(1, dt * 9);
   P.x += P.vx * dt; P.z += P.vz * dt;
@@ -1177,13 +1222,6 @@ function move(dt) {
   const d = Math.hypot(P.x, P.z); if (d > POST_R - .6) { P.x *= (POST_R - .6) / d; P.z *= (POST_R - .6) / d; }
   if (state === 'play') { if (keys.has('KeyQ')) P.yaw += dt * 1.8; if (keys.has('KeyE')) P.yaw -= dt * 1.8; }
   P.eye += (P.eyeT - P.eye) * Math.min(1, dt * 6);
-  // face the present: the view turns to it unless you're looking round yourself
-  if (faceOn && !locked && state === 'play' && !mouse.right && !keys.has('KeyQ') && !keys.has('KeyE') && performance.now() - mouse.lookT > 2500) {
-    const ty = Math.atan2(-(0 - P.x), -(0 - P.z)), d2 = Math.atan2(Math.sin(ty - P.yaw), Math.cos(ty - P.yaw));
-    P.yaw += d2 * Math.min(1, dt * 2.2);
-    const look = P.eye > SIZE * PSC + .4 ? SIZE * PSC : Math.min(1.6, SIZE * PSC * .6), tp = Math.atan2(look - P.eye, Math.max(.5, Math.hypot(P.x, P.z) - H * PSC * .5));
-    P.pitch += (clamp(tp, -1.3, .4) - P.pitch) * Math.min(1, dt * 2);
-  }
 }
 
 // ---------- gifts from Unbound ----------
@@ -1654,6 +1692,7 @@ function ripSound(size = 1, len = .22) {
 }
 const SND = {
   rip: (s = 1) => ripSound(s, .16 + s * .06),
+  crackle: (s = 1) => { for (let k = 0; k < 2; k++) burst(rnd(.006, .02), rnd(1600, 5200), rnd(.8, 2.5), rnd(.03, .08) * s, 'bandpass', null, rnd(.03)); },
   bigRip: () => { ripSound(2, .45); burst(.5, 700, .6, .12, 'bandpass', 3200); },
   snip: () => { burst(.018, 6500, 3, .25, 'highpass'); tone(2400, .03, 'square', .025); burst(.03, 3800, 4, .14, 'bandpass', null, .045); },
   thud: () => { burst(.18, 160, .7, .4, 'lowpass'); tone(80, .16, 'sine', .25, 45); },
@@ -1761,10 +1800,10 @@ const menuH1 = menuEl.querySelector('h1'), menuTitle = menuH1.innerHTML;
 function openMenu() { if (!menuEl.hidden || state === 'end' || state === 'win') return; menuEl.hidden = false; menuH1.innerHTML = running && state === 'play' ? '<span class="ol">Paused</span>' : menuTitle; $('mSure').hidden = true; keys.clear(); mouse.down = false; if (state === 'play') state = 'menu'; document.body.classList.remove('playing'); menuOpts(); }
 function resume() { if (!running) return; menuEl.hidden = true; lockMouse(); audio(); if (state === 'menu' || state === 'title') state = 'play'; document.body.classList.add('playing'); runPending(); }
 function newRun(n) {
-  total = n; left = n; nextTotal = n; running = true; runTime = 0; torn = 0; wrapped = 0; trolls = {}; savers = {}; avatars = {};
+  hintShown.corners = 0; total = n; left = n; nextTotal = n; running = true; runTime = 0; torn = 0; wrapped = 0; trolls = {}; savers = {}; avatars = {};
   tool = 'hands'; toolEnds = 0; toolHud();
   winAnim = null; rewrapAnim = null; present.position.set(0, 0, 0); present.rotation.set(0, 0, 0); flaps.forEach(dropFlap);
-  updateSize(0, true); { const a0 = Math.atan2(P.x, P.z), r0 = H * PSC + 2.3; P.x = Math.sin(a0) * r0; P.z = Math.cos(a0) * r0; P.eye = P.eyeT = 2.3; P.yaw = a0; P.pitch = .12; P.vx = P.vz = 0; }  // you start up close, like the real game
+  updateSize(0, true); { const a0 = Math.atan2(P.x, P.z), r0 = H * PSC + 5; P.x = Math.sin(a0) * r0; P.z = Math.cos(a0) * r0; P.eye = P.eyeT = 2.3; P.yaw = a0; P.pitch = .12; P.vx = P.vz = 0; }  // you start up close, like the real game
   for (const fc of outer.faces) fc.mesh.visible = true; for (const fc of inner.faces) fc.mesh.visible = true;
   coreBox.visible = lid.visible = boxInside.visible = beams.visible = trophy.visible = false; resetBow();
   fxLight.intensity = 0; SKY.gold.value = 0; grade.uniforms.gold.value = 0;
@@ -1812,7 +1851,8 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); mouse.down = false; mouse.right = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('mousedown', e => {
+addEventListener('mousedown', e => {
+  if (e.target !== canvas && e.target.closest && e.target.closest('#menu, button, input, a, select, label')) return;
   audio();
   if (state !== 'play') return;
   if (e.button === 0) {
@@ -1826,7 +1866,7 @@ canvas.addEventListener('mousedown', e => {
 });
 addEventListener('mouseup', e => { if (e.button === 0) { mouse.down = false; mouse.prevHit = null; } if (e.button === 2) { mouse.right = false; document.body.classList.remove('looking'); mouse.lookT = performance.now(); } });
 addEventListener('mousemove', e => {
-  if (locked && state === 'play') { const k = .0021 * mouseSpeed / 100; P.yaw -= e.movementX * k; P.pitch = clamp(P.pitch - e.movementY * k, -1.45, 1.25); mouse.lookT = performance.now(); return; }
+  if (state === 'play' && !menuOpen()) { const k = .0021 * mouseSpeed / 100; P.yaw -= e.movementX * k; P.pitch = clamp(P.pitch - e.movementY * k, -1.45, 1.25); mouse.lookT = performance.now(); return; }
   if (mouse.right && state === 'play') { P.yaw -= (e.clientX - mouse.lastX) * .004; P.pitch = clamp(P.pitch - (e.clientY - mouse.lastY) * .003, -1.4, .9); mouse.lastX = e.clientX; mouse.lastY = e.clientY; mouse.lookT = performance.now(); return; }
 });
 // the mouse is locked to the game while you play (Esc lets it go and pauses)
@@ -1835,7 +1875,7 @@ document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas; document.body.classList.toggle('locked', locked);
   if (!locked && state === 'play' && running && !menuOpen()) { lockLostAt = performance.now(); openMenu(); }
 });
-canvas.addEventListener('wheel', e => { if (state !== 'play') return; P.eyeT = clamp(P.eyeT - Math.sign(e.deltaY) * .35, 1.1, 4.8); }, { passive: true });
+canvas.addEventListener('wheel', e => { if (state !== 'play') return; P.eyeT = clamp(P.eyeT - Math.sign(e.deltaY) * .5, 1.1, Math.max(4.8, SIZE * PSC + 3)); }, { passive: true });
 
 // ---------- each frame ----------
 let last = performance.now(), gt = 0, hudT = 0;
@@ -1857,7 +1897,7 @@ function step(now) {
   }
   updateSize(dt); updatePaperBits(dt); updateFlaps(dt, t); updateBow(dt); updateFlyers(dt); updatePuffs(dt); updateRings(dt); updateStar(dt); updateMachine(dt, t); updateRewrap(dt, t); updateWin(dt);
   // the camera: your eyes, where you stand
-  if (state === 'title' || (state === 'menu' && !running)) { const a = t * .12; P.x = Math.sin(a) * 7.2; P.z = Math.cos(a) * 7.2; P.eye = 2.6; P.yaw = a; P.pitch = .05; }
+  if (state === 'title' || (state === 'menu' && !running)) { const a = t * .12; const R = Math.min(POST_R - 2, H * PSC + 14); P.x = Math.sin(a) * R; P.z = Math.cos(a) * R; P.eye = 3; P.yaw = a; P.pitch = .22; }
   if ((state === 'win' || state === 'end') && winAnim) { // step back and circle slowly round the open present
     const T = winAnim.t, a = winAnim.a0 + T * .12, R = lerp(winAnim.r0, H * PSC + 3.2, 1 - Math.exp(-T * .9)); P.x = Math.sin(a) * R; P.z = Math.cos(a) * R; P.eye += (SIZE * PSC + 1.3 - P.eye) * Math.min(1, dt); P.yaw = a; P.pitch += (.05 - P.pitch) * Math.min(1, dt * 2); }
   camera.position.set(P.x, P.eye + groundY(P.x, P.z) * 0, P.z);
