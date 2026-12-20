@@ -10,6 +10,7 @@
 //   rooftop    - Rooftop Runner, Unbound's own free-runner: run up a skyscraper floor by floor (public/rooftop.html)
 //   glider     - Sky Glider, Unbound's own flying game: each level is a song, dodge to the beat (public/glider.html)
 //   torch      - Last Torch, Unbound's own runner: down a dark mine before your torch burns out (public/torch.html)
+//   present    - What's in the Present?, Unbound's own game: tear 1,000 layers of wrapping paper off a giant present (public/present.html)
 //   keys      - key presses sent to whatever window is in front (works in many PC games)
 //   none      - sounds and overlay only
 //
@@ -159,7 +160,7 @@ function normalizeGame(g) {
         // Cover picture on the games screen: '' (none), 'file:<name>' (uploaded, in data/covers)
         // or a link to an official store picture (downloaded once, then kept in data/covers).
         cover: typeof g.cover === 'string' && (/^file:[\w.-]+$/.test(g.cover) || isCoverUrl(g.cover)) ? g.cover : '',
-        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean', 'rooftop', 'glider', 'torch'].includes(g.connector) ? g.connector : 'none',
+        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean', 'rooftop', 'glider', 'torch', 'present'].includes(g.connector) ? g.connector : 'none',
         // serverFolder: a server found on this PC; its RCON port and password are read from its
         // server.properties. Without one, host/port/password are used as typed.
         // single: a singleplayer world (world = its folder name in .minecraft/saves) instead of a server
@@ -561,6 +562,44 @@ function ltCover() {
     } catch { return ''; }
 }
 const makeLtGame = (name = 'Last Torch') => normalizeGame({ id: newId(), name, connector: 'torch', cover: ltCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(LT_RULES) }] });
+
+// ---------- What's in the Present?: tear the wrapping paper off a giant present, layer by layer (Unbound's own game, public/present.html) ----------
+// 1,000 layers (or any number) on a giant present in a snowy garden at night. You tear them off by hand with the mouse.
+// Gifts wrap more layers on, tear layers off for you, slap you away from the present, spin the tool wheel (scissors,
+// a knife, oven mitts that can't tear anything, golden hands...), or start the reset (the wrapping machine wraps every
+// layer back on) unless someone saves you with a shooting star.
+const WP_RULES = [
+    { gift: 'Follow', sound: 'builtin/bonk.mp3', label: '+1 layer', actions: [{ type: 'wpWrap', amount: 1 }] },
+    { gift: 'Rose', sound: 'builtin/bonk.mp3', label: 'Slap', actions: [{ type: 'wpSlap', amount: 1 }] },
+    { gift: 'Finger Heart', sound: 'builtin/boing.mp3', label: 'Tear 10 layers off', actions: [{ type: 'wpTear', amount: 10 }] },
+    { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: '+10 layers', actions: [{ type: 'wpWrap', amount: 10 }] },
+    { gift: 'Paper Crane', sound: 'builtin/oh-no.mp3', label: '+25 layers', actions: [{ type: 'wpWrap', amount: 25 }] },
+    { gift: 'Twinkling Star', sound: 'builtin/boing.mp3', label: 'Spin the tool wheel', perCount: false, actions: [{ type: 'wpWheel', slices: null }] },
+    { gift: 'Money Gun', sound: 'builtin/level-up.mp3', label: 'Tear 100 layers off', actions: [{ type: 'wpTear', amount: 100 }] },
+    { gift: 'Prince', sound: 'builtin/fahh.mp3', label: '+100 layers', actions: [{ type: 'wpWrap', amount: 100 }] },
+    { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'Every layer back in 60s', perCount: false, actions: [{ type: 'wpReset', seconds: 60 }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you (shooting star)', perCount: false, actions: [{ type: 'wpSave' }] },
+    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: '+250 layers', actions: [{ type: 'wpWrap', amount: 250 }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Tear 250 layers off', actions: [{ type: 'wpTear', amount: 250 }] },
+];
+// the tools on the wheel (each slice one tool; a tool you add twice is twice as likely), and words that do nothing
+const WP_TOOLS = ['hands', 'scissors', 'knife', 'pizza', 'razor', 'chopsticks', 'mitts', 'gold', 'claws', 'hero'];
+const WP_WHEEL_DEFAULT = ['knife', 'mitts', 'gold', 'pizza', 'hands', 'razor', 'hero', 'scissors', 'chopsticks', 'claws'].map(kind => ({ kind }));
+WP_RULES.find(r => r.gift === 'Twinkling Star').actions[0].slices = WP_WHEEL_DEFAULT;
+function wpSlices(a) {
+    if (!Array.isArray(a.slices)) return WP_WHEEL_DEFAULT.map(x => ({ ...x }));
+    return a.slices.filter(x => x && (WP_TOOLS.includes(x.kind) || x.kind === 'text')).slice(0, 16).map(x => x.kind === 'text' ? { kind: 'text', text: String(x.text || '').slice(0, 40) || 'Nothing' } : { kind: x.kind });
+}
+const WP_FILE = path.join(DATA, 'present.json');
+function wpCover() {
+    try {
+        fs.mkdirSync(COVERS_DIR, { recursive: true });
+        const to = path.join(COVERS_DIR, 'present.jpg'), from = path.join(ROOT, 'public', 'img', 'game-present.jpg');
+        if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+        return fs.existsSync(to) ? 'file:present.jpg' : '';
+    } catch { return ''; }
+}
+const makeWpGame = (name = "What's in the Present?") => normalizeGame({ id: newId(), name, connector: 'present', cover: wpCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(WP_RULES) }] });
 const KQ_FILE = path.join(DATA, 'keepquiet.json');
 function kqCover() {
     try {
@@ -832,6 +871,11 @@ if (!settings.rrGame) {
 if (!settings.glGame) {
     if (!Object.values(games).some(g => g.connector === 'glider')) { const r = makeGlGame(); games[r.id] = r; saveGame(r); }
     settings.glGame = true; saveSettings();
+}
+// What's in the Present? is added once (2.78)
+if (!settings.wpGame) {
+    if (!Object.values(games).some(g => g.connector === 'present')) { const r = makeWpGame(); games[r.id] = r; saveGame(r); }
+    settings.wpGame = true; saveSettings();
 }
 // Last Torch is added once (2.77)
 if (!settings.ltGame) {
@@ -1629,6 +1673,7 @@ async function runAction(game, a, ctx) {
     if (game.connector === 'rooftop' && /^rr/.test(a.type)) return rrAction(a, ctx);
     if (game.connector === 'glider' && /^gl/.test(a.type)) return glAction(a, ctx);
     if (game.connector === 'torch' && /^lt/.test(a.type)) return ltAction(a, ctx);
+    if (game.connector === 'present' && /^wp/.test(a.type)) return wpAction(a, ctx);
     if (a.type === 'command') {
         if (game.connector !== 'minecraft') return;
         for (let i = 0; i < times; i++) await mc(fill(a.command || '', ctx)).catch(e => log(`Command failed: ${e.message}`));
@@ -1812,6 +1857,57 @@ function openRrWindow() {
     if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
     spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
         { stdio: 'ignore', detached: true }).on('error', e => log(`Rooftop Runner's window couldn't open: ${e.message}`)).unref();
+}
+// A What's in the Present? gift action, sent to the game's window (kept 15 minutes, like Last Torch's)
+let wpSeq = Date.now();
+const wpLog = [];
+function wpSend(ev) {
+    const e = { ...ev, seq: ++wpSeq, at: Date.now() };
+    wpLog.push(e);
+    while (wpLog.length > 3000 || (wpLog.length && Date.now() - wpLog[0].at > 15 * 60e3)) wpLog.shift();
+    broadcast('wp', e);
+}
+function wpAction(a, ctx) {
+    const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
+    const base = { from: ctx.from, avatar: ctx.avatar || null, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
+    if (!status.wp?.open) log("What's in the Present? is not open: the gift waits (up to 15 minutes) and happens when you open it (Play What's in the Present? in Unbound).");
+    const amt = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v || d)));
+    if (a.type === 'wpWrap' || a.type === 'wpTear') { const k = Math.min(1e6, amt(a.amount, 1, 1e6, 1) * n); wpSend({ ...base, kind: 'layers', amount: a.type === 'wpWrap' ? k : -k }); }
+    else if (a.type === 'wpSlap') wpSend({ ...base, kind: 'slap', times: Math.min(20, amt(a.amount, 1, 20, 1) * n) });
+    else if (a.type === 'wpWheel') { const slices = wpSlices(a); for (let k = 0; k < Math.min(n, 5); k++) wpSend({ ...base, kind: 'wheel', slices }); }
+    else if (a.type === 'wpTool') wpSend({ ...base, kind: 'tool', tool: WP_TOOLS.includes(a.tool) ? a.tool : 'gold', seconds: amt(a.seconds, 0, 3600, 0) });
+    else if (a.type === 'wpFull') wpFull(`${ctx.from}'s reset`, ctx.from, ctx.avatar || null);
+    // (wpReset / wpSave: the reset countdown does those)
+}
+// every layer back on (a reset nobody saved, or the button)
+function wpFull(why, by = null, avatar = null) {
+    try { const st = readJson(WP_FILE, {}); writeJson(WP_FILE, { ...st, left: st.total || wpOptions().layers, at: Date.now() }); } catch { }
+    wpSend({ kind: 'full', why: why || null, by, avatar });
+    log(`What's in the Present?: every layer is back${why ? ` (${why})` : ''}.`);
+}
+// the gifts shown down the left of the game
+function wpLegend() {
+    const game = Object.values(games).find(g => g.id === settings.activeGame && g.connector === 'present') || Object.values(games).find(g => g.connector === 'present');
+    if (!game) return [];
+    const out = [];
+    for (const r of giftRules(game)) {
+        if (r.gift === 'Follow' || r.gift === '*') continue;
+        const a = r.actions.find(x => /^wp(Wrap|Tear|Slap|Wheel|Save|Tool)$/.test(x.type)); if (!a) continue;
+        const k = Math.max(1, Math.round(+a.amount || 1));
+        const label = a.type === 'wpWrap' ? `+${k}` : a.type === 'wpTear' ? `-${k}` : a.type === 'wpSlap' ? 'SLAP' : a.type === 'wpWheel' ? 'SPIN' : a.type === 'wpSave' ? 'SAVE' : 'TOOL';
+        out.push({ label, image: findGift(r.gift)?.image || r.image || null, gift: r.gift, kind: a.type });
+    }
+    return out.slice(0, 7);
+}
+const wpOptions = () => ({ layers: Number.isFinite(settings.wpLayers) ? settings.wpLayers : 1000, clock: settings.wpClock !== false, legend: settings.wpLegend !== false, shake: settings.wpShake !== false, face: settings.wpFace !== false, music: Number.isFinite(settings.wpMusic) ? settings.wpMusic : 60 });
+let wpSeen = 0;
+setInterval(() => { if (status.wp?.open && Date.now() - wpSeen > 9000) setStatus({ wp: { ...status.wp, open: false } }); }, 3000);
+function openWpWindow() {
+    const url = `http://localhost:${settings.port}/present`;
+    if (NO_OPEN) return;
+    if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
+    spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
+        { stdio: 'ignore', detached: true }).on('error', e => log(`What's in the Present?'s window couldn't open: ${e.message}`)).unref();
 }
 // A Last Torch gift action, sent to the game's window (kept 15 minutes, like Rooftop Runner's)
 let ltSeq = Date.now();
@@ -2049,7 +2145,7 @@ function resetPublic() {
     return { active: true, secondsLeft: Math.min(dropperReset.total, left), warn: left > dropperReset.total, total: dropperReset.total, saveGift: dropperReset.save, by: dropperReset.by, avatar: dropperReset.avatar || null };
 }
 // the reset and the save: the Dropper's / Wipeout's, and Bubble Wrap's (there a reset brings the whole sheet back)
-const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'rrReset', 'glReset', 'ltReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'rrSave', 'glSave', 'ltSave']);
+const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'rrReset', 'glReset', 'ltReset', 'wpReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'rrSave', 'glSave', 'ltSave', 'wpSave']);
 function saveGiftOf(game) {
     const r = giftRules(game).find(x => x.actions.some(a => SAVE_TYPES.has(a.type)));
     return r ? { name: r.gift, image: findGift(r.gift)?.image || r.image || null } : null;
@@ -2062,12 +2158,12 @@ function dropperResetGift(game, rule, from, avatar = null) {
         const secs = Math.max(5, Math.min(600, Math.round(+reset.seconds || 60)));
         // (Drink the Ocean: "THE KRAKEN IS COMING!" for 5 seconds first, then the countdown starts)
         const warn = game.connector === 'ocean' ? 5 : 0;
-        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean', rr: game.connector === 'rooftop', gl: game.connector === 'glider', lt: game.connector === 'torch' };
+        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean', rr: game.connector === 'rooftop', gl: game.connector === 'glider', lt: game.connector === 'torch', wp: game.connector === 'present' };
         clearInterval(resetTicker);
         resetTicker = setInterval(() => {
             if (!dropperReset) return clearInterval(resetTicker);
             if (Date.now() >= dropperReset.endsAt) {
-                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean, rr = dropperReset.rr, gl = dropperReset.gl, lt = dropperReset.lt; dropperReset = null; clearInterval(resetTicker);
+                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean, rr = dropperReset.rr, gl = dropperReset.gl, lt = dropperReset.lt, wp = dropperReset.wp; dropperReset = null; clearInterval(resetTicker);
                 broadcast('stopSound', { id: 'reset' });
                 broadcast('reset', { active: false, event: 'done', by, avatar: av });
                 if (bubble) bubbleNewSheet(`${by}'s reset ran out`);
@@ -2076,6 +2172,7 @@ function dropperResetGift(game, rule, from, avatar = null) {
                 if (rr) rrFloor1(`${by}'s reset ran out`, by, av);
                 if (gl) glLevel1(`${by}'s reset ran out`, by, av);
                 if (lt) ltLevel1(`${by}'s reset ran out`, by, av);
+                if (wp) wpFull(`${by}'s reset ran out`, by, av);
                 return;
             }
             broadcast('reset', resetPublic());
@@ -2115,7 +2212,7 @@ async function handleGift(giftName, count, from, image, coins, avatar = null, fo
     log(`${from} ${entry.event === 'follow' ? 'followed you' : entry.event === 'key' ? `pressed ${giftName}` : `sent ${count > 1 ? count + ' x ' : ''}${giftName}`}${rule ? ` -> ${entry.did}` : ' (nothing set up for it)'}`);
     if (!rule) return;
 
-    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' ? dropperResetGift(game, rule, from, avatar) : null;
+    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present' ? dropperResetGift(game, rule, from, avatar) : null;
     // a reset's sound plays on (looping) for the whole countdown, until it's saved or runs out
     const soundFile = pickSound(rule.sound);
     // the part that plays: the gift's own cut (not for random sounds: each is a different file), and the
@@ -2565,6 +2662,37 @@ const routes = {
         broadcast('rr', { kind: 'options', ...o });
         return o;
     },
+    // What's in the Present?: the run (layers left, clock, who trolled and who saved), its window, its options
+    'GET /api/wp/state': () => ({ ...readJson(WP_FILE, { left: null }), nextLayers: wpOptions().layers }),
+    'POST /api/wp/save': b => {
+        const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
+        const names = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 20).map(([k, v]) => [String(k).slice(0, 60), Math.round(n(v, 0, 1e9, 0))]));
+        const avs = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 40).filter(([, v]) => typeof v === 'string' && /^https?:\/\//.test(v)).map(([k, v]) => [String(k).slice(0, 60), v.slice(0, 600)]));
+        const total = Math.round(n(b.total, 1, 1e6, 1000));
+        writeJson(WP_FILE, { left: Math.round(n(b.left, 0, 1e7, total)), total, time: n(b.time, 0, 1e7, 0), torn: Math.round(n(b.torn, 0, 1e9, 0)), wrapped: Math.round(n(b.wrapped, 0, 1e9, 0)),
+            tool: WP_TOOLS.includes(b.tool) ? b.tool : 'hands', running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), avatars: avs(b.avatars), at: Date.now() });
+        return { ok: true };
+    },
+    'POST /api/wp/hello': b => {
+        wpSeen = Date.now();
+        const next = { open: true, left: Math.max(0, Math.round(+b.left || 0)), total: Math.max(1, Math.round(+b.total || 1000)), tool: WP_TOOLS.includes(b.tool) ? b.tool : 'hands' };
+        if (!status.wp?.open || status.wp.left !== next.left || status.wp.total !== next.total || status.wp.tool !== next.tool) setStatus({ wp: next });
+        return { ok: true };
+    },
+    'POST /api/wp/missed': b => { const after = +b.after || 0; return { seq: wpSeq, events: after > 0 ? wpLog.filter(e => e.seq > after) : [] }; },
+    'POST /api/wp/open': () => { openWpWindow(); return { ok: true }; },
+    'POST /api/wp/full': () => { wpFull(); return { ok: true }; },
+    'GET /api/wp/legend': () => wpLegend(),
+    'GET /api/wp/options': () => wpOptions(),
+    'POST /api/wp/options': b => {
+        for (const [k, s2] of [['clock', 'wpClock'], ['legend', 'wpLegend'], ['shake', 'wpShake'], ['face', 'wpFace']]) if (typeof b[k] === 'boolean') settings[s2] = b[k];
+        if (b.layers !== undefined && Number.isFinite(+b.layers)) settings.wpLayers = Math.max(1, Math.min(1e6, Math.round(+b.layers)));
+        if (b.music !== undefined && Number.isFinite(+b.music)) settings.wpMusic = Math.max(0, Math.min(100, Math.round(+b.music)));
+        saveSettings();
+        const o = wpOptions();
+        broadcast('wp', { kind: 'options', ...o });
+        return o;
+    },
     // Last Torch: the run (level, clock, deaths, who trolled and who saved), its window, its options
     'GET /api/lt/state': () => ({ ...readJson(LT_FILE, { floor: 1, target: 30 }), nextTarget: ltOptions().floors }),
     'POST /api/lt/save': b => {
@@ -2682,6 +2810,7 @@ const routes = {
         if (b.connector === 'keepquiet') { const kg = makeKqGame(String(b.name || 'Keep Quiet').slice(0, 60)); games[kg.id] = kg; saveGame(kg); setActive(kg.id); return { ok: true, id: kg.id }; }
         if (b.connector === 'glider') { const gg = makeGlGame(String(b.name || 'Sky Glider').slice(0, 60)); games[gg.id] = gg; saveGame(gg); setActive(gg.id); return { ok: true, id: gg.id }; }
         if (b.connector === 'torch') { const tg = makeLtGame(String(b.name || 'Last Torch').slice(0, 60)); games[tg.id] = tg; saveGame(tg); setActive(tg.id); return { ok: true, id: tg.id }; }
+        if (b.connector === 'present') { const pg = makeWpGame(String(b.name || "What's in the Present?").slice(0, 60)); games[pg.id] = pg; saveGame(pg); setActive(pg.id); return { ok: true, id: pg.id }; }
         if (b.connector === 'rooftop') { const rg = makeRrGame(String(b.name || 'Rooftop Runner').slice(0, 60)); games[rg.id] = rg; saveGame(rg); setActive(rg.id); return { ok: true, id: rg.id }; }
         if (b.connector === 'ocean') { const og = makeOceanGame(String(b.name || 'Drink the Ocean').slice(0, 60)); games[og.id] = og; saveGame(og); setActive(og.id); return { ok: true, id: og.id }; }
         const g = normalizeGame({ id: newId(), name: b.name || 'New game', connector: b.connector || 'none', cover: /minecraft/i.test(b.name || '') && b.connector === 'minecraft' ? MINECRAFT_COVER : '', rules: [] });
@@ -2866,7 +2995,7 @@ function allowed(req) {
     return true;
 }
 
-const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html', '/rooftop': 'rooftop.html', '/glider': 'glider.html', '/torch': 'torch.html' };
+const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html', '/rooftop': 'rooftop.html', '/glider': 'glider.html', '/torch': 'torch.html', '/present': 'present.html' };
 
 // ---------- Covers ----------
 const coverVersion = g => g.cover ? crypto.createHash('md5').update(g.cover).digest('hex').slice(0, 8) : '';

@@ -1105,6 +1105,7 @@ ubIntro.start();
       <button class="type" data-ntype="bubblewrap" role="radio"><b>Bubble Wrap</b><span>Unbound's own game: pop 1,000,000 bubbles while gifts help and troll you.</span></button>
       <button class="type" data-ntype="ocean" role="radio"><b>Drink the Ocean</b><span>Unbound's own game: drink a whole lagoon dry with a straw while gifts pour water back in.</span></button>
       <button class="type" data-ntype="rooftop" role="radio"><b>Rooftop Runner</b><span>Unbound's own free-runner: run, jump, slide and wall run up a skyscraper while gifts drag you down floors.</span></button>
+      <button class="type" data-ntype="present" role="radio"><b>What's in the Present?</b><span>Unbound's own game: tear 1,000 layers of wrapping paper off a giant present by hand, while gifts wrap more on and spin the tool wheel.</span></button>
       <button class="type" data-ntype="torch" role="radio"><b>Last Torch</b><span>Unbound's own mine run: run, jump, slide and wall run down a dark mine before your torch burns out, while gifts blow it down and drag you back.</span></button>
       <button class="type" data-ntype="glider" role="radio"><b>Sky Glider</b><span>Unbound's own flying game: steer a paper glider with the mouse through 20 levels, each one a song, while gifts slap you and drag you down levels.</span></button>
       <button class="type" data-ntype="keepquiet" role="radio"><b>Keep Quiet</b><span>Unbound's own horror runner: a spider chases you, and gifts make noise that makes her faster.</span></button>
@@ -1896,6 +1897,11 @@ function renderStatus() {
     dot = r?.open ? 'on' : '';
     text = r?.open ? `Rooftop Runner is open: floor ${r.floor} of ${r.target}` : 'Rooftop Runner: press Play Rooftop Runner';
   }
+  else if (c === 'present') {
+    const w = status.wp;
+    dot = w?.open ? 'on' : '';
+    text = w?.open ? `What's in the Present? is open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : "What's in the Present?: press Play What's in the Present?";
+  }
   else if (c === 'torch') {
     const t = status.lt;
     dot = t?.open ? 'on' : '';
@@ -1927,6 +1933,11 @@ function renderStatus() {
     if ($('rrState')) $('rrState').textContent = r.open ? `Open: floor ${r.floor} of ${r.target} · ${r.deaths || 0} deaths` : 'Not open';
     if ($('playRr')) $('playRr').textContent = r.open ? 'Rooftop Runner is open' : 'Play Rooftop Runner';
   }
+  if (c === 'present') {
+    const w = status.wp || {};
+    if ($('wpState')) $('wpState').textContent = w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : 'Not open';
+    if ($('playWp')) $('playWp').textContent = w.open ? "What's in the Present? is open" : "Play What's in the Present?";
+  }
   if (c === 'torch') {
     const t = status.lt || {};
     if ($('ltState')) $('ltState').textContent = t.open ? `Open: level ${t.floor} of ${t.target} · ${t.deaths || 0} deaths` : 'Not open';
@@ -1957,7 +1968,7 @@ function renderStatus() {
 }
 
 // ----- Games screen (covers) and the game page -----
-const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner', glider: 'Sky Glider', torch: 'Last Torch' };
+const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner', glider: 'Sky Glider', torch: 'Last Torch', present: "What's in the Present?" };
 let view = 'home';
 const coverHtml = g => g.cover
   ? `<img src="/cover/${encodeURIComponent(g.id)}?v=${g.cover}" alt="" onerror="this.outerHTML='<div class=blank>'+this.dataset.name+'</div>'" data-name="${esc(esc(g.name))}">`
@@ -2130,7 +2141,7 @@ connectGiftHype();`;
 function renderConnector() {
   renderPlay();
   // Bubble Wrap is its own game: nothing to pick
-  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch';
+  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present';
   document.querySelectorAll('[data-conn]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.conn === game.connector)));
   const box = $('connBox');
   const m = game.minecraft;
@@ -2173,6 +2184,22 @@ function renderConnector() {
     $('rrClock').onchange = async e => { try { await api('/api/rr/options', { clock: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('rrBob').onchange = async e => { try { await api('/api/rr/options', { bob: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('rrReset').onclick = async () => { if (!confirm('Back to floor 1?')) return; try { await api('/api/rr/floor1', {}); toast('Back to floor 1'); } catch (e) { toast(e.message, true); } };
+  } else if (game.connector === 'present') {
+    const w = status.wp || {};
+    box.innerHTML = `<div class="conn-box">
+        <p class="wide" style="margin:0"><b>Tear the wrapping paper off a giant present, layer by layer.</b> First person, in a snowy garden at night: <b>hold the left mouse button and drag</b> across the paper to tear it (your hand follows the mouse). Walk round the present with <b>W A S D</b>, look round with the <b>right mouse button</b> (or Q and E), and the <b>mouse wheel</b> lifts you up to see the top. Tear enough of a layer and the rest of it rips away: the next layer is a new paper. <b>1,000 layers</b> take about 15 minutes. Gifts wrap more layers on, tear layers off for you, slap you away from the present, spin the <b>tool wheel</b> (bare hands, scissors, a knife, a pizza cutter, a razor, chopsticks, oven mitts that can't tear anything, golden hands, steel claws, super hands) or start the reset: the wrapping machine wraps every layer back on at 0, unless someone sends the save gift and a shooting star stops it.</p>
+        <p class="wide" style="margin:0"><span class="pill" id="wpState">${w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : 'Not open'}</span></p>
+        <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="How many layers a new present has: any number from 1 to 1,000,000 (the game's title screen has a box for this too). 1,000 takes about 15 minutes">Layers <input type="number" id="wpLayers" min="1" max="1000000" step="1" style="width:100px"></label>
+          <label class="check" style="flex-direction:row"><input type="checkbox" id="wpClock" checked> Show the clock</label>
+          <label class="check" style="flex-direction:row" title="The view shakes when you're slapped and when the paper rips away"><input type="checkbox" id="wpShake" checked> Camera shake</label>
+          <button class="small ghost danger" id="wpFull" title="Every layer back on" style="margin-left:auto">All layers back</button></div>
+      </div>
+      <p class="hint"><b>How to stream it:</b> press <b>Play What's in the Present?</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "What's in the Present? · Unbound"). The layers left, the clock and your tool are saved, so next stream you carry on. Gifts sent while the game is closed wait (up to 15 minutes) and happen when you open it. The gifts show down the left of the game, so chat knows what to send. When the last layer comes off, the present opens and you get the end screen: your time, layers torn, the top griefer and the top helper.</p>`;
+    api('/api/wp/options').then(o => { if ($('wpLayers')) { $('wpLayers').value = String(o.layers ?? 1000); $('wpClock').checked = o.clock !== false; $('wpShake').checked = o.shake !== false; } }).catch(() => {});
+    $('wpLayers').onchange = async e => { const v = Math.max(1, Math.min(1000000, Math.round(+e.target.value) || 1000)); e.target.value = String(v); try { await api('/api/wp/options', { layers: v }); toast(`A new present has ${v.toLocaleString()} layer${v === 1 ? '' : 's'}`); } catch (err) { toast(err.message, true); } };
+    $('wpClock').onchange = async e => { try { await api('/api/wp/options', { clock: e.target.checked }); } catch (err) { toast(err.message, true); } };
+    $('wpShake').onchange = async e => { try { await api('/api/wp/options', { shake: e.target.checked }); } catch (err) { toast(err.message, true); } };
+    $('wpFull').onclick = async () => { if (!confirm('Put every layer back on?')) return; try { await api('/api/wp/full', {}); toast('Every layer is back'); } catch (e) { toast(e.message, true); } };
   } else if (game.connector === 'torch') {
     const t = status.lt || {};
     box.innerHTML = `<div class="conn-box">
@@ -2316,6 +2343,11 @@ function renderPlay() {
   if (game?.connector === 'rooftop') {
     box.innerHTML = `<button class="hot play-btn" id="playRr" title="Opens Rooftop Runner in a window of its own">${status.rr?.open ? 'Rooftop Runner is open' : 'Play Rooftop Runner'}</button>`;
     $('playRr').onclick = async () => { try { await api('/api/rr/open', {}); toast('Rooftop Runner is opening in its own window'); } catch (e) { toast(e.message, true); } };
+    return;
+  }
+  if (game?.connector === 'present') {
+    box.innerHTML = `<button class="hot play-btn" id="playWp" title="Opens What's in the Present? in a window of its own">${status.wp?.open ? "What's in the Present? is open" : "Play What's in the Present?"}</button>`;
+    $('playWp').onclick = async () => { try { await api('/api/wp/open', {}); toast("What's in the Present? is opening in its own window"); } catch (e) { toast(e.message, true); } };
     return;
   }
   if (game?.connector === 'torch') {
@@ -2559,6 +2591,14 @@ const ACTION_TYPES = {
   rrReverse: { label: 'Controls reversed', conn: 'rooftop', desc: 'Forward goes back and left goes right (the mouse still works). More adds more time', fields: { seconds: { label: 'seconds', def: 8, min: 1, max: 120 } } },
   rrReset: { label: 'Back to floor 1 countdown', conn: 'rooftop', desc: 'A countdown starts in the game and on the stream overlay. You\'re trapped in a cage while it counts down. At 0 a vortex sucks you back to floor 1 (the lobby), unless someone sends the save gift. A shield blocks it', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
   rrSave: { label: 'Save from the countdown', conn: 'rooftop', desc: 'Stops the countdown. With no countdown running, you get a shield that blocks the next one' },
+  wpWrap: { label: 'Wrap more layers on', conn: 'present', desc: 'Sheets of paper fly in and wrap that many more layers round the present. It can go past the number you started with', fields: { amount: { label: 'layers', def: 10, min: 1, max: 1000000 } } },
+  wpTear: { label: 'Tear layers off', conn: 'present', desc: 'Tears that many layers off for you in a burst of paper (down to 0 at most: the present opens)', fields: { amount: { label: 'layers', def: 10, min: 1, max: 1000000 } } },
+  wpSlap: { label: 'Slap', conn: 'present', desc: 'A giant mitten swings in and slaps you away from the present: you fly back through the snow and the screen spins. Slaps queue up', fields: { amount: { label: 'slaps', def: 1, min: 1, max: 20 } } },
+  wpWheel: { label: 'Spin the tool wheel', conn: 'present', desc: 'A wheel of tools spins in the game and you tear with the one it lands on until the next spin: each option is one slice, so a tool you add twice is twice as likely. Oven mitts can\'t tear anything (they go back to bare hands after 20 seconds)', fields: { slices: { wheel: 'wp', def: [{ kind: 'knife' }, { kind: 'mitts' }, { kind: 'gold' }, { kind: 'pizza' }, { kind: 'hands' }, { kind: 'razor' }, { kind: 'hero' }, { kind: 'scissors' }, { kind: 'chopsticks' }, { kind: 'claws' }] } } },
+  wpTool: { label: 'Give a tool', conn: 'present', desc: 'You tear with this tool (0 seconds: until the next one)', fields: { tool: { label: 'tool', def: 'gold', choices: [['hands', 'Bare hands'], ['scissors', 'Scissors'], ['knife', 'Knife'], ['pizza', 'Pizza cutter'], ['razor', 'Shaving razor'], ['chopsticks', 'Chopsticks'], ['mitts', 'Oven mitts'], ['gold', 'Golden hands'], ['claws', 'Steel claws'], ['hero', 'Super hands']] }, seconds: { label: 'seconds', def: 0, min: 0, max: 3600 } } },
+  wpReset: { label: 'Every layer back countdown', conn: 'present', desc: 'The wrapping machine comes: a countdown runs in the game and on the stream overlay while giant rolls of paper circle the present. At 0 every layer is wrapped back on, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
+  wpSave: { label: 'Save from the countdown (shooting star)', conn: 'present', desc: 'A shooting star falls on the wrapping machine and smashes it: the countdown stops. With no countdown running, you get a shield that blocks the next one' },
+  wpFull: { label: 'Every layer back (no save)', conn: 'present', desc: 'Every layer is wrapped straight back on, no countdown' },
   ltSlap: { label: 'Gust (slap)', conn: 'torch', desc: 'A gust howls down the tunnel at you: the flame is blown flat (you lose some of your torch) and you are knocked back. Strength 1 is a breeze, 10 nearly blows it out and sends you flying. Gusts queue up', fields: { amount: { label: 'gusts', def: 1, min: 1, max: 10 }, power: { label: 'strength (1-10)', def: 5, min: 1, max: 10 } } },
   ltUp: { label: 'Up levels', conn: 'torch', desc: 'Takes you that many levels deeper (to the bottom at most)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 1000 } } },
   ltDown: { label: 'Down levels', conn: 'torch', desc: 'Drags you back up that many levels. It can go past level 1 into the minus levels (down to -99)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 1000 } } },
@@ -2631,7 +2671,21 @@ const LT_WHEEL_KINDS = {
   instant: { label: 'Back to level 1', tip: 'Straight back to level 1', col: '#2a0303' },
   text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#ffbf1a' },
 };
-const wheelKinds = f => f && f.wheel === 'rr' ? RR_WHEEL_KINDS : f && f.wheel === 'gl' ? GL_WHEEL_KINDS : f && f.wheel === 'lt' ? LT_WHEEL_KINDS : WHEEL_KINDS;
+// What's in the Present?'s tool wheel: each slice is a tool
+const WP_WHEEL_KINDS = {
+  hands: { label: 'Bare hands', tip: 'Tears big pieces', col: '#ffb27a' },
+  scissors: { label: 'Scissors', tip: 'Cuts thin lines: slow', col: '#2f8dff' },
+  knife: { label: 'Knife', tip: 'Slashes the paper', col: '#7b8494' },
+  pizza: { label: 'Pizza cutter', tip: 'Rolls through the paper', col: '#ff8a2e' },
+  razor: { label: 'Shaving razor', tip: 'Shaves wide strips off', col: '#2ed1e0' },
+  chopsticks: { label: 'Chopsticks', tip: 'Tiny pinches: very slow', col: '#a86f00' },
+  mitts: { label: 'Oven mitts', tip: "Can't tear anything (bare hands again after 20 seconds)", col: '#ff4a4a' },
+  gold: { label: 'Golden hands', tip: 'Tears huge pieces', col: '#ffbf1a' },
+  claws: { label: 'Steel claws', tip: 'Rips three strips at once', col: '#8b5cff' },
+  hero: { label: 'Super hands', tip: 'Rips whole sides off', col: '#e04ab4' },
+  text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2fbf63' },
+};
+const wheelKinds = f => f && f.wheel === 'rr' ? RR_WHEEL_KINDS : f && f.wheel === 'gl' ? GL_WHEEL_KINDS : f && f.wheel === 'lt' ? LT_WHEEL_KINDS : f && f.wheel === 'wp' ? WP_WHEEL_KINDS : WHEEL_KINDS;
 function wheelEditor(key, list, KINDS = WHEEL_KINDS) {
   const rows = list.map((sl, i) => {
     const k = KINDS[sl.kind] || KINDS.text;

@@ -162,6 +162,46 @@ SKY GLIDER (Unbound's own paper glider game)
   save gift stops it, and SAVES: counts the saves), Back to level 1 (no save). The gift list shows top
   left one gift at a time; the reset gift is bottom right.
 
+WHAT'S IN THE PRESENT? (Unbound's own present opening)
+  A giant present in a snowy garden at night, wrapped in 1,000 layers of paper, and you tear them off by
+  hand, in first person. Press Play What's in the Present?: it opens in a window of its own (capture it in
+  TikTok LIVE Studio / OBS: Window capture, "What's in the Present? · Unbound"). On its title screen pick
+  1,000 LAYERS (about 15 minutes) or 5,000 LAYERS, or any number in ANY LAYERS (Enter carries on). The top
+  shows Layers Left and the number (green when it drops, red when chat wraps more on); the tool's name
+  shows for a moment when it changes, and gifts pop up down the left. The clock and how many layers
+  you've torn are top left. The present is huge with every layer on and gets smaller as they come off.
+  Controls: first person. Click the game and the mouse turns you (Esc lets the mouse go and pauses); you
+  tear wherever you're looking, the dot in the middle. HOLD THE LEFT MOUSE BUTTON AND SWEEP YOUR VIEW
+  across the paper to tear it, and your hand (bottom right) reaches in and rips: each
+  rip comes away with a white torn edge and flies off into the snow, and the next layer's paper shows
+  through. Tear a big hole in one side and the rest of that layer rips away and the next one is on top
+  (every layer is a different paper: snowflakes, tartan, gingerbread men, reindeer, gold and holographic
+  foil and more). W A S D walk round the present, Q E turn, the mouse wheel moves your eyes up and down
+  (to see the top). "Mouse speed" in the menu sets how fast the mouse turns you.
+  The snowman's carrot nose can be taken (look at it close up and click): it's your tool till the next spin. M turns the sound
+  off, Esc opens the menu and pauses the game.
+  TOOLS: you start with your bare hands. The wheel gives you another, until the next spin: Golden hands
+  (huge rips), Super hands (enormous rips), Steel claws (three slashes at once), Shaving razor (shaves wide
+  strips), Pizza cutter, Knife, Scissors (slow, thin cuts), Chopsticks (tiny pinches) or Oven mitts (they
+  can't tear anything: 20 seconds of nothing, then your hands are back).
+  When the last layer comes off the lid blasts off, light pours out, fireworks go up and a golden trophy
+  rises: IT'S OPEN! shows your time, layers torn, layers chat wrapped on, the TOP GRIEFERS and the TOP
+  HELPERS. WRAP A NEW ONE (Enter).
+  GIFTS: Wrap on layers (sheets of paper swoop in from the sky and wrap round the present; it can go past
+  the number you started with), Tear off layers (a burst of rips, down to 0 at most), Slap (a giant
+  mitten swings in and knocks you back through the snow, seeing stars), Spin the tool wheel, Give a tool
+  (for some seconds, or till the next spin), All layers back countdown (THE WRAPPING MACHINE IS COMING:
+  alarms, red light and a blizzard while giant rolls of paper circle the present; at 0 they spiral in and
+  wind every layer back on and the bow drops back on top) and Save from the countdown (a shooting star
+  smashes the wrapping machine into gold confetti: SAVED!), and All layers back now (no save). The gifts
+  show down the left of the game ("Gift pictures" in the menu hides them).
+  Starting gifts: Follow = +1 layer, Rose = slap, Finger Heart = tear off 10, Doughnut = wrap on 10, Paper
+  Crane = wrap on 25, Twinkling Star = spin the tool wheel, Money Gun = tear off 100, Prince = wrap on 100,
+  Galaxy = all layers back in 60s, Glowing Jellyfish = saves you (shooting star), Whale Diving = wrap on
+  250, Interstellar = tear off 250.
+  Everything you see and hear is made in the game itself (the papers are drawn, the sounds are made by the
+  browser): nothing is downloaded.
+
 LAST TORCH (Unbound's own mine run)
   Run down a dark mine before your torch burns out, in first person. Press Play Last Torch: it opens in a
   window of its own (capture it in TikTok LIVE Studio / OBS: Window capture, "Last Torch · Unbound"). On
