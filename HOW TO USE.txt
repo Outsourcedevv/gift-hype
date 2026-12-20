@@ -167,16 +167,18 @@ WHAT'S IN THE PRESENT? (Unbound's own present opening)
   hand, in first person. Press Play What's in the Present?: it opens in a window of its own (capture it in
   TikTok LIVE Studio / OBS: Window capture, "What's in the Present? · Unbound"). On its title screen pick
   1,000 LAYERS (about 15 minutes) or 5,000 LAYERS, or any number in ANY LAYERS (Enter carries on). The top
-  shows LAYERS LEFT, the number (green when it drops, red when chat wraps more on), a bar for how much of
-  this layer you've torn, and the tool in your hand. The clock and how many layers you've torn are top
-  left.
-  Controls: the cursor is your hand. HOLD THE LEFT MOUSE BUTTON AND DRAG across the paper to tear it: each
+  shows Layers Left and the number (green when it drops, red when chat wraps more on); the tool's name
+  shows for a moment when it changes, and gifts pop up down the left. The clock and how many layers
+  you've torn are top left. The present is huge with every layer on and gets smaller as they come off.
+  Controls: first person. Click the game and the mouse turns you (Esc lets the mouse go and pauses); you
+  tear wherever you're looking, the dot in the middle. HOLD THE LEFT MOUSE BUTTON AND SWEEP YOUR VIEW
+  across the paper to tear it, and your hand (bottom right) reaches in and rips: each
   rip comes away with a white torn edge and flies off into the snow, and the next layer's paper shows
   through. Tear a big hole in one side and the rest of that layer rips away and the next one is on top
   (every layer is a different paper: snowflakes, tartan, gingerbread men, reindeer, gold and holographic
-  foil and more). W A S D walk round the present, right mouse (or Q E) looks round, the mouse wheel moves
-  your eyes up and down (to see the top). "Face the present" in the menu turns you back to it by itself.
-  The snowman's carrot nose can be taken (click it close up): it's your tool till the next spin. M turns the sound
+  foil and more). W A S D walk round the present, Q E turn, the mouse wheel moves your eyes up and down
+  (to see the top). "Mouse speed" in the menu sets how fast the mouse turns you.
+  The snowman's carrot nose can be taken (look at it close up and click): it's your tool till the next spin. M turns the sound
   off, Esc opens the menu and pauses the game.
   TOOLS: you start with your bare hands. The wheel gives you another, until the next spin: Golden hands
   (huge rips), Super hands (enormous rips), Steel claws (three slashes at once), Shaving razor (shaves wide

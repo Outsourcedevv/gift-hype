@@ -258,10 +258,10 @@ body.ending #top, body.ending #legend, body.ending #clock, body.ending #cur, bod
   <div class="opts">
     <button class="opt" id="oSound">Sound <b></b></button><button class="opt" id="oMusic">Music <b></b></button>
     <button class="opt" id="oQuality">Graphics <b></b></button><button class="opt" id="oShake">Camera shake <b></b></button>
-    <button class="opt" id="oFace">Face the present <b></b></button><button class="opt" id="oFov">Field of view <b></b></button>
+    <button class="opt" id="oFace">Face the present <b></b></button><button class="opt" id="oFov">Field of view <b></b></button><button class="opt" id="oMouse">Mouse speed <b></b></button>
     <button class="opt" id="oClock">Clock <b></b></button><button class="opt" id="oLegend">Gift pictures <b></b></button>
   </div>
-  <div class="keys"><b>Hold the left mouse button and drag</b> across the paper to tear it<br><kbd>W A S D</kbd> walk round &nbsp; <kbd>Right mouse</kbd> / <kbd>Q</kbd> <kbd>E</kbd> look &nbsp; <kbd>Mouse wheel</kbd> up and down<br><kbd>Enter</kbd> continue &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Esc</kbd> menu</div>
+  <div class="keys"><b>Move the mouse to look, hold the left button</b> and sweep your view across the paper to tear it<br><kbd>W A S D</kbd> walk round &nbsp; <kbd>Q</kbd> <kbd>E</kbd> turn &nbsp; <kbd>Mouse wheel</kbd> up and down<br><kbd>Enter</kbd> continue &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Esc</kbd> menu</div>
 </div></div>
 <div class="hud ol" id="loading">WRAPPING…</div>
 <div class="hud" id="nogl" hidden><div><h2>3D doesn't work on this PC</h2><p>What's in the Present? needs WebGL. Update your graphics driver, or turn on hardware acceleration in Microsoft Edge's settings.</p></div></div>
@@ -522,7 +522,7 @@ for (let k = 0; k < 18; k++) { const s = new THREE.Sprite(new THREE.SpriteMateri
 const chimneyTop = new THREE.Vector3(); cabin.updateMatrixWorld(true); chimneyTop.set(1.7, 5.8, -.6).applyMatrix4(cabin.matrixWorld);
 
 // ---------- fairy lights on candy-cane posts round the present, and lamp posts ----------
-const POSTS = 10, POST_R = 6.6;
+const POSTS = 12, POST_R = 7.8;
 const caneTex = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#d4142a'; for (let y = -64; y < h + 64; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 32); g.lineTo(w, y + 52); g.lineTo(0, y + 20); g.fill(); } }, [1, 2]);
 const caneMat = new THREE.MeshStandardMaterial({ map: caneTex, roughness: .35 });
 const postTops = [];
@@ -703,7 +703,7 @@ outer.faces.forEach((fc, i) => {
 });
 function setPaper(layer, idx) {
   const p = getPaper(idx); layer.paper = p;
-  for (const fc of layer.faces) { fc.mat.map = p.tex; fc.mat.roughness = p.P.rough; fc.mat.metalness = p.P.metal; fc.mat.envMapIntensity = p.P.foil ? 2.2 : .6; fc.mat.normalScale.setScalar(p.P.foil ? 1.1 : .6); fc.mat.needsUpdate = true; }
+  for (const fc of layer.faces) { fc.mat.map = p.tex; fc.mat.roughness = p.P.rough; fc.mat.metalness = p.P.metal; fc.mat.envMapIntensity = p.P.foil ? 1.3 : .6; fc.mat.normalScale.setScalar(p.P.foil ? 1.1 : .6); fc.mat.needsUpdate = true; }
 }
 function clearMasks() {
   for (const fc of outer.faces) { fc.ctx.globalCompositeOperation = 'source-over'; fc.ctx.fillStyle = '#fff'; fc.ctx.fillRect(0, 0, MASK, MASK); fc.cov.fill(0); fc.tex.needsUpdate = true; }
@@ -888,7 +888,7 @@ function shredMaterial(tex, P) {
 }
 const shredMats = new Map();
 function shredMatFor(p) { if (!shredMats.has(p.i)) shredMats.set(p.i, shredMaterial(p.tex, p.P)); return shredMats.get(p.i); }
-function faceWorld(fi, u, v, off, out) { const f = FACES[fi], S = SIZE + off * 2; return out.copy(f.c).addScaledVector(f.u, (u - .5) * S).addScaledVector(f.v, (v - .5) * S).addScaledVector(f.w, off); }
+function faceWorld(fi, u, v, off, out) { const f = FACES[fi], S = SIZE + off * 2; return out.copy(f.c).addScaledVector(f.u, (u - .5) * S).addScaledVector(f.v, (v - .5) * S).addScaledVector(f.w, off).multiplyScalar(PSC); }
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _m1 = new THREE.Matrix4();
 function spawnShred(fi, pts, cx, cy, dx, dy, r) {
   if (!outer.paper) return;
@@ -900,7 +900,7 @@ function spawnShred(fi, pts, cx, cy, dx, dy, r) {
   const curl = rnd(.4, 1.6) / Math.max(.15, r * k);
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i); pos.setZ(i, (x * x + y * y * .4) * curl * .5); }
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, shredMatFor(outer.paper)); mesh.castShadow = true; mesh.scale.setScalar(r > 60 ? rnd(.35, .5) : .8);
+  const mesh = new THREE.Mesh(geo, shredMatFor(outer.paper)); mesh.castShadow = true; mesh.scale.setScalar((r > 60 ? rnd(.35, .5) : .8) * PSC);
   const f = FACES[fi];
   faceWorld(fi, cx / MASK, 1 - cy / MASK, OFF_OUT + .004, mesh.position);
   mesh.quaternion.setFromRotationMatrix(_m1.makeBasis(f.u, f.v, f.w));
@@ -937,16 +937,16 @@ function spawnSheet(fi, viaCopy = true) {
   const fc = outer.faces[fi]; if (!outer.paper) return;
   const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(fc.canvas, 0, 0, 256, 256);
   const t = new THREE.CanvasTexture(c);
-  const mat = sheetMaterial(outer.paper, t), mesh = new THREE.Mesh(sheetGeo, mat); mesh.scale.setScalar(outer.S); mesh.castShadow = true;
-  const f = FACES[fi]; mesh.position.copy(f.c).addScaledVector(f.w, OFF_OUT + .002); mesh.quaternion.setFromRotationMatrix(_m1.makeBasis(f.u, f.v, f.w));
+  const mat = sheetMaterial(outer.paper, t), mesh = new THREE.Mesh(sheetGeo, mat); mesh.scale.setScalar(outer.S * PSC); mesh.castShadow = true;
+  const f = FACES[fi]; mesh.position.copy(f.c).addScaledVector(f.w, OFF_OUT + .002).multiplyScalar(PSC); mesh.quaternion.setFromRotationMatrix(_m1.makeBasis(f.u, f.v, f.w));
   const hingeA = rnd(Math.PI * 2); mat.userData.u.uHinge.value.set(Math.cos(hingeA), Math.sin(hingeA));
   scene.add(mesh);
   // up and off to one side, away from your face
   const v = new THREE.Vector3().copy(f.w).multiplyScalar(rnd(.2, .5)).addScaledVector(f.u, (rnd() < .5 ? -1 : 1) * rnd(1.2, 2.6)).add(new THREE.Vector3(0, rnd(4.5, 6.5), 0));
-  sheets.push({ mesh, mat, tex: t, v, w: new THREE.Vector3(rnd(-2, 2), rnd(-2, 2), rnd(-2, 2)), life: 0, landed: false, S: outer.S });
+  sheets.push({ mesh, mat, tex: t, v, w: new THREE.Vector3(rnd(-2, 2), rnd(-2, 2), rnd(-2, 2)), life: 0, landed: false, S: outer.S * PSC });
   while (sheets.length > 12) killSheet(sheets.shift());
 }
-function killSheet(s) { scene.remove(s.root || s.mesh); s.tex.dispose(); s.mat.dispose(); }
+function killSheet(s) { (s.root || s.mesh).removeFromParent(); s.tex.dispose(); s.mat.dispose(); }
 // a flap: a torn sheet left hanging off the box by one edge (the real thing never comes off clean)
 const flaps = [];
 function spawnFlap(fi) {
@@ -960,7 +960,7 @@ function spawnFlap(fi) {
   const hinge = new THREE.Group(); hinge.position.y = -S / 2; spin.add(hinge);
   const mesh = new THREE.Mesh(sheetGeo, mat); mesh.scale.setScalar(S); mesh.position.y = S / 2; mesh.rotation.z = -psi; mesh.castShadow = true; hinge.add(mesh);
   mat.userData.u.uHinge.value.set(-Math.sin(psi), Math.cos(psi)); mat.userData.u.uCurl.value = .001;
-  scene.add(root);
+  present.add(root);
   const goal = side ? (psi ? rnd(2.65, 2.95) : rnd(1.2, 1.45)) : rnd(.9, 1.8);
   flaps.push({ root, hinge, mesh, mat, tex: t, life: 0, goal, a: 0, va: 0, curl: rnd(.9, 1.8), ph: rnd(10), age: 0, falling: false });
   const up = flaps.filter(f => !f.falling); for (let k = 0; k < up.length - 3; k++) dropFlap(up[k]);
@@ -990,7 +990,7 @@ function updatePaperBits(dt) {
       const fl = Math.sin(s.life * 7 + s.ph); s.mesh.position.addScaledVector(s.v, dt); s.mesh.position.x += fl * dt * .6; s.mesh.position.z += Math.cos(s.life * 5 + s.ph) * dt * .5;
       _q1.setFromEuler(new THREE.Euler(s.w.x * dt, s.w.y * dt, s.w.z * dt)); s.mesh.quaternion.multiply(_q1);
       const gy = groundY(s.mesh.position.x, s.mesh.position.z) + .015;
-      if (inBox(s.mesh.position, .02) && s.v.y < 0) { s.mesh.position.y = SIZE + OFF_OUT + .02; s.v.set(s.v.x * .3, 0, s.v.z * .3); }
+      if (inBox(s.mesh.position, .02) && s.v.y < 0) { s.mesh.position.y = (SIZE + OFF_OUT) * PSC + .02; s.v.set(s.v.x * .3, 0, s.v.z * .3); }
       if (s.mesh.position.y < gy) { s.mesh.position.y = gy; s.landed = true; s.flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 * (Math.random() < .5 ? 1 : -1), 0, rnd(6.28))); s.mesh.scale.y *= .9; }
     } else {
       if (Math.hypot(s.mesh.position.x - camera.position.x, s.mesh.position.z - camera.position.z) < .9) s.life = Math.max(s.life, 15);
@@ -1009,14 +1009,23 @@ function updatePaperBits(dt) {
   }
   for (let i = sheets.length - 1; i >= 0; i--) if (sheets[i].dead) { killSheet(sheets[i]); sheets.splice(i, 1); }
 }
-const inBox = (p, m = 0) => Math.abs(p.x) < H + m && Math.abs(p.z) < H + m && p.y < SIZE + m && p.y > 0;
+const inBox = (p, m = 0) => Math.abs(p.x) < H * PSC + m && Math.abs(p.z) < H * PSC + m && p.y < SIZE * PSC + m && p.y > 0;
 
 // ================= THE GAME =================
 let left = 1000, total = 1000, nextTotal = 1000, running = false, state = 'loading', runTime = 0, torn = 0, wrapped = 0;
+// every layer is paper on the box: with them all on it towers over you, and it shrinks as they come off
+const SIZE_MAX = 5.6, SIZE_MIN = 1.4;
+let PSC = SIZE_MAX / SIZE;
+const sizeFor = () => SIZE_MIN + (SIZE_MAX - SIZE_MIN) * (total > 0 ? clamp(left / total, 0, 1) : 0);
+function updateSize(dt, snap = false) { const tgt = sizeFor() / SIZE; PSC = snap ? tgt : PSC + (tgt - PSC) * Math.min(1, dt * 2.5); present.scale.setScalar(PSC);
+  // the paper's pattern stays the same size: a bigger box just has more of it
+  for (const L of [outer, inner]) if (L.paper) L.paper.tex.repeat.setScalar(L.paper.P.rep * PSC); crinkle.repeat.setScalar(PSC); }
 let trolls = {}, savers = {}, avatars = {};
 let tool = 'hands', toolUntil = 0, toolEnds = 0;
 let muted = false, musicVol = 60, shakeOn = true, faceOn = true, showClock = true, showLegend = true, fovBase = 72;
 let shake = 0, stun = 0;
+let locked = false, lockLostAt = 0, mouseSpeed = 100;
+try { const v = +localStorage.getItem('wpMouse'); if (v) mouseSpeed = v; } catch { }
 const P = { x: 0, z: 3.6, eye: 2.3, eyeT: 2.3, yaw: 0, pitch: -.2, vx: 0, vz: 0 };
 const keys = new Set();
 const mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false, right: false, lastX: 0, lastY: 0, hit: null, prevHit: null, dragAcc: 0, ripT: 0, lookT: 0 };
@@ -1051,7 +1060,7 @@ function resetBow() { bow.visible = true; bow.position.set(0, 0, 0); bow.rotatio
 const ray = new THREE.Raycaster();
 function hitPresent(mx, my) {
   const ndc = new THREE.Vector2(mx / innerWidth * 2 - 1, -(my / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-  const o = ray.ray.origin, d = ray.ray.direction, e = H + OFF_OUT;
+  const o = ray.ray.origin.clone().divideScalar(PSC), d = ray.ray.direction, e = H + OFF_OUT;
   let tmin = -Infinity, tmax = Infinity, axis = -1, sign = 0;
   const lo = [-e, 0, -e], hi = [e, SIZE + OFF_OUT, e], oo = [o.x, o.y, o.z], dd = [d.x, d.y, d.z];
   for (let a = 0; a < 3; a++) { if (Math.abs(dd[a]) < 1e-8) { if (oo[a] < lo[a] || oo[a] > hi[a]) return null; continue; }
@@ -1062,13 +1071,14 @@ function hitPresent(mx, my) {
   if (fi < 0) return null;
   const f = FACES[fi], S = SIZE + OFF_OUT * 2; _v1.copy(p).sub(f.c);
   const u = _v1.dot(f.u) / S + .5, v = _v1.dot(f.v) / S + .5;
-  return { fi, u, v, px: u * MASK, py: (1 - v) * MASK, p, dist: tmin };
+  return { fi, u, v, px: u * MASK, py: (1 - v) * MASK, p: p.multiplyScalar(PSC), dist: tmin * PSC };
 }
 const REACH = 4.4;
 let lastCutSnd = 0, cutLoopGain = 0;
 function updateTearing(dt) {
   mouse.ripT = Math.max(0, mouse.ripT - dt);
   const T = TOOLS[tool];
+  mouse.x = innerWidth / 2; mouse.y = innerHeight / 2;   // you tear wherever you're looking: the middle of the screen
   const h = state === 'play' && !stun ? hitPresent(mouse.x, mouse.y) : null;
   mouse.hit = h; $('cur').classList.toggle('far', !!h && h.dist > REACH);
   let cutting = 0;
@@ -1113,20 +1123,25 @@ function updateTearing(dt) {
 // a curl shaved off by the razor
 function spawnCurl(h, dx, dy, w) { const pts = []; const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([h.px - ux * 60 * t - uy * w * .5, h.py - uy * 60 * t + ux * w * .5]); } for (let k = 8; k >= 0; k--) { const t = k / 8; pts.push([h.px - ux * 60 * t + uy * w * .5, h.py - uy * 60 * t - ux * w * .5]); } spawnShred(h.fi, pts, h.px, h.py, dx, dy, w); }
 
-// ---------- the hand follows the mouse ----------
-let handYank = 0, handBump = 0;
+// ---------- the hand ----------
+let handYank = 0, handBump = 0, handReach = 0; const handLag = { x: 0, y: 0 };
 const HROLL = { open: .55, grab: .2, held: -.4, pitch: 0 };
-const SHOULDER = new THREE.Vector3(.34, -.5, .12), _hp = new THREE.Vector3(), _hd = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+const SHOULDER = new THREE.Vector3(.75, -.45, .09), _hp = new THREE.Vector3(), _hd = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 function poseHand(dt, now) {
   if (!ARM.g) return;
   const T = TOOLS[tool], held = !!T.held || tool === 'claws';
   const grab = mouse.down && state === 'play' && !stun;
-  // where the cursor's ray is, a reach in front of you (as far as the paper, at most an arm's length)
-  const ndc = new THREE.Vector2(mouse.x / innerWidth * 2 - 1, -(mouse.y / innerHeight) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
-  _hd.copy(ray.ray.direction).transformDirection(camera.matrixWorldInverse);
-  const reach = mouse.hit ? clamp(mouse.hit.dist * .55, .42, .66) : .52;
-  _hp.copy(_hd).multiplyScalar(reach);
+  // the hand doesn't follow a cursor: it sits low on the right of your view and reaches up for the middle, where you're looking
+  const near = !!mouse.hit && mouse.hit.dist <= REACH;
+  handReach += ((grab && near ? 1 : 0) - handReach) * Math.min(1, dt * 12);
+  _hp.set(lerp(.1, .045, handReach), lerp(-.095, -.05, handReach), lerp(-.56, -.64, handReach));
+  // it lags as you turn, like it's dragging on the paper, and bobs as you walk
+  const dYaw = P.yaw - (poseHand.yaw ?? P.yaw), dPitch = P.pitch - (poseHand.pitch ?? P.pitch); poseHand.yaw = P.yaw; poseHand.pitch = P.pitch;
+  handLag.x += (clamp(dYaw / Math.max(dt, 1e-3) * .03, -.09, .09) - handLag.x) * Math.min(1, dt * 10);
+  handLag.y += (clamp(-dPitch / Math.max(dt, 1e-3) * .03, -.07, .07) - handLag.y) * Math.min(1, dt * 10);
+  _hp.x += handLag.x; _hp.y += handLag.y;
+  const walk = Math.min(1, Math.hypot(P.vx, P.vz) / 3); _hp.x += Math.sin(now / 170) * .008 * walk; _hp.y += Math.abs(Math.cos(now / 170)) * .01 * walk;
+  _hd.copy(_hp).normalize();
   if (handYank > 0) { _hp.z += handYank * .07; _hp.y -= handYank * .02; handYank = Math.max(0, handYank - dt * 6); }
   if (handBump > 0) { _hp.addScaledVector(_hd, -handBump * .05 * Math.abs(Math.sin(now / 60))); handBump = Math.max(0, handBump - dt * 3); }
   if (!grab) _hp.z += .03;
@@ -1158,15 +1173,15 @@ function move(dt) {
   P.vx += (tx - P.vx) * Math.min(1, dt * 9); P.vz += (tz - P.vz) * Math.min(1, dt * 9);
   P.x += P.vx * dt; P.z += P.vz * dt;
   // never inside the present, never out past the fairy lights
-  const m = H + .55; if (Math.abs(P.x) < m && Math.abs(P.z) < m) { if (Math.abs(P.x) - m > Math.abs(P.z) - m) P.x = Math.sign(P.x) * m; else P.z = Math.sign(P.z) * m; }
+  const m = H * PSC + .55; if (Math.abs(P.x) < m && Math.abs(P.z) < m) { if (Math.abs(P.x) - m > Math.abs(P.z) - m) P.x = Math.sign(P.x) * m; else P.z = Math.sign(P.z) * m; }
   const d = Math.hypot(P.x, P.z); if (d > POST_R - .6) { P.x *= (POST_R - .6) / d; P.z *= (POST_R - .6) / d; }
   if (state === 'play') { if (keys.has('KeyQ')) P.yaw += dt * 1.8; if (keys.has('KeyE')) P.yaw -= dt * 1.8; }
   P.eye += (P.eyeT - P.eye) * Math.min(1, dt * 6);
   // face the present: the view turns to it unless you're looking round yourself
-  if (faceOn && state === 'play' && !mouse.right && !keys.has('KeyQ') && !keys.has('KeyE') && performance.now() - mouse.lookT > 2500) {
+  if (faceOn && !locked && state === 'play' && !mouse.right && !keys.has('KeyQ') && !keys.has('KeyE') && performance.now() - mouse.lookT > 2500) {
     const ty = Math.atan2(-(0 - P.x), -(0 - P.z)), d2 = Math.atan2(Math.sin(ty - P.yaw), Math.cos(ty - P.yaw));
     P.yaw += d2 * Math.min(1, dt * 2.2);
-    const look = P.eye > SIZE + .4 ? SIZE : 1.6, tp = Math.atan2(look - P.eye, Math.max(.5, Math.hypot(P.x, P.z) - H * .5));
+    const look = P.eye > SIZE * PSC + .4 ? SIZE * PSC : Math.min(1.6, SIZE * PSC * .6), tp = Math.atan2(look - P.eye, Math.max(.5, Math.hypot(P.x, P.z) - H * PSC * .5));
     P.pitch += (clamp(tp, -1.3, .4) - P.pitch) * Math.min(1, dt * 2);
   }
 }
@@ -1251,15 +1266,15 @@ function runLayers() {
 const flyers = [];
 function flyInSheet(done) {
   const p = getPaper(nextPaperIdx(-1));
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 1.4, SIZE * 1.4, 8, 8), shredMatFor(p)); m.castShadow = true;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 1.4, SIZE * 1.4, 8, 8), shredMatFor(p)); m.castShadow = true; m.scale.setScalar(PSC);
   const a = rnd(Math.PI * 2); m.position.set(Math.cos(a) * 9, rnd(6, 10), Math.sin(a) * 9); scene.add(m);
   flyers.push({ m, from: m.position.clone(), t: 0, done, a });
 }
 function updateFlyers(dt) {
   for (let i = flyers.length - 1; i >= 0; i--) { const f = flyers[i]; f.t += dt * 2.2; const t = Math.min(1, f.t), e = t * t * (3 - 2 * t);
-    f.m.position.set(lerp(f.from.x, 0, e) + Math.sin(t * 6) * (1 - t), lerp(f.from.y, H, e), lerp(f.from.z, 0, e) + Math.cos(t * 6) * (1 - t));
+    f.m.position.set(lerp(f.from.x, 0, e) + Math.sin(t * 6) * (1 - t), lerp(f.from.y, H * PSC, e), lerp(f.from.z, 0, e) + Math.cos(t * 6) * (1 - t));
     f.m.rotation.set(t * 8 + f.a, t * 5, t * 3); f.m.scale.setScalar(lerp(1, .5, e));
-    if (t >= 1) { scene.remove(f.m); f.m.geometry.dispose(); flyers.splice(i, 1); f.done && f.done(); burstPuff(new THREE.Vector3(0, H, 0), 14, 0xffffff); } }
+    if (t >= 1) { scene.remove(f.m); f.m.geometry.dispose(); flyers.splice(i, 1); f.done && f.done(); burstPuff(new THREE.Vector3(0, H * PSC, 0), 14, 0xffffff); } }
 }
 
 // ---- slap: a giant red mitten swings in and smacks you away from the present ----
@@ -1420,8 +1435,8 @@ function updateMachine(dt, t) {
     r.g.visible = k > .02 || !!rewrapAnim;
     if (rewrapAnim) return;
     const sp = 1 + (resetUp ? (1 - clamp(+$('resetSecs').textContent / 60, 0, 1)) * 2.5 : 0);
-    r.a += dt * .9 * sp; const R = 4.2 + (1 - k) * 8;
-    r.g.position.set(Math.cos(r.a) * R, 1.6 + Math.sin(t * 1.3 + i) * .4 + (1 - k) * 6, Math.sin(r.a) * R);
+    r.a += dt * .9 * sp; const R = H * PSC + 1.5 + (1 - k) * 8;
+    r.g.position.set(Math.cos(r.a) * R, SIZE * PSC * .55 + Math.sin(t * 1.3 + i) * .4 + (1 - k) * 6, Math.sin(r.a) * R);
     r.g.rotation.set(Math.PI / 2, 0, -r.a); r.g.children[r.g.children.length - 1].rotation.y += dt * 6;
   });
   SNOWU.storm.value += ((machine.on ? .8 : 0) - SNOWU.storm.value) * Math.min(1, dt);
@@ -1446,13 +1461,13 @@ function updateRewrap(dt, t) {
   if (!rewrapAnim) return;
   const a = rewrapAnim; a.t += dt; const T = a.t;
   // the rolls swoop in and spin round the present, faster and faster
-  rolls.forEach((r, i) => { r.a += dt * (2 + T * 4); const R = lerp(4.5, 2.4, clamp(T / 1.2, 0, 1)); r.g.visible = T < 3.6; r.g.position.set(Math.cos(r.a) * R, .5 + i * .9 + Math.sin(T * 6 + i) * .2, Math.sin(r.a) * R); r.g.rotation.set(Math.PI / 2, 0, -r.a); });
+  rolls.forEach((r, i) => { r.a += dt * (2 + T * 4); const R = lerp(H * PSC + 2.2, H * PSC + .8, clamp(T / 1.2, 0, 1)); r.g.visible = T < 3.6; r.g.position.set(Math.cos(r.a) * R, (.5 + i * .9) * PSC + Math.sin(T * 6 + i) * .2, Math.sin(r.a) * R); r.g.rotation.set(Math.PI / 2, 0, -r.a); });
   // the streamers wind on: a helix tightening round the box
   for (const s of streamers) { const pos = s.m.geometry.attributes.position; const grow = clamp(T / 1.6, 0, 1);
     for (let i = 0; i < s.n; i++) { const f = i / s.n; if (f > grow) { pos.setXYZ(i * 2, 0, -50, 0); pos.setXYZ(i * 2 + 1, 0, -50, 0); continue; }
-      const ang = s.ph + f * 14 + T * 3, R = lerp(3.2, H + .03, clamp(T / 2, 0, 1)) * (1 + (1 - f) * .3), y = s.y0 + f * 1.2;
+      const ang = s.ph + f * 14 + T * 3, R = lerp(H * PSC + 1.9, H * PSC + .03, clamp(T / 2, 0, 1)) * (1 + (1 - f) * .3), y = (s.y0 + f * 1.2) * PSC;
       const x = Math.cos(ang) * R, z = Math.sin(ang) * R; const sq = Math.max(Math.abs(Math.cos(ang)), Math.abs(Math.sin(ang))), k2 = T > 1.4 ? lerp(1, 1 / sq, clamp((T - 1.4) / .6, 0, 1)) : 1;
-      pos.setXYZ(i * 2, x * k2, y, z * k2); pos.setXYZ(i * 2 + 1, x * k2, y + .34, z * k2); }
+      pos.setXYZ(i * 2, x * k2, y, z * k2); pos.setXYZ(i * 2 + 1, x * k2, y + .34 * PSC, z * k2); }
     pos.needsUpdate = true; s.m.geometry.computeVertexNormals(); s.m.visible = T < 3.2; }
   // the layers slam back on: the papers flash past faster and faster while the number climbs
   if (T > .6 && T < 3) {
@@ -1511,7 +1526,7 @@ function updateStar(dt) {
     savedFx(star.by, star.av); shockwave(0xffd040);
     // the rolls burst into gold confetti
     rolls.forEach(r => { if (r.g.visible) burstPuff(r.g.position.clone(), 60, 0xffd040, 7); r.g.visible = false; }); machine.on = false; machine.k = 0;
-    burstPuff(new THREE.Vector3(0, SIZE + .3, 0), 120, 0xffe070, 9);
+    burstPuff(new THREE.Vector3(0, (SIZE + .3) * PSC, 0), 120, 0xffe070, 9);
     grade.uniforms.gold.value = .6;
   }
   fxLight.intensity = Math.max(0, fxLight.intensity - dt * 30); SKY.gold.value = Math.max(0, SKY.gold.value - dt * .3); grade.uniforms.gold.value = Math.max(0, grade.uniforms.gold.value - dt * .5);
@@ -1576,16 +1591,16 @@ function updateWin(dt) {
   // the box shakes... then the lid blasts off
   if (T < 1.6) { present.position.x = Math.sin(T * 60) * .02 * T; present.rotation.y = Math.sin(T * 47) * .01 * T; }
   if (T > 1.6 && !a.pop) { a.pop = true; present.position.x = 0; present.rotation.y = 0; a.lidV = new THREE.Vector3(rnd(-2, 2), 11, rnd(-2, 2)); SND.boom(); SND.fanfare(); shake = 1.2; beams.visible = true; trophy.visible = true; trophy.position.y = SIZE * .3;
-    burstPuff(new THREE.Vector3(0, SIZE, 0), 400, 0, 8, true); shockwave(0xffd040); grade.uniforms.gold.value = .5; }
+    burstPuff(new THREE.Vector3(0, SIZE * PSC, 0), 400, 0, 8, true); shockwave(0xffd040); grade.uniforms.gold.value = .5; }
   if (a.pop) {
     a.lidV.y -= 9 * dt; lid.position.addScaledVector(a.lidV, dt); lid.rotation.x += dt * 4; lid.rotation.z += dt * 2.5; if (lid.position.y < .2) { lid.position.y = .2; a.lidV.set(0, 0, 0); }
     boxInside.material.emissiveIntensity = Math.min(1.4, (T - 1.6) * 2);
     beams.children.forEach((c, i) => { c.scale.set(1, Math.min(1, (T - 1.6) * 1.5), 1); c.rotation.y += dt * .2 * c.userData.s; c.material.opacity = .14 + Math.sin(T * 3 + i) * .04; });
     trophy.position.y = lerp(SIZE * .3, SIZE + 1.25, clamp((T - 1.8) / 1.6, 0, 1)); trophy.rotation.y += dt * 1.2;
-    fxLight.color.set(0xffd070); fxLight.position.set(0, SIZE + 1.6, 1.2); fxLight.intensity = 16; SKY.gold.value = .18;
+    fxLight.color.set(0xffd070); fxLight.position.set(0, SIZE * PSC + 1.6, 1.2); fxLight.intensity = 16; SKY.gold.value = .18;
     grade.uniforms.gold.value = Math.max(.04, grade.uniforms.gold.value - dt * .3);
     if (Math.random() < dt * 3) fireworks();
-    if (Math.random() < dt * 6) burstPuff(new THREE.Vector3(rnd(-1, 1), SIZE, rnd(-1, 1)), 30, 0, 5, true);
+    if (Math.random() < dt * 6) burstPuff(new THREE.Vector3(rnd(-1, 1), SIZE * PSC, rnd(-1, 1)), 30, 0, 5, true);
   }
   if (T > 4.6 && state === 'win') showEnd();
 }
@@ -1736,7 +1751,7 @@ function setOptions(o) {
 function menuOpts() {
   const set = (id, on, txt) => { const b = document.querySelector(`#${id} b`); if (b) { b.textContent = txt || (on ? 'ON' : 'OFF'); b.classList.toggle('off', !on); } };
   set('oSound', !muted); set('oMusic', musicVol > 0, musicVol ? `${musicVol}%` : 'OFF'); set('oQuality', quality.high, quality.high ? 'HIGH' : 'FAST'); set('oShake', shakeOn); set('oFace', faceOn);
-  set('oFov', true, String(fovBase)); set('oClock', showClock); set('oLegend', showLegend);
+  set('oFov', true, String(fovBase)); set('oMouse', true, mouseSpeed + '%'); set('oClock', showClock); set('oLegend', showLegend);
   if (document.activeElement !== $('mN')) $('mN').value = String(nextTotal); pickLabel();
   $('mResume').hidden = !running; $('mReset').hidden = !running || !$('mSure').hidden;
   $('mStat').textContent = running ? `${fmtN(left)} of ${fmtN(total)} layers left · ${fmtTime(runTime)} · ${TOOLS[tool].name.toLowerCase()}` : 'Gifts come in from Unbound';
@@ -1744,18 +1759,18 @@ function menuOpts() {
 }
 const menuH1 = menuEl.querySelector('h1'), menuTitle = menuH1.innerHTML;
 function openMenu() { if (!menuEl.hidden || state === 'end' || state === 'win') return; menuEl.hidden = false; menuH1.innerHTML = running && state === 'play' ? '<span class="ol">Paused</span>' : menuTitle; $('mSure').hidden = true; keys.clear(); mouse.down = false; if (state === 'play') state = 'menu'; document.body.classList.remove('playing'); menuOpts(); }
-function resume() { if (!running) return; menuEl.hidden = true; audio(); if (state === 'menu' || state === 'title') state = 'play'; document.body.classList.add('playing'); runPending(); }
+function resume() { if (!running) return; menuEl.hidden = true; lockMouse(); audio(); if (state === 'menu' || state === 'title') state = 'play'; document.body.classList.add('playing'); runPending(); }
 function newRun(n) {
   total = n; left = n; nextTotal = n; running = true; runTime = 0; torn = 0; wrapped = 0; trolls = {}; savers = {}; avatars = {};
   tool = 'hands'; toolEnds = 0; toolHud();
   winAnim = null; rewrapAnim = null; present.position.set(0, 0, 0); present.rotation.set(0, 0, 0); flaps.forEach(dropFlap);
-  { const a0 = Math.atan2(P.x, P.z); P.x = Math.sin(a0) * 3.6; P.z = Math.cos(a0) * 3.6; P.eye = P.eyeT = 2.3; P.yaw = a0; P.pitch = -.2; P.vx = P.vz = 0; }  // you start up close, like the real game
+  updateSize(0, true); { const a0 = Math.atan2(P.x, P.z), r0 = H * PSC + 2.3; P.x = Math.sin(a0) * r0; P.z = Math.cos(a0) * r0; P.eye = P.eyeT = 2.3; P.yaw = a0; P.pitch = .12; P.vx = P.vz = 0; }  // you start up close, like the real game
   for (const fc of outer.faces) fc.mesh.visible = true; for (const fc of inner.faces) fc.mesh.visible = true;
   coreBox.visible = lid.visible = boxInside.visible = beams.visible = trophy.visible = false; resetBow();
   fxLight.intensity = 0; SKY.gold.value = 0; grade.uniforms.gold.value = 0;
   inner.paper = null; startLayer();
   $('end').hidden = true; document.body.classList.remove('ending');
-  setLeft(left); menuEl.hidden = true; audio(); state = 'play'; document.body.classList.add('playing'); runPending();
+  setLeft(left); menuEl.hidden = true; lockMouse(); audio(); state = 'play'; document.body.classList.add('playing'); runPending();
   post('/api/wp/options', { layers: n }).catch(() => {});
   save();
 }
@@ -1779,6 +1794,7 @@ $('oMusic').onclick = () => { musicVol = musicVol >= 100 ? 0 : musicVol >= 60 ? 
 $('oQuality').onclick = () => { quality.auto = false; setQuality(!quality.high); };
 $('oShake').onclick = () => { shakeOn = !shakeOn; post('/api/wp/options', { shake: shakeOn }).catch(() => {}); menuOpts(); };
 $('oFace').onclick = () => { faceOn = !faceOn; post('/api/wp/options', { face: faceOn }).catch(() => {}); menuOpts(); };
+$('oMouse').onclick = () => { mouseSpeed = { 50: 75, 75: 100, 100: 150, 150: 200 }[mouseSpeed] || 50; try { localStorage.setItem('wpMouse', mouseSpeed); } catch { } menuOpts(); };
 $('oFov').onclick = () => { fovBase = fovBase >= 90 ? 62 : fovBase >= 80 ? 90 : fovBase >= 72 ? 80 : 72; try { localStorage.setItem('wpFov', fovBase); } catch { } menuOpts(); };
 try { const v = +localStorage.getItem('wpFov'); if (v) fovBase = v; } catch { }
 $('oClock').onclick = () => { showClock = !showClock; $('clock').hidden = !showClock; post('/api/wp/options', { clock: showClock }).catch(() => {}); menuOpts(); };
@@ -1787,7 +1803,7 @@ $('oLegend').onclick = () => { showLegend = !showLegend; $('legend').hidden = !s
 // ---------- input ----------
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Enter') playPicked(); return; }
-  if (e.code === 'Escape') { if (menuOpen()) resume(); else openMenu(); return; }
+  if (e.code === 'Escape') { if (performance.now() - lockLostAt < 400) return; if (menuOpen()) resume(); else openMenu(); return; }
   if (e.code === 'KeyM') { setMuted(!muted); return; }
   if (state === 'end' && e.code === 'Enter') { newRun(nextTotal); return; }
   if (menuOpen() && e.code === 'Enter') { if (running) resume(); else newRun(nextTotal); return; }
@@ -1801,7 +1817,8 @@ canvas.addEventListener('mousedown', e => {
   if (state !== 'play') return;
   if (e.button === 0) {
     // the snowman's carrot: walk up and take it
-    const ndc = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+    if (!locked) lockMouse();
+    ray.setFromCamera(new THREE.Vector2(0, 0), camera);
     if (carrot.visible && ray.intersectObject(carrot, false).length) { const d = camera.position.distanceTo(carrot.getWorldPosition(_v1)); if (d < 5) { carrot.visible = false; giveTool('carrot', 0); banner('YOU TOOK HIS NOSE!', 'the carrot is your tool now', '#ff9a3a', 2400); SND.boing(); setTimeout(() => { carrot.visible = true; }, 120000); return; } }
     mouse.down = true; mouse.justDown = true; mouse.dragAcc = 0; mouse.prevHit = null;
   }
@@ -1809,9 +1826,14 @@ canvas.addEventListener('mousedown', e => {
 });
 addEventListener('mouseup', e => { if (e.button === 0) { mouse.down = false; mouse.prevHit = null; } if (e.button === 2) { mouse.right = false; document.body.classList.remove('looking'); mouse.lookT = performance.now(); } });
 addEventListener('mousemove', e => {
+  if (locked && state === 'play') { const k = .0021 * mouseSpeed / 100; P.yaw -= e.movementX * k; P.pitch = clamp(P.pitch - e.movementY * k, -1.45, 1.25); mouse.lookT = performance.now(); return; }
   if (mouse.right && state === 'play') { P.yaw -= (e.clientX - mouse.lastX) * .004; P.pitch = clamp(P.pitch - (e.clientY - mouse.lastY) * .003, -1.4, .9); mouse.lastX = e.clientX; mouse.lastY = e.clientY; mouse.lookT = performance.now(); return; }
-  mouse.x = e.clientX; mouse.y = e.clientY;
-  const c = $('cur'); c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px';
+});
+// the mouse is locked to the game while you play (Esc lets it go and pauses)
+function lockMouse() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch { } }
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === canvas; document.body.classList.toggle('locked', locked);
+  if (!locked && state === 'play' && running && !menuOpen()) { lockLostAt = performance.now(); openMenu(); }
 });
 canvas.addEventListener('wheel', e => { if (state !== 'play') return; P.eyeT = clamp(P.eyeT - Math.sign(e.deltaY) * .35, 1.1, 4.8); }, { passive: true });
 
@@ -1833,11 +1855,11 @@ function step(now) {
     updateSlaps(dt);
     if (!layerBusy && layerQ.length) runLayers();
   }
-  updatePaperBits(dt); updateFlaps(dt, t); updateBow(dt); updateFlyers(dt); updatePuffs(dt); updateRings(dt); updateStar(dt); updateMachine(dt, t); updateRewrap(dt, t); updateWin(dt);
+  updateSize(dt); updatePaperBits(dt); updateFlaps(dt, t); updateBow(dt); updateFlyers(dt); updatePuffs(dt); updateRings(dt); updateStar(dt); updateMachine(dt, t); updateRewrap(dt, t); updateWin(dt);
   // the camera: your eyes, where you stand
-  if (state === 'title' || (state === 'menu' && !running)) { const a = t * .12; P.x = Math.sin(a) * 5.2; P.z = Math.cos(a) * 5.2; P.eye = 2.2; P.yaw = a; P.pitch = -.12; }
+  if (state === 'title' || (state === 'menu' && !running)) { const a = t * .12; P.x = Math.sin(a) * 7.2; P.z = Math.cos(a) * 7.2; P.eye = 2.6; P.yaw = a; P.pitch = .05; }
   if ((state === 'win' || state === 'end') && winAnim) { // step back and circle slowly round the open present
-    const T = winAnim.t, a = winAnim.a0 + T * .12, R = lerp(winAnim.r0, 5.7, 1 - Math.exp(-T * .9)); P.x = Math.sin(a) * R; P.z = Math.cos(a) * R; P.eye += (3.1 - P.eye) * Math.min(1, dt); P.yaw = a; P.pitch += (.05 - P.pitch) * Math.min(1, dt * 2); }
+    const T = winAnim.t, a = winAnim.a0 + T * .12, R = lerp(winAnim.r0, H * PSC + 3.2, 1 - Math.exp(-T * .9)); P.x = Math.sin(a) * R; P.z = Math.cos(a) * R; P.eye += (SIZE * PSC + 1.3 - P.eye) * Math.min(1, dt); P.yaw = a; P.pitch += (.05 - P.pitch) * Math.min(1, dt * 2); }
   camera.position.set(P.x, P.eye + groundY(P.x, P.z) * 0, P.z);
   camera.rotation.set(P.pitch, P.yaw, 0, 'YXZ');
   if (stun) camera.rotation.z += Math.sin(t * 9) * .08 * stun;
@@ -1870,7 +1892,7 @@ function step(now) {
   if (quality.auto && !quality.checked && state === 'play' && !window.__wpTest) { quality.frames++; quality.time += dt; if (quality.time > 6) { quality.checked = true; if (quality.frames / quality.time < 30) setQuality(false); } }
 }
 
-window.__wp = { sim(secs, fn, render = false) { let t = 0; const r = composer.render; if (!render) composer.render = () => {}; const rr = renderer.render; if (!render) renderer.render = () => {}; try { while (t < secs) { fn && fn(t); last = performance.now() - 1000 / 60; step(performance.now()); t += 1 / 60; } } finally { composer.render = r; renderer.render = rr; } }, HROLL, ARM, SHOULDER, get state() { return state; }, set state(v) { state = v; }, P, mouse, onEvent, onReset, newRun, popLayer, tearBlob, tearLine, hitPresent, outer, inner, giveTool, spinWheel, rewrap, win, shootingStar, camera, scene, renderer, get left() { return left; }, set left(v) { setLeft(v); }, get tool() { return tool; }, TOOLS, FACES, LAYER_CELLS, POP_AT, updateTearing, setQuality, quality, PAPER, setPaper, getPaper };
+window.__wp = { get locked() { return locked; }, set locked(v) { locked = v; }, get PSC() { return PSC; }, sim(secs, fn, render = false) { let t = 0; const r = composer.render; if (!render) composer.render = () => {}; const rr = renderer.render; if (!render) renderer.render = () => {}; try { while (t < secs) { fn && fn(t); last = performance.now() - 1000 / 60; step(performance.now()); t += 1 / 60; } } finally { composer.render = r; renderer.render = rr; } }, HROLL, ARM, SHOULDER, get state() { return state; }, set state(v) { state = v; }, P, mouse, onEvent, onReset, newRun, popLayer, tearBlob, tearLine, hitPresent, outer, inner, giveTool, spinWheel, rewrap, win, shootingStar, camera, scene, renderer, get left() { return left; }, set left(v) { setLeft(v); }, get tool() { return tool; }, TOOLS, FACES, LAYER_CELLS, POP_AT, updateTearing, setQuality, quality, PAPER, setPaper, getPaper };
 
 const glb = n => new Promise(res => new GLTFLoader().load(`/kq/models/${n}.glb`, g => res(g.scene), undefined, () => res(null)));
 document.fonts.load('40px Lilita').catch(() => {}).finally(() => {
