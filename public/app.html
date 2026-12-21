@@ -2217,7 +2217,7 @@ function renderConnector() {
         <p class="wide" style="margin:0"><b>Smash through a giant piñata's 1,000 layers to what's inside.</b> First person, in a snowy garden at night: a huge pink and purple donkey piñata made of tissue fringe hangs from a rope, and you <b>click (or hold) the left mouse button</b> to swing at it, aiming with the mouse. Walk round it with <b>W A S D</b>. Every hit knocks a patch off the outside layer (the next layer's colours show through). Knock off <b>one whole side</b> of it (a bar under the count fills up) and the layer tears away and the piñata is a little smaller: it shrinks from about 18 metres tall to a normal piñata as the layers go. Bare fists take about 8 punches (a few seconds) a layer, from any distance; better tools are faster and chat's gifts help or hold you up. Every tool swings its own way, and the better the tool, the further the piñata swings. What's inside rattles when you hit it and spills out of the holes near the end (it's different every piñata: candy, gold coins, a giant rubber duck, chickens or a golden trophy). Gifts wrap more layers on, smash layers off for you, slap you, spin the <b>tool wheel</b> (fists, a pool noodle that can't hurt it, a wooden spoon, a rolling pin, a boxing glove, a baseball bat, a katana, a frying pan, a pickaxe, a sledgehammer, a chainsaw, a golden bat, thunder fists) or start the reset: the tape gun wraps every layer back on at 0, unless someone sends the save gift and a shooting star stops it.</p>
         <p class="wide" style="margin:0"><span class="pill" id="pnState">${w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : 'Not open'}</span></p>
         <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="How many layers a new piñata has: any number from 1 to 1,000,000 (the game's title screen has a box for this too)">Layers <input type="number" id="pnHits" min="1" max="1000000" step="1" style="width:100px"></label>
-          <label class="check" style="flex-direction:row;gap:6px" title="What's inside the next piñata. Surprise picks a different one each time, so nobody knows">Inside <select id="pnInside"><option value="surprise">Surprise</option><option value="candy">Candy</option><option value="coins">Gold coins</option><option value="duck">A giant rubber duck</option><option value="chickens">Chickens</option><option value="trophy">A golden trophy</option></select></label>
+          <label class="check" style="flex-direction:row;gap:6px" title="What's inside the next piñata. Surprise picks a different one each time, so nobody knows">Inside <select id="pnInside"><option value="surprise">Surprise</option><option value="puppies">Puppies</option><option value="frogs">Frogs</option><option value="mini">A mini piñata that runs off</option></select></label>
           <label class="check" style="flex-direction:row"><input type="checkbox" id="pnClock" checked> Show the clock</label>
           <label class="check" style="flex-direction:row" title="The view shakes when you hit hard and when you're slapped"><input type="checkbox" id="pnShake" checked> Camera shake</label>
           <button class="small ghost danger" id="pnFull" title="Every layer back: the piñata is wrapped back up" style="margin-left:auto">All layers back</button></div>
@@ -2729,17 +2729,17 @@ const WP_WHEEL_KINDS = {
 };
 // What's in the Piñata?'s tool wheel: each slice is a tool
 const PN_WHEEL_KINDS = {
-  fists: { label: 'Fists', tip: 'About 8 punches a layer', col: '#ffb27a' },
+  fists: { label: 'Fists', tip: 'The slowest, about 10 punches a layer', col: '#ffb27a' },
   noodle: { label: 'Pool noodle', tip: "Can't hurt it (until the next tool)", col: '#ff4a4a' },
-  spoon: { label: 'Wooden spoon', tip: 'Quick taps, about 16 a layer', col: '#a86f00' },
-  carrot: { label: 'Carrot', tip: 'Stabs, about 11 a layer', col: '#ff7a1a' },
-  pin: { label: 'Rolling pin', tip: 'Chops down, about 5 a layer', col: '#c99a62' },
+  spoon: { label: 'Wooden spoon', tip: 'Quick taps, about 12 a layer', col: '#a86f00' },
+  carrot: { label: 'Carrot', tip: 'Stabs, about 6 a layer', col: '#ff7a1a' },
+  pin: { label: 'Rolling pin', tip: 'Chops down, about 3 a layer', col: '#c99a62' },
   glove: { label: 'Boxing glove', tip: 'Fast punches, about 8 a layer', col: '#d4111c' },
-  bat: { label: 'Baseball bat', tip: 'Big swings, about 4 a layer', col: '#2f8dff' },
-  katana: { label: 'Katana', tip: 'Fast slashes, long cuts, about 8 a layer', col: '#9fb4c8' },
-  pan: { label: 'Frying pan', tip: 'BONG, about 4 a layer', col: '#7b8494' },
-  pickaxe: { label: 'Pickaxe', tip: 'Slow, about 3 a layer', col: '#5a6068' },
-  hammer: { label: 'Sledgehammer', tip: 'Very slow, about 3 a layer', col: '#8b5cff' },
+  bat: { label: 'Baseball bat', tip: 'Big swings, about 2 a layer', col: '#2f8dff' },
+  katana: { label: 'Katana', tip: 'Fast slashes, long cuts, about 6 a layer', col: '#9fb4c8' },
+  pan: { label: 'Frying pan', tip: 'BONG, about 2 a layer', col: '#7b8494' },
+  pickaxe: { label: 'Pickaxe', tip: 'Sticks in, about 1 a layer', col: '#5a6068' },
+  hammer: { label: 'Sledgehammer', tip: '2 layers a slam', col: '#8b5cff' },
   chainsaw: { label: 'Chainsaw', tip: 'Hold and sweep it across the side', col: '#ff6a12' },
   gold: { label: 'Golden bat', tip: 'Fast, about 1 a layer', col: '#ffbf1a' },
   hero: { label: 'Thunder fists', tip: 'Very fast, about 2 punches a layer', col: '#e04ab4' },

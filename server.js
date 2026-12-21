@@ -631,7 +631,7 @@ function pnSlices(a) {
     return a.slices.filter(x => x && (PN_TOOLS.includes(x.kind) || x.kind === 'text')).slice(0, 16).map(x => x.kind === 'text' ? { kind: 'text', text: String(x.text || '').slice(0, 40) || 'Nothing' } : { kind: x.kind });
 }
 // what can be inside (a different one each piñata, unless you pick one)
-const PN_INSIDE = ['candy', 'coins', 'duck', 'chickens', 'trophy'];
+const PN_INSIDE = ['puppies', 'frogs', 'mini'];
 const PN_FILE = path.join(DATA, 'pinata.json');
 function pnCover() {
     try {
@@ -2800,7 +2800,7 @@ const routes = {
         const avs = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 40).filter(([, v]) => typeof v === 'string' && /^https?:\/\//.test(v)).map(([k, v]) => [String(k).slice(0, 60), v.slice(0, 600)]));
         const total = Math.round(n(b.total, 1, 1e6, 1000));
         writeJson(PN_FILE, { left: Math.round(n(b.left, 0, 1e7, total)), total, time: n(b.time, 0, 1e7, 0), hits: Math.round(n(b.hits, 0, 1e9, 0)), taped: Math.round(n(b.taped, 0, 1e9, 0)),
-            inside: PN_INSIDE.includes(b.inside) ? b.inside : 'candy', tool: PN_TOOLS.includes(b.tool) ? b.tool : 'fists', running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), avatars: avs(b.avatars), at: Date.now() });
+            inside: PN_INSIDE.includes(b.inside) ? b.inside : 'puppies', tool: PN_TOOLS.includes(b.tool) ? b.tool : 'fists', running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), avatars: avs(b.avatars), at: Date.now() });
         return { ok: true };
     },
     'POST /api/pn/hello': b => {
