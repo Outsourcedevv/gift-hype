@@ -2038,9 +2038,9 @@ function updateNoodle(dt) {
 // how big a patch each hit knocks off the outside layer (piñata space), how long a cut is, and the tools that take
 // whole layers at once. A layer comes off when one side of it is knocked off.
 const BITE = {
-  fists: { bite: .72, hpl: 22 }, spoon: { bite: .53, hpl: 40 }, carrot: { bite: .62, hpl: 30 }, pin: { bite: .97, hpl: 13 }, glove: { bite: .75, hpl: 20 },
-  bat: { bite: 1.19, hpl: 9 }, katana: { bite: .52, hpl: 15, slit: 2.6 }, pan: { bite: 1.08, hpl: 11 }, pickaxe: { bite: 1.3, hpl: 8 }, hammer: { bite: 1.92, hpl: 5 },
-  chainsaw: { bite: 1.25 }, gold: { bite: 2.55, hpl: 3 }, hero: { bite: 1.88, hpl: 4 }, meteor: { bite: 3, layers: 3 }, noodle: { bite: 0 },
+  fists: { bite: 1.07, hpl: 7 }, spoon: { bite: .78, hpl: 14 }, carrot: { bite: .92, hpl: 11 }, pin: { bite: 1.44, hpl: 5 }, glove: { bite: 1.11, hpl: 8 },
+  bat: { bite: 1.76, hpl: 3 }, katana: { bite: .77, hpl: 9, slit: 2.6 }, pan: { bite: 1.6, hpl: 4 }, pickaxe: { bite: 1.92, hpl: 3 }, hammer: { bite: 2.84, hpl: 2 },
+  chainsaw: { bite: 2.2 }, gold: { bite: 3.77, hpl: 2 }, hero: { bite: 2.78, hpl: 2 }, meteor: { bite: 3, layers: 3 }, noodle: { bite: 0 },
 };
 for (const [k, v] of Object.entries(BITE)) if (TOOLS[k]) Object.assign(TOOLS[k], v);
 
