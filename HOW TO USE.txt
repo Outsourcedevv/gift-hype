@@ -220,13 +220,13 @@ WHAT'S IN THE PIÑATA? (Unbound's own piñata)
   Q E turn, the mouse wheel moves your eyes up and down. The snowman's carrot can be taken. M sound, Esc
   menu.
   THE LAYERS: every hit knocks a patch off the outside layer (torn edges, the next layer's colours inside)
-  and fringe off into the snow. Knock off one whole side of it (its left or its right: body, neck, head and
-  legs) and it tears away from where you hit it, a few pieces fly off, and the next layer (a clearly different colour every time: lime, royal blue, sunflower, red and white,
+  and fringe off into the snow. Hit it anywhere, even the same spot: every
+  hit counts the same, and once the layer has taken enough it falls off in pieces and the next layer (a clearly different colour every time: lime, royal blue, sunflower, red and white,
   teal, gold foil, black and pink, rainbow, holographic...)
   is the outside. The piñata gets smaller as the layers go: about 18 metres tall at the start, a normal
   piñata at the end. It swings on its rope when you hit it: the better the tool, the further. Near the
   end it glows through its cracks. A bar under the count shows
-  how much of this layer's side is off.
+  how close this layer is to coming off.
   WHAT'S INSIDE is picked at random every piñata (or set it in the game's settings in Unbound): puppies
   that run round your feet, frogs that hop off into the snow, or a mini piñata on legs that runs off round
   the garden. Nothing of it shows until the last layer breaks.
@@ -235,8 +235,8 @@ WHAT'S IN THE PIÑATA? (Unbound's own piñata)
   TOOLS, each with its own swing: Fists (jab, hook: the slowest, about 10 punches a layer), Wooden spoon (quick taps, about 12), Carrot (stabs, about 6),
   Rolling pin (chops down, about 3), Boxing glove (fast punches, about 8), Baseball bat (round from the right, about 2 a
   layer), Katana (slashes, long cuts, about 6), Frying pan (BONG, about 2), Pickaxe (sticks in, about 1),
-  Sledgehammer (a long wind-up, 2 layers a slam), Chainsaw (hold and sweep it to cut grooves), Golden bat (about 1), Thunder
-  fists (lightning, about 2, very fast), Meteor hammer (raised over your head, it charges and lands with a fiery blast, 3 layers a slam), and the Pool noodle (it bends and can't hurt it, and you're stuck with
+  Sledgehammer (a long wind-up, 2 layers a slam), Chainsaw (hold it to cut grooves), Golden bat (about 1), Thunder
+  fists (lightning, about 2, very fast), Meteor hammer (very fast smashes with a fiery blast, a layer every swing), and the Pool noodle (it bends and can't hurt it, and you're stuck with
   it until chat gives you another tool).
   GIFTS: Wrap on more layers (sheets of fringe fly in and wrap on), Smash layers off (a flurry of hits from
   nowhere), Slap, Spin the tool wheel, Give a tool, Every layer back countdown (THE TAPE GUN IS COMING:

@@ -749,7 +749,7 @@ function layerMat() {
   const u = m.userData.u = {
     uPal: { value: Array.from({ length: 8 }, () => new THREE.Color()) }, uPalN: { value: 1 }, uMetal: { value: 0 }, uIri: { value: 0 },
     uHoles: { value: Array.from({ length: HOLE_N }, () => new THREE.Vector4()) }, uSegs: { value: Array.from({ length: HOLE_N }, () => new THREE.Vector4()) }, uNH: { value: 0 },
-    uDent: { value: new THREE.Vector4() }, uPeel: { value: new THREE.Vector4(0, 0, 0, -1) }, uDentT: { value: 9 }, uFlash: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) }, uWind: { value: 1 }, uPush: { value: 0 },
+    uDent: { value: new THREE.Vector4() }, uPeel: { value: new THREE.Vector4(0, 0, 0, -1) }, uDentT: { value: 9 }, uFlash: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) }, uWind: { value: 1 }, uPush: { value: 0 }, uSkin: { value: 0 },
   };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u); sh.uniforms.uT = LAYER_T;
@@ -757,22 +757,24 @@ function layerMat() {
       float holeD(vec3 p) { float hd = 1e3; for (int i = 0; i < ${HOLE_N}; i++) { if (i >= uNH) break; vec4 h = uHoles[i]; vec3 s = uSegs[i].xyz; vec3 pa = p - h.xyz; float L2 = dot(s, s);
         float k = L2 > 1e-6 ? clamp(dot(pa, s) / L2, 0., 1.) : 0.; hd = min(hd, length(pa - s * k) / h.w); } return hd; }\n`;
     sh.vertexShader = 'attribute vec3 aInfo; varying vec3 vInfo; varying vec3 vOP; uniform vec4 uDent; uniform float uDentT, uT, uWind, uPush;\n' + H + sh.vertexShader
-      .replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z += uPush * gl_Position.w;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        if (uPush > 0.) { float far = uPush * length(modelMatrix[0].xyz); vec4 q = projectionMatrix * vec4(mvPosition.xyz * (1. + far / max(.05, length(mvPosition.xyz))), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vInfo = aInfo; vOP = position;
         { float hd = holeD(position); transformed -= normal * .14 * (1. - smoothstep(.7, 2.4, hd));
           float dd = distance(position, uDent.xyz); transformed -= normal * uDent.w * exp(-dd * dd / 1.4) * exp(-uDentT * 6.5) * cos(uDentT * 34.);
           if (aInfo.y > 0.) transformed += normal * sin(uT * 2.4 + aInfo.z * 40. + position.y * 1.7) * .014 * aInfo.y * aInfo.y * uWind; }`);
-    sh.fragmentShader = 'varying vec3 vInfo; varying vec3 vOP; uniform vec4 uPeel; uniform vec3 uPal[8]; uniform int uPalN; uniform float uMetal, uIri, uFlash; uniform vec3 uGlow;\n' + H + GLSL_NOISE + sh.fragmentShader
+    sh.fragmentShader = 'varying vec3 vInfo; varying vec3 vOP; uniform vec4 uPeel; uniform vec3 uPal[8]; uniform int uPalN; uniform float uSkin; uniform float uMetal, uIri, uFlash; uniform vec3 uGlow;\n' + H + GLSL_NOISE + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         float hd = holeD(vOP), jag = .6 + .5 * fb(vOP.xy * 6. + vOP.z * 4.3) + .3 * fb(vOP.yz * 17. + vOP.x * 9.);
         if (hd < jag) discard;
+        if (uSkin > .5 && vInfo.y < 0. && !gl_FrontFacing) discard;   // never the far wall's inside: the next layer is there
         float rimK = 1. - smoothstep(jag, jag + .2, hd);
         if (uPeel.w > 0.) { float pd = distance(vOP, uPeel.xyz) - uPeel.w + (fb(vOP.xy * 2.6 + vOP.z * 1.9) - .5) * 1.4; if (pd < 0.) discard; rimK = max(rimK, 1. - smoothstep(0., .14, pd)); }
         float cz = 1. - smoothstep(jag, 2.7, hd);
         float cn = fb(vOP.xz * 5.5 + vOP.y * 3.7 + 3.), crack = (1. - smoothstep(.0, .045, abs(cn - .5))) * cz;
         float band = vInfo.x, f = vInfo.y, rn = vInfo.z;
-        int k = int(mod(max(band, 0.), float(uPalN))); vec3 pc = uPal[0];
+        int k = int(max(band, 0.) + .5) % uPalN; vec3 pc = uPal[0];
         for (int i = 0; i < 8; i++) { if (i == k) pc = uPal[i]; }
         if (band < -1.) pc = uPal[0] * .2 + vec3(.04, .02, .05);
         float shade = f < 0. ? .38 : mix(.5, 1.1, smoothstep(0., .6, f)) * (1. + (rn - .5) * .16) * (1. - .09 * smoothstep(.6, 1., sin(f * 55. + rn * 30.)));
@@ -800,8 +802,10 @@ function setPaper(m, paper) {
 // the outside layer, and the one under it (seen through the holes)
 const outerMat = layerMat(), innerMat = layerMat();
 const outer = new THREE.Mesh(DONKEY_GEO, outerMat); outer.castShadow = true; outer.receiveShadow = true; donkey.add(outer);
-const inner = new THREE.Mesh(DONKEY_GEO, innerMat); inner.scale.setScalar(.985); inner.receiveShadow = false; donkey.add(inner);
-innerMat.userData.u.uPush.value = .0009;   // drawn just behind the outside layer: it only shows through the holes
+const inner = new THREE.Mesh(DONKEY_GEO, innerMat); inner.receiveShadow = false; donkey.add(inner);
+// the same size as the outside layer but always a hand's depth behind it, however far away you stand (the piñata's own
+// space): it only shows through the holes, and it's solid there
+innerMat.userData.u.uPush.value = .2;
 
 // what you aim at: plain shapes a little bigger than the shells (the fringe sits on top)
 const proxy = new THREE.Group(); donkey.add(proxy);
@@ -905,7 +909,7 @@ let holes = [];   // { p: Vector3 (piñata space), s: a cut's length and way, r 
 function syncHoles() {
   const u = outerMat.userData.u, n = Math.min(HOLE_N, holes.length);
   for (let i = 0; i < n; i++) { const h = holes[holes.length - n + i]; u.uHoles.value[i].set(h.p.x, h.p.y, h.p.z, h.r); u.uSegs.value[i].set(h.s.x, h.s.y, h.s.z, 0); }
-  u.uNH.value = n; inner.visible = n > 0 && left > 1;
+  u.uNH.value = n; inner.visible = n > 0; u.uSkin.value = 1;
 }
 function addHole(p, r, seg = null) { holes.push({ p: p.clone(), s: seg ? seg.clone() : new THREE.Vector3(), r }); if (holes.length > HOLE_N) holes.shift(); syncHoles(); }
 // a chainsaw cut follows the blade: it grows while it goes the same way, and a turn starts a new piece where the last ended
@@ -1409,9 +1413,10 @@ const layerNo = () => total - left;   // layers broken so far (the outside layer
 const fracNow = () => total > 0 ? clamp((total - left) / total, 0, 1) : 0;
 
 // the layers you can see: the outside one's paper, the one under it, and the size
+const CARD = { c: [0x9a7448, 0x8a663c, 0xa58052] };
 function refreshLayers() {
-  setPaper(outerMat, paperFor(layerNo())); setPaper(innerMat, paperFor(layerNo() + 1));
-  inner.visible = left > 1 && holes.length > 0; shownT = sizeFor(left);
+  setPaper(outerMat, paperFor(layerNo())); setPaper(innerMat, left > 1 ? paperFor(layerNo() + 1) : CARD);   // under the last layer it's bare cardboard
+  inner.visible = holes.length > 0; shownT = sizeFor(left);
   const g = INSIDE[inside].glow, k = left <= 30 ? (1 - left / 30) * .7 : 0;
   outerMat.userData.u.uGlow.value.copy(g).multiplyScalar(k); innerMat.userData.u.uGlow.value.copy(g).multiplyScalar(k);
 }
@@ -1438,25 +1443,7 @@ function aim() {
   return { point: r.point, dist: r.distance, normal: n, part: r.object.userData.part };
 }
 
-// ---------- how much of the outside layer is knocked off, side by side ----------
-// points spread over its skin (body, neck, head and the outsides of its legs), weighted by the skin they stand for;
-// each belongs to one side, the left or the right. Bits too high to reach are left out.
-const COVER_NEED = .8;
-const COVER = [[], []];
-{ const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), w = new THREE.Vector3();
-  for (const Pt of PARTS) {
-    const leg = Pt.name.startsWith('leg'); if (!leg && !['body', 'neck', 'head'].includes(Pt.name)) continue;
-    const NT = leg ? 10 : Pt.name === 'body' ? 30 : 16, NS = leg ? 24 : Pt.name === 'body' ? 80 : 40;
-    for (let i = 0; i < NT; i++) for (let j = 0; j < NS; j++) {
-      const t = (i + .5) / NT, th = (j + .5) / NS * Math.PI * 2;
-      surf(Pt, t, th, p); surfN(Pt, t, th, n);
-      if (Math.abs(n.z) < .2) continue;   // the top, the belly and the ends belong to neither side
-      if (leg && n.z * Pt.a.z <= 0) continue;   // the inside of a leg faces the other legs
-      const dt = surf(Pt, Math.min(1, t + .01), th, q).sub(p).divideScalar(.01), dth = surf(Pt, t, th + .01, w).sub(p).divideScalar(.01);
-      const a = dt.cross(dth).length() / (NT * NS) * Math.PI * 2;
-      if (a > 1e-6) COVER[n.z > 0 ? 0 : 1].push({ p: p.clone(), a });
-    }
-  } }
+// ---------- how much damage the outside layer has taken ----------
 const _cv = new THREE.Vector3();
 function holeDist(p) {
   let hd = 1e3;
@@ -1468,16 +1455,8 @@ function showCover() {
   let b = document.getElementById('coverBar');
   if (!b) { const st = document.createElement('style'); st.textContent = '#coverBar{width:min(260px,60%);height:12px;margin:6px auto 0;border-radius:8px;background:rgba(20,6,30,.55);box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),0 2px 6px rgba(0,0,0,.35);overflow:hidden}#coverBar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#ff6ad5,#b04dff);transition:width .18s ease-out}#coverBar.full i{background:linear-gradient(90deg,#fff3a8,#ffbf1a)}';
     document.head.append(st); b = document.createElement('div'); b.id = 'coverBar'; b.innerHTML = '<i></i>'; document.getElementById('num').parentElement.after(b); }
-  const f = clamp(layerDmg / COVER_NEED, 0, 1); b.firstChild.style.width = (f * 100).toFixed(1) + '%'; b.classList.toggle('full', f > .85);
+  const f = clamp(layerDmg, 0, 1); b.firstChild.style.width = (f * 100).toFixed(1) + '%'; b.classList.toggle('full', f > .85);
 }
-function coverOf(side, T) {
-  donkey.updateMatrixWorld();
-  const top = Math.max(P.eye, 2.3) + reachOf(T || TOOLS[tool]) * .8;   // what you can reach from where you stand
-  let all = 0, off = 0;
-  for (const c of COVER[side]) { if (_cv.copy(c.p).applyMatrix4(donkey.matrixWorld).y > top) continue; all += c.a; if (holeDist(c.p) < .9) off += c.a; }
-  return all > 0 ? off / all : 1;
-}
-
 // ---------- a hit lands ----------
 const _hl = new THREE.Vector3();
 // the way a tool pushes it: forward (punches, chops) or across (bat swings go right to left)
@@ -1498,20 +1477,25 @@ function hitAt(h, T, auto = false) {
   spawnBits(h.point, 4 + Math.min(34, Math.round(T.push * 2.4)), .8 + T.push * .08, null, dir);
   if (!auto) landed++;
   if (!T.dmg) { if (!hintShown.noodle || performance.now() - hintShown.noodle > 5000) { hint("The pool noodle can't break it!", '#ffd23a'); hintShown.noodle = performance.now(); } return; }
-  // the hit knocks a patch off the outside layer; once one whole side of it is knocked off, the layer comes away
+  // the hit knocks a patch off the outside layer; every hit counts the same wherever it lands, and once the
+  // layer has taken enough it comes away
   let broke = 0;
   const bite = (T.bite || .5) * (left < 40 ? 1.15 : 1);
   if (T.cut === 'groove') growCut(pl, bite);
   else if (T.cut === 'slash') { const sd = slashDir().multiplyScalar(T.slit || 2); addHole(pl.clone().addScaledVector(sd, -.5), bite, sd); }
-  else addHole(pl.clone().add(V3(rnd(-.06, .06), rnd(-.06, .06), rnd(-.06, .06))), bite * rnd(.92, 1.08));
-  const side = pl.z >= 0 ? 0 : 1;
-  layerDmg = coverOf(side, T);
+  else {
+    // hitting the same spot again tears that patch wider
+    let near = null, nd = bite * .55; for (const q of holes) { const d = q.p.distanceTo(pl); if (!q.groove && q.s.lengthSq() < 1e-6 && d < nd) { nd = d; near = q; } }
+    if (near) { near.p.lerp(pl, .3); near.r = Math.min(3, Math.hypot(near.r, bite * .6)); syncHoles(); }
+    else addHole(pl.clone().add(V3(rnd(-.06, .06), rnd(-.06, .06), rnd(-.06, .06))), bite * rnd(.92, 1.08));
+  }
+  layerDmg += 1 / (T.hpl || 1);
   const whole = T.layers || 0;
-  if (layerDmg >= COVER_NEED || holes.length >= HOLE_N || whole) {
+  if (layerDmg > .999 || whole) {
     for (let k = 0; k < Math.max(1, whole) && left > 0; k++) {
       // this layer is done: it cracks off in pieces, and the next one is the outside
       if (!broke) crackOff(paperFor(layerNo()), holes, h.point, dir, 1 + T.push * .5, false);
-      spawnBits(h.point, broke ? 14 : 22, 1.6, paperFor(layerNo()), dir);
+      if (broke < 10) spawnBits(h.point, broke ? 14 : 22, 1.6, paperFor(layerNo()), dir);
       broke++; left--; layerDmg = 0; holes = []; syncHoles();
     }
   }
@@ -1622,7 +1606,7 @@ function runHits() {
       const c = pinataCenter(_v2), from = camera.position.clone().add(V3(rnd(-2, 2), rnd(-1, 2), rnd(-2, 2)));
       ray.set(from, c.clone().add(V3(rnd(-3, 3), rnd(-1.5, 1.5), rnd(-1, 1)).multiplyScalar(shown)).sub(from).normalize());
       const r = ray.intersectObjects(proxy.children, false)[0];
-      const fake = { dmg, push: 2 + Math.min(6, dmg * .3), snd: 'smash', holeR: 1.2 };
+      const fake = { dmg, layers: dmg, push: 2 + Math.min(6, dmg * .3), snd: 'smash', holeR: 1.2 };
       if (r) { const n = r.face.normal.clone().transformDirection(r.object.matrixWorld); if (n.dot(ray.ray.direction) > 0) n.negate(); hitAt({ point: r.point, dist: r.distance, normal: n }, fake, true); }
       else { layerDmg = 0; holes = []; syncHoles(); setLeft(left - dmg, 'down'); if (left <= 0) { win(); hitBusy = false; return; } }
       setTimeout(one, clamp(900 / shownN, 80, 230));
@@ -1860,8 +1844,8 @@ const SWING = {
   chop: [k(0, SHLD), k(.3, [.22, .04, -.28, 0, .6, .8]), k(.45, [.16, -.03, -.42, -.05, .78, -.62]), k(.52, [.1, -.2, -.45, -.22, .4, -.89]), k(.66, [.1, -.3, -.45, -.05, -.2, -.98]), k(1, SHLD)],
   // a sledgehammer: a long wind-up behind your head, a slam, a slow lift
   slam: [k(0, SHLD), k(.36, [.3, .12, -.16, .2, .5, .85]), k(.5, [.18, 0, -.42, 0, .8, -.6]), k(.56, [.08, -.22, -.48, -.15, .38, -.91]), k(.74, [.08, -.27, -.48, -.1, .15, -.98]), k(1, SHLD)],
-  // the meteor hammer: raised high behind you, held there while it charges and glows, then brought down
-  meteor: [k(0, SHLD), k(.32, [.26, .06, -.22, .1, .66, .74]), k(.5, [.28, .09, -.2, .13, .6, .79]), k(.6, [.16, .02, -.42, 0, .8, -.6]), k(.65, [.08, -.22, -.48, -.15, .38, -.91]), k(.82, [.08, -.28, -.48, -.1, .12, -.99]), k(1, SHLD)],
+  // the meteor hammer: whipped up over your shoulder and straight back down (every other swing comes round from the side)
+  meteor: [k(0, SHLD), k(.2, [.27, .04, -.24, .1, .66, .74]), k(.38, [.18, .02, -.42, 0, .8, -.6]), k(.5, [.08, -.2, -.48, -.15, .38, -.91]), k(.66, [.08, -.28, -.48, -.1, .12, -.99]), k(1, SHLD)],
   // a pickaxe: up, down, it sticks in for a moment, then you pull it out
   pick: [k(0, SHLD), k(.34, [.28, .1, -.2, .15, .5, .85]), k(.48, [.14, -.02, -.44, 0, .78, -.62]), k(.55, [.08, -.21, -.48, -.18, .36, -.91]), k(.72, [.08, -.21, -.48, -.18, .36, -.91]), k(.82, [.16, -.1, -.4, 0, .7, -.7]), k(1, SHLD)],
   // quick taps from the wrist
@@ -1894,7 +1878,7 @@ const TOOLS = {
   chainsaw: { gripR: .0145, gripAt: [0, .01, -.028], name: 'CHAINSAW', dmg: .45, rate: .12, push: .35, reach: 3.7, hold: true, icon: 'chainsaw', snd: 'sawBite', cut: 'groove' },
   gold: { gripR: .0152, name: 'GOLDEN BAT', dmg: 2.2, rate: .5, hit: .5, push: 6.5, reach: 4.6, swing: ['bat'], icon: 'gold', snd: 'gold', dir: 'left', stop: .07, holeR: 1.2, god: true },
   hero: { name: 'THUNDER FISTS', dmg: 2.6, rate: .28, hit: .42, push: 5, reach: 6, swing: ['jab', 'hook'], icon: 'hero', snd: 'hero', hand: 3, bare: true, stop: .04, holeR: 1.2, god: true },
-  meteor: { gripR: .0182, gripAt: [0, .02, 0], name: 'METEOR HAMMER', dmg: 7, rate: 1.7, hit: .65, push: 12, reach: 4.8, swing: ['meteor'], icon: 'meteor', snd: 'meteor', stop: .18, holeR: 1.8, god: true },
+  meteor: { gripR: .0182, gripAt: [0, .02, 0], name: 'METEOR HAMMER', dmg: 2.2, rate: .52, hit: .5, push: 7.5, reach: 4.8, swing: ['meteor', 'bat'], icon: 'meteor', snd: 'meteor', stop: .05, holeR: 1.8, god: true },
 };
 // the trail each tool leaves when it swings: two points on the tool (tip, and further in), its colour and how bright
 const TRAIL = {
@@ -1961,7 +1945,6 @@ function startSwing() {
   const T = TOOLS[tool]; if (T.hold) return;
   swing.on = true; swing.t = 0; swing.dur = T.rate; swing.hit = false; swing.v = (swing.v + 1) % T.swing.length; swing.name = T.swing[swing.v];
   setTimeout(() => SND.swoosh(T.push > 8 ? 2 : T.push > 4 ? 1.5 : T.dmg ? 1 : .7, T.rate), Math.max(0, T.rate * (T.hit - .14) * 1000));
-  if (tool === 'meteor') setTimeout(() => { if (tool === 'meteor' && swing.on) SND.charge(); }, T.rate * .3 * 1000);
 }
 let sawK = 0, sawTick = 0, sawing = false;
 function updateHitting(dt) {
@@ -2052,8 +2035,6 @@ function poseHand(dt, now) {
   const walk = Math.min(1, Math.hypot(P.vx, P.vz) / 3); _hp.x += Math.sin(now / 170) * .008 * walk; _hp.y += Math.abs(Math.cos(now / 170)) * .01 * walk;
   if (p < 0) { _hp.y += Math.sin(now / 600) * .004; _hd.x += Math.sin(now / 900) * .015; }
   if (T.hold && sawK > .05) { _hp.x += (Math.random() - .5) * .006 * sawK; _hp.y += (Math.random() - .5) * .006 * sawK; }
-  // the meteor hammer shakes in your hands while it charges over your head
-  if (tool === 'meteor' && p > .3 && p < .6) { const c = (p - .3) / .3; _hp.x += (Math.random() - .5) * .012 * c; _hp.y += (Math.random() - .5) * .012 * c; }
   if (stun) { _hp.set(.25, -.4, -.35); _hd.set(.3, .8, .3).normalize(); }
   // the spring: stiff while swinging (it follows the swing closely, with weight), softer at rest; frozen in a hit-stop
   const sdt = hitStop > 0 ? 0 : dt, w = p >= 0 || T.hold ? 38 : equip.t < 1 ? 15 : 20, z = p >= 0 ? .72 : .62;
@@ -2172,9 +2153,9 @@ function hitFx(h, T, broke) {
   }
   if (tool === 'hero') { flashScreen('#9fd8ff', .3, 120); toolFx.ringAt(h, 0x7fc8ff, 1); }
   if (tool === 'meteor') {
-    for (let i = 0; i < 80; i++) { const d = rndDir().addScaledVector(h.normal, .9).normalize(); fxp(at, d.multiplyScalar(rnd(3, 11)), i % 4 ? [1, rnd(.3, .6), .08] : [1, .9, .5], rnd(.04, .1), rnd(.6, 1.4), 7, 1.2); }
-    burstPuff(h.point, 40, 0xff8030, 6); shockwave(0xff7a20); flashScreen('#ffa040', .5, 260); toolFx.ringAt(h, 0xff7020, 2.2);
-    fxLight.color.set(0xff7a30); fxLight.position.copy(h.point).addScaledVector(h.normal, 1); fxLight.intensity = 90; setTimeout(() => { if (state === 'play') fxLight.intensity = 0; }, 160);
+    for (let i = 0; i < 45; i++) { const d = rndDir().addScaledVector(h.normal, .9).normalize(); fxp(at, d.multiplyScalar(rnd(3, 11)), i % 4 ? [1, rnd(.3, .6), .08] : [1, .9, .5], rnd(.04, .1), rnd(.6, 1.4), 7, 1.2); }
+    burstPuff(h.point, 22, 0xff8030, 5); flashScreen('#ffa040', .16, 160); toolFx.ringAt(h, 0xff7020, 1.8);
+    fxLight.color.set(0xff7a30); fxLight.position.copy(h.point).addScaledVector(h.normal, 1); fxLight.intensity = 45; setTimeout(() => { if (state === 'play') fxLight.intensity = 0; }, 160);
   }
 }
 
@@ -2229,11 +2210,11 @@ const toolFx = (() => {
       tGeo.attributes.position.needsUpdate = true; tGeo.attributes.alpha.needsUpdate = true; trail.visible = hist.length > 1;
       // god tools: the glow breathes, and they shed sparks, embers or crackle while you hold them
       const tm = toolMesh[tool];
-      if (tm && tm.userData.glow) { const gm = tm.userData.glow; gm.uniforms.t.value = t; gm.uniforms.k.value = (tool === 'meteor' ? 1.4 + (p > .3 && p < .66 ? (p - .3) / .36 * 2.2 : 0) : 1.1) * (equip.t < 1 && equip.god ? 1 + 3 * (1 - equip.t) : 1); }
+      if (tm && tm.userData.glow) { const gm = tm.userData.glow; gm.uniforms.t.value = t; gm.uniforms.k.value = (tool === 'meteor' ? 1.4 + (p > .1 && p < .55 ? (p - .1) / .45 * 2.2 : 0) : 1.1) * (equip.t < 1 && equip.god ? 1 + 3 * (1 - equip.t) : 1); }
       const live = state === 'play' && tm && ARM.g && tm.visible;
       if (live && tool === 'gold') { ARM.g.updateMatrixWorld(true);
         for (let s = 0; s < 2; s++) if (Math.random() < .55) { const y = rnd(.22, .69), a = rnd(Math.PI * 2), r = .035; _w.set(Math.cos(a) * r, y, Math.sin(a) * r).applyMatrix4(tm.matrixWorld); fxp(_w, rndDir().multiplyScalar(.15).add(_e.set(0, .25, 0)), Math.random() < .3 ? [1, 1, .85] : [1, .75, .25], rnd(.006, .014), rnd(.4, .8), -.2, .5); } }
-      if (live && tool === 'meteor') { ARM.g.updateMatrixWorld(true); const hot = p > .3 && p < .66 ? 3 : 1;
+      if (live && tool === 'meteor') { ARM.g.updateMatrixWorld(true); const hot = p > .1 && p < .6 ? 3 : 1;
         for (let s = 0; s < hot * 2; s++) if (Math.random() < .7) { _w.set(rnd(-.08, .08), .74 + rnd(-.08, .08), rnd(-.19, .19)).applyMatrix4(tm.matrixWorld); fxp(_w, _e.set(rnd(-.15, .15), rnd(.4, 1), rnd(-.15, .15)), Math.random() < .25 ? [1, .85, .4] : [1, rnd(.25, .5), .05], rnd(.008, .02), rnd(.35, .8), -.4, .8); } }
       if (state === 'play' && ARM.g && tool === 'hero' && Math.random() < (p >= 0 && p < T.hit ? .9 : .4)) {
         const a = fistAt(new THREE.Vector3(), rnd(-.05, .05), rnd(-.04, .05), rnd(-.1, .02)), b = a.clone().add(rndDir().multiplyScalar(rnd(.05, .12)));
@@ -2290,11 +2271,11 @@ function updateNoodle(dt) {
 }
 
 // how big a patch each hit knocks off the outside layer (piñata space), how long a cut is, and the tools that take
-// whole layers at once. A layer comes off when one side of it is knocked off.
+// whole layers at once. hpl: how many hits a layer takes, wherever they land.
 const BITE = {
   fists: { bite: 1.23, hpl: 10 }, spoon: { bite: 1.06, hpl: 12 }, carrot: { bite: 1.69, hpl: 6 }, glove: { bite: 1.42, hpl: 8 }, katana: { bite: 1.15, hpl: 6, slit: 2.6 },
-  pin: { bite: 2.4, hpl: 3 }, bat: { bite: 2.77, hpl: 2 }, pan: { bite: 2.69, hpl: 2 }, pickaxe: { bite: 4.7, hpl: 1 }, hammer: { bite: 3.27, layers: 2 },
-  chainsaw: { bite: 3 }, gold: { bite: 5, hpl: 1 }, hero: { bite: 3.2, hpl: 2 }, meteor: { bite: 3, layers: 3 }, noodle: { bite: 0 },
+  pin: { bite: 1.7, hpl: 3 }, bat: { bite: 1.9, hpl: 2 }, pan: { bite: 1.9, hpl: 2 }, pickaxe: { bite: 1.3, hpl: 1 }, hammer: { bite: 1.7, layers: 2 },
+  chainsaw: { bite: 1.5, hpl: 10 }, gold: { bite: 1.6, hpl: 1 }, hero: { bite: 1.9, hpl: 2 }, meteor: { bite: 1.7, hpl: 1 }, noodle: { bite: 0 },
 };
 for (const [k, v] of Object.entries(BITE)) if (TOOLS[k]) Object.assign(TOOLS[k], v);
 
@@ -2356,7 +2337,7 @@ const ICONS = {
 };
 function toolHud() {
   const T = TOOLS[tool]; $('toolIco').innerHTML = ICONS[T.icon] || ''; $('toolNm').textContent = T.name;
-  $('toolSp').textContent = !T.dmg ? "CAN'T HURT IT" : T.hold ? 'HOLD TO CUT' : T.layers ? `${T.layers} LAYERS A SLAM` : T.hpl ? `ABOUT ${T.hpl} HIT${T.hpl === 1 ? '' : 'S'} A LAYER` : 'KNOCK OFF ONE SIDE'; $('toolSp').hidden = false;
+  $('toolSp').textContent = !T.dmg ? "CAN'T HURT IT" : T.hold ? 'HOLD TO CUT' : T.layers ? `${T.layers} LAYERS A SLAM` : T.hpl ? `ABOUT ${T.hpl} HIT${T.hpl === 1 ? '' : 'S'} A LAYER` : ''; $('toolSp').hidden = false;
   const c = $('toolChip'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop', 'show'); clearTimeout(toolHud.t); toolHud.t = setTimeout(() => c.classList.remove('show'), 3000);
 }
 function giveTool(t, secs = 0, from = null, av = null) {
@@ -3097,7 +3078,7 @@ function step(now) {
   if (quality.auto && !quality.checked && state === 'play' && !window.__pnTest) { quality.frames++; quality.time += dt; if (quality.time > 6) { quality.checked = true; if (quality.frames / quality.time < 30) setQuality(false); } }
 }
 
-window.__pn = { makePuppy, makeFrog, makeMini, get revealed() { return revealed; }, updateReveal, letOut, mode, poseQuad, poseFrog, COVER, coverOf, get holes() { return holes; }, get layerDmg() { return layerDmg; }, THREE, ARM, arms, toolMesh, get state() { return state; }, set state(v) { state = v; }, P, mouse, onEvent, onReset, newRun, win, retape, giveTool, spinWheel, shootingStar, camera, scene, renderer, get left() { return left; }, set left(v) { setLeft(v); }, get tool() { return tool; }, TOOLS, SWING, donkey, SW, aim, hitAt, impact, startSwing, swing, get inside() { return inside; }, set inside(v) { inside = v; refreshLayers(); }, setQuality, quality, outerMat, innerMat, holes: () => holes, get layerDmg() { return layerDmg; }, get shown() { return shown; }, composer, cur, poseHand, CHUNK_SETS,
+window.__pn = { makePuppy, makeFrog, makeMini, get revealed() { return revealed; }, updateReveal, letOut, mode, poseQuad, poseFrog, inner, outer, hitAt, TOOLS, get holes() { return holes; }, get layerDmg() { return layerDmg; }, THREE, ARM, arms, toolMesh, get state() { return state; }, set state(v) { state = v; }, P, mouse, onEvent, onReset, newRun, win, retape, giveTool, spinWheel, shootingStar, camera, scene, renderer, get left() { return left; }, set left(v) { setLeft(v); }, get tool() { return tool; }, TOOLS, SWING, donkey, SW, aim, hitAt, impact, startSwing, swing, get inside() { return inside; }, set inside(v) { inside = v; refreshLayers(); }, setQuality, quality, outerMat, innerMat, holes: () => holes, get layerDmg() { return layerDmg; }, get shown() { return shown; }, composer, cur, poseHand, CHUNK_SETS,
   sim(secs, fn, render = false) { let t = 0; const r = composer.render; if (!render) composer.render = () => {}; const rr = renderer.render; if (!render) renderer.render = () => {}; try { while (t < secs) { fn && fn(t); last = performance.now() - 1000 / 60; step(performance.now()); t += 1 / 60; } } finally { composer.render = r; renderer.render = rr; } } };
 
 const glb = n => new Promise(res => new GLTFLoader().load(`/kq/models/${n}.glb`, g => res(g.scene), undefined, () => res(null)));
@@ -3139,7 +3120,7 @@ Object.assign(SND, {
   katana: () => { burst(.14, 5200, 1.2, .2, 'highpass', 2500); tone(3400, .55, 'sine', .022, 3250); tone(2600, .3, 'sine', .03, 1800); ripSound(.5, .12); thud(150, .3); },
   gold: () => { tone(1080, .05, 'triangle', .22, 720); snap(1.4); thud(95, 1.3); crunch(1); [1568, 2093, 2637, 3136].forEach((f, k) => tone(f, .55, 'triangle', .055, null, .02 + k * .045)); burst(.6, 7000, .6, .04, 'highpass', 4000, .05); },
   hero: () => { burst(.06, 3000, .5, .45, 'highpass'); thud(70, 1.3); tone(200, .2, 'sawtooth', .07, 60); burst(1.1, 160, .5, .32, 'lowpass', 50, .04); crunch(1.1); },
-  meteor: () => { tone(44, .9, 'sine', .6, 24); thud(48, 2.2); burst(1.3, 140, .6, .8, 'lowpass', 45); burst(.4, 900, .6, .3, 'bandpass', 200); crunch(2.2); burst(1.6, 6000, .5, .06, 'highpass', 2500, .1); if (verb) burst(1.4, 260, .6, .25, 'lowpass', 80, 0, verb); },
+  meteor: () => { tone(50, .4, 'sine', .5, 26); thud(50, 1.8); burst(.5, 150, .6, .6, 'lowpass', 45); burst(.25, 900, .6, .28, 'bandpass', 200); crunch(1.7); burst(.5, 6000, .5, .05, 'highpass', 2500, .06); },
   noodle: () => { tone(160, .25, 'sine', .25, 90); burst(.12, 500, .8, .15, 'lowpass'); tone(420, .12, 'sine', .06, 260, .04); },
   sawBite: () => { crunch(.35); burst(.05, 2200, 1.4, .08, 'bandpass'); },
   zap: () => { burst(.2, 5000, .8, .14, 'highpass', 1500); tone(1800, .12, 'sawtooth', .05, 300); },
@@ -3148,8 +3129,6 @@ Object.assign(SND, {
   // each layer in a run rings a note higher, up a scale, so a good run climbs
   chime: (run = 1, n = 0) => { const i = Math.min(14, Math.max(0, (+run || 1) - 1)), f = 523.25 * Math.pow(2, (PENTA[i % 5] + 12 * Math.floor(i / 5)) / 12);
     tone(f, .32, 'triangle', .07, null, .02); tone(f * 2, .22, 'sine', .025, null, .02); if (n > 1) tone(f * 1.5, .3, 'triangle', .05, null, .08); if (verb) tone(f, .5, 'sine', .03, null, .02, verb); },
-  // the meteor hammer hums louder as it charges over your head
-  charge: () => { tone(90, .6, 'sawtooth', .05, 180); burst(.6, 300, 2, .08, 'bandpass', 1400); },
   // a god tool arrives: a bright rising chord and a shimmer
   godTool: name => { const base = name === 'meteor' ? 220 : name === 'hero' ? 330 : 392;
     [1, 1.26, 1.5, 2, 2.52].forEach((m, k) => tone(base * m, .9 - k * .08, 'triangle', .07, null, k * .07)); burst(1, 6000, .6, .06, 'highpass', 3000, .1);
