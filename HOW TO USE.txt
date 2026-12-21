@@ -219,21 +219,22 @@ WHAT'S IN THE PIÑATA? (Unbound's own piñata)
   closer!); while it's huge you can reach further, from underneath. W A S D walk round it (Shift runs),
   Q E turn, the mouse wheel moves your eyes up and down. The snowman's carrot can be taken. M sound, Esc
   menu.
-  THE LAYERS: every hit knocks holes in the outside layer (torn edges, the next layer's colours inside)
-  and fringe off into the snow. When a layer has had enough it tears away from where you hit it, a few
-  pieces fly off, and the next layer (a different paper: pink and purple, foil, rainbow, holographic...)
+  THE LAYERS: every hit knocks a patch off the outside layer (torn edges, the next layer's colours inside)
+  and fringe off into the snow. Knock off one whole side of it (its left or its right: body, neck, head and
+  legs, as high as you can reach) and it tears away from where you hit it, a few pieces fly off, and the next layer (a different paper: pink and purple, foil, rainbow, holographic...)
   is the outside. The piñata gets smaller as the layers go: about 18 metres tall at the start, a normal
   piñata at the end. It swings on its rope when you hit it: the better the tool, the further. Near the
-  end it glows through its cracks and what's inside spills out of the holes.
+  end it glows through its cracks and what's inside spills out of the holes. A bar under the count shows
+  how much of this layer's side is off.
   WHAT'S INSIDE is picked at random every piñata (or set it in the game's settings in Unbound): candy,
   gold coins, a giant rubber duck, chickens or a golden trophy. You can hear it rattle when you hit it.
   The last layer shakes, glows and bursts in slow motion: IT BROKE! shows what was inside, your time,
   hits, layers chat wrapped on, the TOP GRIEFERS and the TOP HELPERS. HANG A NEW ONE (Enter).
-  TOOLS, each with its own swing: Fists (jab, hook: 3 a layer), Wooden spoon (quick taps), Carrot (stabs),
-  Rolling pin (chops down), Boxing glove (fast punches), Baseball bat (round from the right, about 1 a
-  layer), Katana (slashes, long cuts), Frying pan (BONG, about a layer a hit), Pickaxe (sticks in, 1.6),
-  Sledgehammer (a long wind-up, 4 a hit), Chainsaw (hold to cut grooves), Golden bat (2.2), Thunder fists
-  (lightning, 2.6, very fast), Meteor hammer (raised over your head, it charges and lands with a fiery blast, 7 a slam), and the Pool noodle (it bends and can't hurt it: 20 seconds, then your
+  TOOLS, each with its own swing: Fists (jab, hook: about 22 punches a layer), Wooden spoon (quick taps), Carrot (stabs),
+  Rolling pin (chops down), Boxing glove (fast punches), Baseball bat (round from the right, about 9 a
+  layer), Katana (slashes, long cuts), Frying pan (BONG, about 11), Pickaxe (sticks in, about 8),
+  Sledgehammer (a long wind-up, about 5), Chainsaw (hold and sweep it to cut grooves), Golden bat (about 3), Thunder
+  fists (lightning, about 4, very fast), Meteor hammer (raised over your head, it charges and lands with a fiery blast, 3 layers a slam), and the Pool noodle (it bends and can't hurt it: 20 seconds, then your
   fists are back).
   GIFTS: Wrap on more layers (sheets of fringe fly in and wrap on), Smash layers off (a flurry of hits from
   nowhere), Slap, Spin the tool wheel, Give a tool, Every layer back countdown (THE TAPE GUN IS COMING:

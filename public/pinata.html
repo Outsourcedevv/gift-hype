@@ -736,7 +736,7 @@ const CHUNKS = (() => {
 })();
 
 // ---------- the layer material: the paper's colours, the holes, the cracks round them, the dents ----------
-const HOLE_N = 40;
+const HOLE_N = 64;
 const LAYER_T = { value: 0 };
 function layerMat() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, side: THREE.DoubleSide });
@@ -901,10 +901,17 @@ function syncHoles() {
   u.uNH.value = n; inner.visible = n > 0 && left > 1;
 }
 function addHole(p, r, seg = null) { holes.push({ p: p.clone(), s: seg ? seg.clone() : new THREE.Vector3(), r }); if (holes.length > HOLE_N) holes.shift(); syncHoles(); }
-// a chainsaw cut grows: the last cut gets longer if this bit is close to its end
+// a chainsaw cut follows the blade: it grows while it goes the same way, and a turn starts a new piece where the last ended
 function growCut(p, r) {
   const h = holes[holes.length - 1];
-  if (h && h.groove && h.p.clone().add(h.s).distanceTo(p) < r * 2.4 && h.s.length() < 3) { h.s.copy(p).sub(h.p); h.r = Math.max(h.r, r); syncHoles(); return; }
+  if (h && h.groove) {
+    const end = h.p.clone().add(h.s), step = p.clone().sub(end), L = step.length(), sl = h.s.length();
+    if (L < r * .25) return;
+    if (L < r * 2.4) {
+      if (sl < 1e-4 || (step.dot(h.s) / (L * sl) > .93 && sl < 2.2)) { h.s.copy(p).sub(h.p); h.r = Math.max(h.r, r); syncHoles(); return; }
+      addHole(end, r, step); holes[holes.length - 1].groove = true; return;
+    }
+  }
   addHole(p, r); holes[holes.length - 1].groove = true;
 }
 
@@ -1159,7 +1166,7 @@ function setLeft(v, how) {
   el.classList.remove('bump', 'down', 'up'); void el.offsetWidth; el.classList.add('bump'); if (how) el.classList.add(how);
   clearTimeout(setLeft.t); setLeft.t = setTimeout(() => el.classList.remove('down', 'up'), 500);
   const lab = $('lab'), close = left > 0 && left <= Math.max(10, total * .03); lab.textContent = close ? 'About to break!' : 'Layers Left'; lab.classList.toggle('close', close);
-  refreshLayers();
+  refreshLayers(); showCover();
   save();
 }
 
@@ -1174,6 +1181,46 @@ function aim() {
   if (!r) return null;
   const n = r.face ? r.face.normal.clone().transformDirection(r.object.matrixWorld) : V3(0, 1, 0); if (n.dot(ray.ray.direction) > 0) n.negate();
   return { point: r.point, dist: r.distance, normal: n, part: r.object.userData.part };
+}
+
+// ---------- how much of the outside layer is knocked off, side by side ----------
+// points spread over its skin (body, neck, head and the outsides of its legs), weighted by the skin they stand for;
+// each belongs to one side, the left or the right. Bits too high to reach are left out.
+const COVER_NEED = .8;
+const COVER = [[], []];
+{ const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), w = new THREE.Vector3();
+  for (const Pt of PARTS) {
+    const leg = Pt.name.startsWith('leg'); if (!leg && !['body', 'neck', 'head'].includes(Pt.name)) continue;
+    const NT = leg ? 10 : Pt.name === 'body' ? 30 : 16, NS = leg ? 24 : Pt.name === 'body' ? 80 : 40;
+    for (let i = 0; i < NT; i++) for (let j = 0; j < NS; j++) {
+      const t = (i + .5) / NT, th = (j + .5) / NS * Math.PI * 2;
+      surf(Pt, t, th, p); surfN(Pt, t, th, n);
+      if (Math.abs(n.z) < .2) continue;   // the top, the belly and the ends belong to neither side
+      if (leg && n.z * Pt.a.z <= 0) continue;   // the inside of a leg faces the other legs
+      const dt = surf(Pt, Math.min(1, t + .01), th, q).sub(p).divideScalar(.01), dth = surf(Pt, t, th + .01, w).sub(p).divideScalar(.01);
+      const a = dt.cross(dth).length() / (NT * NS) * Math.PI * 2;
+      if (a > 1e-6) COVER[n.z > 0 ? 0 : 1].push({ p: p.clone(), a });
+    }
+  } }
+const _cv = new THREE.Vector3();
+function holeDist(p) {
+  let hd = 1e3;
+  for (const h of holes) { _cv.copy(p).sub(h.p); const L2 = h.s.lengthSq(), k = L2 > 1e-6 ? clamp(_cv.dot(h.s) / L2, 0, 1) : 0; hd = Math.min(hd, _cv.addScaledVector(h.s, -k).length() / h.r); }
+  return hd;
+}
+// the bar under the count: how close this layer is to coming off
+function showCover() {
+  let b = document.getElementById('coverBar');
+  if (!b) { const st = document.createElement('style'); st.textContent = '#coverBar{width:min(260px,60%);height:12px;margin:6px auto 0;border-radius:8px;background:rgba(20,6,30,.55);box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),0 2px 6px rgba(0,0,0,.35);overflow:hidden}#coverBar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#ff6ad5,#b04dff);transition:width .18s ease-out}#coverBar.full i{background:linear-gradient(90deg,#fff3a8,#ffbf1a)}';
+    document.head.append(st); b = document.createElement('div'); b.id = 'coverBar'; b.innerHTML = '<i></i>'; document.getElementById('num').parentElement.after(b); }
+  const f = clamp(layerDmg / COVER_NEED, 0, 1); b.firstChild.style.width = (f * 100).toFixed(1) + '%'; b.classList.toggle('full', f > .85);
+}
+function coverOf(side, T) {
+  donkey.updateMatrixWorld();
+  const top = Math.max(P.eye, 2.3) + reachOf(T || TOOLS[tool]) * .8;   // what you can reach from where you stand
+  let all = 0, off = 0;
+  for (const c of COVER[side]) { if (_cv.copy(c.p).applyMatrix4(donkey.matrixWorld).y > top) continue; all += c.a; if (holeDist(c.p) < .9) off += c.a; }
+  return all > 0 ? off / all : 1;
 }
 
 // ---------- a hit lands ----------
@@ -1196,23 +1243,24 @@ function hitAt(h, T, auto = false) {
   spawnBits(h.point, 4 + Math.min(34, Math.round(T.push * 2.4)), .8 + T.push * .08, null, dir);
   if (!auto) landed++;
   if (!T.dmg) { if (!hintShown.noodle || performance.now() - hintShown.noodle > 5000) { hint("The pool noodle can't break it!", '#ffd23a'); hintShown.noodle = performance.now(); } return; }
-  // the hit goes through the layers: holes in the outside one, and every layer it finishes cracks off
-  let d = T.dmg, broke = 0;
-  const slash = T.cut === 'slash' ? slashDir() : null;
-  while (d > 1e-6 && left > 0) {
-    const need = 1 - layerDmg, use = Math.min(d, need);
-    const r = (T.holeR || 1) * (.18 + .38 * Math.sqrt(Math.min(1, use))) * (left < 40 ? 1.2 : 1);
-    if (T.cut === 'groove') growCut(pl, .2 + .1 * Math.random());
-    else if (slash) addHole(pl.clone().addScaledVector(slash, -.5), r * .42, slash);
-    else addHole(pl.clone().add(V3(rnd(-.08, .08), rnd(-.08, .08), rnd(-.08, .08))), r);
-    layerDmg += use; d -= use;
-    if (layerDmg >= 1 - 1e-6) {
+  // the hit knocks a patch off the outside layer; once one whole side of it is knocked off, the layer comes away
+  let broke = 0;
+  const bite = (T.bite || .5) * (left < 40 ? 1.15 : 1);
+  if (T.cut === 'groove') growCut(pl, bite);
+  else if (T.cut === 'slash') { const sd = slashDir().multiplyScalar(T.slit || 2); addHole(pl.clone().addScaledVector(sd, -.5), bite, sd); }
+  else addHole(pl.clone().add(V3(rnd(-.06, .06), rnd(-.06, .06), rnd(-.06, .06))), bite * rnd(.92, 1.08));
+  const side = pl.z >= 0 ? 0 : 1;
+  layerDmg = coverOf(side, T);
+  const whole = T.layers || 0;
+  if (layerDmg >= COVER_NEED || holes.length >= HOLE_N || whole) {
+    for (let k = 0; k < Math.max(1, whole) && left > 0; k++) {
       // this layer is done: it cracks off in pieces, and the next one is the outside
       if (!broke) { peelOff(paperFor(layerNo()), holes, h.point, T.push); crackOff(paperFor(layerNo()), holes, h.point, dir, 1 + T.push * .5, false, T.push > 5 ? 4 : T.push > 2.5 ? 3 : 2); }
       spawnBits(h.point, broke ? 14 : 22, 1.6, paperFor(layerNo()), dir);
       broke++; left--; layerDmg = 0; holes = []; syncHoles();
     }
   }
+  showCover();
   if (broke) { SND.layer(Math.min(3, broke)); setLeft(left, 'down'); } else save();
   // what's inside rattles, louder near the end, and spills out of the holes at the very end
   SND.rattle(inside, .2 + fracNow() * .9);
@@ -1987,6 +2035,15 @@ function updateNoodle(dt) {
   m.userData.noodle.userData.bend.value.set(noodleBend.x, noodleBend.y);
 }
 
+// how big a patch each hit knocks off the outside layer (piñata space), how long a cut is, and the tools that take
+// whole layers at once. A layer comes off when one side of it is knocked off.
+const BITE = {
+  fists: { bite: .72, hpl: 22 }, spoon: { bite: .53, hpl: 40 }, carrot: { bite: .62, hpl: 30 }, pin: { bite: .97, hpl: 13 }, glove: { bite: .75, hpl: 20 },
+  bat: { bite: 1.19, hpl: 9 }, katana: { bite: .52, hpl: 15, slit: 2.6 }, pan: { bite: 1.08, hpl: 11 }, pickaxe: { bite: 1.3, hpl: 8 }, hammer: { bite: 1.92, hpl: 5 },
+  chainsaw: { bite: 1.25 }, gold: { bite: 2.55, hpl: 3 }, hero: { bite: 1.88, hpl: 4 }, meteor: { bite: 3, layers: 3 }, noodle: { bite: 0 },
+};
+for (const [k, v] of Object.entries(BITE)) if (TOOLS[k]) Object.assign(TOOLS[k], v);
+
 
 // ---- slap: a giant red mitten swings in and smacks you away from the present ----
 const slapQ = []; let slapGap = 0;
@@ -2045,7 +2102,7 @@ const ICONS = {
 };
 function toolHud() {
   const T = TOOLS[tool]; $('toolIco').innerHTML = ICONS[T.icon] || ''; $('toolNm').textContent = T.name;
-  $('toolSp').textContent = !T.dmg ? "CAN'T HURT IT" : T.hold ? 'HOLD TO CUT' : T.dmg >= 1 ? `${+T.dmg.toFixed(1)} LAYER${T.dmg === 1 ? '' : 'S'} A HIT` : `${+(1 / T.dmg).toFixed(1)} HITS A LAYER`; $('toolSp').hidden = false;
+  $('toolSp').textContent = !T.dmg ? "CAN'T HURT IT" : T.hold ? 'HOLD TO CUT' : T.layers ? `${T.layers} LAYERS A SLAM` : T.hpl ? `ABOUT ${T.hpl} HIT${T.hpl === 1 ? '' : 'S'} A LAYER` : 'KNOCK OFF ONE SIDE'; $('toolSp').hidden = false;
   const c = $('toolChip'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop', 'show'); clearTimeout(toolHud.t); toolHud.t = setTimeout(() => c.classList.remove('show'), 3000);
 }
 function giveTool(t, secs = 0, from = null, av = null) {
@@ -2681,7 +2738,7 @@ function step(now) {
   if (quality.auto && !quality.checked && state === 'play' && !window.__pnTest) { quality.frames++; quality.time += dt; if (quality.time > 6) { quality.checked = true; if (quality.frames / quality.time < 30) setQuality(false); } }
 }
 
-window.__pn = { THREE, ARM, arms, toolMesh, get state() { return state; }, set state(v) { state = v; }, P, mouse, onEvent, onReset, newRun, win, retape, giveTool, spinWheel, shootingStar, camera, scene, renderer, get left() { return left; }, set left(v) { setLeft(v); }, get tool() { return tool; }, TOOLS, SWING, donkey, SW, aim, hitAt, impact, startSwing, swing, get inside() { return inside; }, set inside(v) { inside = v; refreshLayers(); }, setQuality, quality, outerMat, innerMat, holes: () => holes, get layerDmg() { return layerDmg; }, get shown() { return shown; }, composer, cur, poseHand, CHUNK_SETS,
+window.__pn = { COVER, coverOf, get holes() { return holes; }, get layerDmg() { return layerDmg; }, THREE, ARM, arms, toolMesh, get state() { return state; }, set state(v) { state = v; }, P, mouse, onEvent, onReset, newRun, win, retape, giveTool, spinWheel, shootingStar, camera, scene, renderer, get left() { return left; }, set left(v) { setLeft(v); }, get tool() { return tool; }, TOOLS, SWING, donkey, SW, aim, hitAt, impact, startSwing, swing, get inside() { return inside; }, set inside(v) { inside = v; refreshLayers(); }, setQuality, quality, outerMat, innerMat, holes: () => holes, get layerDmg() { return layerDmg; }, get shown() { return shown; }, composer, cur, poseHand, CHUNK_SETS,
   sim(secs, fn, render = false) { let t = 0; const r = composer.render; if (!render) composer.render = () => {}; const rr = renderer.render; if (!render) renderer.render = () => {}; try { while (t < secs) { fn && fn(t); last = performance.now() - 1000 / 60; step(performance.now()); t += 1 / 60; } } finally { composer.render = r; renderer.render = rr; } } };
 
 const glb = n => new Promise(res => new GLTFLoader().load(`/kq/models/${n}.glb`, g => res(g.scene), undefined, () => res(null)));
@@ -2729,7 +2786,7 @@ Object.assign(SND, {
   // a layer gives: a crisp paper tear and a pop
   layer: n => { ripSound(1 + n * .35, .2 + n * .04); tone(260, .09, 'sine', .22, 120); burst(.2, 520, .6, .18 + n * .08, 'lowpass'); },
   // each layer in a run rings a note higher, up a scale, so a good run climbs
-  chime: (run, n) => { const i = Math.min(14, Math.max(0, run - 1)), f = 523.25 * Math.pow(2, (PENTA[i % 5] + 12 * Math.floor(i / 5)) / 12);
+  chime: (run = 1, n = 0) => { const i = Math.min(14, Math.max(0, (+run || 1) - 1)), f = 523.25 * Math.pow(2, (PENTA[i % 5] + 12 * Math.floor(i / 5)) / 12);
     tone(f, .32, 'triangle', .07, null, .02); tone(f * 2, .22, 'sine', .025, null, .02); if (n > 1) tone(f * 1.5, .3, 'triangle', .05, null, .08); if (verb) tone(f, .5, 'sine', .03, null, .02, verb); },
   // the meteor hammer hums louder as it charges over your head
   charge: () => { tone(90, .6, 'sawtooth', .05, 180); burst(.6, 300, 2, .08, 'bandpass', 1400); },
@@ -2739,6 +2796,9 @@ Object.assign(SND, {
     if (name === 'meteor') { tone(55, 1.2, 'sine', .4, 40); burst(1.2, 200, .6, .3, 'lowpass', 60); }
     if (name === 'hero') { burst(.5, 3500, .7, .15, 'highpass', 1200, .2); tone(120, .5, 'sawtooth', .05, 60, .2); } },
 });
+
+// a sound must never stop the game: one that fails (a bad number, the audio not ready) is skipped
+for (const k of Object.keys(SND)) { const f = SND[k]; if (typeof f === 'function') SND[k] = (...a) => { try { return f(...a); } catch (e) { console.warn('sound', k, e.message); } }; }
 
 </script>
 </body>

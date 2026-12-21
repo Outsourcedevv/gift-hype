@@ -604,7 +604,7 @@ const makeWpGame = (name = "What's in the Present?") => normalizeGame({ id: newI
 
 // ---------- What's in the Piñata?: smash through a giant piñata's layers (Unbound's own game, public/pinata.html) ----------
 // A giant pink and purple donkey piñata hangs in a snowy garden at night, 1,000 layers of tissue fringe thick (or any
-// number). Every hit knocks holes in the outside layer, a layer that has had enough cracks off, and the piñata gets
+// number). Every hit knocks a patch off the outside layer, a layer with one whole side knocked off cracks off, and the piñata gets
 // smaller as the layers go. What's inside is at the middle, different every piñata. Gifts wrap more layers on, smash
 // layers off for you, slap you, spin the tool wheel (a pool noodle that can't hurt it, a bat, a katana, a chainsaw, a
 // sledgehammer...) or bring the tape gun (every layer back) unless a shooting star saves you.
