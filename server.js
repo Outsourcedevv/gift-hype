@@ -11,6 +11,7 @@
 //   glider     - Sky Glider, Unbound's own flying game: each level is a song, dodge to the beat (public/glider.html)
 //   torch      - Last Torch, Unbound's own runner: down a dark mine before your torch burns out (public/torch.html)
 //   present    - What's in the Present?, Unbound's own game: tear 1,000 layers of wrapping paper off a giant present (public/present.html)
+//   pinata     - What's in the Piñata?, Unbound's own game: smash through a giant piñata's 1,000 layers to what's inside (public/pinata.html)
 //   keys      - key presses sent to whatever window is in front (works in many PC games)
 //   none      - sounds and overlay only
 //
@@ -160,7 +161,7 @@ function normalizeGame(g) {
         // Cover picture on the games screen: '' (none), 'file:<name>' (uploaded, in data/covers)
         // or a link to an official store picture (downloaded once, then kept in data/covers).
         cover: typeof g.cover === 'string' && (/^file:[\w.-]+$/.test(g.cover) || isCoverUrl(g.cover)) ? g.cover : '',
-        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean', 'rooftop', 'glider', 'torch', 'present'].includes(g.connector) ? g.connector : 'none',
+        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean', 'rooftop', 'glider', 'torch', 'present', 'pinata'].includes(g.connector) ? g.connector : 'none',
         // serverFolder: a server found on this PC; its RCON port and password are read from its
         // server.properties. Without one, host/port/password are used as typed.
         // single: a singleplayer world (world = its folder name in .minecraft/saves) instead of a server
@@ -600,6 +601,47 @@ function wpCover() {
     } catch { return ''; }
 }
 const makeWpGame = (name = "What's in the Present?") => normalizeGame({ id: newId(), name, connector: 'present', cover: wpCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(WP_RULES) }] });
+
+// ---------- What's in the Piñata?: smash through a giant piñata's layers (Unbound's own game, public/pinata.html) ----------
+// A giant pink and purple donkey piñata hangs in a snowy garden at night, 1,000 layers of tissue fringe thick (or any
+// number). Every hit knocks holes in the outside layer, a layer that has had enough cracks off, and the piñata gets
+// smaller as the layers go. What's inside is at the middle, different every piñata. Gifts wrap more layers on, smash
+// layers off for you, slap you, spin the tool wheel (a pool noodle that can't hurt it, a bat, a katana, a chainsaw, a
+// sledgehammer...) or bring the tape gun (every layer back) unless a shooting star saves you.
+const PN_RULES = [
+    { gift: 'Follow', sound: 'builtin/bonk.mp3', label: '+1 layer', actions: [{ type: 'pnTape', amount: 1 }] },
+    { gift: 'Rose', sound: 'builtin/bonk.mp3', label: 'Slap', actions: [{ type: 'pnSlap', amount: 1 }] },
+    { gift: 'Finger Heart', sound: 'builtin/boing.mp3', label: 'Smash 10 layers off', actions: [{ type: 'pnSmash', amount: 10 }] },
+    { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: 'Wrap on 10 more layers', actions: [{ type: 'pnTape', amount: 10 }] },
+    { gift: 'Paper Crane', sound: 'builtin/oh-no.mp3', label: 'Wrap on 25 more layers', actions: [{ type: 'pnTape', amount: 25 }] },
+    { gift: 'Twinkling Star', sound: 'builtin/boing.mp3', label: 'Spin the tool wheel', perCount: false, actions: [{ type: 'pnWheel', slices: null }] },
+    { gift: 'Money Gun', sound: 'builtin/level-up.mp3', label: 'Smash 100 layers off', actions: [{ type: 'pnSmash', amount: 100 }] },
+    { gift: 'Prince', sound: 'builtin/fahh.mp3', label: 'Wrap on 100 more layers', actions: [{ type: 'pnTape', amount: 100 }] },
+    { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'Every layer back in 60s', perCount: false, actions: [{ type: 'pnReset', seconds: 60 }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you (shooting star)', perCount: false, actions: [{ type: 'pnSave' }] },
+    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: 'Wrap on 250 more layers', actions: [{ type: 'pnTape', amount: 250 }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Smash 250 layers off', actions: [{ type: 'pnSmash', amount: 250 }] },
+];
+// the tools on the wheel (each slice one tool; a tool you add twice is twice as likely), and words that do nothing
+const PN_TOOLS = ['fists', 'noodle', 'spoon', 'carrot', 'pin', 'glove', 'bat', 'katana', 'pan', 'pickaxe', 'hammer', 'chainsaw', 'gold', 'hero', 'meteor'];
+const PN_WHEEL_DEFAULT = ['bat', 'noodle', 'gold', 'meteor', 'fists', 'hammer', 'hero', 'katana', 'chainsaw', 'pickaxe'].map(kind => ({ kind }));
+PN_RULES.find(r => r.gift === 'Twinkling Star').actions[0].slices = PN_WHEEL_DEFAULT;
+function pnSlices(a) {
+    if (!Array.isArray(a.slices)) return PN_WHEEL_DEFAULT.map(x => ({ ...x }));
+    return a.slices.filter(x => x && (PN_TOOLS.includes(x.kind) || x.kind === 'text')).slice(0, 16).map(x => x.kind === 'text' ? { kind: 'text', text: String(x.text || '').slice(0, 40) || 'Nothing' } : { kind: x.kind });
+}
+// what can be inside (a different one each piñata, unless you pick one)
+const PN_INSIDE = ['candy', 'coins', 'duck', 'chickens', 'trophy'];
+const PN_FILE = path.join(DATA, 'pinata.json');
+function pnCover() {
+    try {
+        fs.mkdirSync(COVERS_DIR, { recursive: true });
+        const to = path.join(COVERS_DIR, 'pinata.jpg'), from = path.join(ROOT, 'public', 'img', 'game-pinata.jpg');
+        if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+        return fs.existsSync(to) ? 'file:pinata.jpg' : '';
+    } catch { return ''; }
+}
+const makePnGame = (name = "What's in the Piñata?") => normalizeGame({ id: newId(), name, connector: 'pinata', cover: pnCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(PN_RULES) }] });
 const KQ_FILE = path.join(DATA, 'keepquiet.json');
 function kqCover() {
     try {
@@ -876,6 +918,11 @@ if (!settings.glGame) {
 if (!settings.wpGame) {
     if (!Object.values(games).some(g => g.connector === 'present')) { const r = makeWpGame(); games[r.id] = r; saveGame(r); }
     settings.wpGame = true; saveSettings();
+}
+// What's in the Piñata? is added once (2.80)
+if (!settings.pnGame) {
+    if (!Object.values(games).some(g => g.connector === 'pinata')) { const r = makePnGame(); games[r.id] = r; saveGame(r); }
+    settings.pnGame = true; saveSettings();
 }
 // Last Torch is added once (2.77)
 if (!settings.ltGame) {
@@ -1674,6 +1721,7 @@ async function runAction(game, a, ctx) {
     if (game.connector === 'glider' && /^gl/.test(a.type)) return glAction(a, ctx);
     if (game.connector === 'torch' && /^lt/.test(a.type)) return ltAction(a, ctx);
     if (game.connector === 'present' && /^wp/.test(a.type)) return wpAction(a, ctx);
+    if (game.connector === 'pinata' && /^pn/.test(a.type)) return pnAction(a, ctx);
     if (a.type === 'command') {
         if (game.connector !== 'minecraft') return;
         for (let i = 0; i < times; i++) await mc(fill(a.command || '', ctx)).catch(e => log(`Command failed: ${e.message}`));
@@ -1908,6 +1956,57 @@ function openWpWindow() {
     if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
     spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
         { stdio: 'ignore', detached: true }).on('error', e => log(`What's in the Present?'s window couldn't open: ${e.message}`)).unref();
+}
+// A What's in the Piñata? gift action, sent to the game's window (kept 15 minutes, like the present's)
+let pnSeq = Date.now();
+const pnLog = [];
+function pnSend(ev) {
+    const e = { ...ev, seq: ++pnSeq, at: Date.now() };
+    pnLog.push(e);
+    while (pnLog.length > 3000 || (pnLog.length && Date.now() - pnLog[0].at > 15 * 60e3)) pnLog.shift();
+    broadcast('pn', e);
+}
+function pnAction(a, ctx) {
+    const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
+    const base = { from: ctx.from, avatar: ctx.avatar || null, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
+    if (!status.pn?.open) log("What's in the Piñata? is not open: the gift waits (up to 15 minutes) and happens when you open it (Play What's in the Piñata? in Unbound).");
+    const amt = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v || d)));
+    if (a.type === 'pnTape' || a.type === 'pnSmash') { const k = Math.min(1e6, amt(a.amount, 1, 1e6, 1) * n); pnSend({ ...base, kind: 'hits', amount: a.type === 'pnTape' ? k : -k }); }
+    else if (a.type === 'pnSlap') pnSend({ ...base, kind: 'slap', times: Math.min(20, amt(a.amount, 1, 20, 1) * n) });
+    else if (a.type === 'pnWheel') { const slices = pnSlices(a); for (let k = 0; k < Math.min(n, 5); k++) pnSend({ ...base, kind: 'wheel', slices }); }
+    else if (a.type === 'pnTool') pnSend({ ...base, kind: 'tool', tool: PN_TOOLS.includes(a.tool) ? a.tool : 'gold', seconds: amt(a.seconds, 0, 3600, 0) });
+    else if (a.type === 'pnFull') pnFull(`${ctx.from}'s reset`, ctx.from, ctx.avatar || null);
+    // (pnReset / pnSave: the reset countdown does those)
+}
+// every layer back (a reset nobody saved, or the button): the tape gun wraps them all back on
+function pnFull(why, by = null, avatar = null) {
+    try { const st = readJson(PN_FILE, {}); writeJson(PN_FILE, { ...st, left: st.total || pnOptions().hits, at: Date.now() }); } catch { }
+    pnSend({ kind: 'full', why: why || null, by, avatar });
+    log(`What's in the Piñata?: every layer is back${why ? ` (${why})` : ''}.`);
+}
+// the gifts shown down the left of the game
+function pnLegend() {
+    const game = Object.values(games).find(g => g.id === settings.activeGame && g.connector === 'pinata') || Object.values(games).find(g => g.connector === 'pinata');
+    if (!game) return [];
+    const out = [];
+    for (const r of giftRules(game)) {
+        if (r.gift === 'Follow' || r.gift === '*') continue;
+        const a = r.actions.find(x => /^pn(Tape|Smash|Slap|Wheel|Save|Tool)$/.test(x.type)); if (!a) continue;
+        const k = Math.max(1, Math.round(+a.amount || 1));
+        const label = a.type === 'pnTape' ? `+${k}` : a.type === 'pnSmash' ? `-${k}` : a.type === 'pnSlap' ? 'SLAP' : a.type === 'pnWheel' ? 'SPIN' : a.type === 'pnSave' ? 'SAVE' : 'TOOL';
+        out.push({ label, image: findGift(r.gift)?.image || r.image || null, gift: r.gift, kind: a.type });
+    }
+    return out.slice(0, 7);
+}
+const pnOptions = () => ({ hits: Number.isFinite(settings.pnHits) ? settings.pnHits : 1000, inside: PN_INSIDE.includes(settings.pnInside) ? settings.pnInside : 'surprise', clock: settings.pnClock !== false, legend: settings.pnLegend !== false, shake: settings.pnShake !== false, music: Number.isFinite(settings.pnMusic) ? settings.pnMusic : 60 });
+let pnSeen = 0;
+setInterval(() => { if (status.pn?.open && Date.now() - pnSeen > 9000) setStatus({ pn: { ...status.pn, open: false } }); }, 3000);
+function openPnWindow() {
+    const url = `http://localhost:${settings.port}/pinata`;
+    if (NO_OPEN) return;
+    if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
+    spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
+        { stdio: 'ignore', detached: true }).on('error', e => log(`What's in the Piñata?'s window couldn't open: ${e.message}`)).unref();
 }
 // A Last Torch gift action, sent to the game's window (kept 15 minutes, like Rooftop Runner's)
 let ltSeq = Date.now();
@@ -2145,7 +2244,7 @@ function resetPublic() {
     return { active: true, secondsLeft: Math.min(dropperReset.total, left), warn: left > dropperReset.total, total: dropperReset.total, saveGift: dropperReset.save, by: dropperReset.by, avatar: dropperReset.avatar || null };
 }
 // the reset and the save: the Dropper's / Wipeout's, and Bubble Wrap's (there a reset brings the whole sheet back)
-const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'rrReset', 'glReset', 'ltReset', 'wpReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'rrSave', 'glSave', 'ltSave', 'wpSave']);
+const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'rrReset', 'glReset', 'ltReset', 'wpReset', 'pnReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'rrSave', 'glSave', 'ltSave', 'wpSave', 'pnSave']);
 function saveGiftOf(game) {
     const r = giftRules(game).find(x => x.actions.some(a => SAVE_TYPES.has(a.type)));
     return r ? { name: r.gift, image: findGift(r.gift)?.image || r.image || null } : null;
@@ -2158,12 +2257,12 @@ function dropperResetGift(game, rule, from, avatar = null) {
         const secs = Math.max(5, Math.min(600, Math.round(+reset.seconds || 60)));
         // (Drink the Ocean: "THE KRAKEN IS COMING!" for 5 seconds first, then the countdown starts)
         const warn = game.connector === 'ocean' ? 5 : 0;
-        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean', rr: game.connector === 'rooftop', gl: game.connector === 'glider', lt: game.connector === 'torch', wp: game.connector === 'present' };
+        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean', rr: game.connector === 'rooftop', gl: game.connector === 'glider', lt: game.connector === 'torch', wp: game.connector === 'present', pn: game.connector === 'pinata' };
         clearInterval(resetTicker);
         resetTicker = setInterval(() => {
             if (!dropperReset) return clearInterval(resetTicker);
             if (Date.now() >= dropperReset.endsAt) {
-                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean, rr = dropperReset.rr, gl = dropperReset.gl, lt = dropperReset.lt, wp = dropperReset.wp; dropperReset = null; clearInterval(resetTicker);
+                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean, rr = dropperReset.rr, gl = dropperReset.gl, lt = dropperReset.lt, wp = dropperReset.wp, pn = dropperReset.pn; dropperReset = null; clearInterval(resetTicker);
                 broadcast('stopSound', { id: 'reset' });
                 broadcast('reset', { active: false, event: 'done', by, avatar: av });
                 if (bubble) bubbleNewSheet(`${by}'s reset ran out`);
@@ -2173,6 +2272,7 @@ function dropperResetGift(game, rule, from, avatar = null) {
                 if (gl) glLevel1(`${by}'s reset ran out`, by, av);
                 if (lt) ltLevel1(`${by}'s reset ran out`, by, av);
                 if (wp) wpFull(`${by}'s reset ran out`, by, av);
+                if (pn) pnFull(`${by}'s reset ran out`, by, av);
                 return;
             }
             broadcast('reset', resetPublic());
@@ -2212,7 +2312,7 @@ async function handleGift(giftName, count, from, image, coins, avatar = null, fo
     log(`${from} ${entry.event === 'follow' ? 'followed you' : entry.event === 'key' ? `pressed ${giftName}` : `sent ${count > 1 ? count + ' x ' : ''}${giftName}`}${rule ? ` -> ${entry.did}` : ' (nothing set up for it)'}`);
     if (!rule) return;
 
-    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present' ? dropperResetGift(game, rule, from, avatar) : null;
+    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present' || game.connector === 'pinata' ? dropperResetGift(game, rule, from, avatar) : null;
     // a reset's sound plays on (looping) for the whole countdown, until it's saved or runs out
     const soundFile = pickSound(rule.sound);
     // the part that plays: the gift's own cut (not for random sounds: each is a different file), and the
@@ -2692,7 +2792,39 @@ const routes = {
         const o = wpOptions();
         broadcast('wp', { kind: 'options', ...o });
         return o;
+    },    // What's in the Piñata?: the run (layers left, what's inside, who trolled and who saved), its window, its options
+    'GET /api/pn/state': () => ({ ...readJson(PN_FILE, { left: null }), nextHits: pnOptions().hits, nextInside: pnOptions().inside }),
+    'POST /api/pn/save': b => {
+        const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
+        const names = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 20).map(([k, v]) => [String(k).slice(0, 60), Math.round(n(v, 0, 1e9, 0))]));
+        const avs = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 40).filter(([, v]) => typeof v === 'string' && /^https?:\/\//.test(v)).map(([k, v]) => [String(k).slice(0, 60), v.slice(0, 600)]));
+        const total = Math.round(n(b.total, 1, 1e6, 1000));
+        writeJson(PN_FILE, { left: Math.round(n(b.left, 0, 1e7, total)), total, time: n(b.time, 0, 1e7, 0), hits: Math.round(n(b.hits, 0, 1e9, 0)), taped: Math.round(n(b.taped, 0, 1e9, 0)),
+            inside: PN_INSIDE.includes(b.inside) ? b.inside : 'candy', tool: PN_TOOLS.includes(b.tool) ? b.tool : 'fists', running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), avatars: avs(b.avatars), at: Date.now() });
+        return { ok: true };
     },
+    'POST /api/pn/hello': b => {
+        pnSeen = Date.now();
+        const next = { open: true, left: Math.max(0, Math.round(+b.left || 0)), total: Math.max(1, Math.round(+b.total || 1000)), tool: PN_TOOLS.includes(b.tool) ? b.tool : 'fists' };
+        if (!status.pn?.open || status.pn.left !== next.left || status.pn.total !== next.total || status.pn.tool !== next.tool) setStatus({ pn: next });
+        return { ok: true };
+    },
+    'POST /api/pn/missed': b => { const after = +b.after || 0; return { seq: pnSeq, events: after > 0 ? pnLog.filter(e => e.seq > after) : [] }; },
+    'POST /api/pn/open': () => { openPnWindow(); return { ok: true }; },
+    'POST /api/pn/full': () => { pnFull(); return { ok: true }; },
+    'GET /api/pn/legend': () => pnLegend(),
+    'GET /api/pn/options': () => pnOptions(),
+    'POST /api/pn/options': b => {
+        for (const [k, s2] of [['clock', 'pnClock'], ['legend', 'pnLegend'], ['shake', 'pnShake']]) if (typeof b[k] === 'boolean') settings[s2] = b[k];
+        if (b.hits !== undefined && Number.isFinite(+b.hits)) settings.pnHits = Math.max(1, Math.min(1e6, Math.round(+b.hits)));
+        if (b.music !== undefined && Number.isFinite(+b.music)) settings.pnMusic = Math.max(0, Math.min(100, Math.round(+b.music)));
+        if (typeof b.inside === 'string') settings.pnInside = PN_INSIDE.includes(b.inside) ? b.inside : 'surprise';
+        saveSettings();
+        const o = pnOptions();
+        broadcast('pn', { kind: 'options', ...o });
+        return o;
+    },
+
     // Last Torch: the run (level, clock, deaths, who trolled and who saved), its window, its options
     'GET /api/lt/state': () => ({ ...readJson(LT_FILE, { floor: 1, target: 30 }), nextTarget: ltOptions().floors }),
     'POST /api/lt/save': b => {
@@ -2810,6 +2942,7 @@ const routes = {
         if (b.connector === 'keepquiet') { const kg = makeKqGame(String(b.name || 'Keep Quiet').slice(0, 60)); games[kg.id] = kg; saveGame(kg); setActive(kg.id); return { ok: true, id: kg.id }; }
         if (b.connector === 'glider') { const gg = makeGlGame(String(b.name || 'Sky Glider').slice(0, 60)); games[gg.id] = gg; saveGame(gg); setActive(gg.id); return { ok: true, id: gg.id }; }
         if (b.connector === 'torch') { const tg = makeLtGame(String(b.name || 'Last Torch').slice(0, 60)); games[tg.id] = tg; saveGame(tg); setActive(tg.id); return { ok: true, id: tg.id }; }
+        if (b.connector === 'pinata') { const ng = makePnGame(String(b.name || "What's in the Piñata?").slice(0, 60)); games[ng.id] = ng; saveGame(ng); setActive(ng.id); return { ok: true, id: ng.id }; }
         if (b.connector === 'present') { const pg = makeWpGame(String(b.name || "What's in the Present?").slice(0, 60)); games[pg.id] = pg; saveGame(pg); setActive(pg.id); return { ok: true, id: pg.id }; }
         if (b.connector === 'rooftop') { const rg = makeRrGame(String(b.name || 'Rooftop Runner').slice(0, 60)); games[rg.id] = rg; saveGame(rg); setActive(rg.id); return { ok: true, id: rg.id }; }
         if (b.connector === 'ocean') { const og = makeOceanGame(String(b.name || 'Drink the Ocean').slice(0, 60)); games[og.id] = og; saveGame(og); setActive(og.id); return { ok: true, id: og.id }; }
@@ -2995,7 +3128,7 @@ function allowed(req) {
     return true;
 }
 
-const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html', '/rooftop': 'rooftop.html', '/glider': 'glider.html', '/torch': 'torch.html', '/present': 'present.html' };
+const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html', '/rooftop': 'rooftop.html', '/glider': 'glider.html', '/torch': 'torch.html', '/present': 'present.html', '/pinata': 'pinata.html' };
 
 // ---------- Covers ----------
 const coverVersion = g => g.cover ? crypto.createHash('md5').update(g.cover).digest('hex').slice(0, 8) : '';

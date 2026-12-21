@@ -1106,6 +1106,7 @@ ubIntro.start();
       <button class="type" data-ntype="ocean" role="radio"><b>Drink the Ocean</b><span>Unbound's own game: drink a whole lagoon dry with a straw while gifts pour water back in.</span></button>
       <button class="type" data-ntype="rooftop" role="radio"><b>Rooftop Runner</b><span>Unbound's own free-runner: run, jump, slide and wall run up a skyscraper while gifts drag you down floors.</span></button>
       <button class="type" data-ntype="present" role="radio"><b>What's in the Present?</b><span>Unbound's own game: tear 1,000 layers of wrapping paper off a giant present by hand, while gifts wrap more on and spin the tool wheel.</span></button>
+      <button class="type" data-ntype="pinata" role="radio"><b>What's in the Piñata?</b><span>Unbound's own game: smash through a giant piñata's 1,000 layers to see what's inside, while gifts wrap more layers on and spin the tool wheel.</span></button>
       <button class="type" data-ntype="torch" role="radio"><b>Last Torch</b><span>Unbound's own mine run: run, jump, slide and wall run down a dark mine before your torch burns out, while gifts blow it down and drag you back.</span></button>
       <button class="type" data-ntype="glider" role="radio"><b>Sky Glider</b><span>Unbound's own flying game: steer a paper glider with the mouse through 20 levels, each one a song, while gifts slap you and drag you down levels.</span></button>
       <button class="type" data-ntype="keepquiet" role="radio"><b>Keep Quiet</b><span>Unbound's own horror runner: a spider chases you, and gifts make noise that makes her faster.</span></button>
@@ -1902,6 +1903,11 @@ function renderStatus() {
     dot = w?.open ? 'on' : '';
     text = w?.open ? `What's in the Present? is open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : "What's in the Present?: press Play What's in the Present?";
   }
+  else if (c === 'pinata') {
+    const w = status.pn;
+    dot = w?.open ? 'on' : '';
+    text = w?.open ? `What's in the Piñata? is open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : "What's in the Piñata?: press Play What's in the Piñata?";
+  }
   else if (c === 'torch') {
     const t = status.lt;
     dot = t?.open ? 'on' : '';
@@ -1938,6 +1944,11 @@ function renderStatus() {
     if ($('wpState')) $('wpState').textContent = w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : 'Not open';
     if ($('playWp')) $('playWp').textContent = w.open ? "What's in the Present? is open" : "Play What's in the Present?";
   }
+  if (c === 'pinata') {
+    const w = status.pn || {};
+    if ($('pnState')) $('pnState').textContent = w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : 'Not open';
+    if ($('playPn')) $('playPn').textContent = w.open ? "What's in the Piñata? is open" : "Play What's in the Piñata?";
+  }
   if (c === 'torch') {
     const t = status.lt || {};
     if ($('ltState')) $('ltState').textContent = t.open ? `Open: level ${t.floor} of ${t.target} · ${t.deaths || 0} deaths` : 'Not open';
@@ -1968,7 +1979,7 @@ function renderStatus() {
 }
 
 // ----- Games screen (covers) and the game page -----
-const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner', glider: 'Sky Glider', torch: 'Last Torch', present: "What's in the Present?" };
+const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner', glider: 'Sky Glider', torch: 'Last Torch', present: "What's in the Present?", pinata: "What's in the Piñata?" };
 let view = 'home';
 const coverHtml = g => g.cover
   ? `<img src="/cover/${encodeURIComponent(g.id)}?v=${g.cover}" alt="" onerror="this.outerHTML='<div class=blank>'+this.dataset.name+'</div>'" data-name="${esc(esc(g.name))}">`
@@ -2141,7 +2152,7 @@ connectGiftHype();`;
 function renderConnector() {
   renderPlay();
   // Bubble Wrap is its own game: nothing to pick
-  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present';
+  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present' || game.connector === 'pinata';
   document.querySelectorAll('[data-conn]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.conn === game.connector)));
   const box = $('connBox');
   const m = game.minecraft;
@@ -2200,6 +2211,24 @@ function renderConnector() {
     $('wpClock').onchange = async e => { try { await api('/api/wp/options', { clock: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('wpShake').onchange = async e => { try { await api('/api/wp/options', { shake: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('wpFull').onclick = async () => { if (!confirm('Put every layer back on?')) return; try { await api('/api/wp/full', {}); toast('Every layer is back'); } catch (e) { toast(e.message, true); } };
+  } else if (game.connector === 'pinata') {
+    const w = status.pn || {};
+    box.innerHTML = `<div class="conn-box">
+        <p class="wide" style="margin:0"><b>Smash through a giant piñata's 1,000 layers to what's inside.</b> First person, in a snowy garden at night: a huge pink and purple donkey piñata made of tissue fringe hangs from a rope, and you <b>click (or hold) the left mouse button</b> to swing at it, aiming with the mouse. Walk round it with <b>W A S D</b>. Every hit knocks holes in the outside layer (the next layer's colours show through), and when a layer has had enough it tears away and the piñata is a little smaller: it shrinks from about 18 metres tall to a normal piñata as the layers go. <b>1,000 layers</b> take about 15 to 25 minutes. Every tool swings its own way, and the better the tool, the further the piñata swings. What's inside rattles when you hit it and spills out of the holes near the end (it's different every piñata: candy, gold coins, a giant rubber duck, chickens or a golden trophy). Gifts wrap more layers on, smash layers off for you, slap you, spin the <b>tool wheel</b> (fists, a pool noodle that can't hurt it, a wooden spoon, a rolling pin, a boxing glove, a baseball bat, a katana, a frying pan, a pickaxe, a sledgehammer, a chainsaw, a golden bat, thunder fists) or start the reset: the tape gun wraps every layer back on at 0, unless someone sends the save gift and a shooting star stops it.</p>
+        <p class="wide" style="margin:0"><span class="pill" id="pnState">${w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : 'Not open'}</span></p>
+        <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="How many layers a new piñata has: any number from 1 to 1,000,000 (the game's title screen has a box for this too)">Layers <input type="number" id="pnHits" min="1" max="1000000" step="1" style="width:100px"></label>
+          <label class="check" style="flex-direction:row;gap:6px" title="What's inside the next piñata. Surprise picks a different one each time, so nobody knows">Inside <select id="pnInside"><option value="surprise">Surprise</option><option value="candy">Candy</option><option value="coins">Gold coins</option><option value="duck">A giant rubber duck</option><option value="chickens">Chickens</option><option value="trophy">A golden trophy</option></select></label>
+          <label class="check" style="flex-direction:row"><input type="checkbox" id="pnClock" checked> Show the clock</label>
+          <label class="check" style="flex-direction:row" title="The view shakes when you hit hard and when you're slapped"><input type="checkbox" id="pnShake" checked> Camera shake</label>
+          <button class="small ghost danger" id="pnFull" title="Every layer back: the piñata is wrapped back up" style="margin-left:auto">All layers back</button></div>
+      </div>
+      <p class="hint"><b>How to stream it:</b> press <b>Play What's in the Piñata?</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "What's in the Piñata? · Unbound"). The layers left, what's inside, the clock and your tool are saved, so next stream you carry on. Gifts sent while the game is closed wait (up to 15 minutes) and happen when you open it. The gifts show down the left of the game, so chat knows what to send. When the last hit lands, the piñata bursts and what's inside comes out, then the end screen: your time, hits, the top griefer and the top helper.</p>`;
+    api('/api/pn/options').then(o => { if ($('pnHits')) { $('pnHits').value = String(o.hits ?? 1000); $('pnInside').value = o.inside || 'surprise'; $('pnClock').checked = o.clock !== false; $('pnShake').checked = o.shake !== false; } }).catch(() => {});
+    $('pnHits').onchange = async e => { const v = Math.max(1, Math.min(1000000, Math.round(+e.target.value) || 1000)); e.target.value = String(v); try { await api('/api/pn/options', { hits: v }); toast(`A new piñata has ${v.toLocaleString()} layer${v === 1 ? '' : 's'}`); } catch (err) { toast(err.message, true); } };
+    $('pnInside').onchange = async e => { try { await api('/api/pn/options', { inside: e.target.value }); toast(e.target.value === 'surprise' ? 'The next piñata is a surprise' : 'Picked for the next piñata'); } catch (err) { toast(err.message, true); } };
+    $('pnClock').onchange = async e => { try { await api('/api/pn/options', { clock: e.target.checked }); } catch (err) { toast(err.message, true); } };
+    $('pnShake').onchange = async e => { try { await api('/api/pn/options', { shake: e.target.checked }); } catch (err) { toast(err.message, true); } };
+    $('pnFull').onclick = async () => { if (!confirm('Wrap every layer back on the piñata?')) return; try { await api('/api/pn/full', {}); toast('Every layer is back'); } catch (e) { toast(e.message, true); } };
   } else if (game.connector === 'torch') {
     const t = status.lt || {};
     box.innerHTML = `<div class="conn-box">
@@ -2348,6 +2377,11 @@ function renderPlay() {
   if (game?.connector === 'present') {
     box.innerHTML = `<button class="hot play-btn" id="playWp" title="Opens What's in the Present? in a window of its own">${status.wp?.open ? "What's in the Present? is open" : "Play What's in the Present?"}</button>`;
     $('playWp').onclick = async () => { try { await api('/api/wp/open', {}); toast("What's in the Present? is opening in its own window"); } catch (e) { toast(e.message, true); } };
+    return;
+  }
+  if (game?.connector === 'pinata') {
+    box.innerHTML = `<button class="hot play-btn" id="playPn" title="Opens What's in the Piñata? in a window of its own">${status.pn?.open ? "What's in the Piñata? is open" : "Play What's in the Piñata?"}</button>`;
+    $('playPn').onclick = async () => { try { await api('/api/pn/open', {}); toast("What's in the Piñata? is opening in its own window"); } catch (e) { toast(e.message, true); } };
     return;
   }
   if (game?.connector === 'torch') {
@@ -2599,6 +2633,14 @@ const ACTION_TYPES = {
   wpReset: { label: 'Every layer back countdown', conn: 'present', desc: 'The wrapping machine comes: a countdown runs in the game and on the stream overlay while giant rolls of paper circle the present. At 0 every layer is wrapped back on, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
   wpSave: { label: 'Save from the countdown (shooting star)', conn: 'present', desc: 'A shooting star falls on the wrapping machine and smashes it: the countdown stops. With no countdown running, you get a shield that blocks the next one' },
   wpFull: { label: 'Every layer back (no save)', conn: 'present', desc: 'Every layer is wrapped straight back on, no countdown' },
+  pnTape: { label: 'Wrap on more layers', conn: 'pinata', desc: 'Sheets of fresh fringe fly in and wrap on: that many more layers, and the piñata grows back a little. It can go past the number you started with', fields: { amount: { label: 'layers', def: 10, min: 1, max: 1000000 } } },
+  pnSmash: { label: 'Smash layers off', conn: 'pinata', desc: 'Smashes that many layers off for you in a flurry of hits (down to 0 at most: the piñata breaks open)', fields: { amount: { label: 'layers', def: 10, min: 1, max: 1000000 } } },
+  pnSlap: { label: 'Slap', conn: 'pinata', desc: 'A giant mitten swings in and slaps you away from the piñata: you fly back through the snow and the screen spins. Slaps queue up', fields: { amount: { label: 'slaps', def: 1, min: 1, max: 20 } } },
+  pnWheel: { label: 'Spin the tool wheel', conn: 'pinata', desc: 'A wheel of tools spins in the game and you hit with the one it lands on until the next spin: each option is one slice, so a tool you add twice is twice as likely. The pool noodle can\'t hurt the piñata (fists again after 20 seconds)', fields: { slices: { wheel: 'pn', def: [{ kind: 'bat' }, { kind: 'noodle' }, { kind: 'gold' }, { kind: 'pan' }, { kind: 'fists' }, { kind: 'hammer' }, { kind: 'hero' }, { kind: 'katana' }, { kind: 'chainsaw' }, { kind: 'pickaxe' }] } } },
+  pnTool: { label: 'Give a tool', conn: 'pinata', desc: 'You hit with this tool (0 seconds: until the next one)', fields: { tool: { label: 'tool', def: 'gold', choices: [['fists', 'Fists'], ['noodle', 'Pool noodle'], ['spoon', 'Wooden spoon'], ['carrot', 'Carrot'], ['pin', 'Rolling pin'], ['glove', 'Boxing glove'], ['bat', 'Baseball bat'], ['katana', 'Katana'], ['pan', 'Frying pan'], ['pickaxe', 'Pickaxe'], ['hammer', 'Sledgehammer'], ['chainsaw', 'Chainsaw'], ['gold', 'Golden bat'], ['hero', 'Thunder fists'], ['meteor', 'Meteor hammer']] }, seconds: { label: 'seconds', def: 0, min: 0, max: 3600 } } },
+  pnReset: { label: 'Every layer back countdown', conn: 'pinata', desc: 'The tape gun comes: a countdown runs in the game and on the stream overlay while giant rolls of fringe circle the piñata. At 0 every layer is wrapped back on, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
+  pnSave: { label: 'Save from the countdown (shooting star)', conn: 'pinata', desc: 'A shooting star falls on the tape gun and smashes it: the countdown stops. With no countdown running, you get a shield that blocks the next one' },
+  pnFull: { label: 'Every layer back (no save)', conn: 'pinata', desc: 'Every layer is wrapped straight back on, no countdown' },
   ltSlap: { label: 'Gust (slap)', conn: 'torch', desc: 'A gust howls down the tunnel at you: the flame is blown flat (you lose some of your torch) and you are knocked back. Strength 1 is a breeze, 10 nearly blows it out and sends you flying. Gusts queue up', fields: { amount: { label: 'gusts', def: 1, min: 1, max: 10 }, power: { label: 'strength (1-10)', def: 5, min: 1, max: 10 } } },
   ltUp: { label: 'Up levels', conn: 'torch', desc: 'Takes you that many levels deeper (to the bottom at most)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 1000 } } },
   ltDown: { label: 'Down levels', conn: 'torch', desc: 'Drags you back up that many levels. It can go past level 1 into the minus levels (down to -99)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 1000 } } },
@@ -2685,7 +2727,26 @@ const WP_WHEEL_KINDS = {
   hero: { label: 'Super hands', tip: 'Rips whole sides off', col: '#e04ab4' },
   text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2fbf63' },
 };
-const wheelKinds = f => f && f.wheel === 'rr' ? RR_WHEEL_KINDS : f && f.wheel === 'gl' ? GL_WHEEL_KINDS : f && f.wheel === 'lt' ? LT_WHEEL_KINDS : f && f.wheel === 'wp' ? WP_WHEEL_KINDS : WHEEL_KINDS;
+// What's in the Piñata?'s tool wheel: each slice is a tool
+const PN_WHEEL_KINDS = {
+  fists: { label: 'Fists', tip: '3 punches a layer', col: '#ffb27a' },
+  noodle: { label: 'Pool noodle', tip: "Can't hurt it (fists again after 20 seconds)", col: '#ff4a4a' },
+  spoon: { label: 'Wooden spoon', tip: 'Quick taps, 5 a layer', col: '#a86f00' },
+  carrot: { label: 'Carrot', tip: 'Stabs, 7 a layer', col: '#ff7a1a' },
+  pin: { label: 'Rolling pin', tip: 'Chops down, 2 a layer', col: '#c99a62' },
+  glove: { label: 'Boxing glove', tip: 'Fast punches, 2 a layer', col: '#d4111c' },
+  bat: { label: 'Baseball bat', tip: 'Big swings, about 1 a layer', col: '#2f8dff' },
+  katana: { label: 'Katana', tip: 'Fast slashes, long cuts', col: '#9fb4c8' },
+  pan: { label: 'Frying pan', tip: 'About 1 layer a hit, BONG', col: '#7b8494' },
+  pickaxe: { label: 'Pickaxe', tip: '1.6 layers a hit, slow', col: '#5a6068' },
+  hammer: { label: 'Sledgehammer', tip: '4 layers a hit, very slow', col: '#8b5cff' },
+  chainsaw: { label: 'Chainsaw', tip: 'Hold to cut, about 4 layers a second', col: '#ff6a12' },
+  gold: { label: 'Golden bat', tip: '2 layers a hit, fast', col: '#ffbf1a' },
+  hero: { label: 'Thunder fists', tip: '2.6 layers a punch, very fast', col: '#e04ab4' },
+  meteor: { label: 'Meteor hammer', tip: '7 layers a slam, with a fiery blast', col: '#ff6a1a' },
+  text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2fbf63' },
+};
+const wheelKinds = f => f && f.wheel === 'rr' ? RR_WHEEL_KINDS : f && f.wheel === 'gl' ? GL_WHEEL_KINDS : f && f.wheel === 'lt' ? LT_WHEEL_KINDS : f && f.wheel === 'wp' ? WP_WHEEL_KINDS : f && f.wheel === 'pn' ? PN_WHEEL_KINDS : WHEEL_KINDS;
 function wheelEditor(key, list, KINDS = WHEEL_KINDS) {
   const rows = list.map((sl, i) => {
     const k = KINDS[sl.kind] || KINDS.text;
