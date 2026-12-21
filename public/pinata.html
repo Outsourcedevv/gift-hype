@@ -634,9 +634,6 @@ const PAPERS = [
   { c: ['#3a1fb0', '#8a7aff', '#d0c8ff'] },                                   // indigo
   { c: ['#ff9ad5', '#ffd08a', '#fff59a', '#9af0b0', '#9ad8ff', '#c9a0ff'] },  // pastel rainbow
 ];
-// each paper's name, shown when it becomes the outside
-['pink and purple', 'lime', 'royal blue', 'sunflower', 'red and white', 'teal', 'orange', 'purple foil', 'mint and pink', 'gold foil', 'sky blue', 'neon magenta',
- 'Christmas', 'black and pink', 'holographic', 'rainbow', 'cyan and yellow', 'silver foil', 'coral', 'indigo', 'pastel rainbow'].forEach((n, i) => { if (PAPERS[i]) PAPERS[i].n = n; });
 let paperSeed = 0;
 const paperFor = i => { const N = PAPERS.length - 1; return i === 0 ? PAPERS[0] : PAPERS[1 + (((i - 1 + paperSeed) % N) + N) % N]; };
 
@@ -927,7 +924,7 @@ function growCut(p, r) {
 
 // ---------- a layer cracking off: its pieces fly and fall, then shrink away in the snow ----------
 const CHUNK_SETS = [];
-for (let k = 0; k < 5; k++) {
+for (let k = 0; k < 6; k++) {
   const mat = layerMat(), set = { mat, live: false, t: 0, pieces: [] };
   for (const C of CHUNKS) { const piv = new THREE.Group(), m = new THREE.Mesh(C.geo, mat); m.position.copy(C.ctr).negate(); m.castShadow = true; piv.add(m); piv.visible = false; scene.add(piv);
     set.pieces.push({ piv, ctr: C.ctr, v: new THREE.Vector3(), w: new THREE.Vector3(), s0: 1, landed: false }); }
@@ -950,8 +947,8 @@ function crackOff(paper, holeList, from, dir, power, final = false, nearN = 99) 
     pc.piv.position.copy(pc.ctr).applyMatrix4(donkey.matrixWorld);
     const out = pc.piv.position.clone().sub(c), dist = from ? pc.piv.position.distanceTo(from) : 99; out.normalize();
     if (final) pc.v.copy(out).multiplyScalar(rnd(9, 17)).add(V3(0, rnd(4, 10), 0));
-    else pc.v.copy(out).multiplyScalar(rnd(3.5, 6)).addScaledVector(dir, power * rnd(.6, 1.1)).add(V3(0, rnd(2.5, 5), 0));
-    pc.w.set(rnd(-2, 2), rnd(-2, 2), rnd(-2, 2)).multiplyScalar(final ? 2.5 : 1);
+    else pc.v.copy(out).multiplyScalar(rnd(.4, 1.3)).addScaledVector(dir, Math.min(2.5, power * rnd(.15, .3))).add(V3(0, rnd(.2, 1.2), 0));
+    pc.w.set(rnd(-2, 2), rnd(-2, 2), rnd(-2, 2)).multiplyScalar(final ? 2.5 : .6);
   }
 }
 const PEELS = [0, 1].map(() => { const m = new THREE.Mesh(DONKEY_GEO, layerMat()); m.visible = false; m.castShadow = false; donkey.add(m); return { m, t: 0, sp: 8 }; });
@@ -961,11 +958,11 @@ function peelOff(paper, holeList, at, power) {
   const n = Math.min(HOLE_N, holeList.length);
   for (let i = 0; i < n; i++) { const h = holeList[holeList.length - n + i]; u.uHoles.value[i].set(h.p.x, h.p.y, h.p.z, h.r); u.uSegs.value[i].set(h.s.x, h.s.y, h.s.z, 0); } u.uNH.value = n;
   const pl = donkey.worldToLocal(at.clone()); u.uPeel.value.set(pl.x, pl.y, pl.z, .05); u.uGlow.value.copy(outerMat.userData.u.uGlow.value);
-  p.t = 0; p.sp = 4.5 + Math.min(4, power * .4); p.m.visible = true; p.m.scale.setScalar(1.012);
+  p.t = 0; p.sp = 7 + Math.min(10, power); p.m.visible = true; p.m.scale.setScalar(1.012);
 }
 function updatePeels(dt) {
   for (const p of PEELS) { if (!p.m.visible) continue; p.t += dt; const u = p.m.material.userData.u;
-    u.uPeel.value.w += dt * p.sp * (1 + p.t * 1.5); p.m.scale.setScalar(1.012 + p.t * .16);   // it rips away across the piñata, lifting off as it goes
+    u.uPeel.value.w += dt * p.sp * (1 + p.t * 3); p.m.scale.setScalar(1.012 + p.t * .06);
     if (u.uPeel.value.w > 9) p.m.visible = false; }
 }
 function clearPeels() { for (const p of PEELS) p.m.visible = false; }
@@ -973,7 +970,7 @@ function updateChunks(dt) {
   updatePeels(dt);
   for (const set of CHUNK_SETS) {
     if (!set.live) continue; set.t += dt; let any = false;
-    const fade = set.final ? 0 : clamp((set.t - 1.8) / 1.4, 0, 1);
+    const fade = set.final ? 0 : clamp((set.t - 4) / 1.2, 0, 1);
     for (const pc of set.pieces) {
       if (!pc.piv.visible) continue; any = true;
       if (!pc.landed) {
@@ -1262,17 +1259,16 @@ function hitAt(h, T, auto = false) {
   const side = pl.z >= 0 ? 0 : 1;
   layerDmg = coverOf(side, T);
   const whole = T.layers || 0;
-  const oldPaper = paperFor(layerNo());
   if (layerDmg >= COVER_NEED || holes.length >= HOLE_N || whole) {
     for (let k = 0; k < Math.max(1, whole) && left > 0; k++) {
       // this layer is done: it cracks off in pieces, and the next one is the outside
-      if (!broke) { peelOff(paperFor(layerNo()), holes, h.point, T.push); crackOff(paperFor(layerNo()), holes, h.point, dir, 1 + T.push * .5, false); }
+      if (!broke) crackOff(paperFor(layerNo()), holes, h.point, dir, 1 + T.push * .5, false);
       spawnBits(h.point, broke ? 14 : 22, 1.6, paperFor(layerNo()), dir);
       broke++; left--; layerDmg = 0; holes = []; syncHoles();
     }
   }
   showCover();
-  if (broke) { setLeft(left, 'down'); layerOffFx(h, side, oldPaper, paperFor(layerNo()), broke, dir); } else save();
+  if (broke) { SND.layer(Math.min(3, broke)); setLeft(left, 'down'); } else save();
   // what's inside rattles, louder near the end, and spills out of the holes at the very end
   SND.rattle(inside, .2 + fracNow() * .9);
   const leak = INSIDE[inside].leak;
@@ -2055,47 +2051,6 @@ const BITE = {
   chainsaw: { bite: 2.53 }, gold: { bite: 4.34, hpl: 1 }, hero: { bite: 3.2, hpl: 2 }, meteor: { bite: 3, layers: 3 }, noodle: { bite: 0 },
 };
 for (const [k, v] of Object.entries(BITE)) if (TOOLS[k]) Object.assign(TOOLS[k], v);
-
-
-// ---------- a layer coming off: big and plain to see, from across the garden and on stream ----------
-// its pieces fly off the whole side in its colours, the new layer underneath flashes, a ring of the old colour
-// spreads out, and LAYER OFF! pops up with the name of the paper that's the outside now
-{
-  const st = document.createElement('style');
-  st.textContent = `
-#layerPop { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 7; opacity: 0; }
-#layerPop .lpBig { --sw: 10px; font-size: 64px; line-height: 1; text-shadow: 0 5px 0 #000, 0 0 30px var(--glow, transparent); }
-#layerPop .lpSm { --sw: 6px; font-size: 26px; margin-top: 6px; text-shadow: 0 3px 0 #000; }
-#layerPop .lpSm i { display: inline-block; width: 30px; height: 18px; border-radius: 5px; margin-right: 8px; vertical-align: -1px; border: 3px solid #0b0d18; }
-#layerPop.on { animation: lpIn .95s cubic-bezier(.2,1.6,.4,1) forwards; }
-@keyframes lpIn { 0% { transform: translateX(-50%) scale(.3); opacity: 0; } 14% { transform: translateX(-50%) scale(1.15); opacity: 1; } 24% { transform: translateX(-50%) scale(1); opacity: 1; }
-  72% { transform: translateX(-50%) scale(1) translateY(0); opacity: 1; } 100% { transform: translateX(-50%) scale(.96) translateY(-26px); opacity: 0; } }
-@media (max-width: 1000px) { #layerPop .lpBig { font-size: 44px; } #layerPop .lpSm { font-size: 19px; } }`;
-  document.head.appendChild(st);
-  const el = document.createElement('div'); el.id = 'layerPop'; document.body.appendChild(el);
-}
-const _lo = new THREE.Vector3();
-function layerOffFx(h, side, oldP, newP, broke, dir) {
-  SND.layer(Math.min(3, broke) + (left > 0 ? 1 : 0));
-  if (left <= 0) return;   // the very last layer has its own burst
-  // the old layer's brightest colour, so the words always show (black and pink shows pink)
-  const lum = h => { const c = new THREE.Color(h); return c.r * .3 + c.g * .59 + c.b * .11; };
-  const c0 = oldP.c.reduce((a, b) => lum(b) > lum(a) ? b : a);
-  // tissue flies off all over the side that came away, not just where you hit
-  donkey.updateMatrixWorld();
-  const pts = COVER[side] || [];
-  for (let k = 0; k < 9 && pts.length; k++) { const s = pts[Math.floor(Math.random() * pts.length)]; _lo.copy(s.p).applyMatrix4(donkey.matrixWorld); spawnBits(_lo, 12, 1.5, oldP, dir); }
-  spawnBits(h.point, 30, 2.2, oldP, dir);
-  // the new outside layer lights up for a moment, so you see the colour change
-  outerMat.userData.u.uFlash.value = 1.3;
-  toolFx.ringAt(h, new THREE.Color(c0).getHex(), 2.6 + Math.min(2, broke * .4));
-  flashScreen(c0, .16, 140);
-  shake = Math.max(shake, .3);
-  const el = document.getElementById('layerPop'), sw = newP.c.length > 1 ? 'linear-gradient(90deg, ' + newP.c.join(', ') + ')' : newP.c[0];
-  el.innerHTML = '<div class="fr lpBig" style="--fill:' + c0 + ';--glow:' + c0 + '">' + (broke > 1 ? broke + ' LAYERS OFF!' : 'LAYER OFF!') + '</div>'
-    + '<div class="fr lpSm" style="--fill:#fff"><i style="background:' + sw + '"></i>NOW ' + (newP.n || 'a new layer').toUpperCase() + '</div>';
-  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-}
 
 
 // ---- slap: a giant red mitten swings in and smacks you away from the present ----
