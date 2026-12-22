@@ -337,6 +337,8 @@ PORE CLEANER (Unbound's own blackhead game)
   0.5, Nose strip 0.35 (150 in one peel), Charcoal mask 0.27 (230 in one peel), and the god tools: Golden arms
   0.2, Laser ring 0.16, Tiny robots 0.14 and the Super magnet 0.12 (220 at once). The Feather only tickles,
   for 30 seconds.
+  YOUR TOOL: pick any of them yourself in the game's menu (Esc), as often as you like. You start new games
+  with it, and go back to it when a tool from a gift runs out.
   GIFTS: Add blackheads (40 or more come up as one patch), Pop blackheads out, Sneeze (your tool is
   knocked away), Spin the tool wheel, Give a tool, All blackheads back countdown (a greasy slice of pizza;
   at 0 it slides across and all of this level's are back; finished levels stay finished), Save from the countdown (a soapy sponge knocks it
