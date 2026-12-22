@@ -738,7 +738,7 @@ const PO_RULES = [
     { gift: 'Money Gun', sound: 'builtin/level-up.mp3', label: 'Pop 500 blackheads out', actions: [{ type: 'poRemove', amount: 500 }] },
     { gift: 'Prince', sound: 'builtin/fahh.mp3', label: 'Add 500 blackheads', actions: [{ type: 'poAdd', amount: 500 }] },
     { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'All blackheads back in 60s', perCount: false, actions: [{ type: 'poReset', seconds: 60 }] },
-    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you (soapy sponge)', perCount: false, actions: [{ type: 'poSave' }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you (throws a ball)', perCount: false, actions: [{ type: 'poSave' }] },
     { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: 'Add 1,250 blackheads', actions: [{ type: 'poAdd', amount: 1250 }] },
     { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Pop 1,250 blackheads out', actions: [{ type: 'poRemove', amount: 1250 }] },
 ];
@@ -1075,6 +1075,16 @@ if (!settings.poFive) {
     }
     if (settings.poCount === 1000) settings.poCount = 5000;
     settings.poFive = true; saveSettings();
+}
+// Pore Cleaner's reset is a slobbery dog now (2.85): the starting save gift nobody renamed says so, once
+if (!settings.poDog) {
+    for (const g of Object.values(games)) {
+        if (g.connector !== 'pores') continue;
+        let hit = false;
+        for (const m of g.modes || []) for (const r of m.rules || []) if (r.label === 'Saves you (soapy sponge)') { r.label = 'Saves you (throws a ball)'; hit = true; }
+        if (hit) saveGame(g);
+    }
+    settings.poDog = true; saveSettings();
 }
 // Last Torch is added once (2.77)
 if (!settings.ltGame) {

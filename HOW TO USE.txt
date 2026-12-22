@@ -323,6 +323,10 @@ PORE CLEANER (Unbound's own blackhead game)
       5 Gus: 5,000, deep and stubborn, and one enormous one on the nose that is kept for last
       Your tool, the clock and the top gifters carry on from level to level.
     PICK A FACE: any of the five, with any number of blackheads.
+  15 SECONDS AT THE END: when a face is clean, a 15 second countdown starts. If anyone adds blackheads it
+  stops, and once those are out it starts again from 15. At 0 you go on to the next level (or finish).
+  LESS ON SCREEN: in the menu (Esc) you can turn off Gift alerts (who sent what, on the left), Gift
+  pictures, the Clock and the dish, each on its own.
   FOUR KINDS, each counts as 1: loose ones stick out and slide out quickly; normal ones; deep ones are dark
   and sunken and need a few tugs; big ones swell before they give. A good tool matters most on those.
   Controls: point at a blackhead and HOLD THE LEFT BUTTON. The tool grips it and pulls it out by itself;
@@ -342,9 +346,9 @@ PORE CLEANER (Unbound's own blackhead game)
   YOUR TOOL: pick any of them yourself in the game's menu (Esc), as often as you like. You start new games
   with it, and go back to it when a tool from a gift runs out.
   GIFTS: Add blackheads (40 or more come up as one patch), Pop blackheads out, Sneeze (your tool is
-  knocked away), Spin the tool wheel, Give a tool, All blackheads back countdown (a greasy slice of pizza;
-  at 0 it slides across and all of this level's are back; finished levels stay finished), Save from the countdown (a soapy sponge knocks it
-  away), and All blackheads back (no save).
+  knocked away), Spin the tool wheel, Give a tool, All blackheads back countdown (a big slobbery dog;
+  at 0 it licks the face and all of this level's are back; finished levels stay finished), Save from the countdown (a ball flies past and the dog
+  runs after it), and All blackheads back (no save).
   Starting gifts: Follow = +5, Rose = sneeze, Finger Heart = pop 50 out, Doughnut = add 50, Paper Crane =
   add 125, Twinkling Star = spin the tool wheel, Money Gun = pop 500 out, Prince = add 500, Galaxy = all
   back in 60s, Glowing Jellyfish = saves you, Whale Diving = add 1,250, Interstellar = pop 1,250 out.
