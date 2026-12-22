@@ -1107,6 +1107,9 @@ ubIntro.start();
       <button class="type" data-ntype="rooftop" role="radio"><b>Rooftop Runner</b><span>Unbound's own free-runner: run, jump, slide and wall run up a skyscraper while gifts drag you down floors.</span></button>
       <button class="type" data-ntype="present" role="radio"><b>What's in the Present?</b><span>Unbound's own game: tear 1,000 layers of wrapping paper off a giant present by hand, while gifts wrap more on and spin the tool wheel.</span></button>
       <button class="type" data-ntype="pinata" role="radio"><b>What's in the Piñata?</b><span>Unbound's own game: smash through a giant piñata's 1,000 layers to see what's inside, while gifts wrap more layers on and spin the tool wheel.</span></button>
+      <button class="type" data-ntype="pumpitup" role="radio"><b>Pump It Up</b><span>Unbound's own game: pump up one giant balloon until it pops, while gifts pump it, let the air out and spin the tool wheel.</span></button>
+      <button class="type" data-ntype="washit" role="radio"><b>Wash It</b><span>Unbound's own game: wash thick mud off a gnome, a car, a fountain, a golden lion and a rocket, one map or all five as levels, while gifts throw mud back on and spin the tool wheel.</span></button>
+      <button class="type" data-ntype="pores" role="radio"><b>Pore Cleaner</b><span>Unbound's own game: pull 1,000 blackheads out of a face, one by one, while gifts add more, make the person sneeze and spin the tool wheel.</span></button>
       <button class="type" data-ntype="torch" role="radio"><b>Last Torch</b><span>Unbound's own mine run: run, jump, slide and wall run down a dark mine before your torch burns out, while gifts blow it down and drag you back.</span></button>
       <button class="type" data-ntype="glider" role="radio"><b>Sky Glider</b><span>Unbound's own flying game: steer a paper glider with the mouse through 20 levels, each one a song, while gifts slap you and drag you down levels.</span></button>
       <button class="type" data-ntype="keepquiet" role="radio"><b>Keep Quiet</b><span>Unbound's own horror runner: a spider chases you, and gifts make noise that makes her faster.</span></button>
@@ -1903,10 +1906,25 @@ function renderStatus() {
     dot = w?.open ? 'on' : '';
     text = w?.open ? `What's in the Present? is open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : "What's in the Present?: press Play What's in the Present?";
   }
+  else if (c === 'pores') {
+    const w = status.po;
+    dot = w?.open ? 'on' : '';
+    text = w?.open ? `Pore Cleaner is open: ${Number(w.left).toLocaleString()} blackheads left` : 'Pore Cleaner: press Play Pore Cleaner';
+  }
   else if (c === 'pinata') {
     const w = status.pn;
     dot = w?.open ? 'on' : '';
     text = w?.open ? `What's in the Piñata? is open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : "What's in the Piñata?: press Play What's in the Piñata?";
+  }
+  else if (c === 'pumpitup') {
+    const w = status.pu;
+    dot = w?.open ? 'on' : '';
+    text = w?.open ? `Pump It Up is open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} pumps left` : 'Pump It Up: press Play Pump It Up';
+  }
+  else if (c === 'washit') {
+    const w = status.wi;
+    dot = w?.open ? 'on' : '';
+    text = w?.open ? `Wash It is open: ${wiWhere(w)}` : 'Wash It: press Play Wash It';
   }
   else if (c === 'torch') {
     const t = status.lt;
@@ -1944,10 +1962,25 @@ function renderStatus() {
     if ($('wpState')) $('wpState').textContent = w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : 'Not open';
     if ($('playWp')) $('playWp').textContent = w.open ? "What's in the Present? is open" : "Play What's in the Present?";
   }
+  if (c === 'pores') {
+    const w = status.po || {};
+    if ($('poState')) $('poState').textContent = w.open ? `Open: ${Number(w.left).toLocaleString()} blackheads left` : 'Not open';
+    if ($('playPo')) $('playPo').textContent = w.open ? 'Pore Cleaner is open' : 'Play Pore Cleaner';
+  }
   if (c === 'pinata') {
     const w = status.pn || {};
     if ($('pnState')) $('pnState').textContent = w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : 'Not open';
     if ($('playPn')) $('playPn').textContent = w.open ? "What's in the Piñata? is open" : "Play What's in the Piñata?";
+  }
+  if (c === 'pumpitup') {
+    const w = status.pu || {};
+    if ($('puState')) $('puState').textContent = w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} pumps left` : 'Not open';
+    if ($('playPu')) $('playPu').textContent = w.open ? 'Pump It Up is open' : 'Play Pump It Up';
+  }
+  if (c === 'washit') {
+    const w = status.wi || {};
+    if ($('wiState')) $('wiState').textContent = w.open ? `Open: ${wiWhere(w)}` : 'Not open';
+    if ($('playWi')) $('playWi').textContent = w.open ? 'Wash It is open' : 'Play Wash It';
   }
   if (c === 'torch') {
     const t = status.lt || {};
@@ -1979,7 +2012,10 @@ function renderStatus() {
 }
 
 // ----- Games screen (covers) and the game page -----
-const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner', glider: 'Sky Glider', torch: 'Last Torch', present: "What's in the Present?", pinata: "What's in the Piñata?" };
+const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner', glider: 'Sky Glider', torch: 'Last Torch', present: "What's in the Present?", pinata: "What's in the Piñata?", pumpitup: 'Pump It Up', washit: 'Wash It', pores: 'Pore Cleaner' };
+// Wash It: which map (and level) is being washed and how much mud is left
+const WI_MAP_NAMES = { gnome: 'Garden gnome', car: 'Car', fountain: 'Fountain', lion: 'Golden lion', rocket: 'Rocket' };
+const wiWhere = w => `${w.mode === 'levels' ? `level ${Number(w.level) || 1} of 5, ` : ''}${(WI_MAP_NAMES[w.map] || 'Golden lion').toLowerCase()}, ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} mud left`;
 let view = 'home';
 const coverHtml = g => g.cover
   ? `<img src="/cover/${encodeURIComponent(g.id)}?v=${g.cover}" alt="" onerror="this.outerHTML='<div class=blank>'+this.dataset.name+'</div>'" data-name="${esc(esc(g.name))}">`
@@ -2152,7 +2188,7 @@ connectGiftHype();`;
 function renderConnector() {
   renderPlay();
   // Bubble Wrap is its own game: nothing to pick
-  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present' || game.connector === 'pinata';
+  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present' || game.connector === 'pinata' || game.connector === 'pumpitup' || game.connector === 'washit' || game.connector === 'pores';
   document.querySelectorAll('[data-conn]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.conn === game.connector)));
   const box = $('connBox');
   const m = game.minecraft;
@@ -2211,6 +2247,45 @@ function renderConnector() {
     $('wpClock').onchange = async e => { try { await api('/api/wp/options', { clock: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('wpShake').onchange = async e => { try { await api('/api/wp/options', { shake: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('wpFull').onclick = async () => { if (!confirm('Put every layer back on?')) return; try { await api('/api/wp/full', {}); toast('Every layer is back'); } catch (e) { toast(e.message, true); } };
+  } else if (game.connector === 'washit') {
+    const w = status.wi || {};
+    box.innerHTML = `<div class="conn-box">
+        <p class="wide" style="margin:0"><b>Something giant is caked in thick mud: wash it until it shines.</b> First person, on a bright day. Aim with the mouse and <b>hold the left mouse button</b> to wash; the mud comes off right where you hit it. Walk round with <b>W A S D</b>, and every part can be reached from the ground. There are five maps, small to huge: a garden gnome, a car by the sea, a palace fountain, a golden lion in a town square and a rocket in the desert. Play all five as <b>levels</b>, one after another (150, 300, 500, 750 and 1,000 mud), or <b>pick one map</b> with any amount of mud. You start with a toothbrush; better tools are faster. Gifts throw mud back on, wash some off for you, slap you, spin the <b>tool wheel</b> or send the <b>mud truck</b>: at 0 everything is muddy again (only the map you're on), unless someone sends the save gift, a giant soap bubble.</p>
+        <p class="wide" style="margin:0"><span class="pill" id="wiState">${w.open ? `Open: ${wiWhere(w)}` : 'Not open'}</span></p>
+        <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="What the next game is (the game's title screen has this too)">Play <select id="wiMode"><option value="levels">Levels: all five maps</option><option value="map">One map</option></select></label>
+          <label class="check" style="flex-direction:row;gap:6px" title="The map for the next game, when you play one map">Map <select id="wiMap">${Object.entries(WI_MAP_NAMES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+          <label class="check" style="flex-direction:row;gap:6px" title="How much mud there is when you play one map: any number from 1 to 1,000,000. The levels have their own amounts">Mud <input type="number" id="wiMud" min="1" max="1000000" step="1" style="width:100px"></label></div>
+        <div class="wide row"><label class="check" style="flex-direction:row"><input type="checkbox" id="wiClock" checked> Show the clock</label>
+          <label class="check" style="flex-direction:row" title="The view shakes with strong tools and when you're slapped"><input type="checkbox" id="wiShake" checked> Camera shake</label>
+          <button class="small ghost danger" id="wiFull" title="The mud truck comes: muddy all over again" style="margin-left:auto">All the mud back</button></div>
+      </div>
+      <p class="hint"><b>How to stream it:</b> press <b>Play Wash It</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Wash It · Unbound"). The level, the map, the mud left and where it is, the clock and your tool are saved, so next stream you carry on. Gifts sent while the game is closed wait (up to 15 minutes) and happen when you open it. The gifts show down the left of the game, so chat knows what to send. When the last mud comes off, it shines, and at the end you see your time, who threw the most mud and who helped the most.</p>`;
+    const wiSet = () => { const lv = $('wiMode').value === 'levels'; $('wiMap').disabled = $('wiMud').disabled = lv; };
+    api('/api/wi/options').then(o => { if ($('wiMode')) { $('wiMode').value = o.mode || 'levels'; $('wiMap').value = o.map || 'lion'; $('wiMud').value = String(o.mud ?? 1000); $('wiClock').checked = o.clock !== false; $('wiShake').checked = o.shake !== false; wiSet(); } }).catch(() => {});
+    $('wiMode').onchange = async e => { wiSet(); try { await api('/api/wi/options', { mode: e.target.value }); toast(e.target.value === 'levels' ? 'The next game is all five maps' : 'The next game is one map'); } catch (err) { toast(err.message, true); } };
+    $('wiMap').onchange = async e => { try { await api('/api/wi/options', { map: e.target.value }); toast(`The next map: ${WI_MAP_NAMES[e.target.value]}`); } catch (err) { toast(err.message, true); } };
+    $('wiMud').onchange = async e => { const v = Math.max(1, Math.min(1000000, Math.round(+e.target.value) || 1000)); e.target.value = String(v); try { await api('/api/wi/options', { mud: v }); toast(`The next map has ${v.toLocaleString()} mud`); } catch (err) { toast(err.message, true); } };
+    $('wiClock').onchange = async e => { try { await api('/api/wi/options', { clock: e.target.checked }); } catch (err) { toast(err.message, true); } };
+    $('wiShake').onchange = async e => { try { await api('/api/wi/options', { shake: e.target.checked }); } catch (err) { toast(err.message, true); } };
+    $('wiFull').onclick = async () => { if (!confirm('Put all the mud back on?')) return; try { await api('/api/wi/full', {}); toast('Muddy all over again'); } catch (e) { toast(e.message, true); } };
+  } else if (game.connector === 'pores') {
+    const w = status.po || {};
+    box.innerHTML = `<div class="conn-box">
+        <p class="wide" style="margin:0"><b>Pull every blackhead out of the face, down to 0.</b> The game is a close-up of somebody's face with 1,000 blackheads in it. Point at one and <b>hold the left mouse button</b>: the tool grips it and pulls it out by itself, then goes on to the next one near it. The <b>mouse wheel</b> zooms from the whole head to a few millimetres of nose, the <b>right button</b> (or <b>W A S D</b>) moves round the face, and <b>F</b> goes to the next patch. Tweezers take about 4 seconds each, so 1,000 is a bit over an hour; better tools are much faster. Gifts add more blackheads, pop some out for you, make the person sneeze (your tool is knocked away), spin the <b>tool wheel</b> (tweezers, a loop extractor, needle nose tweezers, a scoop, a steam wand, a spinning brush, a pore vacuum, a nose strip, a charcoal mask, a golden extractor, a laser scanner, tiny robots, and a feather that only tickles) or start the reset: a greasy slice of pizza comes, and at 0 every blackhead is back, unless someone sends the save gift and a soapy sponge knocks it away.</p>
+        <p class="wide" style="margin:0"><span class="pill" id="poState">${w.open ? `Open: ${Number(w.left).toLocaleString()} blackheads left` : 'Not open'}</span></p>
+        <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="How many blackheads a new face has: any number from 1 to 1,000,000 (5,000 show at once, the rest come up as places open)">Blackheads <input type="number" id="poCount" min="1" max="1000000" step="1" style="width:100px"></label>
+          <label class="check" style="flex-direction:row;gap:6px" title="Whose face the next round is">Face <select id="poFace"><option value="mia">Mia</option><option value="joe">Joe</option><option value="nia">Nia</option><option value="ken">Ken</option></select></label>
+          <label class="check" style="flex-direction:row"><input type="checkbox" id="poClock" checked> Show the clock</label>
+          <label class="check" style="flex-direction:row" title="The view shakes when the person sneezes"><input type="checkbox" id="poShake" checked> Camera shake</label>
+          <label class="check" style="flex-direction:row" title="When a patch is clean and you keep holding, the view moves to the next one by itself"><input type="checkbox" id="poAuto" checked> Move to the next patch</label>
+          <button class="small ghost danger" id="poFull" title="Every blackhead comes back" style="margin-left:auto">All back</button></div>
+      </div>
+      <p class="hint"><b>How to stream it:</b> press <b>Play Pore Cleaner</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Pore Cleaner · Unbound"). How many are left, the face, the clock and your tool are saved, so next stream you carry on. Gifts sent while the game is closed wait (up to 15 minutes) and happen when you open it. The gifts show down the left of the game, so chat knows what to send. The last one is the longest of all; then the face is washed, and the end screen shows your time, the top griefers and the top helpers.</p>`;
+    api('/api/po/options').then(o => { if ($('poCount')) { $('poCount').value = String(o.count ?? 1000); $('poFace').value = o.face || 'mia'; $('poClock').checked = o.clock !== false; $('poShake').checked = o.shake !== false; $('poAuto').checked = o.auto !== false; } }).catch(() => {});
+    $('poCount').onchange = async e => { const v = Math.max(1, Math.min(1000000, Math.round(+e.target.value) || 1000)); e.target.value = String(v); try { await api('/api/po/options', { count: v }); toast(`A new face has ${v.toLocaleString()} blackhead${v === 1 ? '' : 's'}`); } catch (err) { toast(err.message, true); } };
+    $('poFace').onchange = async e => { try { await api('/api/po/options', { face: e.target.value }); toast('Picked for the next round'); } catch (err) { toast(err.message, true); } };
+    for (const [id, k] of [['poClock', 'clock'], ['poShake', 'shake'], ['poAuto', 'auto']]) $(id).onchange = async e => { try { await api('/api/po/options', { [k]: e.target.checked }); } catch (err) { toast(err.message, true); } };
+    $('poFull').onclick = async () => { if (!confirm('Put every blackhead back?')) return; try { await api('/api/po/full', {}); toast('Every blackhead is back'); } catch (e) { toast(e.message, true); } };
   } else if (game.connector === 'pinata') {
     const w = status.pn || {};
     box.innerHTML = `<div class="conn-box">
@@ -2229,6 +2304,22 @@ function renderConnector() {
     $('pnClock').onchange = async e => { try { await api('/api/pn/options', { clock: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('pnShake').onchange = async e => { try { await api('/api/pn/options', { shake: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('pnFull').onclick = async () => { if (!confirm('Wrap every layer back on the piñata?')) return; try { await api('/api/pn/full', {}); toast('Every layer is back'); } catch (e) { toast(e.message, true); } };
+  } else if (game.connector === 'pumpitup') {
+    const w = status.pu || {};
+    box.innerHTML = `<div class="conn-box">
+        <p class="wide" style="margin:0"><b>Pump up one giant balloon until it pops.</b> First person, on a sunny fairground green: a limp balloon lies on a brass valve, and you <b>click (or hold) the left mouse button</b> to pump. Every pump sends a bulge of air down the hose and the balloon swells and wobbles. It starts smaller than a pillow and ends up over 20 metres tall, with ropes straining to hold it. Look round with the mouse and walk with <b>W A S D</b>. You start by blowing it up with your mouth; better tools are much faster. Gifts pump it for you, throw darts that let air out, slap you, spin the <b>tool wheel</b> (your mouth, a hand pump, a floor pump, a foot pump, big bellows, a leaf blower, a compressor, a jet engine, a tornado in a bottle, a golden pump, and a paper fan that does nothing) or start the reset: a goose waddles up and pulls at the plug, and at 0 all the air comes out and the balloon flies off round the sky, unless someone sends the save gift and throws the goose some bread.</p>
+        <p class="wide" style="margin:0"><span class="pill" id="puState">${w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} pumps left` : 'Not open'}</span></p>
+        <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="How many pumps a new balloon takes: any number from 1 to 1,000,000 (the game's title screen has a box for this too)">Pumps <input type="number" id="puPumps" min="1" max="1000000" step="1" style="width:100px"></label>
+          <label class="check" style="flex-direction:row"><input type="checkbox" id="puClock" checked> Show the clock</label>
+          <label class="check" style="flex-direction:row" title="The view shakes when you're slapped and when the balloon pops"><input type="checkbox" id="puShake" checked> Camera shake</label>
+          <button class="small ghost danger" id="puFull" title="Pulls the plug: the balloon flies off and you start from empty" style="margin-left:auto">Let all the air out</button></div>
+      </div>
+      <p class="hint"><b>How to stream it:</b> press <b>Play Pump It Up</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Pump It Up · Unbound"). The pumps left, the clock and your tool are saved, so next stream you carry on. Gifts sent while the game is closed wait (up to 15 minutes) and happen when you open it. The gifts show down the left of the game, so chat knows what to send. When the last pump goes in, the balloon pops, then the end screen: your time, your pumps, the top trolls and the top helpers.</p>`;
+    api('/api/pu/options').then(o => { if ($('puPumps')) { $('puPumps').value = String(o.pumps ?? 1000); $('puClock').checked = o.clock !== false; $('puShake').checked = o.shake !== false; } }).catch(() => {});
+    $('puPumps').onchange = async e => { const v = Math.max(1, Math.min(1000000, Math.round(+e.target.value) || 1000)); e.target.value = String(v); try { await api('/api/pu/options', { pumps: v }); toast(`A new balloon takes ${v.toLocaleString()} pump${v === 1 ? '' : 's'}`); } catch (err) { toast(err.message, true); } };
+    $('puClock').onchange = async e => { try { await api('/api/pu/options', { clock: e.target.checked }); } catch (err) { toast(err.message, true); } };
+    $('puShake').onchange = async e => { try { await api('/api/pu/options', { shake: e.target.checked }); } catch (err) { toast(err.message, true); } };
+    $('puFull').onclick = async () => { if (!confirm('Let all the air out of the balloon?')) return; try { await api('/api/pu/full', {}); toast('All the air is coming out'); } catch (e) { toast(e.message, true); } };
   } else if (game.connector === 'torch') {
     const t = status.lt || {};
     box.innerHTML = `<div class="conn-box">
@@ -2377,6 +2468,21 @@ function renderPlay() {
   if (game?.connector === 'present') {
     box.innerHTML = `<button class="hot play-btn" id="playWp" title="Opens What's in the Present? in a window of its own">${status.wp?.open ? "What's in the Present? is open" : "Play What's in the Present?"}</button>`;
     $('playWp').onclick = async () => { try { await api('/api/wp/open', {}); toast("What's in the Present? is opening in its own window"); } catch (e) { toast(e.message, true); } };
+    return;
+  }
+  if (game?.connector === 'pumpitup') {
+    box.innerHTML = `<button class="hot play-btn" id="playPu" title="Opens Pump It Up in a window of its own">${status.pu?.open ? 'Pump It Up is open' : 'Play Pump It Up'}</button>`;
+    $('playPu').onclick = async () => { try { await api('/api/pu/open', {}); toast('Pump It Up is opening in its own window'); } catch (e) { toast(e.message, true); } };
+    return;
+  }
+  if (game?.connector === 'washit') {
+    box.innerHTML = `<button class="hot play-btn" id="playWi" title="Opens Wash It in a window of its own">${status.wi?.open ? 'Wash It is open' : 'Play Wash It'}</button>`;
+    $('playWi').onclick = async () => { try { await api('/api/wi/open', {}); toast('Wash It is opening in its own window'); } catch (e) { toast(e.message, true); } };
+    return;
+  }
+  if (game?.connector === 'pores') {
+    box.innerHTML = `<button class="hot play-btn" id="playPo" title="Opens Pore Cleaner in a window of its own">${status.po?.open ? 'Pore Cleaner is open' : 'Play Pore Cleaner'}</button>`;
+    $('playPo').onclick = async () => { try { await api('/api/po/open', {}); toast('Pore Cleaner is opening in its own window'); } catch (e) { toast(e.message, true); } };
     return;
   }
   if (game?.connector === 'pinata') {
@@ -2633,6 +2739,22 @@ const ACTION_TYPES = {
   wpReset: { label: 'Every layer back countdown', conn: 'present', desc: 'The wrapping machine comes: a countdown runs in the game and on the stream overlay while giant rolls of paper circle the present. At 0 every layer is wrapped back on, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
   wpSave: { label: 'Save from the countdown (shooting star)', conn: 'present', desc: 'A shooting star falls on the wrapping machine and smashes it: the countdown stops. With no countdown running, you get a shield that blocks the next one' },
   wpFull: { label: 'Every layer back (no save)', conn: 'present', desc: 'Every layer is wrapped straight back on, no countdown' },
+  wiMud: { label: 'Throw mud on', conn: 'washit', desc: 'Big lumps of mud fly in and splat on: that much more mud, really there to wash off again', fields: { amount: { label: 'mud', def: 10, min: 1, max: 1000000 } } },
+  wiWash: { label: 'Wash mud off', conn: 'washit', desc: 'Fat water balloons burst on it and wash that much mud off for you (down to 0 at most: then it shines)', fields: { amount: { label: 'mud', def: 10, min: 1, max: 1000000 } } },
+  wiSlap: { label: 'Slap', conn: 'washit', desc: 'A giant rubber glove swings in and slaps you away. Slaps queue up', fields: { amount: { label: 'slaps', def: 1, min: 1, max: 20 } } },
+  wiWheel: { label: 'Spin the tool wheel', conn: 'washit', desc: 'A wheel of tools spins in the game and you wash with the one it lands on until the next spin: each option is one slice, so a tool you add twice is twice as likely. The feather duster can\'t wash anything: you\'re stuck with it until the next tool', fields: { slices: { wheel: 'wi', def: [{ kind: 'washer' }, { kind: 'duster' }, { kind: 'gold' }, { kind: 'sponge' }, { kind: 'fire' }, { kind: 'storm' }, { kind: 'brush' }, { kind: 'hose' }, { kind: 'trident' }, { kind: 'bucket' }] } } },
+  wiTool: { label: 'Give a tool', conn: 'washit', desc: 'You wash with this tool until the next one', fields: { tool: { label: 'tool', def: 'gold', choices: [['brush', 'Toothbrush'], ['sponge', 'Sponge'], ['deck', 'Scrubbing brush'], ['bucket', 'Bucket of water'], ['hose', 'Garden hose'], ['washer', 'Pressure washer'], ['fire', 'Fire hose'], ['gold', 'Golden washer'], ['storm', 'Storm staff'], ['trident', 'Tidal trident'], ['duster', 'Feather duster']] } } },
+  wiReset: { label: 'Mud truck countdown', conn: 'washit', desc: 'The mud truck drives up: a countdown runs in the game and on the stream overlay. At 0 it covers everything in mud again (only the map you\'re on), unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
+  wiSave: { label: 'Save from the mud truck (soap bubble)', conn: 'washit', desc: 'A giant soap bubble stops the mud: the countdown ends. With no countdown running, you get a shield that blocks the next one' },
+  wiFull: { label: 'All the mud back (no save)', conn: 'washit', desc: 'Everything is covered in mud again straight away, no countdown' },
+  poAdd: { label: 'Add blackheads', conn: 'pores', desc: 'That many more blackheads come up in the skin (40 or more come up as one big patch). It can go past the number you started with', fields: { amount: { label: 'blackheads', def: 10, min: 1, max: 1000000 } } },
+  poRemove: { label: 'Pop blackheads out', conn: 'pores', desc: 'That many pop out by themselves and fly into the dish (down to 0 at most)', fields: { amount: { label: 'blackheads', def: 10, min: 1, max: 1000000 } } },
+  poSneeze: { label: 'Sneeze', conn: 'pores', desc: 'The person sneezes: your tool is knocked away and the view shakes. Sneezes queue up', fields: { amount: { label: 'sneezes', def: 1, min: 1, max: 20 } } },
+  poWheel: { label: 'Spin the tool wheel', conn: 'pores', desc: 'A wheel of tools spins in the game and you use the one it lands on until the next spin: each option is one slice, so a tool you add twice is twice as likely. The feather only tickles', fields: { slices: { wheel: 'po', def: [{ kind: 'loop' }, { kind: 'feather' }, { kind: 'gold' }, { kind: 'vacuum' }, { kind: 'tweezers' }, { kind: 'strip' }, { kind: 'laser' }, { kind: 'brush' }, { kind: 'mask' }, { kind: 'robots' }] } } },
+  poTool: { label: 'Give a tool', conn: 'pores', desc: 'You use this tool (0 seconds: until the next one)', fields: { tool: { label: 'tool', def: 'gold', choices: [['tweezers', 'Tweezers'], ['loop', 'Loop extractor'], ['needle', 'Needle nose'], ['spoon', 'Scoop'], ['steam', 'Steam wand'], ['brush', 'Spinning brush'], ['vacuum', 'Pore vacuum'], ['strip', 'Nose strip'], ['mask', 'Charcoal mask'], ['gold', 'Golden extractor'], ['laser', 'Laser scanner'], ['robots', 'Tiny robots'], ['feather', 'Feather']] }, seconds: { label: 'seconds', def: 0, min: 0, max: 3600 } } },
+  poReset: { label: 'All blackheads back countdown', conn: 'pores', desc: 'A greasy slice of pizza comes over the face: a countdown runs in the game and on the stream overlay. At 0 it slides across and every blackhead is back, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
+  poSave: { label: 'Save from the countdown (soapy sponge)', conn: 'pores', desc: 'A soapy sponge knocks the pizza away: the countdown stops. With no countdown running, you get a shield that blocks the next one' },
+  poFull: { label: 'All blackheads back (no save)', conn: 'pores', desc: 'Every blackhead comes straight back, no countdown' },
   pnTape: { label: 'Wrap on more layers', conn: 'pinata', desc: 'Sheets of fresh fringe fly in and wrap on: that many more layers, and the piñata grows back a little. It can go past the number you started with', fields: { amount: { label: 'layers', def: 10, min: 1, max: 1000000 } } },
   pnSmash: { label: 'Smash layers off', conn: 'pinata', desc: 'Smashes that many layers off for you in a flurry of hits (down to 0 at most: the piñata breaks open)', fields: { amount: { label: 'layers', def: 10, min: 1, max: 1000000 } } },
   pnSlap: { label: 'Slap', conn: 'pinata', desc: 'A giant mitten swings in and slaps you away from the piñata: you fly back through the snow and the screen spins. Slaps queue up', fields: { amount: { label: 'slaps', def: 1, min: 1, max: 20 } } },
@@ -2641,6 +2763,14 @@ const ACTION_TYPES = {
   pnReset: { label: 'Every layer back countdown', conn: 'pinata', desc: 'The tape gun comes: a countdown runs in the game and on the stream overlay while giant rolls of fringe circle the piñata. At 0 every layer is wrapped back on, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
   pnSave: { label: 'Save from the countdown (shooting star)', conn: 'pinata', desc: 'A shooting star falls on the tape gun and smashes it: the countdown stops. With no countdown running, you get a shield that blocks the next one' },
   pnFull: { label: 'Every layer back (no save)', conn: 'pinata', desc: 'Every layer is wrapped straight back on, no countdown' },
+  puPump: { label: 'Pump it up', conn: 'pumpitup', desc: 'Pumps that many pumps in for you, very fast: a run of bulges down the hose and the balloon swells. The last one pops it', fields: { amount: { label: 'pumps', def: 10, min: 1, max: 1000000 } } },
+  puOut: { label: 'Let air out', conn: 'pumpitup', desc: 'Darts fly in and stick in the balloon: that many pumps of air hiss out and it sags, then a plaster is slapped over the hole. The count goes back up, and can go past the number you started with', fields: { amount: { label: 'pumps', def: 10, min: 1, max: 1000000 } } },
+  puSlap: { label: 'Slap', conn: 'pumpitup', desc: 'A giant hand swings in and slaps you: the view spins and you see stars for a second. Slaps queue up', fields: { amount: { label: 'slaps', def: 1, min: 1, max: 20 } } },
+  puWheel: { label: 'Spin the tool wheel', conn: 'pumpitup', desc: 'A wheel of tools spins in the game and you pump with the one it lands on until the next spin: each option is one slice, so a tool you add twice is twice as likely. The paper fan does nothing: you have it for 30 seconds', fields: { slices: { wheel: 'pu', def: [{ kind: 'handpump' }, { kind: 'fan' }, { kind: 'floorpump' }, { kind: 'jet' }, { kind: 'footpump' }, { kind: 'bellows' }, { kind: 'tornado' }, { kind: 'blower' }, { kind: 'compressor' }, { kind: 'golden' }] } } },
+  puTool: { label: 'Give a tool', conn: 'pumpitup', desc: 'You pump with this tool (0 seconds: until the next one)', fields: { tool: { label: 'tool', def: 'golden', choices: [['mouth', 'Your mouth'], ['handpump', 'Hand pump'], ['floorpump', 'Floor pump'], ['footpump', 'Foot pump'], ['bellows', 'Big bellows'], ['blower', 'Leaf blower'], ['compressor', 'Compressor'], ['jet', 'Jet engine'], ['tornado', 'Tornado in a bottle'], ['golden', 'Golden pump'], ['fan', 'Paper fan']] }, seconds: { label: 'seconds', def: 0, min: 0, max: 3600 } } },
+  puReset: { label: 'Goose pulls the plug countdown', conn: 'pumpitup', desc: 'A goose waddles up to the valve and tugs at the plug: a countdown runs in the game and on the stream overlay. At 0 the plug comes out and the balloon flies off round the sky until it is empty, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
+  puSave: { label: 'Save from the countdown (bread)', conn: 'pumpitup', desc: 'Someone throws bread and the goose runs after it: the countdown stops. With no countdown running, you get a shield that blocks the next one' },
+  puFull: { label: 'All the air out (no save)', conn: 'pumpitup', desc: 'The plug comes out straight away, no countdown: the balloon flies off and you start from empty' },
   ltSlap: { label: 'Gust (slap)', conn: 'torch', desc: 'A gust howls down the tunnel at you: the flame is blown flat (you lose some of your torch) and you are knocked back. Strength 1 is a breeze, 10 nearly blows it out and sends you flying. Gusts queue up', fields: { amount: { label: 'gusts', def: 1, min: 1, max: 10 }, power: { label: 'strength (1-10)', def: 5, min: 1, max: 10 } } },
   ltUp: { label: 'Up levels', conn: 'torch', desc: 'Takes you that many levels deeper (to the bottom at most)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 1000 } } },
   ltDown: { label: 'Down levels', conn: 'torch', desc: 'Drags you back up that many levels. It can go past level 1 into the minus levels (down to -99)', fields: { amount: { label: 'levels', def: 1, min: 1, max: 1000 } } },
@@ -2746,7 +2876,54 @@ const PN_WHEEL_KINDS = {
   meteor: { label: 'Meteor hammer', tip: 'Very fast, a layer every swing, with a fiery blast', col: '#ff6a1a' },
   text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2fbf63' },
 };
-const wheelKinds = f => f && f.wheel === 'rr' ? RR_WHEEL_KINDS : f && f.wheel === 'gl' ? GL_WHEEL_KINDS : f && f.wheel === 'lt' ? LT_WHEEL_KINDS : f && f.wheel === 'wp' ? WP_WHEEL_KINDS : f && f.wheel === 'pn' ? PN_WHEEL_KINDS : WHEEL_KINDS;
+// Pump It Up's tool wheel: each slice is a tool
+const PU_WHEEL_KINDS = {
+  mouth: { label: 'Your mouth', tip: 'The slowest: 2 big breaths a pump', col: '#ff6b7a' },
+  handpump: { label: 'Hand pump', tip: 'Quick little strokes, 4 a pump', col: '#d6382c' },
+  floorpump: { label: 'Floor pump', tip: 'Both hands, 2 strokes a pump', col: '#2f8dff' },
+  footpump: { label: 'Foot pump', tip: 'Quick stamps, 2 a pump', col: '#7b8494' },
+  bellows: { label: 'Big bellows', tip: 'A pump every squeeze', col: '#a86f00' },
+  blower: { label: 'Leaf blower', tip: 'Hold it: over 1 pump a second', col: '#ff8a1a' },
+  compressor: { label: 'Compressor', tip: 'Hold it: 1.5 pumps a second', col: '#c9382c' },
+  jet: { label: 'Jet engine', tip: 'Hold it: 2 pumps a second', col: '#9fb4c8' },
+  tornado: { label: 'Tornado in a bottle', tip: 'Hold it: nearly 2 pumps a second', col: '#5b9fb8' },
+  golden: { label: 'Golden pump', tip: 'Glowing air, 2 pumps a second', col: '#ffbf1a' },
+  fan: { label: 'Paper fan', tip: 'Does nothing (for 30 seconds)', col: '#ff4a4a' },
+  text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2fbf63' },
+};
+// Wash It's tool wheel: each slice is a tool
+const WI_WHEEL_KINDS = {
+  brush: { label: 'Toothbrush', tip: "Tiny scrubs, the slowest", col: '#ff6a3a' },
+  sponge: { label: 'Sponge', tip: "Soapy circles", col: '#e0a800' },
+  deck: { label: 'Scrubbing brush', tip: "Long strong strokes with a pole", col: '#c0793a' },
+  bucket: { label: 'Bucket of water', tip: "One big splash after another", col: '#7b8494' },
+  hose: { label: 'Garden hose', tip: "A steady stream", col: '#2fae4e' },
+  washer: { label: 'Pressure washer', tip: "Cuts clean lines", col: '#ff8a00' },
+  fire: { label: 'Fire hose', tip: "Heavy and powerful", col: '#d4111c' },
+  gold: { label: 'Golden washer', tip: "Three blades of water", col: '#ffbf1a' },
+  storm: { label: 'Storm staff', tip: "Your own rain cloud, with lightning", col: '#8b5cff' },
+  trident: { label: 'Tidal trident', tip: "Calls up giant waves, the fastest", col: '#2f8dff' },
+  duster: { label: 'Feather duster', tip: "Can't wash anything (until the next tool)", col: '#e04ab4' },
+  text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2fbf63' },
+};
+// Pore Cleaner's tool wheel: each slice is a tool
+const PO_WHEEL_KINDS = {
+  tweezers: { label: 'Tweezers', tip: 'The slowest, about 4 seconds each', col: '#9fb4c8' },
+  loop: { label: 'Loop extractor', tip: 'Presses them out, about 3 seconds each', col: '#5f86a8' },
+  needle: { label: 'Needle nose', tip: 'About 2.4 seconds each', col: '#c9a23a' },
+  spoon: { label: 'Scoop', tip: '2 at once, every 3.6 seconds', col: '#7b8494' },
+  steam: { label: 'Steam wand', tip: 'They rise by themselves, about 1.7 seconds each', col: '#5ec6e8' },
+  brush: { label: 'Spinning brush', tip: 'Sweeps them out, about 1.5 seconds each', col: '#ff8fb0' },
+  vacuum: { label: 'Pore vacuum', tip: 'Sucks them up, about 1.2 seconds each', col: '#22b8a6' },
+  strip: { label: 'Nose strip', tip: '24 in one peel', col: '#8fb3c4' },
+  mask: { label: 'Charcoal mask', tip: '40 in one peel', col: '#3a3d46' },
+  gold: { label: 'Golden extractor', tip: '3 at once, very fast', col: '#ffbf1a' },
+  laser: { label: 'Laser scanner', tip: '30 a scan', col: '#2dd98f' },
+  robots: { label: 'Tiny robots', tip: '12 little helpers', col: '#ff8a2a' },
+  feather: { label: 'Feather', tip: 'Only tickles, for 30 seconds', col: '#e04ab4' },
+  text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2fbf63' },
+};
+const wheelKinds = f => f && f.wheel === 'rr' ? RR_WHEEL_KINDS : f && f.wheel === 'gl' ? GL_WHEEL_KINDS : f && f.wheel === 'lt' ? LT_WHEEL_KINDS : f && f.wheel === 'wp' ? WP_WHEEL_KINDS : f && f.wheel === 'pn' ? PN_WHEEL_KINDS : f && f.wheel === 'pu' ? PU_WHEEL_KINDS : f && f.wheel === 'wi' ? WI_WHEEL_KINDS : f && f.wheel === 'po' ? PO_WHEEL_KINDS : WHEEL_KINDS;
 function wheelEditor(key, list, KINDS = WHEEL_KINDS) {
   const rows = list.map((sl, i) => {
     const k = KINDS[sl.kind] || KINDS.text;

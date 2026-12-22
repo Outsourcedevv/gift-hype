@@ -12,6 +12,9 @@
 //   torch      - Last Torch, Unbound's own runner: down a dark mine before your torch burns out (public/torch.html)
 //   present    - What's in the Present?, Unbound's own game: tear 1,000 layers of wrapping paper off a giant present (public/present.html)
 //   pinata     - What's in the Piñata?, Unbound's own game: smash through a giant piñata's 1,000 layers to what's inside (public/pinata.html)
+//   pumpitup   - Pump It Up, Unbound's own game: pump up one giant balloon until it pops (public/pumpitup.html)
+//   washit     - Wash It, Unbound's own game: wash the mud off a gnome, a car, a fountain, a lion and a rocket (public/washit.html)
+//   pores      - Pore Cleaner, Unbound's own game: pull 1,000 blackheads out of a face, one by one (public/pores.html)
 //   keys      - key presses sent to whatever window is in front (works in many PC games)
 //   none      - sounds and overlay only
 //
@@ -161,7 +164,7 @@ function normalizeGame(g) {
         // Cover picture on the games screen: '' (none), 'file:<name>' (uploaded, in data/covers)
         // or a link to an official store picture (downloaded once, then kept in data/covers).
         cover: typeof g.cover === 'string' && (/^file:[\w.-]+$/.test(g.cover) || isCoverUrl(g.cover)) ? g.cover : '',
-        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean', 'rooftop', 'glider', 'torch', 'present', 'pinata'].includes(g.connector) ? g.connector : 'none',
+        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean', 'rooftop', 'glider', 'torch', 'present', 'pinata', 'pumpitup', 'washit', 'pores'].includes(g.connector) ? g.connector : 'none',
         // serverFolder: a server found on this PC; its RCON port and password are read from its
         // server.properties. Without one, host/port/password are used as typed.
         // single: a singleplayer world (world = its folder name in .minecraft/saves) instead of a server
@@ -642,6 +645,122 @@ function pnCover() {
     } catch { return ''; }
 }
 const makePnGame = (name = "What's in the Piñata?") => normalizeGame({ id: newId(), name, connector: 'pinata', cover: pnCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(PN_RULES) }] });
+
+// ---------- Pump It Up: pump up one giant balloon until it pops (Unbound's own game, public/pumpitup.html) ----------
+// A limp balloon lies on a fairground green, on a valve. It takes 1,000 pumps (or any number) to pop it, and it ends up over
+// 20 metres tall. Gifts pump it for you, let air out (darts), slap you, spin the tool wheel (your mouth, a floor pump, a
+// leaf blower, a jet engine, a paper fan that does nothing...) or send a goose for the plug (all the air comes out) unless
+// someone throws it bread.
+const PU_RULES = [
+    { gift: 'Follow', sound: 'builtin/boing.mp3', label: '1 pump', actions: [{ type: 'puPump', amount: 1 }] },
+    { gift: 'Rose', sound: 'builtin/bonk.mp3', label: 'Slap', actions: [{ type: 'puSlap', amount: 1 }] },
+    { gift: 'Finger Heart', sound: 'builtin/boing.mp3', label: '10 pumps', actions: [{ type: 'puPump', amount: 10 }] },
+    { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: 'Let 10 pumps out', actions: [{ type: 'puOut', amount: 10 }] },
+    { gift: 'Paper Crane', sound: 'builtin/oh-no.mp3', label: 'Let 25 pumps out', actions: [{ type: 'puOut', amount: 25 }] },
+    { gift: 'Twinkling Star', sound: 'builtin/boing.mp3', label: 'Spin the tool wheel', perCount: false, actions: [{ type: 'puWheel', slices: null }] },
+    { gift: 'Money Gun', sound: 'builtin/level-up.mp3', label: '100 pumps', actions: [{ type: 'puPump', amount: 100 }] },
+    { gift: 'Prince', sound: 'builtin/fahh.mp3', label: 'Let 100 pumps out', actions: [{ type: 'puOut', amount: 100 }] },
+    { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'All the air out in 60s', perCount: false, actions: [{ type: 'puReset', seconds: 60 }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you (bread for the goose)', perCount: false, actions: [{ type: 'puSave' }] },
+    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: 'Let 250 pumps out', actions: [{ type: 'puOut', amount: 250 }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: '250 pumps', actions: [{ type: 'puPump', amount: 250 }] },
+];
+// the tools on the wheel (each slice one tool; a tool you add twice is twice as likely), and words that do nothing
+const PU_TOOLS = ['mouth', 'handpump', 'floorpump', 'footpump', 'bellows', 'blower', 'compressor', 'jet', 'tornado', 'golden', 'fan'];
+const PU_WHEEL_DEFAULT = ['handpump', 'fan', 'floorpump', 'jet', 'footpump', 'bellows', 'tornado', 'blower', 'compressor', 'golden'].map(kind => ({ kind }));
+PU_RULES.find(r => r.gift === 'Twinkling Star').actions[0].slices = PU_WHEEL_DEFAULT;
+function puSlices(a) {
+    if (!Array.isArray(a.slices)) return PU_WHEEL_DEFAULT.map(x => ({ ...x }));
+    return a.slices.filter(x => x && (PU_TOOLS.includes(x.kind) || x.kind === 'text')).slice(0, 16).map(x => x.kind === 'text' ? { kind: 'text', text: String(x.text || '').slice(0, 40) || 'Nothing' } : { kind: x.kind });
+}
+const PU_FILE = path.join(DATA, 'pumpitup.json');
+function puCover() {
+    try {
+        fs.mkdirSync(COVERS_DIR, { recursive: true });
+        const to = path.join(COVERS_DIR, 'pumpitup.jpg'), from = path.join(ROOT, 'public', 'img', 'game-pumpitup.jpg');
+        if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+        return fs.existsSync(to) ? 'file:pumpitup.jpg' : '';
+    } catch { return ''; }
+}
+const makePuGame = (name = 'Pump It Up') => normalizeGame({ id: newId(), name, connector: 'pumpitup', cover: puCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(PU_RULES) }] });
+
+// ---------- Wash It: wash the mud off five giant things (Unbound's own game, public/washit.html) ----------
+// A garden gnome, a car, a fountain, a golden lion and a rocket, all caked in thick mud. Wash it off by hand until nothing is
+// left: as levels (one after another, small to huge) or one map with any amount of mud. Gifts throw more mud on, wash some off
+// for you, slap you, spin the tool wheel (a toothbrush, a pressure washer, a fire hose, a storm...) or call the mud truck
+// (everything muddy again) unless a giant soap bubble saves you.
+const WI_RULES = [
+    { gift: 'Follow', sound: 'builtin/bonk.mp3', label: '+1 mud', actions: [{ type: 'wiMud', amount: 1 }] },
+    { gift: 'Rose', sound: 'builtin/bonk.mp3', label: 'Slap', actions: [{ type: 'wiSlap', amount: 1 }] },
+    { gift: 'Finger Heart', sound: 'builtin/boing.mp3', label: 'Wash 10 mud off', actions: [{ type: 'wiWash', amount: 10 }] },
+    { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: 'Throw on 10 mud', actions: [{ type: 'wiMud', amount: 10 }] },
+    { gift: 'Paper Crane', sound: 'builtin/oh-no.mp3', label: 'Throw on 25 mud', actions: [{ type: 'wiMud', amount: 25 }] },
+    { gift: 'Twinkling Star', sound: 'builtin/boing.mp3', label: 'Spin the tool wheel', perCount: false, actions: [{ type: 'wiWheel', slices: null }] },
+    { gift: 'Money Gun', sound: 'builtin/level-up.mp3', label: 'Wash 100 mud off', actions: [{ type: 'wiWash', amount: 100 }] },
+    { gift: 'Prince', sound: 'builtin/fahh.mp3', label: 'Throw on 100 mud', actions: [{ type: 'wiMud', amount: 100 }] },
+    { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'Mud truck in 60s', perCount: false, actions: [{ type: 'wiReset', seconds: 60 }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you (soap bubble)', perCount: false, actions: [{ type: 'wiSave' }] },
+    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: 'Throw on 250 mud', actions: [{ type: 'wiMud', amount: 250 }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Wash 250 mud off', actions: [{ type: 'wiWash', amount: 250 }] },
+];
+// the tools on the wheel (each slice one tool; a tool you add twice is twice as likely), and words that do nothing
+const WI_TOOLS = ['brush', 'sponge', 'deck', 'bucket', 'hose', 'washer', 'fire', 'gold', 'storm', 'trident', 'duster'];
+const WI_WHEEL_DEFAULT = ['washer', 'duster', 'gold', 'sponge', 'fire', 'storm', 'brush', 'hose', 'trident', 'bucket'].map(kind => ({ kind }));
+WI_RULES.find(r => r.gift === 'Twinkling Star').actions[0].slices = WI_WHEEL_DEFAULT;
+function wiSlices(a) {
+    if (!Array.isArray(a.slices)) return WI_WHEEL_DEFAULT.map(x => ({ ...x }));
+    return a.slices.filter(x => x && (WI_TOOLS.includes(x.kind) || x.kind === 'text')).slice(0, 16).map(x => x.kind === 'text' ? { kind: 'text', text: String(x.text || '').slice(0, 40) || 'Nothing' } : { kind: x.kind });
+}
+// the maps, small to huge (this is also the order of the levels)
+const WI_MAPS = ['gnome', 'car', 'fountain', 'lion', 'rocket'];
+const WI_FILE = path.join(DATA, 'washit.json');
+function wiCover() {
+    try {
+        fs.mkdirSync(COVERS_DIR, { recursive: true });
+        const to = path.join(COVERS_DIR, 'washit.jpg'), from = path.join(ROOT, 'public', 'img', 'game-washit.jpg');
+        if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+        return fs.existsSync(to) ? 'file:washit.jpg' : '';
+    } catch { return ''; }
+}
+const makeWiGame = (name = 'Wash It') => normalizeGame({ id: newId(), name, connector: 'washit', cover: wiCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(WI_RULES) }] });
+// ---------- Pore Cleaner: pull every blackhead out of a face (Unbound's own game, public/pores.html) ----------
+// A close-up of somebody's face with 1,000 blackheads in it (or any number; up to 5,000 show at once and the rest wait
+// their turn). Hold the left button on one and the tool pulls it out. Gifts put more in, pop some out for you, make the
+// person sneeze, spin the tool wheel (a feather that only tickles, a loop, a vacuum, a nose strip, a laser...) or bring
+// the greasy pizza (they all come back) unless a sponge saves you.
+const PO_RULES = [
+    { gift: 'Follow', sound: 'builtin/bonk.mp3', label: '+1 blackhead', actions: [{ type: 'poAdd', amount: 1 }] },
+    { gift: 'Rose', sound: 'builtin/bonk.mp3', label: 'Sneeze', actions: [{ type: 'poSneeze', amount: 1 }] },
+    { gift: 'Finger Heart', sound: 'builtin/boing.mp3', label: 'Pop 10 blackheads out', actions: [{ type: 'poRemove', amount: 10 }] },
+    { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: 'Add 10 blackheads', actions: [{ type: 'poAdd', amount: 10 }] },
+    { gift: 'Paper Crane', sound: 'builtin/oh-no.mp3', label: 'Add 25 blackheads', actions: [{ type: 'poAdd', amount: 25 }] },
+    { gift: 'Twinkling Star', sound: 'builtin/boing.mp3', label: 'Spin the tool wheel', perCount: false, actions: [{ type: 'poWheel', slices: null }] },
+    { gift: 'Money Gun', sound: 'builtin/level-up.mp3', label: 'Pop 100 blackheads out', actions: [{ type: 'poRemove', amount: 100 }] },
+    { gift: 'Prince', sound: 'builtin/fahh.mp3', label: 'Add 100 blackheads', actions: [{ type: 'poAdd', amount: 100 }] },
+    { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'All blackheads back in 60s', perCount: false, actions: [{ type: 'poReset', seconds: 60 }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you (soapy sponge)', perCount: false, actions: [{ type: 'poSave' }] },
+    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: 'Add 250 blackheads', actions: [{ type: 'poAdd', amount: 250 }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Pop 250 blackheads out', actions: [{ type: 'poRemove', amount: 250 }] },
+];
+// the tools on the wheel (each slice one tool; a tool you add twice is twice as likely), and words that do nothing
+const PO_TOOLS = ['tweezers', 'loop', 'needle', 'spoon', 'steam', 'brush', 'vacuum', 'strip', 'mask', 'gold', 'laser', 'robots', 'feather'];
+const PO_WHEEL_DEFAULT = ['loop', 'feather', 'gold', 'vacuum', 'tweezers', 'strip', 'laser', 'brush', 'mask', 'robots'].map(kind => ({ kind }));
+PO_RULES.find(r => r.gift === 'Twinkling Star').actions[0].slices = PO_WHEEL_DEFAULT;
+function poSlices(a) {
+    if (!Array.isArray(a.slices)) return PO_WHEEL_DEFAULT.map(x => ({ ...x }));
+    return a.slices.filter(x => x && (PO_TOOLS.includes(x.kind) || x.kind === 'text')).slice(0, 16).map(x => x.kind === 'text' ? { kind: 'text', text: String(x.text || '').slice(0, 40) || 'Nothing' } : { kind: x.kind });
+}
+const PO_FACES = ['mia', 'joe', 'nia', 'ken'];
+const PO_FILE = path.join(DATA, 'pores.json');
+function poCover() {
+    try {
+        fs.mkdirSync(COVERS_DIR, { recursive: true });
+        const to = path.join(COVERS_DIR, 'pores.jpg'), from = path.join(ROOT, 'public', 'img', 'game-pores.jpg');
+        if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+        return fs.existsSync(to) ? 'file:pores.jpg' : '';
+    } catch { return ''; }
+}
+const makePoGame = (name = 'Pore Cleaner') => normalizeGame({ id: newId(), name, connector: 'pores', cover: poCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(PO_RULES) }] });
 const KQ_FILE = path.join(DATA, 'keepquiet.json');
 function kqCover() {
     try {
@@ -923,6 +1042,21 @@ if (!settings.wpGame) {
 if (!settings.pnGame) {
     if (!Object.values(games).some(g => g.connector === 'pinata')) { const r = makePnGame(); games[r.id] = r; saveGame(r); }
     settings.pnGame = true; saveSettings();
+}
+// Pump It Up is added once
+if (!settings.puGame) {
+    if (!Object.values(games).some(g => g.connector === 'pumpitup')) { const r = makePuGame(); games[r.id] = r; saveGame(r); }
+    settings.puGame = true; saveSettings();
+}
+// Wash It is added once
+if (!settings.wiGame) {
+    if (!Object.values(games).some(g => g.connector === 'washit')) { const r = makeWiGame(); games[r.id] = r; saveGame(r); }
+    settings.wiGame = true; saveSettings();
+}
+// Pore Cleaner is added once
+if (!settings.poGame) {
+    if (!Object.values(games).some(g => g.connector === 'pores')) { const r = makePoGame(); games[r.id] = r; saveGame(r); }
+    settings.poGame = true; saveSettings();
 }
 // Last Torch is added once (2.77)
 if (!settings.ltGame) {
@@ -1722,6 +1856,9 @@ async function runAction(game, a, ctx) {
     if (game.connector === 'torch' && /^lt/.test(a.type)) return ltAction(a, ctx);
     if (game.connector === 'present' && /^wp/.test(a.type)) return wpAction(a, ctx);
     if (game.connector === 'pinata' && /^pn/.test(a.type)) return pnAction(a, ctx);
+    if (game.connector === 'pumpitup' && /^pu/.test(a.type)) return puAction(a, ctx);
+    if (game.connector === 'washit' && /^wi/.test(a.type)) return wiAction(a, ctx);
+    if (game.connector === 'pores' && /^po[A-Z]/.test(a.type)) return poAction(a, ctx);
     if (a.type === 'command') {
         if (game.connector !== 'minecraft') return;
         for (let i = 0; i < times; i++) await mc(fill(a.command || '', ctx)).catch(e => log(`Command failed: ${e.message}`));
@@ -2008,6 +2145,160 @@ function openPnWindow() {
     spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
         { stdio: 'ignore', detached: true }).on('error', e => log(`What's in the Piñata?'s window couldn't open: ${e.message}`)).unref();
 }
+// A Pump It Up gift action, sent to the game's window (kept 15 minutes, like the piñata's)
+let puSeq = Date.now();
+const puLog = [];
+function puSend(ev) {
+    const e = { ...ev, seq: ++puSeq, at: Date.now() };
+    puLog.push(e);
+    while (puLog.length > 3000 || (puLog.length && Date.now() - puLog[0].at > 15 * 60e3)) puLog.shift();
+    broadcast('pu', e);
+}
+function puAction(a, ctx) {
+    const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
+    const base = { from: ctx.from, avatar: ctx.avatar || null, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
+    if (!status.pu?.open) log('Pump It Up is not open: the gift waits (up to 15 minutes) and happens when you open it (Play Pump It Up in Unbound).');
+    const amt = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v || d)));
+    // (amount: how many pumps are added to what's left, so a gift that pumps is a minus)
+    if (a.type === 'puPump' || a.type === 'puOut') { const k = Math.min(1e6, amt(a.amount, 1, 1e6, 1) * n); puSend({ ...base, kind: 'pumps', amount: a.type === 'puOut' ? k : -k }); }
+    else if (a.type === 'puSlap') puSend({ ...base, kind: 'slap', times: Math.min(20, amt(a.amount, 1, 20, 1) * n) });
+    else if (a.type === 'puWheel') { const slices = puSlices(a); for (let k = 0; k < Math.min(n, 5); k++) puSend({ ...base, kind: 'wheel', slices }); }
+    else if (a.type === 'puTool') puSend({ ...base, kind: 'tool', tool: PU_TOOLS.includes(a.tool) ? a.tool : 'golden', seconds: amt(a.seconds, 0, 3600, 0) });
+    else if (a.type === 'puFull') puFull(`${ctx.from}'s reset`, ctx.from, ctx.avatar || null);
+    // (puReset / puSave: the reset countdown does those)
+}
+// all the air out (a reset nobody saved, or the button): the goose pulls the plug and the balloon flies off
+function puFull(why, by = null, avatar = null) {
+    try { const st = readJson(PU_FILE, {}); writeJson(PU_FILE, { ...st, left: st.total || puOptions().pumps, at: Date.now() }); } catch { }
+    puSend({ kind: 'full', why: why || null, by, avatar });
+    log(`Pump It Up: all the air came out${why ? ` (${why})` : ''}.`);
+}
+// the gifts shown down the left of the game
+function puLegend() {
+    const game = Object.values(games).find(g => g.id === settings.activeGame && g.connector === 'pumpitup') || Object.values(games).find(g => g.connector === 'pumpitup');
+    if (!game) return [];
+    const out = [];
+    for (const r of giftRules(game)) {
+        if (r.gift === 'Follow' || r.gift === '*') continue;
+        const a = r.actions.find(x => /^pu(Pump|Out|Slap|Wheel|Save|Tool)$/.test(x.type)); if (!a) continue;
+        const k = Math.max(1, Math.round(+a.amount || 1));
+        const label = a.type === 'puPump' ? `+${k} PUMP${k === 1 ? '' : 'S'}` : a.type === 'puOut' ? `LET ${k} OUT` : a.type === 'puSlap' ? 'SLAP' : a.type === 'puWheel' ? 'SPIN' : a.type === 'puSave' ? 'SAVE' : 'TOOL';
+        out.push({ label, image: findGift(r.gift)?.image || r.image || null, gift: r.gift, kind: a.type });
+    }
+    return out.slice(0, 7);
+}
+const puOptions = () => ({ pumps: Number.isFinite(settings.puPumps) ? settings.puPumps : 1000, clock: settings.puClock !== false, legend: settings.puLegend !== false, shake: settings.puShake !== false, music: Number.isFinite(settings.puMusic) ? settings.puMusic : 60 });
+let puSeen = 0;
+setInterval(() => { if (status.pu?.open && Date.now() - puSeen > 9000) setStatus({ pu: { ...status.pu, open: false } }); }, 3000);
+function openPuWindow() {
+    const url = `http://localhost:${settings.port}/pumpitup`;
+    if (NO_OPEN) return;
+    if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
+    spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
+        { stdio: 'ignore', detached: true }).on('error', e => log(`Pump It Up's window couldn't open: ${e.message}`)).unref();
+}
+// A Wash It gift action, sent to the game's window (kept 15 minutes, like the piñata's)
+let wiSeq = Date.now();
+const wiLog = [];
+function wiSend(ev) {
+    const e = { ...ev, seq: ++wiSeq, at: Date.now() };
+    wiLog.push(e);
+    while (wiLog.length > 3000 || (wiLog.length && Date.now() - wiLog[0].at > 15 * 60e3)) wiLog.shift();
+    broadcast('wi', e);
+}
+function wiAction(a, ctx) {
+    const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
+    const base = { from: ctx.from, avatar: ctx.avatar || null, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
+    if (!status.wi?.open) log('Wash It is not open: the gift waits (up to 15 minutes) and happens when you open it (Play Wash It in Unbound).');
+    const amt = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v || d)));
+    if (a.type === 'wiMud' || a.type === 'wiWash') { const k = Math.min(1e6, amt(a.amount, 1, 1e6, 1) * n); wiSend({ ...base, kind: 'mud', amount: a.type === 'wiMud' ? k : -k }); }
+    else if (a.type === 'wiSlap') wiSend({ ...base, kind: 'slap', times: Math.min(20, amt(a.amount, 1, 20, 1) * n) });
+    else if (a.type === 'wiWheel') { const slices = wiSlices(a); for (let k = 0; k < Math.min(n, 5); k++) wiSend({ ...base, kind: 'wheel', slices }); }
+    else if (a.type === 'wiTool') wiSend({ ...base, kind: 'tool', tool: WI_TOOLS.includes(a.tool) ? a.tool : 'gold' });
+    else if (a.type === 'wiFull') wiFull(`${ctx.from}'s mud truck`, ctx.from, ctx.avatar || null);
+    // (wiReset / wiSave: the reset countdown does those)
+}
+// muddy all over again (a mud truck nobody stopped, or the button): only the map you're on
+function wiFull(why, by = null, avatar = null) {
+    if (!status.wi?.open) try { const st = readJson(WI_FILE, {}); if (st.running && !st.done) writeJson(WI_FILE, { ...st, left: st.total, exact: st.total, mask: '', at: Date.now() }); } catch { }
+    wiSend({ kind: 'full', why: why || null, by, avatar });
+    log(`Wash It: muddy all over again${why ? ` (${why})` : ''}.`);
+}
+// the gifts shown down the left of the game
+function wiLegend() {
+    const game = Object.values(games).find(g => g.id === settings.activeGame && g.connector === 'washit') || Object.values(games).find(g => g.connector === 'washit');
+    if (!game) return [];
+    const out = [];
+    for (const r of giftRules(game)) {
+        if (r.gift === 'Follow' || r.gift === '*') continue;
+        const a = r.actions.find(x => /^wi(Mud|Wash|Slap|Wheel|Save|Tool)$/.test(x.type)); if (!a) continue;
+        const k = Math.max(1, Math.round(+a.amount || 1));
+        const label = a.type === 'wiMud' ? `+${k}` : a.type === 'wiWash' ? `-${k}` : a.type === 'wiSlap' ? 'SLAP' : a.type === 'wiWheel' ? 'SPIN' : a.type === 'wiSave' ? 'SAVE' : 'TOOL';
+        out.push({ label, image: findGift(r.gift)?.image || r.image || null, gift: r.gift, kind: a.type });
+    }
+    return out.slice(0, 7);
+}
+const wiOptions = () => ({ mode: settings.wiMode === 'map' ? 'map' : 'levels', map: WI_MAPS.includes(settings.wiMap) ? settings.wiMap : 'lion', mud: Number.isFinite(settings.wiMud) ? settings.wiMud : 1000, clock: settings.wiClock !== false, legend: settings.wiLegend !== false, shake: settings.wiShake !== false, music: Number.isFinite(settings.wiMusic) ? settings.wiMusic : 60 });
+let wiSeen = 0;
+setInterval(() => { if (status.wi?.open && Date.now() - wiSeen > 9000) setStatus({ wi: { ...status.wi, open: false } }); }, 3000);
+function openWiWindow() {
+    const url = `http://localhost:${settings.port}/washit`;
+    if (NO_OPEN) return;
+    if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
+    spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
+        { stdio: 'ignore', detached: true }).on('error', e => log(`Wash It's window couldn't open: ${e.message}`)).unref();
+}
+// A Pore Cleaner gift action, sent to the game's window (kept 15 minutes, like the piñata's)
+let poSeq = Date.now();
+const poLog = [];
+function poSend(ev) {
+    const e = { ...ev, seq: ++poSeq, at: Date.now() };
+    poLog.push(e);
+    while (poLog.length > 3000 || (poLog.length && Date.now() - poLog[0].at > 15 * 60e3)) poLog.shift();
+    broadcast('po', e);
+}
+function poAction(a, ctx) {
+    const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
+    const base = { from: ctx.from, avatar: ctx.avatar || null, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
+    if (!status.po?.open) log('Pore Cleaner is not open: the gift waits (up to 15 minutes) and happens when you open it (Play Pore Cleaner in Unbound).');
+    const amt = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v || d)));
+    if (a.type === 'poAdd' || a.type === 'poRemove') { const k = Math.min(1e6, amt(a.amount, 1, 1e6, 1) * n); poSend({ ...base, kind: 'count', amount: a.type === 'poAdd' ? k : -k }); }
+    else if (a.type === 'poSneeze') poSend({ ...base, kind: 'sneeze', times: Math.min(20, amt(a.amount, 1, 20, 1) * n) });
+    else if (a.type === 'poWheel') { const slices = poSlices(a); for (let k = 0; k < Math.min(n, 5); k++) poSend({ ...base, kind: 'wheel', slices }); }
+    else if (a.type === 'poTool') poSend({ ...base, kind: 'tool', tool: PO_TOOLS.includes(a.tool) ? a.tool : 'gold', seconds: amt(a.seconds, 0, 3600, 0) });
+    else if (a.type === 'poFull') poFull(`${ctx.from}'s reset`, ctx.from, ctx.avatar || null);
+    // (poReset / poSave: the reset countdown does those)
+}
+// every blackhead back (a reset nobody saved, or the button): the greasy pizza goes over the face
+function poFull(why, by = null, avatar = null) {
+    try { const st = readJson(PO_FILE, {}); writeJson(PO_FILE, { ...st, left: Math.max(st.left || 0, st.total || poOptions().count), at: Date.now() }); } catch { }
+    poSend({ kind: 'full', why: why || null, by, avatar });
+    log(`Pore Cleaner: every blackhead is back${why ? ` (${why})` : ''}.`);
+}
+// the gifts shown down the left of the game
+function poLegend() {
+    const game = Object.values(games).find(g => g.id === settings.activeGame && g.connector === 'pores') || Object.values(games).find(g => g.connector === 'pores');
+    if (!game) return [];
+    const out = [];
+    for (const r of giftRules(game)) {
+        if (r.gift === 'Follow' || r.gift === '*') continue;
+        const a = r.actions.find(x => /^po(Add|Remove|Sneeze|Wheel|Save|Tool)$/.test(x.type)); if (!a) continue;
+        const k = Math.max(1, Math.round(+a.amount || 1));
+        const label = a.type === 'poAdd' ? `+${k}` : a.type === 'poRemove' ? `-${k}` : a.type === 'poSneeze' ? 'SNEEZE' : a.type === 'poWheel' ? 'SPIN' : a.type === 'poSave' ? 'SAVE' : 'TOOL';
+        out.push({ label, image: findGift(r.gift)?.image || r.image || null, gift: r.gift, kind: a.type });
+    }
+    return out.slice(0, 7);
+}
+const poOptions = () => ({ count: Number.isFinite(settings.poCount) ? settings.poCount : 1000, face: PO_FACES.includes(settings.poFace) ? settings.poFace : 'mia', clock: settings.poClock !== false, legend: settings.poLegend !== false, shake: settings.poShake !== false, auto: settings.poAuto !== false, dish: settings.poDish !== false, music: Number.isFinite(settings.poMusic) ? settings.poMusic : 60 });
+let poSeen = 0;
+setInterval(() => { if (status.po?.open && Date.now() - poSeen > 9000) setStatus({ po: { ...status.po, open: false } }); }, 3000);
+function openPoWindow() {
+    const url = `http://localhost:${settings.port}/pores`;
+    if (NO_OPEN) return;
+    if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
+    spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
+        { stdio: 'ignore', detached: true }).on('error', e => log(`Pore Cleaner's window couldn't open: ${e.message}`)).unref();
+}
 // A Last Torch gift action, sent to the game's window (kept 15 minutes, like Rooftop Runner's)
 let ltSeq = Date.now();
 const ltLog = [];
@@ -2244,7 +2535,7 @@ function resetPublic() {
     return { active: true, secondsLeft: Math.min(dropperReset.total, left), warn: left > dropperReset.total, total: dropperReset.total, saveGift: dropperReset.save, by: dropperReset.by, avatar: dropperReset.avatar || null };
 }
 // the reset and the save: the Dropper's / Wipeout's, and Bubble Wrap's (there a reset brings the whole sheet back)
-const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'rrReset', 'glReset', 'ltReset', 'wpReset', 'pnReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'rrSave', 'glSave', 'ltSave', 'wpSave', 'pnSave']);
+const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'rrReset', 'glReset', 'ltReset', 'wpReset', 'pnReset', 'puReset', 'wiReset', 'poReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'rrSave', 'glSave', 'ltSave', 'wpSave', 'pnSave', 'puSave', 'wiSave', 'poSave']);
 function saveGiftOf(game) {
     const r = giftRules(game).find(x => x.actions.some(a => SAVE_TYPES.has(a.type)));
     return r ? { name: r.gift, image: findGift(r.gift)?.image || r.image || null } : null;
@@ -2257,12 +2548,12 @@ function dropperResetGift(game, rule, from, avatar = null) {
         const secs = Math.max(5, Math.min(600, Math.round(+reset.seconds || 60)));
         // (Drink the Ocean: "THE KRAKEN IS COMING!" for 5 seconds first, then the countdown starts)
         const warn = game.connector === 'ocean' ? 5 : 0;
-        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean', rr: game.connector === 'rooftop', gl: game.connector === 'glider', lt: game.connector === 'torch', wp: game.connector === 'present', pn: game.connector === 'pinata' };
+        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean', rr: game.connector === 'rooftop', gl: game.connector === 'glider', lt: game.connector === 'torch', wp: game.connector === 'present', pn: game.connector === 'pinata', pu: game.connector === 'pumpitup', wi: game.connector === 'washit', po: game.connector === 'pores' };
         clearInterval(resetTicker);
         resetTicker = setInterval(() => {
             if (!dropperReset) return clearInterval(resetTicker);
             if (Date.now() >= dropperReset.endsAt) {
-                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean, rr = dropperReset.rr, gl = dropperReset.gl, lt = dropperReset.lt, wp = dropperReset.wp, pn = dropperReset.pn; dropperReset = null; clearInterval(resetTicker);
+                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean, rr = dropperReset.rr, gl = dropperReset.gl, lt = dropperReset.lt, wp = dropperReset.wp, pn = dropperReset.pn, pu = dropperReset.pu, wi = dropperReset.wi, po = dropperReset.po; dropperReset = null; clearInterval(resetTicker);
                 broadcast('stopSound', { id: 'reset' });
                 broadcast('reset', { active: false, event: 'done', by, avatar: av });
                 if (bubble) bubbleNewSheet(`${by}'s reset ran out`);
@@ -2273,6 +2564,9 @@ function dropperResetGift(game, rule, from, avatar = null) {
                 if (lt) ltLevel1(`${by}'s reset ran out`, by, av);
                 if (wp) wpFull(`${by}'s reset ran out`, by, av);
                 if (pn) pnFull(`${by}'s reset ran out`, by, av);
+                if (pu) puFull(`${by}'s reset ran out`, by, av);
+                if (wi) wiFull(`${by}'s mud truck`, by, av);
+                if (po) poFull(`${by}'s reset ran out`, by, av);
                 return;
             }
             broadcast('reset', resetPublic());
@@ -2312,7 +2606,7 @@ async function handleGift(giftName, count, from, image, coins, avatar = null, fo
     log(`${from} ${entry.event === 'follow' ? 'followed you' : entry.event === 'key' ? `pressed ${giftName}` : `sent ${count > 1 ? count + ' x ' : ''}${giftName}`}${rule ? ` -> ${entry.did}` : ' (nothing set up for it)'}`);
     if (!rule) return;
 
-    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present' || game.connector === 'pinata' ? dropperResetGift(game, rule, from, avatar) : null;
+    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present' || game.connector === 'pinata' || game.connector === 'pumpitup' || game.connector === 'washit' || game.connector === 'pores' ? dropperResetGift(game, rule, from, avatar) : null;
     // a reset's sound plays on (looping) for the whole countdown, until it's saved or runs out
     const soundFile = pickSound(rule.sound);
     // the part that plays: the gift's own cut (not for random sounds: each is a different file), and the
@@ -2792,7 +3086,43 @@ const routes = {
         const o = wpOptions();
         broadcast('wp', { kind: 'options', ...o });
         return o;
-    },    // What's in the Piñata?: the run (layers left, what's inside, who trolled and who saved), its window, its options
+    },
+    // Wash It: the run (mode, level, map, mud left and where it is, who threw and who washed), its window, its options
+    'GET /api/wi/state': () => { const o = wiOptions(); return { ...readJson(WI_FILE, { left: null }), nextMode: o.mode, nextMap: o.map, nextMud: o.mud }; },
+    'POST /api/wi/save': b => {
+        const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
+        const names = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 20).map(([k, v]) => [String(k).slice(0, 60), Math.round(n(v, 0, 1e9, 0))]));
+        const avs = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 40).filter(([, v]) => typeof v === 'string' && /^https?:\/\//.test(v)).map(([k, v]) => [String(k).slice(0, 60), v.slice(0, 600)]));
+        const total = Math.round(n(b.total, 1, 1e6, 1000)), lv = v => Math.round(n(v, 1, WI_MAPS.length, 1));
+        writeJson(WI_FILE, { mode: b.mode === 'map' ? 'map' : 'levels', level: lv(b.level), startLevel: lv(b.startLevel), map: WI_MAPS.includes(b.map) ? b.map : 'lion',
+            left: Math.round(n(b.left, 0, 1e7, total)), exact: n(b.exact, -1, 1e7, total), total, time: n(b.time, 0, 1e7, 0), washed: Math.round(n(b.washed, 0, 1e9, 0)), thrown: Math.round(n(b.thrown, 0, 1e9, 0)), covered: Math.round(n(b.covered, 0, 1e9, 0)),
+            owe: Math.round(n(b.owe, -1e7, 1e7, 0)), mask: typeof b.mask === 'string' && /^[A-Za-z]{0,20000}$/.test(b.mask) ? b.mask : '',
+            tool: WI_TOOLS.includes(b.tool) ? b.tool : 'brush', running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), avatars: avs(b.avatars), at: Date.now() });
+        return { ok: true };
+    },
+    'POST /api/wi/hello': b => {
+        wiSeen = Date.now();
+        const next = { open: true, left: Math.max(0, Math.round(+b.left || 0)), total: Math.max(1, Math.round(+b.total || 1000)), tool: WI_TOOLS.includes(b.tool) ? b.tool : 'brush', mode: b.mode === 'map' ? 'map' : 'levels', level: Math.max(1, Math.min(WI_MAPS.length, Math.round(+b.level || 1))), map: WI_MAPS.includes(b.map) ? b.map : 'lion' };
+        if (!status.wi || Object.keys(next).some(k => status.wi[k] !== next[k])) setStatus({ wi: next });
+        return { ok: true };
+    },
+    'POST /api/wi/missed': b => { const after = +b.after || 0; return { seq: wiSeq, events: after > 0 ? wiLog.filter(e => e.seq > after) : [] }; },
+    'POST /api/wi/open': () => { openWiWindow(); return { ok: true }; },
+    'POST /api/wi/full': () => { wiFull(); return { ok: true }; },
+    'GET /api/wi/legend': () => wiLegend(),
+    'GET /api/wi/options': () => wiOptions(),
+    'POST /api/wi/options': b => {
+        for (const [k, s2] of [['clock', 'wiClock'], ['legend', 'wiLegend'], ['shake', 'wiShake']]) if (typeof b[k] === 'boolean') settings[s2] = b[k];
+        if (b.mud !== undefined && Number.isFinite(+b.mud)) settings.wiMud = Math.max(1, Math.min(1e6, Math.round(+b.mud)));
+        if (b.music !== undefined && Number.isFinite(+b.music)) settings.wiMusic = Math.max(0, Math.min(100, Math.round(+b.music)));
+        if (b.mode === 'map' || b.mode === 'levels') settings.wiMode = b.mode;
+        if (WI_MAPS.includes(b.map)) settings.wiMap = b.map;
+        saveSettings();
+        const o = wiOptions();
+        broadcast('wi', { kind: 'options', ...o });
+        return o;
+    },
+    // What's in the Piñata?: the run (layers left, what's inside, who trolled and who saved), its window, its options
     'GET /api/pn/state': () => ({ ...readJson(PN_FILE, { left: null }), nextHits: pnOptions().hits, nextInside: pnOptions().inside }),
     'POST /api/pn/save': b => {
         const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
@@ -2825,6 +3155,70 @@ const routes = {
         return o;
     },
 
+    // Pump It Up: the run (pumps left, tool, who trolled and who saved), its window, its options
+    'GET /api/pu/state': () => ({ ...readJson(PU_FILE, { left: null }), nextPumps: puOptions().pumps }),
+    'POST /api/pu/save': b => {
+        const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
+        const names = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 20).map(([k, v]) => [String(k).slice(0, 60), Math.round(n(v, 0, 1e9, 0))]));
+        const avs = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 40).filter(([, v]) => typeof v === 'string' && /^https?:\/\//.test(v)).map(([k, v]) => [String(k).slice(0, 60), v.slice(0, 600)]));
+        const total = Math.round(n(b.total, 1, 1e7, 1000));
+        writeJson(PU_FILE, { left: Math.round(n(b.left, 0, 1e7, total)), total, time: n(b.time, 0, 1e7, 0), strokes: Math.round(n(b.strokes, 0, 1e9, 0)), letout: Math.round(n(b.letout, 0, 1e9, 0)), colour: Math.round(n(b.colour, 0, 99, 0)),
+            tool: PU_TOOLS.includes(b.tool) ? b.tool : 'mouth', running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), avatars: avs(b.avatars), at: Date.now() });
+        return { ok: true };
+    },
+    'POST /api/pu/hello': b => {
+        puSeen = Date.now();
+        const next = { open: true, left: Math.max(0, Math.round(+b.left || 0)), total: Math.max(1, Math.round(+b.total || 1000)), tool: PU_TOOLS.includes(b.tool) ? b.tool : 'mouth' };
+        if (!status.pu?.open || status.pu.left !== next.left || status.pu.total !== next.total || status.pu.tool !== next.tool) setStatus({ pu: next });
+        return { ok: true };
+    },
+    'POST /api/pu/missed': b => { const after = +b.after || 0; return { seq: puSeq, events: after > 0 ? puLog.filter(e => e.seq > after) : [] }; },
+    'POST /api/pu/open': () => { openPuWindow(); return { ok: true }; },
+    'POST /api/pu/full': () => { puFull(); return { ok: true }; },
+    'GET /api/pu/legend': () => puLegend(),
+    'GET /api/pu/options': () => puOptions(),
+    'POST /api/pu/options': b => {
+        for (const [k, s2] of [['clock', 'puClock'], ['legend', 'puLegend'], ['shake', 'puShake']]) if (typeof b[k] === 'boolean') settings[s2] = b[k];
+        if (b.pumps !== undefined && Number.isFinite(+b.pumps)) settings.puPumps = Math.max(1, Math.min(1e6, Math.round(+b.pumps)));
+        if (b.music !== undefined && Number.isFinite(+b.music)) settings.puMusic = Math.max(0, Math.min(100, Math.round(+b.music)));
+        saveSettings();
+        const o = puOptions();
+        broadcast('pu', { kind: 'options', ...o });
+        return o;
+    },
+
+    // Pore Cleaner: the run (blackheads left, whose face, who trolled and who saved), its window, its options
+    'GET /api/po/state': () => ({ ...readJson(PO_FILE, { left: null }), nextCount: poOptions().count, nextFace: poOptions().face }),
+    'POST /api/po/save': b => {
+        const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
+        const names = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 20).map(([k, v]) => [String(k).slice(0, 60), Math.round(n(v, 0, 1e9, 0))]));
+        const avs = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 40).filter(([, v]) => typeof v === 'string' && /^https?:\/\//.test(v)).map(([k, v]) => [String(k).slice(0, 60), v.slice(0, 600)]));
+        const total = Math.round(n(b.total, 1, 1e6, 1000));
+        writeJson(PO_FILE, { left: Math.round(n(b.left, 0, 1e7, total)), total, time: n(b.time, 0, 1e7, 0), pulled: Math.round(n(b.pulled, 0, 1e9, 0)), added: Math.round(n(b.added, 0, 1e9, 0)),
+            face: PO_FACES.includes(b.face) ? b.face : 'mia', tool: PO_TOOLS.includes(b.tool) ? b.tool : 'tweezers', running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), avatars: avs(b.avatars), at: Date.now() });
+        return { ok: true };
+    },
+    'POST /api/po/hello': b => {
+        poSeen = Date.now();
+        const next = { open: true, left: Math.max(0, Math.round(+b.left || 0)), total: Math.max(1, Math.round(+b.total || 1000)), tool: PO_TOOLS.includes(b.tool) ? b.tool : 'tweezers' };
+        if (!status.po?.open || status.po.left !== next.left || status.po.total !== next.total || status.po.tool !== next.tool) setStatus({ po: next });
+        return { ok: true };
+    },
+    'POST /api/po/missed': b => { const after = +b.after || 0; return { seq: poSeq, events: after > 0 ? poLog.filter(e => e.seq > after) : [] }; },
+    'POST /api/po/open': () => { openPoWindow(); return { ok: true }; },
+    'POST /api/po/full': () => { poFull(); return { ok: true }; },
+    'GET /api/po/legend': () => poLegend(),
+    'GET /api/po/options': () => poOptions(),
+    'POST /api/po/options': b => {
+        for (const [k, s2] of [['clock', 'poClock'], ['legend', 'poLegend'], ['shake', 'poShake'], ['auto', 'poAuto'], ['dish', 'poDish']]) if (typeof b[k] === 'boolean') settings[s2] = b[k];
+        if (b.count !== undefined && Number.isFinite(+b.count)) settings.poCount = Math.max(1, Math.min(1e6, Math.round(+b.count)));
+        if (b.music !== undefined && Number.isFinite(+b.music)) settings.poMusic = Math.max(0, Math.min(100, Math.round(+b.music)));
+        if (typeof b.face === 'string' && PO_FACES.includes(b.face)) settings.poFace = b.face;
+        saveSettings();
+        const o = poOptions();
+        broadcast('po', { kind: 'options', ...o });
+        return o;
+    },
     // Last Torch: the run (level, clock, deaths, who trolled and who saved), its window, its options
     'GET /api/lt/state': () => ({ ...readJson(LT_FILE, { floor: 1, target: 30 }), nextTarget: ltOptions().floors }),
     'POST /api/lt/save': b => {
@@ -2943,6 +3337,9 @@ const routes = {
         if (b.connector === 'glider') { const gg = makeGlGame(String(b.name || 'Sky Glider').slice(0, 60)); games[gg.id] = gg; saveGame(gg); setActive(gg.id); return { ok: true, id: gg.id }; }
         if (b.connector === 'torch') { const tg = makeLtGame(String(b.name || 'Last Torch').slice(0, 60)); games[tg.id] = tg; saveGame(tg); setActive(tg.id); return { ok: true, id: tg.id }; }
         if (b.connector === 'pinata') { const ng = makePnGame(String(b.name || "What's in the Piñata?").slice(0, 60)); games[ng.id] = ng; saveGame(ng); setActive(ng.id); return { ok: true, id: ng.id }; }
+        if (b.connector === 'pumpitup') { const ug = makePuGame(String(b.name || 'Pump It Up').slice(0, 60)); games[ug.id] = ug; saveGame(ug); setActive(ug.id); return { ok: true, id: ug.id }; }
+        if (b.connector === 'washit') { const ig = makeWiGame(String(b.name || 'Wash It').slice(0, 60)); games[ig.id] = ig; saveGame(ig); setActive(ig.id); return { ok: true, id: ig.id }; }
+        if (b.connector === 'pores') { const cg = makePoGame(String(b.name || 'Pore Cleaner').slice(0, 60)); games[cg.id] = cg; saveGame(cg); setActive(cg.id); return { ok: true, id: cg.id }; }
         if (b.connector === 'present') { const pg = makeWpGame(String(b.name || "What's in the Present?").slice(0, 60)); games[pg.id] = pg; saveGame(pg); setActive(pg.id); return { ok: true, id: pg.id }; }
         if (b.connector === 'rooftop') { const rg = makeRrGame(String(b.name || 'Rooftop Runner').slice(0, 60)); games[rg.id] = rg; saveGame(rg); setActive(rg.id); return { ok: true, id: rg.id }; }
         if (b.connector === 'ocean') { const og = makeOceanGame(String(b.name || 'Drink the Ocean').slice(0, 60)); games[og.id] = og; saveGame(og); setActive(og.id); return { ok: true, id: og.id }; }
@@ -3128,7 +3525,7 @@ function allowed(req) {
     return true;
 }
 
-const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html', '/rooftop': 'rooftop.html', '/glider': 'glider.html', '/torch': 'torch.html', '/present': 'present.html', '/pinata': 'pinata.html' };
+const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html', '/rooftop': 'rooftop.html', '/glider': 'glider.html', '/torch': 'torch.html', '/present': 'present.html', '/pinata': 'pinata.html', '/pumpitup': 'pumpitup.html', '/washit': 'washit.html', '/pores': 'pores.html' };
 
 // ---------- Covers ----------
 const coverVersion = g => g.cover ? crypto.createHash('md5').update(g.cover).digest('hex').slice(0, 8) : '';
@@ -3213,6 +3610,11 @@ const server = http.createServer(async (req, res) => {
         const f = path.join(ROOT, 'public', url.pathname);
         if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': url.pathname.endsWith('.glb') ? 'model/gltf-binary' : 'image/jpeg', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(f)); }
     }
+    // Wash It's five models (made in code: smooth shapes with their mud measured out) and the pictures of its maps
+    if (req.method === 'GET' && /^\/wash\/[\w-]+\.(bin|jpg)$/.test(url.pathname)) {
+        const f = path.join(ROOT, 'public', url.pathname);
+        if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': url.pathname.endsWith('.jpg') ? 'image/jpeg' : 'application/octet-stream', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(f)); }
+    }
     // Last Torch's sounds (recordings from Freesound, all CC0: see CREDITS.txt there)
     if (req.method === 'GET' && /^\/torch\/snd\/[\w-]+\.ogg$/.test(url.pathname)) {
         const f = path.join(ROOT, 'public', url.pathname);
@@ -3231,6 +3633,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && /^\/models\/[\w-]+\.glb$/.test(url.pathname)) {
         const f = path.join(ROOT, 'public', url.pathname);
         if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': 'model/gltf-binary', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(f)); }
+    }
+    // Pore Cleaner's faces: shapes (.bin) and skin (.jpg)
+    if (req.method === 'GET' && /^\/models\/pores-[\w-]+\.(bin|jpg)$/.test(url.pathname)) {
+        const f = path.join(ROOT, 'public', url.pathname);
+        if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': url.pathname.endsWith('.jpg') ? 'image/jpeg' : 'application/octet-stream', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(f)); }
     }
     if (req.method === 'GET' && /^\/img\/[\w-]+\.(svg|jpg|png|webp)$/.test(url.pathname)) {
         const f = path.join(ROOT, 'public', url.pathname), ext = path.extname(url.pathname).slice(1);

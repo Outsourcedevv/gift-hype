@@ -247,6 +247,98 @@ WHAT'S IN THE PIÑATA? (Unbound's own piñata)
   Galaxy = every layer back in 60s, Glowing Jellyfish = saves you, Whale Diving = wrap on 250,
   Interstellar = smash 250.
 
+PUMP IT UP (Unbound's own balloon)
+  One giant balloon on a sunny fairground green: pump it up until it pops. Press Play Pump It Up: it opens
+  in a window of its own (capture it in TikTok LIVE Studio / OBS: Window capture, "Pump It Up · Unbound").
+  On its title screen pick 1,000 PUMPS or 5,000 PUMPS, or any number in ANY NUMBER. The top shows Pumps
+  Left; the clock (with how tall the balloon is) is top left.
+  Controls: first person. CLICK TO PUMP, hold the button (or Space) to keep pumping. You never have to aim.
+  The mouse looks round, W A S D walk about, the mouse wheel steps you back or closer. M sound, Esc menu
+  (it pauses the game).
+  THE BALLOON starts limp and wrinkled, smaller than a pillow, and ends up over 20 metres tall (there is a
+  tall ruler next to it). Every pump runs down the hose as a bulge and the balloon swells and wobbles.
+  Near the end it creaks and trembles, your heart beats and the ropes snap one by one.
+  THE END: the last pump goes in, it goes quiet, and then it pops in slow motion. POP! shows your time, your
+  pumps, the pumps chat let out, the TOP TROLLS and the TOP HELPERS. NEW BALLOON (Enter): each one is a
+  different colour.
+  TOOLS, slowest first: Your mouth (2 big breaths a pump, about 70 minutes for 1,000), Hand pump (about 50),
+  Floor pump (about 32), Foot pump (about 24), Big bellows (about 17), Leaf blower (hold it, about 13),
+  Compressor (hold it, about 11), Tornado in a bottle (hold it, about 9), Jet engine (hold it, about 8),
+  Golden pump (about 8), and the Paper fan, which does nothing (you have it for 30 seconds).
+  GIFTS: Pump it up (your tool goes like mad), Let air out (darts; a plaster goes over the hole), Slap, Spin
+  the tool wheel, Give a tool, Goose pulls the plug countdown (THE GOOSE WANTS THE PLUG: at 0 all the air
+  comes out and the balloon flies off round the sky) and Save from the countdown (someone throws it bread),
+  and All the air out now (no save).
+  Starting gifts: Follow = 1 pump, Rose = slap, Finger Heart = 10 pumps, Doughnut = let out 10, Paper
+  Crane = let out 25, Twinkling Star = spin the tool wheel, Money Gun = 100 pumps, Prince = let out 100,
+  Galaxy = all the air out in 60s, Glowing Jellyfish = saves you, Whale Diving = let out 250,
+  Interstellar = 250 pumps.
+  Everything you see and hear is made in the game itself: nothing is downloaded.
+
+WASH IT (Unbound's own washing game)
+  Something giant is caked in thick mud: wash it until it shines. Press Play Wash It: it opens in a window
+  of its own (capture it in TikTok LIVE Studio / OBS: Window capture, "Wash It · Unbound").
+  TWO WAYS TO PLAY, on its title screen: LEVELS plays all five maps one after another, small to huge, with
+  150, 300, 500, 750 and 1,000 mud; your tool, the clock and the top gifters carry on. PICK A MAP plays one
+  map with any amount of mud. Nothing is locked. (You can set this in the game's settings in Unbound too.)
+  THE MAPS: the Garden Gnome, the Little Car by the sea, the Fountain at a palace, the Giant Lion in a town
+  square, and the Rocket in the desert.
+  Controls: first person. Aim with the mouse (the dot in the middle) and HOLD the left button to wash.
+  W A S D walk round it, Q E turn, the mouse wheel moves your eyes up and down. Every part can be reached
+  from the ground. M sound, Esc menu (volume, music, graphics, camera shake, view, mouse speed).
+  THE MUD comes off right where you hit it: thick lumps, then a dirty film, then shining clean. The number at
+  the top always matches the mud you can see, and the last little bits come off by themselves, so there is
+  never a speck to hunt for.
+  TOOLS, slow to fast, with the time 1,000 mud takes with that tool alone:
+    Toothbrush about 62 minutes, Sponge 36, Scrubbing brush on a pole 30, Bucket of water 20,
+    Garden hose 15, Pressure washer (cuts clean lines) 11, Fire hose 10,
+    Golden washer (three blades of water) 9, Storm staff (your own rain cloud, with lightning) 8,
+    Tidal trident (giant waves) 7.5,
+    and the Feather duster: it only tickles, it can't wash anything, and you're stuck with it until chat
+    gives you another tool.
+  GIFTS: Throw mud on (big lumps fly in, and the mud is really there again), Wash mud off (water balloons),
+  Slap (a giant rubber glove), Spin the tool wheel, Give a tool, Mud truck countdown (at 0 it covers the map
+  you're on in mud again; the levels you finished stay finished), Save from the mud truck (a giant soap
+  bubble; with no truck there it blocks the next one), and All the mud back (no save).
+  Starting gifts: Follow = +1 mud, Rose = slap, Finger Heart = wash 10 off, Doughnut = throw on 10, Paper
+  Crane = throw on 25, Twinkling Star = spin the tool wheel, Money Gun = wash 100 off, Prince = throw on
+  100, Galaxy = mud truck in 60s, Glowing Jellyfish = saves you (soap bubble), Whale Diving = throw on 250,
+  Interstellar = wash 250 off.
+  THE END: the last mud comes off and it shines, each map in its own way (the fountain's water comes back
+  on, the rocket takes off). Then your time, the mud washed and thrown, the top mud throwers and the top
+  helpers. Enter plays again.
+  The mode, level, map, the mud left and where it is, the clock and your tool are saved, so next stream you
+  carry on.
+  Everything you see and hear is made for the game: the models are made in code and the sounds are made by
+  the browser; nothing is downloaded.
+
+PORE CLEANER (Unbound's own blackhead game)
+  A close-up of somebody's face with 1,000 blackheads in it, and you pull every one out. Press Play Pore
+  Cleaner: it opens in a window of its own (capture it in TikTok LIVE Studio / OBS: Window capture, "Pore
+  Cleaner · Unbound"). On its title screen pick a face (Mia, Joe, Nia or Ken) and 1,000, 5,000 or any
+  number. The top shows Blackheads Left (Nearly Clean! near the end) and the number.
+  Controls: point at a blackhead and HOLD THE LEFT BUTTON. The tool grips it and pulls it out by itself;
+  you don't have to move the mouse. Keep holding and it goes on to the next one near it. If you let go too
+  early it slides part of the way back. The mouse wheel zooms in and out, the right button (or W A S D or
+  the arrow keys) moves round the face, F goes to the next patch (it goes by itself when a patch is clean,
+  unless you turn that off). M sound, Esc menu.
+  Up to 5,000 blackheads show on the face at once; more than that wait and come up as places open. The
+  number is always how many are really left, and 0 is a clean face.
+  TOOLS: Tweezers (about 4 seconds each, a bit over an hour for 1,000), Loop extractor (about 3), Needle
+  nose (about 2.4), Scoop (2 at once), Steam wand (they rise by themselves), Spinning brush, Pore vacuum
+  (about 1.2 each), Nose strip (24 in one peel), Charcoal mask (40 in one peel), Golden extractor (3 at
+  once), Laser scanner (30 a scan) and Tiny robots (12 helpers); those last three do 1,000 in 8 to 10
+  minutes. The Feather only tickles, for 30 seconds.
+  GIFTS: Add blackheads (40 or more come up as one patch), Pop blackheads out, Sneeze (your tool is
+  knocked away), Spin the tool wheel, Give a tool, All blackheads back countdown (a greasy slice of pizza;
+  at 0 it slides across the face and they are all back), Save from the countdown (a soapy sponge knocks it
+  away), and All blackheads back (no save).
+  Starting gifts: Follow = +1, Rose = sneeze, Finger Heart = pop 10 out, Doughnut = add 10, Paper Crane =
+  add 25, Twinkling Star = spin the tool wheel, Money Gun = pop 100 out, Prince = add 100, Galaxy = all
+  back in 60s, Glowing Jellyfish = saves you, Whale Diving = add 250, Interstellar = pop 250 out.
+  The last one is the longest of all. Then the face is washed, smiles, and the end screen shows your time,
+  how many you pulled out, how many chat added, the TOP GRIEFERS and the TOP HELPERS.
+
 LAST TORCH (Unbound's own mine run)
   Run down a dark mine before your torch burns out, in first person. Press Play Last Torch: it opens in a
   window of its own (capture it in TikTok LIVE Studio / OBS: Window capture, "Last Torch · Unbound"). On
