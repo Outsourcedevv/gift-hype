@@ -326,7 +326,9 @@ PORE CLEANER (Unbound's own blackhead game)
   FOUR KINDS, each counts as 1: loose ones stick out and slide out quickly; normal ones; deep ones are dark
   and sunken and need a few tugs; big ones swell before they give. A good tool matters most on those.
   Controls: point at a blackhead and HOLD THE LEFT BUTTON. The tool grips it and pulls it out by itself;
-  you don't have to move the mouse. The four nearest come out with it. Keep holding and it goes on to the next one near it. If you let go too
+  you don't have to move the mouse. The four nearest come out with it. It only pulls
+  what you point at: click again, or keep holding and move onto the next one. To have it go on to the next
+  one by itself while you hold, turn on Auto next pore in the menu (Esc); it is off to start with. If you let go too
   early it slides part of the way back. The mouse wheel zooms in and out, the right button (or W A S D or
   the arrow keys) moves round the face, F goes to the next patch (it goes by itself when a patch is clean,
   unless you turn that off). M sound, Esc menu.
