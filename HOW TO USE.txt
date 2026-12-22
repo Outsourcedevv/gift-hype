@@ -325,6 +325,10 @@ PORE CLEANER (Unbound's own blackhead game)
     PICK A FACE: any of the five, with any number of blackheads.
   15 SECONDS AT THE END: when a face is clean, a 15 second countdown starts. If anyone adds blackheads it
   stops, and once those are out it starts again from 15. At 0 you go on to the next level (or finish).
+  VOLUMES: in the menu (Esc) press Volumes, more. Everything, music, blackheads, tools, the person, the dog,
+  countdowns, and gifts and wins each have their own slider, and the play button lets you hear one. You can also
+  change how long the level countdown is (0 to 60 seconds), how big the reset countdown is, and turn its flashing
+  off. Sounds you put on gifts are set in Unbound, next to each gift.
   LESS ON SCREEN: in the menu (Esc) you can turn off Gift alerts (who sent what, on the left), Gift
   pictures, the Clock and the dish, each on its own.
   FOUR KINDS, each counts as 1: loose ones stick out and slide out quickly; normal ones; deep ones are dark
