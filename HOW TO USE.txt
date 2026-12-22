@@ -313,29 +313,37 @@ WASH IT (Unbound's own washing game)
   the browser; nothing is downloaded.
 
 PORE CLEANER (Unbound's own blackhead game)
-  A close-up of somebody's face with 1,000 blackheads in it, and you pull every one out. Press Play Pore
-  Cleaner: it opens in a window of its own (capture it in TikTok LIVE Studio / OBS: Window capture, "Pore
-  Cleaner · Unbound"). On its title screen pick a face (Mia, Joe, Nia or Ken) and 1,000, 5,000 or any
-  number. The top shows Blackheads Left (Nearly Clean! near the end) and the number.
+  A close-up of somebody's face full of blackheads, and you pull every one out. Press Play Pore Cleaner: it
+  opens in a window of its own (capture it in TikTok LIVE Studio / OBS: Window capture, "Pore Cleaner ·
+  Unbound"). The top shows Blackheads Left (Nearly Clean! near the end), the number and the level.
+  TWO WAYS TO PLAY, nothing is locked:
+    LEVELS: five people one after the other, easy to hard. Press PLAY LEVELS, or a number to start there.
+      1 Mia: 500, nose only, loose ones            2 Ken: 1,250, nose and cheeks
+      3 Nia: 2,500, forehead and chin too, some deep 4 Joe: 3,750, the whole face, many deep
+      5 Gus: 5,000, deep and stubborn, and one enormous one on the nose that is kept for last
+      Your tool, the clock and the top gifters carry on from level to level.
+    PICK A FACE: any of the five, with any number of blackheads.
+  FOUR KINDS, each counts as 1: loose ones stick out and slide out quickly; normal ones; deep ones are dark
+  and sunken and need a few tugs; big ones swell before they give. A good tool matters most on those.
   Controls: point at a blackhead and HOLD THE LEFT BUTTON. The tool grips it and pulls it out by itself;
-  you don't have to move the mouse. Keep holding and it goes on to the next one near it. If you let go too
+  you don't have to move the mouse. The four nearest come out with it. Keep holding and it goes on to the next one near it. If you let go too
   early it slides part of the way back. The mouse wheel zooms in and out, the right button (or W A S D or
   the arrow keys) moves round the face, F goes to the next patch (it goes by itself when a patch is clean,
   unless you turn that off). M sound, Esc menu.
   Up to 5,000 blackheads show on the face at once; more than that wait and come up as places open. The
   number is always how many are really left, and 0 is a clean face.
-  TOOLS: Tweezers (about 4 seconds each, a bit over an hour for 1,000), Loop extractor (about 3), Needle
-  nose (about 2.4), Scoop (2 at once), Steam wand (they rise by themselves), Spinning brush, Pore vacuum
-  (about 1.2 each), Nose strip (24 in one peel), Charcoal mask (40 in one peel), Golden extractor (3 at
-  once), Laser scanner (30 a scan) and Tiny robots (12 helpers); those last three do 1,000 in 8 to 10
-  minutes. The Feather only tickles, for 30 seconds.
+  TOOLS, slow to fast, with the seconds for one normal blackhead and the four that come with it: Tweezers 4, Loop extractor 2.8, Twist
+  claw 2, Twin roller 1.4 (15 at once), Steamer 1 (they rise by themselves), Spinning brush 0.7, Pore vacuum
+  0.5, Nose strip 0.35 (150 in one peel), Charcoal mask 0.27 (230 in one peel), and the god tools: Golden arms
+  0.2, Laser ring 0.16, Tiny robots 0.14 and the Super magnet 0.12 (220 at once). The Feather only tickles,
+  for 30 seconds.
   GIFTS: Add blackheads (40 or more come up as one patch), Pop blackheads out, Sneeze (your tool is
   knocked away), Spin the tool wheel, Give a tool, All blackheads back countdown (a greasy slice of pizza;
-  at 0 it slides across the face and they are all back), Save from the countdown (a soapy sponge knocks it
+  at 0 it slides across and all of this level's are back; finished levels stay finished), Save from the countdown (a soapy sponge knocks it
   away), and All blackheads back (no save).
-  Starting gifts: Follow = +1, Rose = sneeze, Finger Heart = pop 10 out, Doughnut = add 10, Paper Crane =
-  add 25, Twinkling Star = spin the tool wheel, Money Gun = pop 100 out, Prince = add 100, Galaxy = all
-  back in 60s, Glowing Jellyfish = saves you, Whale Diving = add 250, Interstellar = pop 250 out.
+  Starting gifts: Follow = +5, Rose = sneeze, Finger Heart = pop 50 out, Doughnut = add 50, Paper Crane =
+  add 125, Twinkling Star = spin the tool wheel, Money Gun = pop 500 out, Prince = add 500, Galaxy = all
+  back in 60s, Glowing Jellyfish = saves you, Whale Diving = add 1,250, Interstellar = pop 1,250 out.
   The last one is the longest of all. Then the face is washed, smiles, and the end screen shows your time,
   how many you pulled out, how many chat added, the TOP GRIEFERS and the TOP HELPERS.
 

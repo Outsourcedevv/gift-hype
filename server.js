@@ -724,33 +724,35 @@ function wiCover() {
 }
 const makeWiGame = (name = 'Wash It') => normalizeGame({ id: newId(), name, connector: 'washit', cover: wiCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(WI_RULES) }] });
 // ---------- Pore Cleaner: pull every blackhead out of a face (Unbound's own game, public/pores.html) ----------
-// A close-up of somebody's face with 1,000 blackheads in it (or any number; up to 5,000 show at once and the rest wait
-// their turn). Hold the left button on one and the tool pulls it out. Gifts put more in, pop some out for you, make the
-// person sneeze, spin the tool wheel (a feather that only tickles, a loop, a vacuum, a nose strip, a laser...) or bring
+// Five levels, each a different person and harder than the last (loose, normal, deep and big stubborn blackheads), or one
+// face with any number (up to 5,000 show at once and the rest wait their turn). Hold the left button and the tool pulls. Gifts put more in, pop some out for you, make the
+// person sneeze, spin the tool wheel (a feather that only tickles, a loop, a vacuum, a nose strip, a super magnet...) or bring
 // the greasy pizza (they all come back) unless a sponge saves you.
 const PO_RULES = [
-    { gift: 'Follow', sound: 'builtin/bonk.mp3', label: '+1 blackhead', actions: [{ type: 'poAdd', amount: 1 }] },
+    { gift: 'Follow', sound: 'builtin/bonk.mp3', label: '+5 blackheads', actions: [{ type: 'poAdd', amount: 5 }] },
     { gift: 'Rose', sound: 'builtin/bonk.mp3', label: 'Sneeze', actions: [{ type: 'poSneeze', amount: 1 }] },
-    { gift: 'Finger Heart', sound: 'builtin/boing.mp3', label: 'Pop 10 blackheads out', actions: [{ type: 'poRemove', amount: 10 }] },
-    { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: 'Add 10 blackheads', actions: [{ type: 'poAdd', amount: 10 }] },
-    { gift: 'Paper Crane', sound: 'builtin/oh-no.mp3', label: 'Add 25 blackheads', actions: [{ type: 'poAdd', amount: 25 }] },
+    { gift: 'Finger Heart', sound: 'builtin/boing.mp3', label: 'Pop 50 blackheads out', actions: [{ type: 'poRemove', amount: 50 }] },
+    { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: 'Add 50 blackheads', actions: [{ type: 'poAdd', amount: 50 }] },
+    { gift: 'Paper Crane', sound: 'builtin/oh-no.mp3', label: 'Add 125 blackheads', actions: [{ type: 'poAdd', amount: 125 }] },
     { gift: 'Twinkling Star', sound: 'builtin/boing.mp3', label: 'Spin the tool wheel', perCount: false, actions: [{ type: 'poWheel', slices: null }] },
-    { gift: 'Money Gun', sound: 'builtin/level-up.mp3', label: 'Pop 100 blackheads out', actions: [{ type: 'poRemove', amount: 100 }] },
-    { gift: 'Prince', sound: 'builtin/fahh.mp3', label: 'Add 100 blackheads', actions: [{ type: 'poAdd', amount: 100 }] },
+    { gift: 'Money Gun', sound: 'builtin/level-up.mp3', label: 'Pop 500 blackheads out', actions: [{ type: 'poRemove', amount: 500 }] },
+    { gift: 'Prince', sound: 'builtin/fahh.mp3', label: 'Add 500 blackheads', actions: [{ type: 'poAdd', amount: 500 }] },
     { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'All blackheads back in 60s', perCount: false, actions: [{ type: 'poReset', seconds: 60 }] },
     { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you (soapy sponge)', perCount: false, actions: [{ type: 'poSave' }] },
-    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: 'Add 250 blackheads', actions: [{ type: 'poAdd', amount: 250 }] },
-    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Pop 250 blackheads out', actions: [{ type: 'poRemove', amount: 250 }] },
+    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: 'Add 1,250 blackheads', actions: [{ type: 'poAdd', amount: 1250 }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Pop 1,250 blackheads out', actions: [{ type: 'poRemove', amount: 1250 }] },
 ];
 // the tools on the wheel (each slice one tool; a tool you add twice is twice as likely), and words that do nothing
-const PO_TOOLS = ['tweezers', 'loop', 'needle', 'spoon', 'steam', 'brush', 'vacuum', 'strip', 'mask', 'gold', 'laser', 'robots', 'feather'];
-const PO_WHEEL_DEFAULT = ['loop', 'feather', 'gold', 'vacuum', 'tweezers', 'strip', 'laser', 'brush', 'mask', 'robots'].map(kind => ({ kind }));
+const PO_TOOLS = ['tweezers', 'loop', 'claw', 'roller', 'steam', 'brush', 'vacuum', 'strip', 'mask', 'gold', 'laser', 'robots', 'magnet', 'feather'];
+// (the first version's needle nose and scoop became the claw and the roller; saved wheels and gifts still work)
+const poTool = t => ({ needle: 'claw', spoon: 'roller' })[t] || t;
+const PO_WHEEL_DEFAULT = ['loop', 'feather', 'magnet', 'vacuum', 'claw', 'strip', 'laser', 'brush', 'gold', 'robots'].map(kind => ({ kind }));
 PO_RULES.find(r => r.gift === 'Twinkling Star').actions[0].slices = PO_WHEEL_DEFAULT;
 function poSlices(a) {
     if (!Array.isArray(a.slices)) return PO_WHEEL_DEFAULT.map(x => ({ ...x }));
-    return a.slices.filter(x => x && (PO_TOOLS.includes(x.kind) || x.kind === 'text')).slice(0, 16).map(x => x.kind === 'text' ? { kind: 'text', text: String(x.text || '').slice(0, 40) || 'Nothing' } : { kind: x.kind });
+    return a.slices.filter(x => x && (PO_TOOLS.includes(poTool(x.kind)) || x.kind === 'text')).slice(0, 16).map(x => x.kind === 'text' ? { kind: 'text', text: String(x.text || '').slice(0, 40) || 'Nothing' } : { kind: poTool(x.kind) });
 }
-const PO_FACES = ['mia', 'joe', 'nia', 'ken'];
+const PO_FACES = ['mia', 'joe', 'nia', 'ken', 'gus'], PO_LEVELS = 5;
 const PO_FILE = path.join(DATA, 'pores.json');
 function poCover() {
     try {
@@ -1057,6 +1059,22 @@ if (!settings.wiGame) {
 if (!settings.poGame) {
     if (!Object.values(games).some(g => g.connector === 'pores')) { const r = makePoGame(); games[r.id] = r; saveGame(r); }
     settings.poGame = true; saveSettings();
+}
+// Pore Cleaner got 5 times as many blackheads (2.82): starting gifts nobody changed grow with it, once
+if (!settings.poFive) {
+    const OLD = { '+1 blackhead': 1, 'Pop 10 blackheads out': 10, 'Add 10 blackheads': 10, 'Add 25 blackheads': 25, 'Pop 100 blackheads out': 100, 'Add 100 blackheads': 100, 'Add 250 blackheads': 250, 'Pop 250 blackheads out': 250 };
+    for (const g of Object.values(games)) {
+        if (g.connector !== 'pores') continue;
+        let hit = false;
+        for (const m of g.modes || []) for (const r of m.rules || []) {
+            const a = r.actions?.length === 1 ? r.actions[0] : null;
+            if (!a || !/^po(Add|Remove)$/.test(a.type) || !(r.label in OLD) || +a.amount !== OLD[r.label]) continue;
+            a.amount = OLD[r.label] * 5; r.label = a.amount === 5 ? '+5 blackheads' : r.label.replace(/\d+/, a.amount.toLocaleString('en-US')); hit = true;
+        }
+        if (hit) saveGame(g);
+    }
+    if (settings.poCount === 1000) settings.poCount = 5000;
+    settings.poFive = true; saveSettings();
 }
 // Last Torch is added once (2.77)
 if (!settings.ltGame) {
@@ -2265,13 +2283,13 @@ function poAction(a, ctx) {
     if (a.type === 'poAdd' || a.type === 'poRemove') { const k = Math.min(1e6, amt(a.amount, 1, 1e6, 1) * n); poSend({ ...base, kind: 'count', amount: a.type === 'poAdd' ? k : -k }); }
     else if (a.type === 'poSneeze') poSend({ ...base, kind: 'sneeze', times: Math.min(20, amt(a.amount, 1, 20, 1) * n) });
     else if (a.type === 'poWheel') { const slices = poSlices(a); for (let k = 0; k < Math.min(n, 5); k++) poSend({ ...base, kind: 'wheel', slices }); }
-    else if (a.type === 'poTool') poSend({ ...base, kind: 'tool', tool: PO_TOOLS.includes(a.tool) ? a.tool : 'gold', seconds: amt(a.seconds, 0, 3600, 0) });
+    else if (a.type === 'poTool') poSend({ ...base, kind: 'tool', tool: PO_TOOLS.includes(poTool(a.tool)) ? poTool(a.tool) : 'gold', seconds: amt(a.seconds, 0, 3600, 0) });
     else if (a.type === 'poFull') poFull(`${ctx.from}'s reset`, ctx.from, ctx.avatar || null);
     // (poReset / poSave: the reset countdown does those)
 }
 // every blackhead back (a reset nobody saved, or the button): the greasy pizza goes over the face
 function poFull(why, by = null, avatar = null) {
-    try { const st = readJson(PO_FILE, {}); writeJson(PO_FILE, { ...st, left: Math.max(st.left || 0, st.total || poOptions().count), at: Date.now() }); } catch { }
+    if (!status.po?.open) try { const st = readJson(PO_FILE, {}); if (st.running && !st.done) writeJson(PO_FILE, { ...st, left: Math.max(st.left || 0, st.total || 0), kinds: null, at: Date.now() }); } catch { }
     poSend({ kind: 'full', why: why || null, by, avatar });
     log(`Pore Cleaner: every blackhead is back${why ? ` (${why})` : ''}.`);
 }
@@ -2289,7 +2307,7 @@ function poLegend() {
     }
     return out.slice(0, 7);
 }
-const poOptions = () => ({ count: Number.isFinite(settings.poCount) ? settings.poCount : 1000, face: PO_FACES.includes(settings.poFace) ? settings.poFace : 'mia', clock: settings.poClock !== false, legend: settings.poLegend !== false, shake: settings.poShake !== false, auto: settings.poAuto !== false, dish: settings.poDish !== false, music: Number.isFinite(settings.poMusic) ? settings.poMusic : 60 });
+const poOptions = () => ({ mode: settings.poMode === 'pick' ? 'pick' : 'levels', count: Number.isFinite(settings.poCount) ? settings.poCount : 5000, face: PO_FACES.includes(settings.poFace) ? settings.poFace : 'mia', clock: settings.poClock !== false, legend: settings.poLegend !== false, shake: settings.poShake !== false, auto: settings.poAuto !== false, dish: settings.poDish !== false, music: Number.isFinite(settings.poMusic) ? settings.poMusic : 60 });
 let poSeen = 0;
 setInterval(() => { if (status.po?.open && Date.now() - poSeen > 9000) setStatus({ po: { ...status.po, open: false } }); }, 3000);
 function openPoWindow() {
@@ -3187,21 +3205,22 @@ const routes = {
         return o;
     },
 
-    // Pore Cleaner: the run (blackheads left, whose face, who trolled and who saved), its window, its options
-    'GET /api/po/state': () => ({ ...readJson(PO_FILE, { left: null }), nextCount: poOptions().count, nextFace: poOptions().face }),
+    // Pore Cleaner: the run (which level, blackheads left and of what kinds, whose face, who trolled and who saved), its window, its options
+    'GET /api/po/state': () => ({ ...readJson(PO_FILE, { left: null }), nextMode: poOptions().mode, nextCount: poOptions().count, nextFace: poOptions().face }),
     'POST /api/po/save': b => {
         const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
         const names = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 20).map(([k, v]) => [String(k).slice(0, 60), Math.round(n(v, 0, 1e9, 0))]));
         const avs = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 40).filter(([, v]) => typeof v === 'string' && /^https?:\/\//.test(v)).map(([k, v]) => [String(k).slice(0, 60), v.slice(0, 600)]));
-        const total = Math.round(n(b.total, 1, 1e6, 1000));
-        writeJson(PO_FILE, { left: Math.round(n(b.left, 0, 1e7, total)), total, time: n(b.time, 0, 1e7, 0), pulled: Math.round(n(b.pulled, 0, 1e9, 0)), added: Math.round(n(b.added, 0, 1e9, 0)),
+        const total = Math.round(n(b.total, 1, 1e6, 1000)), lv = v => Math.round(n(v, 1, PO_LEVELS, 1));
+        writeJson(PO_FILE, { mode: b.mode === 'levels' ? 'levels' : 'pick', level: lv(b.level), startLevel: lv(b.startLevel), kinds: Array.isArray(b.kinds) && b.kinds.length === 5 ? b.kinds.map(v => Math.round(n(v, 0, 5000, 0))) : null,
+            left: Math.round(n(b.left, 0, 1e7, total)), total, time: n(b.time, 0, 1e7, 0), pulled: Math.round(n(b.pulled, 0, 1e9, 0)), added: Math.round(n(b.added, 0, 1e9, 0)),
             face: PO_FACES.includes(b.face) ? b.face : 'mia', tool: PO_TOOLS.includes(b.tool) ? b.tool : 'tweezers', running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), avatars: avs(b.avatars), at: Date.now() });
         return { ok: true };
     },
     'POST /api/po/hello': b => {
         poSeen = Date.now();
-        const next = { open: true, left: Math.max(0, Math.round(+b.left || 0)), total: Math.max(1, Math.round(+b.total || 1000)), tool: PO_TOOLS.includes(b.tool) ? b.tool : 'tweezers' };
-        if (!status.po?.open || status.po.left !== next.left || status.po.total !== next.total || status.po.tool !== next.tool) setStatus({ po: next });
+        const next = { open: true, left: Math.max(0, Math.round(+b.left || 0)), total: Math.max(1, Math.round(+b.total || 500)), tool: PO_TOOLS.includes(b.tool) ? b.tool : 'tweezers', mode: b.mode === 'levels' ? 'levels' : 'pick', level: Math.max(1, Math.min(PO_LEVELS, Math.round(+b.level || 1))), face: PO_FACES.includes(b.face) ? b.face : 'mia' };
+        if (!status.po || Object.keys(next).some(k => status.po[k] !== next[k])) setStatus({ po: next });
         return { ok: true };
     },
     'POST /api/po/missed': b => { const after = +b.after || 0; return { seq: poSeq, events: after > 0 ? poLog.filter(e => e.seq > after) : [] }; },
@@ -3213,6 +3232,7 @@ const routes = {
         for (const [k, s2] of [['clock', 'poClock'], ['legend', 'poLegend'], ['shake', 'poShake'], ['auto', 'poAuto'], ['dish', 'poDish']]) if (typeof b[k] === 'boolean') settings[s2] = b[k];
         if (b.count !== undefined && Number.isFinite(+b.count)) settings.poCount = Math.max(1, Math.min(1e6, Math.round(+b.count)));
         if (b.music !== undefined && Number.isFinite(+b.music)) settings.poMusic = Math.max(0, Math.min(100, Math.round(+b.music)));
+        if (b.mode === 'levels' || b.mode === 'pick') settings.poMode = b.mode;
         if (typeof b.face === 'string' && PO_FACES.includes(b.face)) settings.poFace = b.face;
         saveSettings();
         const o = poOptions();

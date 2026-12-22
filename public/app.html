@@ -1109,7 +1109,7 @@ ubIntro.start();
       <button class="type" data-ntype="pinata" role="radio"><b>What's in the Piñata?</b><span>Unbound's own game: smash through a giant piñata's 1,000 layers to see what's inside, while gifts wrap more layers on and spin the tool wheel.</span></button>
       <button class="type" data-ntype="pumpitup" role="radio"><b>Pump It Up</b><span>Unbound's own game: pump up one giant balloon until it pops, while gifts pump it, let the air out and spin the tool wheel.</span></button>
       <button class="type" data-ntype="washit" role="radio"><b>Wash It</b><span>Unbound's own game: wash thick mud off a gnome, a car, a fountain, a golden lion and a rocket, one map or all five as levels, while gifts throw mud back on and spin the tool wheel.</span></button>
-      <button class="type" data-ntype="pores" role="radio"><b>Pore Cleaner</b><span>Unbound's own game: pull 1,000 blackheads out of a face, one by one, while gifts add more, make the person sneeze and spin the tool wheel.</span></button>
+      <button class="type" data-ntype="pores" role="radio"><b>Pore Cleaner</b><span>Unbound's own game: pull every blackhead out, five faces from easy to hard, while gifts add more, make the person sneeze and spin the tool wheel.</span></button>
       <button class="type" data-ntype="torch" role="radio"><b>Last Torch</b><span>Unbound's own mine run: run, jump, slide and wall run down a dark mine before your torch burns out, while gifts blow it down and drag you back.</span></button>
       <button class="type" data-ntype="glider" role="radio"><b>Sky Glider</b><span>Unbound's own flying game: steer a paper glider with the mouse through 20 levels, each one a song, while gifts slap you and drag you down levels.</span></button>
       <button class="type" data-ntype="keepquiet" role="radio"><b>Keep Quiet</b><span>Unbound's own horror runner: a spider chases you, and gifts make noise that makes her faster.</span></button>
@@ -1964,7 +1964,7 @@ function renderStatus() {
   }
   if (c === 'pores') {
     const w = status.po || {};
-    if ($('poState')) $('poState').textContent = w.open ? `Open: ${Number(w.left).toLocaleString()} blackheads left` : 'Not open';
+    if ($('poState')) $('poState').textContent = w.open ? `Open: ${poWhere(w)}` : 'Not open';
     if ($('playPo')) $('playPo').textContent = w.open ? 'Pore Cleaner is open' : 'Play Pore Cleaner';
   }
   if (c === 'pinata') {
@@ -2015,6 +2015,7 @@ function renderStatus() {
 const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner', glider: 'Sky Glider', torch: 'Last Torch', present: "What's in the Present?", pinata: "What's in the Piñata?", pumpitup: 'Pump It Up', washit: 'Wash It', pores: 'Pore Cleaner' };
 // Wash It: which map (and level) is being washed and how much mud is left
 const WI_MAP_NAMES = { gnome: 'Garden gnome', car: 'Car', fountain: 'Fountain', lion: 'Golden lion', rocket: 'Rocket' };
+const poWhere = w => `${w.mode === 'levels' ? `level ${Number(w.level) || 1} of 5, ` : ''}${({ joe: 'Joe', nia: 'Nia', ken: 'Ken', gus: 'Gus' })[w.face] || 'Mia'}, ${Number(w.left).toLocaleString()} blackheads left`;
 const wiWhere = w => `${w.mode === 'levels' ? `level ${Number(w.level) || 1} of 5, ` : ''}${(WI_MAP_NAMES[w.map] || 'Golden lion').toLowerCase()}, ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} mud left`;
 let view = 'home';
 const coverHtml = g => g.cover
@@ -2271,17 +2272,20 @@ function renderConnector() {
   } else if (game.connector === 'pores') {
     const w = status.po || {};
     box.innerHTML = `<div class="conn-box">
-        <p class="wide" style="margin:0"><b>Pull every blackhead out of the face, down to 0.</b> The game is a close-up of somebody's face with 1,000 blackheads in it. Point at one and <b>hold the left mouse button</b>: the tool grips it and pulls it out by itself, then goes on to the next one near it. The <b>mouse wheel</b> zooms from the whole head to a few millimetres of nose, the <b>right button</b> (or <b>W A S D</b>) moves round the face, and <b>F</b> goes to the next patch. Tweezers take about 4 seconds each, so 1,000 is a bit over an hour; better tools are much faster. Gifts add more blackheads, pop some out for you, make the person sneeze (your tool is knocked away), spin the <b>tool wheel</b> (tweezers, a loop extractor, needle nose tweezers, a scoop, a steam wand, a spinning brush, a pore vacuum, a nose strip, a charcoal mask, a golden extractor, a laser scanner, tiny robots, and a feather that only tickles) or start the reset: a greasy slice of pizza comes, and at 0 every blackhead is back, unless someone sends the save gift and a soapy sponge knocks it away.</p>
-        <p class="wide" style="margin:0"><span class="pill" id="poState">${w.open ? `Open: ${Number(w.left).toLocaleString()} blackheads left` : 'Not open'}</span></p>
-        <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="How many blackheads a new face has: any number from 1 to 1,000,000 (5,000 show at once, the rest come up as places open)">Blackheads <input type="number" id="poCount" min="1" max="1000000" step="1" style="width:100px"></label>
-          <label class="check" style="flex-direction:row;gap:6px" title="Whose face the next round is">Face <select id="poFace"><option value="mia">Mia</option><option value="joe">Joe</option><option value="nia">Nia</option><option value="ken">Ken</option></select></label>
+        <p class="wide" style="margin:0"><b>Pull every blackhead out of the face, down to 0.</b> The game is a close-up of somebody's face. <b>Levels</b>: five people one after the other, from 500 loose ones on Mia's nose to 5,000 deep and stubborn ones on Gus, with one enormous one at the very end; or pick one face and any number. Point at one and <b>hold the left mouse button</b>: the tool grips it and pulls it out by itself and the ones round it come out too, then goes on to the next one near it. The <b>mouse wheel</b> zooms from the whole head to a few millimetres of nose, the <b>right button</b> (or <b>W A S D</b>) moves round the face, and <b>F</b> goes to the next patch. There are four kinds: loose ones slide out quickly, deep ones need a few tugs, big ones swell before they give. Tweezers take about 4 seconds a pull and get about 5 out; better tools are much faster (the best one does about 40 a second). Gifts add more blackheads, pop some out for you, make the person sneeze (your tool is knocked away), spin the <b>tool wheel</b> (tweezers, a loop extractor, a twist claw, a twin roller, a steamer, a spinning brush, a pore vacuum, a nose strip, a charcoal mask, golden arms, a laser ring, tiny robots, a super magnet, and a feather that only tickles) or start the reset: a greasy slice of pizza comes, and at 0 every blackhead of the level you're on is back, unless someone sends the save gift and a soapy sponge knocks it away.</p>
+        <p class="wide" style="margin:0"><span class="pill" id="poState">${w.open ? `Open: ${poWhere(w)}` : 'Not open'}</span></p>
+        <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="What the next game is (the game's title screen has this too)">Play <select id="poMode"><option value="levels">Levels: all five faces</option><option value="pick">One face</option></select></label>
+          <label class="check" style="flex-direction:row;gap:6px" title="How many blackheads there are when you play one face: any number from 1 to 1,000,000 (5,000 show at once, the rest come up as places open). The levels have their own amounts">Blackheads <input type="number" id="poCount" min="1" max="1000000" step="1" style="width:100px"></label>
+          <label class="check" style="flex-direction:row;gap:6px" title="Whose face the next round is, when you play one face">Face <select id="poFace"><option value="mia">Mia</option><option value="joe">Joe</option><option value="nia">Nia</option><option value="ken">Ken</option><option value="gus">Gus</option></select></label>
           <label class="check" style="flex-direction:row"><input type="checkbox" id="poClock" checked> Show the clock</label>
           <label class="check" style="flex-direction:row" title="The view shakes when the person sneezes"><input type="checkbox" id="poShake" checked> Camera shake</label>
           <label class="check" style="flex-direction:row" title="When a patch is clean and you keep holding, the view moves to the next one by itself"><input type="checkbox" id="poAuto" checked> Move to the next patch</label>
           <button class="small ghost danger" id="poFull" title="Every blackhead comes back" style="margin-left:auto">All back</button></div>
       </div>
-      <p class="hint"><b>How to stream it:</b> press <b>Play Pore Cleaner</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Pore Cleaner · Unbound"). How many are left, the face, the clock and your tool are saved, so next stream you carry on. Gifts sent while the game is closed wait (up to 15 minutes) and happen when you open it. The gifts show down the left of the game, so chat knows what to send. The last one is the longest of all; then the face is washed, and the end screen shows your time, the top griefers and the top helpers.</p>`;
-    api('/api/po/options').then(o => { if ($('poCount')) { $('poCount').value = String(o.count ?? 1000); $('poFace').value = o.face || 'mia'; $('poClock').checked = o.clock !== false; $('poShake').checked = o.shake !== false; $('poAuto').checked = o.auto !== false; } }).catch(() => {});
+      <p class="hint"><b>How to stream it:</b> press <b>Play Pore Cleaner</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Pore Cleaner · Unbound"). The level, how many are left, the face, the clock and your tool are saved, so next stream you carry on. Gifts sent while the game is closed wait (up to 15 minutes) and happen when you open it. The gifts show down the left of the game, so chat knows what to send. The last one is the longest of all; then the face is washed, and the end screen shows your time, the top griefers and the top helpers.</p>`;
+    api('/api/po/options').then(o => { if ($('poCount')) { $('poCount').value = String(o.count ?? 5000); $('poFace').value = o.face || 'mia'; $('poMode').value = o.mode || 'levels'; poSet(); $('poClock').checked = o.clock !== false; $('poShake').checked = o.shake !== false; $('poAuto').checked = o.auto !== false; } }).catch(() => {});
+    const poSet = () => { $('poCount').disabled = $('poFace').disabled = $('poMode').value === 'levels'; };
+    $('poMode').onchange = async e => { poSet(); try { await api('/api/po/options', { mode: e.target.value }); toast(e.target.value === 'levels' ? 'The next game is all five faces' : 'The next game is one face'); } catch (err) { toast(err.message, true); } };
     $('poCount').onchange = async e => { const v = Math.max(1, Math.min(1000000, Math.round(+e.target.value) || 1000)); e.target.value = String(v); try { await api('/api/po/options', { count: v }); toast(`A new face has ${v.toLocaleString()} blackhead${v === 1 ? '' : 's'}`); } catch (err) { toast(err.message, true); } };
     $('poFace').onchange = async e => { try { await api('/api/po/options', { face: e.target.value }); toast('Picked for the next round'); } catch (err) { toast(err.message, true); } };
     for (const [id, k] of [['poClock', 'clock'], ['poShake', 'shake'], ['poAuto', 'auto']]) $(id).onchange = async e => { try { await api('/api/po/options', { [k]: e.target.checked }); } catch (err) { toast(err.message, true); } };
@@ -2750,9 +2754,9 @@ const ACTION_TYPES = {
   poAdd: { label: 'Add blackheads', conn: 'pores', desc: 'That many more blackheads come up in the skin (40 or more come up as one big patch). It can go past the number you started with', fields: { amount: { label: 'blackheads', def: 10, min: 1, max: 1000000 } } },
   poRemove: { label: 'Pop blackheads out', conn: 'pores', desc: 'That many pop out by themselves and fly into the dish (down to 0 at most)', fields: { amount: { label: 'blackheads', def: 10, min: 1, max: 1000000 } } },
   poSneeze: { label: 'Sneeze', conn: 'pores', desc: 'The person sneezes: your tool is knocked away and the view shakes. Sneezes queue up', fields: { amount: { label: 'sneezes', def: 1, min: 1, max: 20 } } },
-  poWheel: { label: 'Spin the tool wheel', conn: 'pores', desc: 'A wheel of tools spins in the game and you use the one it lands on until the next spin: each option is one slice, so a tool you add twice is twice as likely. The feather only tickles', fields: { slices: { wheel: 'po', def: [{ kind: 'loop' }, { kind: 'feather' }, { kind: 'gold' }, { kind: 'vacuum' }, { kind: 'tweezers' }, { kind: 'strip' }, { kind: 'laser' }, { kind: 'brush' }, { kind: 'mask' }, { kind: 'robots' }] } } },
-  poTool: { label: 'Give a tool', conn: 'pores', desc: 'You use this tool (0 seconds: until the next one)', fields: { tool: { label: 'tool', def: 'gold', choices: [['tweezers', 'Tweezers'], ['loop', 'Loop extractor'], ['needle', 'Needle nose'], ['spoon', 'Scoop'], ['steam', 'Steam wand'], ['brush', 'Spinning brush'], ['vacuum', 'Pore vacuum'], ['strip', 'Nose strip'], ['mask', 'Charcoal mask'], ['gold', 'Golden extractor'], ['laser', 'Laser scanner'], ['robots', 'Tiny robots'], ['feather', 'Feather']] }, seconds: { label: 'seconds', def: 0, min: 0, max: 3600 } } },
-  poReset: { label: 'All blackheads back countdown', conn: 'pores', desc: 'A greasy slice of pizza comes over the face: a countdown runs in the game and on the stream overlay. At 0 it slides across and every blackhead is back, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
+  poWheel: { label: 'Spin the tool wheel', conn: 'pores', desc: 'A wheel of tools spins in the game and you use the one it lands on until the next spin: each option is one slice, so a tool you add twice is twice as likely. The feather only tickles', fields: { slices: { wheel: 'po', def: [{ kind: 'loop' }, { kind: 'feather' }, { kind: 'magnet' }, { kind: 'vacuum' }, { kind: 'claw' }, { kind: 'strip' }, { kind: 'laser' }, { kind: 'brush' }, { kind: 'gold' }, { kind: 'robots' }] } } },
+  poTool: { label: 'Give a tool', conn: 'pores', desc: 'You use this tool (0 seconds: until the next one)', fields: { tool: { label: 'tool', def: 'gold', choices: [['tweezers', 'Tweezers'], ['loop', 'Loop extractor'], ['claw', 'Twist claw'], ['roller', 'Twin roller'], ['steam', 'Steamer'], ['brush', 'Spinning brush'], ['vacuum', 'Pore vacuum'], ['strip', 'Nose strip'], ['mask', 'Charcoal mask'], ['gold', 'Golden arms'], ['laser', 'Laser ring'], ['robots', 'Tiny robots'], ['magnet', 'Super magnet'], ['feather', 'Feather']] }, seconds: { label: 'seconds', def: 0, min: 0, max: 3600 } } },
+  poReset: { label: 'All blackheads back countdown', conn: 'pores', desc: 'A greasy slice of pizza comes over the face: a countdown runs in the game and on the stream overlay. At 0 it slides across and every blackhead of the level is back (finished levels stay finished), unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
   poSave: { label: 'Save from the countdown (soapy sponge)', conn: 'pores', desc: 'A soapy sponge knocks the pizza away: the countdown stops. With no countdown running, you get a shield that blocks the next one' },
   poFull: { label: 'All blackheads back (no save)', conn: 'pores', desc: 'Every blackhead comes straight back, no countdown' },
   pnTape: { label: 'Wrap on more layers', conn: 'pinata', desc: 'Sheets of fresh fringe fly in and wrap on: that many more layers, and the piñata grows back a little. It can go past the number you started with', fields: { amount: { label: 'layers', def: 10, min: 1, max: 1000000 } } },
@@ -2906,20 +2910,22 @@ const WI_WHEEL_KINDS = {
   duster: { label: 'Feather duster', tip: "Can't wash anything (until the next tool)", col: '#e04ab4' },
   text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2fbf63' },
 };
-// Pore Cleaner's tool wheel: each slice is a tool
+// Pore Cleaner's tool wheel: each slice is a tool (the first version's needle nose and scoop are now the claw and the roller)
+const poNewTools = a => { const m = { needle: 'claw', spoon: 'roller' }; if (m[a.tool]) a.tool = m[a.tool]; if (Array.isArray(a.slices)) for (const s of a.slices) if (m[s.kind]) s.kind = m[s.kind]; };
 const PO_WHEEL_KINDS = {
-  tweezers: { label: 'Tweezers', tip: 'The slowest, about 4 seconds each', col: '#9fb4c8' },
-  loop: { label: 'Loop extractor', tip: 'Presses them out, about 3 seconds each', col: '#5f86a8' },
-  needle: { label: 'Needle nose', tip: 'About 2.4 seconds each', col: '#c9a23a' },
-  spoon: { label: 'Scoop', tip: '2 at once, every 3.6 seconds', col: '#7b8494' },
-  steam: { label: 'Steam wand', tip: 'They rise by themselves, about 1.7 seconds each', col: '#5ec6e8' },
-  brush: { label: 'Spinning brush', tip: 'Sweeps them out, about 1.5 seconds each', col: '#ff8fb0' },
-  vacuum: { label: 'Pore vacuum', tip: 'Sucks them up, about 1.2 seconds each', col: '#22b8a6' },
-  strip: { label: 'Nose strip', tip: '24 in one peel', col: '#8fb3c4' },
-  mask: { label: 'Charcoal mask', tip: '40 in one peel', col: '#3a3d46' },
-  gold: { label: 'Golden extractor', tip: '3 at once, very fast', col: '#ffbf1a' },
-  laser: { label: 'Laser scanner', tip: '30 a scan', col: '#2dd98f' },
-  robots: { label: 'Tiny robots', tip: '12 little helpers', col: '#ff8a2a' },
+  tweezers: { label: 'Tweezers', tip: 'The slowest, about 4 seconds a pull, 5 at a time', col: '#1fa79a' },
+  loop: { label: 'Loop extractor', tip: 'Presses 5 out in about 2.8 seconds', col: '#5f86a8' },
+  claw: { label: 'Twist claw', tip: 'Twists 5 out in about 2 seconds', col: '#d0202c' },
+  roller: { label: 'Twin roller', tip: 'Rolls out 15 at once, about 4 a second', col: '#7a52e8' },
+  steam: { label: 'Steamer', tip: '25 rise by themselves, about 5 a second', col: '#5ec6e8' },
+  brush: { label: 'Spinning brush', tip: 'Whirls out 30 at once, about 7 a second', col: '#9acb1f' },
+  vacuum: { label: 'Pore vacuum', tip: 'Sucks up 10 a second', col: '#f2b21a' },
+  strip: { label: 'Nose strip', tip: '150 in one peel', col: '#8fb3c4' },
+  mask: { label: 'Charcoal mask', tip: '230 in one peel', col: '#3a3d46' },
+  gold: { label: 'Golden arms', tip: '8 gold arms at once, 25 a second', col: '#ffbf1a' },
+  laser: { label: 'Laser ring', tip: '170 a scan, 30 a second', col: '#2dd98f' },
+  robots: { label: 'Tiny robots', tip: '16 little helpers, 35 a second', col: '#ff8a2a' },
+  magnet: { label: 'Super magnet', tip: 'Rips out 220 at once, the fastest: 40 a second', col: '#e8322a' },
   feather: { label: 'Feather', tip: 'Only tickles, for 30 seconds', col: '#e04ab4' },
   text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2fbf63' },
 };
@@ -2942,6 +2948,7 @@ let mobs = [];
 api('/api/minecraft/mobs').then(m => { mobs = m; if (game) renderRules(); }).catch(() => {});
 
 function actionFields(a) {
+  if (a.type === 'poWheel' || a.type === 'poTool') poNewTools(a);
   const t = ACTION_TYPES[a.type];
   const parts = Object.entries(t.fields || {}).map(([k, f]) => {
     const v = a[k] ?? f.def;
