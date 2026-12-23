@@ -189,8 +189,10 @@ WHAT'S IN THE PRESENT? (Unbound's own present opening)
   Pizza cutter 32, Knife 20, Scissors 14, bare hands 8, the snowman's Carrot 6, Chopsticks 4, and Oven mitts
   0 (they can't tear anything: 20 seconds of nothing, then your hands are back). You can tear from any
   distance: wherever you look on the present.
-  When the last layer comes off the lid blasts off, light pours out, fireworks go up and a golden trophy
-  rises: IT'S OPEN! shows your time, layers torn, layers chat wrapped on, the TOP GRIEFERS and the TOP
+  When the last layer comes off the box opens and you find out what's inside: a pile of puppies, frogs, the
+  keys to a sports car (and the car), a fountain of cash, a T. rex, a golden trophy, or a lump of coal.
+  It's a different one each time and nothing gives it away before; to pick it yourself, set "Inside" in
+  the present's settings in Unbound. Then IT'S OPEN! shows your time, layers torn, layers chat wrapped on, the TOP GRIEFERS and the TOP
   HELPERS. WRAP A NEW ONE (Enter).
   GIFTS: Wrap on layers (sheets of paper swoop in from the sky and wrap round the present; it can go past
   the number you started with), Tear off layers (a burst of rips, down to 0 at most), Slap (a giant

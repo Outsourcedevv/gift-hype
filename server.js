@@ -634,6 +634,7 @@ function pnSlices(a) {
     return a.slices.filter(x => x && (PN_TOOLS.includes(x.kind) || x.kind === 'text')).slice(0, 16).map(x => x.kind === 'text' ? { kind: 'text', text: String(x.text || '').slice(0, 40) || 'Nothing' } : { kind: x.kind });
 }
 // what can be inside (a different one each piñata, unless you pick one)
+const WP_INSIDE = ['trophy', 'puppies', 'frogs', 'car', 'cash', 'rex', 'coal'];
 const PN_INSIDE = ['puppies', 'frogs', 'mini'];
 const PN_FILE = path.join(DATA, 'pinata.json');
 function pnCover() {
@@ -2112,7 +2113,7 @@ function wpLegend() {
     }
     return out.slice(0, 7);
 }
-const wpOptions = () => ({ layers: Number.isFinite(settings.wpLayers) ? settings.wpLayers : 1000, clock: settings.wpClock !== false, legend: settings.wpLegend !== false, shake: settings.wpShake !== false, face: settings.wpFace !== false, music: Number.isFinite(settings.wpMusic) ? settings.wpMusic : 60 });
+const wpOptions = () => ({ layers: Number.isFinite(settings.wpLayers) ? settings.wpLayers : 1000, inside: WP_INSIDE.includes(settings.wpInside) ? settings.wpInside : 'surprise', clock: settings.wpClock !== false, legend: settings.wpLegend !== false, shake: settings.wpShake !== false, face: settings.wpFace !== false, music: Number.isFinite(settings.wpMusic) ? settings.wpMusic : 60 });
 let wpSeen = 0;
 setInterval(() => { if (status.wp?.open && Date.now() - wpSeen > 9000) setStatus({ wp: { ...status.wp, open: false } }); }, 3000);
 function openWpWindow() {
@@ -3108,6 +3109,7 @@ const routes = {
     'GET /api/wp/options': () => wpOptions(),
     'POST /api/wp/options': b => {
         for (const [k, s2] of [['clock', 'wpClock'], ['legend', 'wpLegend'], ['shake', 'wpShake'], ['face', 'wpFace']]) if (typeof b[k] === 'boolean') settings[s2] = b[k];
+        if (typeof b.inside === 'string') settings.wpInside = WP_INSIDE.includes(b.inside) ? b.inside : 'surprise';
         if (b.layers !== undefined && Number.isFinite(+b.layers)) settings.wpLayers = Math.max(1, Math.min(1e6, Math.round(+b.layers)));
         if (b.music !== undefined && Number.isFinite(+b.music)) settings.wpMusic = Math.max(0, Math.min(100, Math.round(+b.music)));
         saveSettings();
