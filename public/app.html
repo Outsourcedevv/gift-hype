@@ -1110,6 +1110,7 @@ ubIntro.start();
       <button class="type" data-ntype="pumpitup" role="radio"><b>Pump It Up</b><span>Unbound's own game: pump up one giant balloon until it pops, while gifts pump it, let the air out and spin the tool wheel.</span></button>
       <button class="type" data-ntype="washit" role="radio"><b>Wash It</b><span>Unbound's own game: wash thick mud off a gnome, a car, a fountain, a golden lion and a rocket, one map or all five as levels, while gifts throw mud back on and spin the tool wheel.</span></button>
       <button class="type" data-ntype="pores" role="radio"><b>Pore Cleaner</b><span>Unbound's own game: pull every blackhead out, five faces from easy to hard, while gifts add more, make the person sneeze and spin the tool wheel.</span></button>
+      <button class="type" data-ntype="shaveit" role="radio"><b>Shave It</b><span>Unbound's own game: shave a huge woolly sheep bare, 1,000,000 wool, while gifts grow it back, shave some off, make it kick you and spin the tool wheel.</span></button>
       <button class="type" data-ntype="torch" role="radio"><b>Last Torch</b><span>Unbound's own mine run: run, jump, slide and wall run down a dark mine before your torch burns out, while gifts blow it down and drag you back.</span></button>
       <button class="type" data-ntype="glider" role="radio"><b>Sky Glider</b><span>Unbound's own flying game: steer a paper glider with the mouse through 20 levels, each one a song, while gifts slap you and drag you down levels.</span></button>
       <button class="type" data-ntype="keepquiet" role="radio"><b>Keep Quiet</b><span>Unbound's own horror runner: a spider chases you, and gifts make noise that makes her faster.</span></button>
@@ -1921,6 +1922,11 @@ function renderStatus() {
     dot = w?.open ? 'on' : '';
     text = w?.open ? `Pump It Up is open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} pumps left` : 'Pump It Up: press Play Pump It Up';
   }
+  else if (c === 'shaveit') {
+    const w = status.sh;
+    dot = w?.open ? 'on' : '';
+    text = w?.open ? `Shave It is open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} wool left` : 'Shave It: press Play Shave It';
+  }
   else if (c === 'washit') {
     const w = status.wi;
     dot = w?.open ? 'on' : '';
@@ -1977,6 +1983,11 @@ function renderStatus() {
     if ($('puState')) $('puState').textContent = w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} pumps left` : 'Not open';
     if ($('playPu')) $('playPu').textContent = w.open ? 'Pump It Up is open' : 'Play Pump It Up';
   }
+  if (c === 'shaveit') {
+    const w = status.sh || {};
+    if ($('shState')) $('shState').textContent = w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} wool left` : 'Not open';
+    if ($('playSh')) $('playSh').textContent = w.open ? 'Shave It is open' : 'Play Shave It';
+  }
   if (c === 'washit') {
     const w = status.wi || {};
     if ($('wiState')) $('wiState').textContent = w.open ? `Open: ${wiWhere(w)}` : 'Not open';
@@ -2012,7 +2023,7 @@ function renderStatus() {
 }
 
 // ----- Games screen (covers) and the game page -----
-const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner', glider: 'Sky Glider', torch: 'Last Torch', present: "What's in the Present?", pinata: "What's in the Piñata?", pumpitup: 'Pump It Up', washit: 'Wash It', pores: 'Pore Cleaner' };
+const CONN_NAMES = { minecraft: 'Minecraft', websocket: 'Game link', keys: 'Key presses', none: 'Sounds only', bubblewrap: 'Bubble Wrap', keepquiet: 'Keep Quiet', ocean: 'Drink the Ocean', rooftop: 'Rooftop Runner', glider: 'Sky Glider', torch: 'Last Torch', present: "What's in the Present?", pinata: "What's in the Piñata?", pumpitup: 'Pump It Up', washit: 'Wash It', pores: 'Pore Cleaner', shaveit: 'Shave It' };
 // Wash It: which map (and level) is being washed and how much mud is left
 const WI_MAP_NAMES = { gnome: 'Garden gnome', car: 'Car', fountain: 'Fountain', lion: 'Golden lion', rocket: 'Rocket' };
 const poWhere = w => `${w.mode === 'levels' ? `level ${Number(w.level) || 1} of 5, ` : ''}${({ joe: 'Joe', nia: 'Nia', ken: 'Ken', gus: 'Gus' })[w.face] || 'Mia'}, ${Number(w.left).toLocaleString()} blackheads left`;
@@ -2189,7 +2200,7 @@ connectGiftHype();`;
 function renderConnector() {
   renderPlay();
   // Bubble Wrap is its own game: nothing to pick
-  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present' || game.connector === 'pinata' || game.connector === 'pumpitup' || game.connector === 'washit' || game.connector === 'pores';
+  $('connHead').hidden = $('connSeg').hidden = game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present' || game.connector === 'pinata' || game.connector === 'pumpitup' || game.connector === 'washit' || game.connector === 'pores' || game.connector === 'shaveit';
   document.querySelectorAll('[data-conn]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.conn === game.connector)));
   const box = $('connBox');
   const m = game.minecraft;
@@ -2238,7 +2249,7 @@ function renderConnector() {
         <p class="wide" style="margin:0"><b>Tear the wrapping paper off a giant present, layer by layer.</b> First person, in a snowy garden at night: <b>hold the left mouse button and drag</b> across the paper to tear it (your hand follows the mouse). Walk round the present with <b>W A S D</b>, look round with the <b>right mouse button</b> (or Q and E), and the <b>mouse wheel</b> lifts you up to see the top. Tear enough of a layer and the rest of it rips away: the next layer is a new paper. <b>1,000 layers</b> take about 15 minutes. Gifts wrap more layers on, tear layers off for you, slap you away from the present, spin the <b>tool wheel</b> (bare hands, scissors, a knife, a pizza cutter, a razor, chopsticks, oven mitts that can't tear anything, golden hands, steel claws, super hands) or start the reset: the wrapping machine wraps every layer back on at 0, unless someone sends the save gift and a shooting star stops it.</p>
         <p class="wide" style="margin:0"><span class="pill" id="wpState">${w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} layers left` : 'Not open'}</span></p>
         <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="How many layers a new present has: any number from 1 to 1,000,000 (the game's title screen has a box for this too). 1,000 takes about 15 minutes">Layers <input type="number" id="wpLayers" min="1" max="1000000" step="1" style="width:100px"></label>
-          <label class="check" style="flex-direction:row;gap:6px" title="What's inside the present. Surprise picks a different one each time, so nobody knows. The lump of coal comes up less often">Inside <select id="wpInside"><option value="surprise">Surprise</option><option value="puppies">Puppies</option><option value="frogs">Frogs</option><option value="car">Car keys (and the car)</option><option value="cash">Cash</option><option value="rex">A T. rex</option><option value="coal">A lump of coal</option><option value="trophy">A golden trophy</option></select></label>
+          <label class="check" style="flex-direction:row;gap:6px" title="What's inside the present. Surprise picks a different one each time, so nobody knows. The cat and the lump of coal come up less often">Inside <select id="wpInside"><option value="surprise">Surprise</option><option value="puppies">Puppies</option><option value="frogs">Frogs</option><option value="car">Car keys (and the car)</option><option value="cash">Cash</option><option value="rex">A T. rex</option><option value="trophy">A golden trophy</option><option value="diamond">A huge diamond</option><option value="truck">A monster truck</option><option value="rocket">A rocket</option><option value="santa">Santa (and his sleigh)</option><option value="dragon">A baby dragon</option><option value="penguins">Penguins</option><option value="kraken">A sea monster</option><option value="ufo">A UFO</option><option value="hole">A black hole</option><option value="jack">A jack-in-the-box</option><option value="disco">A disco</option><option value="balloons">Balloons</option><option value="slime">A flood of slime</option><option value="cat">A cat (that goes back in)</option><option value="coal">A lump of coal</option></select></label>
           <label class="check" style="flex-direction:row"><input type="checkbox" id="wpClock" checked> Show the clock</label>
           <label class="check" style="flex-direction:row" title="The view shakes when you're slapped and when the paper rips away"><input type="checkbox" id="wpShake" checked> Camera shake</label>
           <button class="small ghost danger" id="wpFull" title="Every layer back on" style="margin-left:auto">All layers back</button></div>
@@ -2310,6 +2321,22 @@ function renderConnector() {
     $('pnClock').onchange = async e => { try { await api('/api/pn/options', { clock: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('pnShake').onchange = async e => { try { await api('/api/pn/options', { shake: e.target.checked }); } catch (err) { toast(err.message, true); } };
     $('pnFull').onclick = async () => { if (!confirm('Wrap every layer back on the piñata?')) return; try { await api('/api/pn/full', {}); toast('Every layer is back'); } catch (e) { toast(e.message, true); } };
+  } else if (game.connector === 'shaveit') {
+    const w = status.sh || {};
+    box.innerHTML = `<div class="conn-box">
+        <p class="wide" style="margin:0"><b>Shave a huge woolly sheep bare.</b> Nobody has shaved it for years: it is a great ball of wool with a face and four thin legs. Point at the wool and <b>hold the left mouse button</b> to shave. The wool peels off and piles up on the grass, and the sheep gets smaller and smaller. The right button or <b>W A S D</b> goes round it, the mouse wheel goes closer, <b>F</b> finds the wool that is left. You start with nail scissors; pick your own tool in the game's menu (<b>Esc</b>), or let the wheel give you one.</p>
+        <p class="wide" style="margin:0"><span class="pill" id="shState">${w.open ? `Open: ${Number(w.left).toLocaleString()} of ${Number(w.total).toLocaleString()} wool left` : 'Not open'}</span></p>
+        <div class="wide row"><label class="check" style="flex-direction:row;gap:6px" title="How much wool a new sheep has, in thousands: 1,000 to 1,000,000,000 (the game's title screen has a box for this too). 1,000,000 takes a bit over an hour with nail scissors and about 9 minutes with the best tools">Wool <input type="number" id="shCount" min="1000" max="1000000000" step="1000" style="width:130px"></label>
+          <label class="check" style="flex-direction:row"><input type="checkbox" id="shClock" checked> Show the clock</label>
+          <label class="check" style="flex-direction:row" title="The view shakes when the sheep kicks you"><input type="checkbox" id="shShake" checked> Camera shake</label>
+          <label class="check" style="flex-direction:row" title="When there is no wool left on the side you can see, the view goes round to some by itself"><input type="checkbox" id="shAuto" checked> Turn to the next wool</label>
+          <button class="small ghost danger" id="shFull" title="The hair tonic pours out: every bit of wool is back" style="margin-left:auto">Grow all the wool back</button></div>
+      </div>
+      <p class="hint"><b>How to stream it:</b> press <b>Play Shave It</b> and it opens in a window of its own; in TikTok LIVE Studio or OBS add that window (<b>Window capture</b>, "Shave It · Unbound"). The wool left, the clock and your tool are saved, so next stream you carry on. Gifts sent while the game is closed wait (up to 15 minutes) and happen when you open it. The gifts show down the left of the game, so chat knows what to send. When the last of it comes off, the sheep jumps up and prances round the field, then the end screen: your time, the top trolls and the top helpers.</p>`;
+    api('/api/sh/options').then(o => { if ($('shCount')) { $('shCount').value = String(o.count ?? 1000000); $('shClock').checked = o.clock !== false; $('shShake').checked = o.shake !== false; $('shAuto').checked = o.auto !== false; } }).catch(() => {});
+    $('shCount').onchange = async e => { const v = Math.max(1000, Math.min(1000000000, Math.round((+e.target.value || 1000000) / 1000) * 1000)); e.target.value = String(v); try { await api('/api/sh/options', { count: v }); toast(`A new sheep has ${v.toLocaleString()} wool`); } catch (err) { toast(err.message, true); } };
+    for (const [id, k] of [['shClock', 'clock'], ['shShake', 'shake'], ['shAuto', 'auto']]) $(id).onchange = async e => { try { await api('/api/sh/options', { [k]: e.target.checked }); } catch (err) { toast(err.message, true); } };
+    $('shFull').onclick = async () => { if (!confirm('Grow all the wool back?')) return; try { await api('/api/sh/full', {}); toast('All the wool is growing back'); } catch (e) { toast(e.message, true); } };
   } else if (game.connector === 'pumpitup') {
     const w = status.pu || {};
     box.innerHTML = `<div class="conn-box">
@@ -2474,6 +2501,11 @@ function renderPlay() {
   if (game?.connector === 'present') {
     box.innerHTML = `<button class="hot play-btn" id="playWp" title="Opens What's in the Present? in a window of its own">${status.wp?.open ? "What's in the Present? is open" : "Play What's in the Present?"}</button>`;
     $('playWp').onclick = async () => { try { await api('/api/wp/open', {}); toast("What's in the Present? is opening in its own window"); } catch (e) { toast(e.message, true); } };
+    return;
+  }
+  if (game?.connector === 'shaveit') {
+    box.innerHTML = `<button class="hot play-btn" id="playSh" title="Opens Shave It in a window of its own">${status.sh?.open ? 'Shave It is open' : 'Play Shave It'}</button>`;
+    $('playSh').onclick = async () => { try { await api('/api/sh/open', {}); toast('Shave It is opening in its own window'); } catch (e) { toast(e.message, true); } };
     return;
   }
   if (game?.connector === 'pumpitup') {
@@ -2769,6 +2801,14 @@ const ACTION_TYPES = {
   pnReset: { label: 'Every layer back countdown', conn: 'pinata', desc: 'The tape gun comes: a countdown runs in the game and on the stream overlay while giant rolls of fringe circle the piñata. At 0 every layer is wrapped back on, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
   pnSave: { label: 'Save from the countdown (shooting star)', conn: 'pinata', desc: 'A shooting star falls on the tape gun and smashes it: the countdown stops. With no countdown running, you get a shield that blocks the next one' },
   pnFull: { label: 'Every layer back (no save)', conn: 'pinata', desc: 'Every layer is wrapped straight back on, no countdown' },
+  shShave: { label: 'Shave wool off', conn: 'shaveit', desc: 'That much wool flies off the sheep by itself', fields: { amount: { label: 'wool', def: 10000, min: 1000, max: 1000000000 } } },
+  shWool: { label: 'Grow wool back', conn: 'shaveit', desc: 'That much wool grows back on the sheep. The count goes up, and can go past the number you started with', fields: { amount: { label: 'wool', def: 10000, min: 1000, max: 1000000000 } } },
+  shKick: { label: 'Sheep kicks you', conn: 'shaveit', desc: 'The sheep turns round and kicks you with both back legs: you can\'t shave for a moment. Kicks queue up', fields: { amount: { label: 'kicks', def: 1, min: 1, max: 20 } } },
+  shWheel: { label: 'Spin the tool wheel', conn: 'shaveit', desc: 'A wheel of tools spins in the game and you shave with the one it lands on until the next spin: each option is one slice, so a tool you add twice is twice as likely. The comb can\'t cut anything', fields: { slices: { wheel: 'sh', def: [{ kind: 'kitchen' }, { kind: 'comb' }, { kind: 'razor' }, { kind: 'twister' }, { kind: 'clippers' }, { kind: 'hedge' }, { kind: 'gold' }, { kind: 'mower' }] } } },
+  shTool: { label: 'Give a tool', conn: 'shaveit', desc: 'You shave with this tool (0 seconds: until the next one)', fields: { tool: { label: 'tool', def: 'gold', choices: [['nail', 'Nail scissors'], ['kitchen', 'Kitchen scissors'], ['razor', 'Razor'], ['clippers', 'Clippers'], ['hedge', 'Hedge trimmers'], ['mower', 'Lawnmower'], ['gold', 'Golden clippers'], ['twister', 'Whirlwind'], ['comb', 'Comb']] }, seconds: { label: 'seconds', def: 0, min: 0, max: 3600 } } },
+  shReset: { label: 'All the wool back countdown', conn: 'shaveit', desc: 'A bottle of hair tonic floats over the sheep and tips up while a countdown runs in the game and on the stream overlay. At 0 it pours out and all the wool is back, unless someone sends the save gift', fields: { seconds: { label: 'seconds', def: 60, min: 5, max: 600 } } },
+  shSave: { label: 'Save from the countdown', conn: 'shaveit', desc: 'A cork goes in the bottle: the countdown stops. With no countdown running, you get a shield that blocks the next one' },
+  shFull: { label: 'All the wool back (no save)', conn: 'shaveit', desc: 'The hair tonic pours out straight away, no countdown: every bit of wool is back' },
   puPump: { label: 'Pump it up', conn: 'pumpitup', desc: 'Pumps that many pumps in for you, very fast: a run of bulges down the hose and the balloon swells. The last one pops it', fields: { amount: { label: 'pumps', def: 10, min: 1, max: 1000000 } } },
   puOut: { label: 'Let air out', conn: 'pumpitup', desc: 'Darts fly in and stick in the balloon: that many pumps of air hiss out and it sags, then a plaster is slapped over the hole. The count goes back up, and can go past the number you started with', fields: { amount: { label: 'pumps', def: 10, min: 1, max: 1000000 } } },
   puSlap: { label: 'Slap', conn: 'pumpitup', desc: 'A giant hand swings in and slaps you: the view spins and you see stars for a second. Slaps queue up', fields: { amount: { label: 'slaps', def: 1, min: 1, max: 20 } } },
@@ -2882,6 +2922,19 @@ const PN_WHEEL_KINDS = {
   meteor: { label: 'Meteor hammer', tip: 'Very fast, a layer every swing, with a fiery blast', col: '#ff6a1a' },
   text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2fbf63' },
 };
+// Shave It's tool wheel: each slice is a tool
+const SH_WHEEL_KINDS = {
+  nail: { label: 'Nail scissors', tip: 'The slowest: 1,000 wool in about 4 seconds', col: '#5f86a8' },
+  kitchen: { label: 'Kitchen scissors', tip: '1,000 wool in about 2.5 seconds', col: '#f07a1a' },
+  razor: { label: 'Razor', tip: '1,000 wool in about 1.7 seconds', col: '#2f8dff' },
+  clippers: { label: 'Clippers', tip: 'Clean stripes, 3,000 at a time', col: '#d0202c' },
+  hedge: { label: 'Hedge trimmers', tip: '5,000 at a time', col: '#2fae4e' },
+  mower: { label: 'Lawnmower', tip: '9,000 at a time', col: '#c9382c' },
+  gold: { label: 'Golden clippers', tip: '9,000 at a time, faster than the lawnmower', col: '#ffbf1a' },
+  twister: { label: 'Whirlwind', tip: '12,000 at a time, the fastest', col: '#5b9fb8' },
+  comb: { label: 'Comb', tip: 'Can\'t cut anything', col: '#e04ab4' },
+  text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2fbf63' },
+};
 // Pump It Up's tool wheel: each slice is a tool
 const PU_WHEEL_KINDS = {
   mouth: { label: 'Your mouth', tip: 'The slowest: 2 big breaths a pump', col: '#ff6b7a' },
@@ -2931,7 +2984,7 @@ const PO_WHEEL_KINDS = {
   feather: { label: 'Feather', tip: 'Only tickles, for 30 seconds', col: '#e04ab4' },
   text: { label: 'Just words', tip: 'Shows your words, does nothing', col: '#2fbf63' },
 };
-const wheelKinds = f => f && f.wheel === 'rr' ? RR_WHEEL_KINDS : f && f.wheel === 'gl' ? GL_WHEEL_KINDS : f && f.wheel === 'lt' ? LT_WHEEL_KINDS : f && f.wheel === 'wp' ? WP_WHEEL_KINDS : f && f.wheel === 'pn' ? PN_WHEEL_KINDS : f && f.wheel === 'pu' ? PU_WHEEL_KINDS : f && f.wheel === 'wi' ? WI_WHEEL_KINDS : f && f.wheel === 'po' ? PO_WHEEL_KINDS : WHEEL_KINDS;
+const wheelKinds = f => f && f.wheel === 'rr' ? RR_WHEEL_KINDS : f && f.wheel === 'gl' ? GL_WHEEL_KINDS : f && f.wheel === 'lt' ? LT_WHEEL_KINDS : f && f.wheel === 'wp' ? WP_WHEEL_KINDS : f && f.wheel === 'pn' ? PN_WHEEL_KINDS : f && f.wheel === 'pu' ? PU_WHEEL_KINDS : f && f.wheel === 'wi' ? WI_WHEEL_KINDS : f && f.wheel === 'po' ? PO_WHEEL_KINDS : f && f.wheel === 'sh' ? SH_WHEEL_KINDS : WHEEL_KINDS;
 function wheelEditor(key, list, KINDS = WHEEL_KINDS) {
   const rows = list.map((sl, i) => {
     const k = KINDS[sl.kind] || KINDS.text;

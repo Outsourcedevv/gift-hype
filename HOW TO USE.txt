@@ -190,8 +190,10 @@ WHAT'S IN THE PRESENT? (Unbound's own present opening)
   0 (they can't tear anything: 20 seconds of nothing, then your hands are back). You can tear from any
   distance: wherever you look on the present.
   When the last layer comes off the box opens and you find out what's inside: a pile of puppies, frogs, the
-  keys to a sports car (and the car), a fountain of cash, a T. rex, a golden trophy, or a lump of coal.
-  It's a different one each time and nothing gives it away before; to pick it yourself, set "Inside" in
+  keys to a sports car (and the car), a fountain of cash, a T. rex, a golden trophy, a huge diamond, a
+  monster truck, a rocket, Santa and his sleigh, a baby dragon, penguins, a sea monster, a UFO, a black
+  hole, a jack-in-the-box, a disco, balloons, a flood of slime, a cat that goes back in, or a lump of coal
+  (21 in all; the cat and the coal come up less often). It's a different one each time and nothing gives it away before; to pick it yourself, set "Inside" in
   the present's settings in Unbound. Then IT'S OPEN! shows your time, layers torn, layers chat wrapped on, the TOP GRIEFERS and the TOP
   HELPERS. WRAP A NEW ONE (Enter).
   GIFTS: Wrap on layers (sheets of paper swoop in from the sky and wrap round the present; it can go past
@@ -275,6 +277,29 @@ PUMP IT UP (Unbound's own balloon)
   Crane = let out 25, Twinkling Star = spin the tool wheel, Money Gun = 100 pumps, Prince = let out 100,
   Galaxy = all the air out in 60s, Glowing Jellyfish = saves you, Whale Diving = let out 250,
   Interstellar = 250 pumps.
+  Everything you see and hear is made in the game itself: nothing is downloaded.
+
+SHAVE IT (Unbound's own sheep)
+  A sheep nobody has shaved for years: shave it bare. Press Play Shave It: it opens in a window of its own
+  (capture it in TikTok LIVE Studio / OBS: Window capture, "Shave It · Unbound").
+  The top shows Wool Left. A new sheep has 1,000,000; change it on the title screen or in the game's settings.
+  Controls: point at the wool and HOLD the left button to shave. The right button or W A S D goes round the
+  sheep, the mouse wheel goes closer, F finds the wool that is left. M sound, Esc menu (it pauses the game).
+  In the menu: YOUR TOOL (change it any time), Auto next wool (off: it only shaves what you point at; on: it
+  goes on by itself while you hold), Auto turn, Gift alerts, and Volumes, more (a slider for every kind of sound).
+  THE END: the last of the wool comes off, the sheep jumps up and prances round the field, then ALL SHAVED!
+  with your time, the TOP GRIEFERS and the TOP HELPERS.
+  TOOLS, slow to fast, with the time 1,000,000 wool takes with that tool alone:
+    Nail scissors about 67 minutes, Kitchen scissors 42, Razor 29, Clippers 20, Hedge trimmers 15,
+    Lawnmower 12, Golden clippers 10, Whirlwind 8.5,
+    and the Comb, which can't cut anything.
+  GIFTS: Grow wool back, Shave wool off, Sheep kicks you, Spin the tool wheel, Give a tool, All the wool back
+  countdown (RESET: a bottle of hair tonic tips up, and at 0 all the wool is back), Save from the countdown
+  (a cork goes in the bottle) and All the wool back now (no save).
+  Starting gifts: Follow = grow 1,000 back, Rose = sheep kicks you, Finger Heart = shave 10,000 off, Doughnut =
+  grow 10,000 back, Paper Crane = grow 25,000 back, Twinkling Star = spin the tool wheel, Money Gun = shave
+  100,000 off, Prince = grow 100,000 back, Galaxy = all the wool back in 60s, Glowing Jellyfish = saves you,
+  Whale Diving = grow 250,000 back, Interstellar = shave 250,000 off.
   Everything you see and hear is made in the game itself: nothing is downloaded.
 
 WASH IT (Unbound's own washing game)

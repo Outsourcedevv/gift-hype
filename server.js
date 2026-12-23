@@ -13,6 +13,7 @@
 //   present    - What's in the Present?, Unbound's own game: tear 1,000 layers of wrapping paper off a giant present (public/present.html)
 //   pinata     - What's in the Piñata?, Unbound's own game: smash through a giant piñata's 1,000 layers to what's inside (public/pinata.html)
 //   pumpitup   - Pump It Up, Unbound's own game: pump up one giant balloon until it pops (public/pumpitup.html)
+//   shaveit    - Shave It, Unbound's own game: shave a huge woolly sheep bare (public/shaveit.html)
 //   washit     - Wash It, Unbound's own game: wash the mud off a gnome, a car, a fountain, a lion and a rocket (public/washit.html)
 //   pores      - Pore Cleaner, Unbound's own game: pull 1,000 blackheads out of a face, one by one (public/pores.html)
 //   keys      - key presses sent to whatever window is in front (works in many PC games)
@@ -164,7 +165,7 @@ function normalizeGame(g) {
         // Cover picture on the games screen: '' (none), 'file:<name>' (uploaded, in data/covers)
         // or a link to an official store picture (downloaded once, then kept in data/covers).
         cover: typeof g.cover === 'string' && (/^file:[\w.-]+$/.test(g.cover) || isCoverUrl(g.cover)) ? g.cover : '',
-        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean', 'rooftop', 'glider', 'torch', 'present', 'pinata', 'pumpitup', 'washit', 'pores'].includes(g.connector) ? g.connector : 'none',
+        connector: ['minecraft', 'websocket', 'keys', 'none', 'bubblewrap', 'keepquiet', 'ocean', 'rooftop', 'glider', 'torch', 'present', 'pinata', 'pumpitup', 'washit', 'pores', 'shaveit'].includes(g.connector) ? g.connector : 'none',
         // serverFolder: a server found on this PC; its RCON port and password are read from its
         // server.properties. Without one, host/port/password are used as typed.
         // single: a singleplayer world (world = its folder name in .minecraft/saves) instead of a server
@@ -634,7 +635,7 @@ function pnSlices(a) {
     return a.slices.filter(x => x && (PN_TOOLS.includes(x.kind) || x.kind === 'text')).slice(0, 16).map(x => x.kind === 'text' ? { kind: 'text', text: String(x.text || '').slice(0, 40) || 'Nothing' } : { kind: x.kind });
 }
 // what can be inside (a different one each piñata, unless you pick one)
-const WP_INSIDE = ['trophy', 'puppies', 'frogs', 'car', 'cash', 'rex', 'coal'];
+const WP_INSIDE = ['trophy', 'puppies', 'frogs', 'car', 'cash', 'rex', 'coal', 'rocket', 'diamond', 'balloons', 'slime', 'disco', 'jack', 'kraken', 'hole', 'ufo', 'penguins', 'cat', 'dragon', 'truck', 'santa'];
 const PN_INSIDE = ['puppies', 'frogs', 'mini'];
 const PN_FILE = path.join(DATA, 'pinata.json');
 function pnCover() {
@@ -724,6 +725,44 @@ function wiCover() {
     } catch { return ''; }
 }
 const makeWiGame = (name = 'Wash It') => normalizeGame({ id: newId(), name, connector: 'washit', cover: wiCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(WI_RULES) }] });
+// ---------- Shave It: shave a huge woolly sheep bare (Unbound's own game, public/shaveit.html) ----------
+// A sheep nobody has shaved for years. It plays like 1,000 clumps of wool and the counter says 1,000,000: every clump is worth
+// SH_UNIT (the game has the same number, UNIT). The saved run counts clumps; gifts, settings and everything on screen use the big
+// number. Gifts grow wool back, shave some off, make the sheep kick you, spin the tool wheel (a comb that can't cut anything, a
+// lawnmower, a whirlwind...) or bring the hair tonic (all the wool back) unless someone saves you.
+const SH_UNIT = 1000, SH_MAX = 1e9;
+const SH_RULES = [
+    { gift: 'Follow', sound: 'builtin/boing.mp3', label: 'Grow 1,000 wool back', actions: [{ type: 'shWool', amount: 1000 }] },
+    { gift: 'Rose', sound: 'builtin/bonk.mp3', label: 'Sheep kicks you', actions: [{ type: 'shKick', amount: 1 }] },
+    { gift: 'Finger Heart', sound: 'builtin/boing.mp3', label: 'Shave 10,000 wool off', actions: [{ type: 'shShave', amount: 10000 }] },
+    { gift: 'Doughnut', sound: 'builtin/oh-no.mp3', label: 'Grow 10,000 wool back', actions: [{ type: 'shWool', amount: 10000 }] },
+    { gift: 'Paper Crane', sound: 'builtin/oh-no.mp3', label: 'Grow 25,000 wool back', actions: [{ type: 'shWool', amount: 25000 }] },
+    { gift: 'Twinkling Star', sound: 'builtin/boing.mp3', label: 'Spin the tool wheel', perCount: false, actions: [{ type: 'shWheel', slices: null }] },
+    { gift: 'Money Gun', sound: 'builtin/level-up.mp3', label: 'Shave 100,000 wool off', actions: [{ type: 'shShave', amount: 100000 }] },
+    { gift: 'Prince', sound: 'builtin/fahh.mp3', label: 'Grow 100,000 wool back', actions: [{ type: 'shWool', amount: 100000 }] },
+    { gift: 'Galaxy', sound: 'builtin/i-need-a-hero.mp3', label: 'All the wool back in 60s', perCount: false, actions: [{ type: 'shReset', seconds: 60 }] },
+    { gift: 'Glowing Jellyfish', sound: 'builtin/cha-ching.mp3', label: 'Saves you (corks the tonic)', perCount: false, actions: [{ type: 'shSave' }] },
+    { gift: 'Whale Diving', sound: 'builtin/nooo.mp3', label: 'Grow 250,000 wool back', actions: [{ type: 'shWool', amount: 250000 }] },
+    { gift: 'Interstellar', sound: 'builtin/here-comes-the-money.mp3', label: 'Shave 250,000 wool off', actions: [{ type: 'shShave', amount: 250000 }] },
+];
+// the tools on the wheel (each slice one tool; a tool you add twice is twice as likely), and words that do nothing
+const SH_TOOLS = ['nail', 'kitchen', 'razor', 'clippers', 'hedge', 'mower', 'gold', 'twister', 'comb'];
+const SH_WHEEL_DEFAULT = ['kitchen', 'comb', 'razor', 'twister', 'clippers', 'hedge', 'gold', 'mower'].map(kind => ({ kind }));
+SH_RULES.find(r => r.gift === 'Twinkling Star').actions[0].slices = SH_WHEEL_DEFAULT;
+function shSlices(a) {
+    if (!Array.isArray(a.slices)) return SH_WHEEL_DEFAULT.map(x => ({ ...x }));
+    return a.slices.filter(x => x && (SH_TOOLS.includes(x.kind) || x.kind === 'text')).slice(0, 16).map(x => x.kind === 'text' ? { kind: 'text', text: String(x.text || '').slice(0, 40) || 'Nothing' } : { kind: x.kind });
+}
+const SH_FILE = path.join(DATA, 'shaveit.json');
+function shCover() {
+    try {
+        fs.mkdirSync(COVERS_DIR, { recursive: true });
+        const to = path.join(COVERS_DIR, 'shaveit.jpg'), from = path.join(ROOT, 'public', 'img', 'game-shaveit.jpg');
+        if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+        return fs.existsSync(to) ? 'file:shaveit.jpg' : '';
+    } catch { return ''; }
+}
+const makeShGame = (name = 'Shave It') => normalizeGame({ id: newId(), name, connector: 'shaveit', cover: shCover(), modes: [{ id: newId(), name: '', rules: normalizeRules(SH_RULES) }] });
 // ---------- Pore Cleaner: pull every blackhead out of a face (Unbound's own game, public/pores.html) ----------
 // Five levels, each a different person and harder than the last (loose, normal, deep and big stubborn blackheads), or one
 // face with any number (up to 5,000 show at once and the rest wait their turn). Hold the left button and the tool pulls. Gifts put more in, pop some out for you, make the
@@ -1055,6 +1094,11 @@ if (!settings.puGame) {
 if (!settings.wiGame) {
     if (!Object.values(games).some(g => g.connector === 'washit')) { const r = makeWiGame(); games[r.id] = r; saveGame(r); }
     settings.wiGame = true; saveSettings();
+}
+// Shave It is added once
+if (!settings.shGame) {
+    if (!Object.values(games).some(g => g.connector === 'shaveit')) { const r = makeShGame(); games[r.id] = r; saveGame(r); }
+    settings.shGame = true; saveSettings();
 }
 // Pore Cleaner is added once
 if (!settings.poGame) {
@@ -1887,6 +1931,7 @@ async function runAction(game, a, ctx) {
     if (game.connector === 'pinata' && /^pn/.test(a.type)) return pnAction(a, ctx);
     if (game.connector === 'pumpitup' && /^pu/.test(a.type)) return puAction(a, ctx);
     if (game.connector === 'washit' && /^wi/.test(a.type)) return wiAction(a, ctx);
+    if (game.connector === 'shaveit' && /^sh[A-Z]/.test(a.type)) return shAction(a, ctx);
     if (game.connector === 'pores' && /^po[A-Z]/.test(a.type)) return poAction(a, ctx);
     if (a.type === 'command') {
         if (game.connector !== 'minecraft') return;
@@ -2226,6 +2271,58 @@ function openPuWindow() {
     spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
         { stdio: 'ignore', detached: true }).on('error', e => log(`Pump It Up's window couldn't open: ${e.message}`)).unref();
 }
+// A Shave It gift action, sent to the game's window (kept 15 minutes, like the piñata's)
+let shSeq = Date.now();
+const shLog = [];
+function shSend(ev) {
+    const e = { ...ev, seq: ++shSeq, at: Date.now() };
+    shLog.push(e);
+    while (shLog.length > 3000 || (shLog.length && Date.now() - shLog[0].at > 15 * 60e3)) shLog.shift();
+    broadcast('sh', e);
+}
+function shAction(a, ctx) {
+    const n = ctx.perCount ? Math.max(1, Math.min(100, ctx.count || 1)) : 1;
+    const base = { from: ctx.from, avatar: ctx.avatar || null, gift: ctx.gift, image: ctx.image, count: ctx.count || 1 };
+    if (!status.sh?.open) log('Shave It is not open: the gift waits (up to 15 minutes) and happens when you open it (Play Shave It in Unbound).');
+    const amt = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v || d)));
+    // (amount: how much wool is added to what's left, in big numbers, so a gift that shaves is a minus)
+    if (a.type === 'shWool' || a.type === 'shShave') { const k = Math.min(SH_MAX, amt(a.amount, SH_UNIT, SH_MAX, SH_UNIT) * n); shSend({ ...base, kind: 'count', amount: a.type === 'shWool' ? k : -k }); }
+    else if (a.type === 'shKick') shSend({ ...base, kind: 'kick', times: Math.min(20, amt(a.amount, 1, 20, 1) * n) });
+    else if (a.type === 'shWheel') { const slices = shSlices(a); for (let k = 0; k < Math.min(n, 5); k++) shSend({ ...base, kind: 'wheel', slices }); }
+    else if (a.type === 'shTool') shSend({ ...base, kind: 'tool', tool: SH_TOOLS.includes(a.tool) ? a.tool : 'gold', seconds: amt(a.seconds, 0, 3600, 0) });
+    else if (a.type === 'shFull') shFull(`${ctx.from}'s reset`, ctx.from, ctx.avatar || null);
+    // (shReset / shSave: the reset countdown does those)
+}
+// all the wool back (a reset nobody saved, or the button): the hair tonic pours out
+function shFull(why, by = null, avatar = null) {
+    try { const st = readJson(SH_FILE, {}); writeJson(SH_FILE, { ...st, left: st.total || Math.round(shOptions().count / SH_UNIT), map: '', at: Date.now() }); } catch { }
+    shSend({ kind: 'full', why: why || null, by, avatar });
+    log(`Shave It: all the wool grew back${why ? ` (${why})` : ''}.`);
+}
+// the gifts shown down the left of the game
+function shLegend() {
+    const game = Object.values(games).find(g => g.id === settings.activeGame && g.connector === 'shaveit') || Object.values(games).find(g => g.connector === 'shaveit');
+    if (!game) return [];
+    const out = [];
+    for (const r of giftRules(game)) {
+        if (r.gift === 'Follow' || r.gift === '*') continue;
+        const a = r.actions.find(x => /^sh(Wool|Shave|Kick|Wheel|Save|Tool)$/.test(x.type)); if (!a) continue;
+        const k = Math.max(SH_UNIT, Math.round(+a.amount || SH_UNIT)).toLocaleString('en-US');
+        const label = a.type === 'shShave' ? `-${k}` : a.type === 'shWool' ? `+${k}` : a.type === 'shKick' ? 'KICK' : a.type === 'shWheel' ? 'SPIN' : a.type === 'shSave' ? 'SAVE' : 'TOOL';
+        out.push({ label, image: findGift(r.gift)?.image || r.image || null, gift: r.gift, kind: a.type });
+    }
+    return out.slice(0, 7);
+}
+const shOptions = () => ({ count: Number.isFinite(settings.shCount) ? settings.shCount : 1e6, clock: settings.shClock !== false, legend: settings.shLegend !== false, shake: settings.shShake !== false, auto: settings.shAuto !== false, music: Number.isFinite(settings.shMusic) ? settings.shMusic : 60 });
+let shSeen = 0;
+setInterval(() => { if (status.sh?.open && Date.now() - shSeen > 9000) setStatus({ sh: { ...status.sh, open: false } }); }, 3000);
+function openShWindow() {
+    const url = `http://localhost:${settings.port}/shaveit`;
+    if (NO_OPEN) return;
+    if (!EDGE) { spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); return; }
+    spawn(EDGE, [`--app=${url}`, `--user-data-dir=${path.join(ROOT, 'data', 'window')}`, '--autoplay-policy=no-user-gesture-required', '--window-size=1280,760', '--no-first-run', '--no-default-browser-check'],
+        { stdio: 'ignore', detached: true }).on('error', e => log(`Shave It's window couldn't open: ${e.message}`)).unref();
+}
 // A Wash It gift action, sent to the game's window (kept 15 minutes, like the piñata's)
 let wiSeq = Date.now();
 const wiLog = [];
@@ -2564,7 +2661,7 @@ function resetPublic() {
     return { active: true, secondsLeft: Math.min(dropperReset.total, left), warn: left > dropperReset.total, total: dropperReset.total, saveGift: dropperReset.save, by: dropperReset.by, avatar: dropperReset.avatar || null };
 }
 // the reset and the save: the Dropper's / Wipeout's, and Bubble Wrap's (there a reset brings the whole sheet back)
-const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'rrReset', 'glReset', 'ltReset', 'wpReset', 'pnReset', 'puReset', 'wiReset', 'poReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'rrSave', 'glSave', 'ltSave', 'wpSave', 'pnSave', 'puSave', 'wiSave', 'poSave']);
+const RESET_TYPES = new Set(['resetTimer', 'bubbleReset', 'kqReset', 'oceanReset', 'rrReset', 'glReset', 'ltReset', 'wpReset', 'pnReset', 'puReset', 'wiReset', 'poReset', 'shReset']), SAVE_TYPES = new Set(['saveReset', 'bubbleSave', 'kqSave', 'oceanSave', 'rrSave', 'glSave', 'ltSave', 'wpSave', 'pnSave', 'puSave', 'wiSave', 'poSave', 'shSave']);
 function saveGiftOf(game) {
     const r = giftRules(game).find(x => x.actions.some(a => SAVE_TYPES.has(a.type)));
     return r ? { name: r.gift, image: findGift(r.gift)?.image || r.image || null } : null;
@@ -2577,12 +2674,12 @@ function dropperResetGift(game, rule, from, avatar = null) {
         const secs = Math.max(5, Math.min(600, Math.round(+reset.seconds || 60)));
         // (Drink the Ocean: "THE KRAKEN IS COMING!" for 5 seconds first, then the countdown starts)
         const warn = game.connector === 'ocean' ? 5 : 0;
-        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean', rr: game.connector === 'rooftop', gl: game.connector === 'glider', lt: game.connector === 'torch', wp: game.connector === 'present', pn: game.connector === 'pinata', pu: game.connector === 'pumpitup', wi: game.connector === 'washit', po: game.connector === 'pores' };
+        dropperReset = { endsAt: Date.now() + (secs + warn) * 1000, total: secs, save: saveGiftOf(game), by: from, avatar, bubble: game.connector === 'bubblewrap', kq: game.connector === 'keepquiet', ocean: game.connector === 'ocean', rr: game.connector === 'rooftop', gl: game.connector === 'glider', lt: game.connector === 'torch', wp: game.connector === 'present', pn: game.connector === 'pinata', pu: game.connector === 'pumpitup', wi: game.connector === 'washit', po: game.connector === 'pores', sh: game.connector === 'shaveit' };
         clearInterval(resetTicker);
         resetTicker = setInterval(() => {
             if (!dropperReset) return clearInterval(resetTicker);
             if (Date.now() >= dropperReset.endsAt) {
-                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean, rr = dropperReset.rr, gl = dropperReset.gl, lt = dropperReset.lt, wp = dropperReset.wp, pn = dropperReset.pn, pu = dropperReset.pu, wi = dropperReset.wi, po = dropperReset.po; dropperReset = null; clearInterval(resetTicker);
+                const by = dropperReset.by, av = dropperReset.avatar, bubble = dropperReset.bubble, kq = dropperReset.kq, ocean = dropperReset.ocean, rr = dropperReset.rr, gl = dropperReset.gl, lt = dropperReset.lt, wp = dropperReset.wp, pn = dropperReset.pn, pu = dropperReset.pu, wi = dropperReset.wi, po = dropperReset.po, sh = dropperReset.sh; dropperReset = null; clearInterval(resetTicker);
                 broadcast('stopSound', { id: 'reset' });
                 broadcast('reset', { active: false, event: 'done', by, avatar: av });
                 if (bubble) bubbleNewSheet(`${by}'s reset ran out`);
@@ -2595,6 +2692,7 @@ function dropperResetGift(game, rule, from, avatar = null) {
                 if (pn) pnFull(`${by}'s reset ran out`, by, av);
                 if (pu) puFull(`${by}'s reset ran out`, by, av);
                 if (wi) wiFull(`${by}'s mud truck`, by, av);
+                if (sh) shFull(`${by}'s reset ran out`, by, av);
                 if (po) poFull(`${by}'s reset ran out`, by, av);
                 return;
             }
@@ -2635,7 +2733,7 @@ async function handleGift(giftName, count, from, image, coins, avatar = null, fo
     log(`${from} ${entry.event === 'follow' ? 'followed you' : entry.event === 'key' ? `pressed ${giftName}` : `sent ${count > 1 ? count + ' x ' : ''}${giftName}`}${rule ? ` -> ${entry.did}` : ' (nothing set up for it)'}`);
     if (!rule) return;
 
-    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present' || game.connector === 'pinata' || game.connector === 'pumpitup' || game.connector === 'washit' || game.connector === 'pores' ? dropperResetGift(game, rule, from, avatar) : null;
+    const dropper = isDropper(game), resetEvent = dropper || game.connector === 'bubblewrap' || game.connector === 'keepquiet' || game.connector === 'ocean' || game.connector === 'rooftop' || game.connector === 'glider' || game.connector === 'torch' || game.connector === 'present' || game.connector === 'pinata' || game.connector === 'pumpitup' || game.connector === 'washit' || game.connector === 'pores' || game.connector === 'shaveit' ? dropperResetGift(game, rule, from, avatar) : null;
     // a reset's sound plays on (looping) for the whole countdown, until it's saved or runs out
     const soundFile = pickSound(rule.sound);
     // the part that plays: the gift's own cut (not for random sounds: each is a different file), and the
@@ -3217,6 +3315,39 @@ const routes = {
         return o;
     },
 
+    // Shave It: the run (clumps left and where they are on the sheep, tool, who trolled and who saved), its window, its options
+    'GET /api/sh/state': () => ({ ...readJson(SH_FILE, { left: null }), nextCount: shOptions().count }),
+    'POST /api/sh/save': b => {
+        const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
+        const names = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 20).map(([k, v]) => [String(k).slice(0, 60), Math.round(n(v, 0, 1e12, 0))]));
+        const avs = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 40).filter(([, v]) => typeof v === 'string' && /^https?:\/\//.test(v)).map(([k, v]) => [String(k).slice(0, 60), v.slice(0, 600)]));
+        const total = Math.round(n(b.total, 1, 1e6, 1000));
+        writeJson(SH_FILE, { left: Math.round(n(b.left, 0, 1e6, total)), total, map: typeof b.map === 'string' && /^[0-9a-z]{1,1000}$/.test(b.map) ? b.map : '', time: n(b.time, 0, 1e7, 0), shaved: Math.round(n(b.shaved, 0, 1e9, 0)), added: Math.round(n(b.added, 0, 1e9, 0)),
+            tool: SH_TOOLS.includes(b.tool) ? b.tool : 'nail', running: !!b.running, done: !!b.done, trolls: names(b.trolls), savers: names(b.savers), avatars: avs(b.avatars), at: Date.now() });
+        return { ok: true };
+    },
+    // (status counts in big numbers, like everything the streamer sees)
+    'POST /api/sh/hello': b => {
+        shSeen = Date.now();
+        const next = { open: true, left: Math.max(0, Math.round(+b.left || 0)) * SH_UNIT, total: Math.max(1, Math.round(+b.total || 1000)) * SH_UNIT, tool: SH_TOOLS.includes(b.tool) ? b.tool : 'nail' };
+        if (!status.sh?.open || status.sh.left !== next.left || status.sh.total !== next.total || status.sh.tool !== next.tool) setStatus({ sh: next });
+        return { ok: true };
+    },
+    'POST /api/sh/missed': b => { const after = +b.after || 0; return { seq: shSeq, events: after > 0 ? shLog.filter(e => e.seq > after) : [] }; },
+    'POST /api/sh/open': () => { openShWindow(); return { ok: true }; },
+    'POST /api/sh/full': () => { shFull(); return { ok: true }; },
+    'GET /api/sh/legend': () => shLegend(),
+    'GET /api/sh/options': () => shOptions(),
+    'POST /api/sh/options': b => {
+        for (const [k, s2] of [['clock', 'shClock'], ['legend', 'shLegend'], ['shake', 'shShake'], ['auto', 'shAuto']]) if (typeof b[k] === 'boolean') settings[s2] = b[k];
+        if (b.count !== undefined && Number.isFinite(+b.count)) settings.shCount = Math.max(SH_UNIT, Math.min(SH_MAX, Math.round(+b.count / SH_UNIT) * SH_UNIT));
+        if (b.music !== undefined && Number.isFinite(+b.music)) settings.shMusic = Math.max(0, Math.min(100, Math.round(+b.music)));
+        saveSettings();
+        const o = shOptions();
+        broadcast('sh', { kind: 'options', ...o });
+        return o;
+    },
+
     // Pore Cleaner: the run (which level, blackheads left and of what kinds, whose face, who trolled and who saved), its window, its options
     'GET /api/po/state': () => ({ ...readJson(PO_FILE, { left: null }), nextMode: poOptions().mode, nextCount: poOptions().count, nextFace: poOptions().face }),
     'POST /api/po/save': b => {
@@ -3371,6 +3502,7 @@ const routes = {
         if (b.connector === 'pinata') { const ng = makePnGame(String(b.name || "What's in the Piñata?").slice(0, 60)); games[ng.id] = ng; saveGame(ng); setActive(ng.id); return { ok: true, id: ng.id }; }
         if (b.connector === 'pumpitup') { const ug = makePuGame(String(b.name || 'Pump It Up').slice(0, 60)); games[ug.id] = ug; saveGame(ug); setActive(ug.id); return { ok: true, id: ug.id }; }
         if (b.connector === 'washit') { const ig = makeWiGame(String(b.name || 'Wash It').slice(0, 60)); games[ig.id] = ig; saveGame(ig); setActive(ig.id); return { ok: true, id: ig.id }; }
+        if (b.connector === 'shaveit') { const sg = makeShGame(String(b.name || 'Shave It').slice(0, 60)); games[sg.id] = sg; saveGame(sg); setActive(sg.id); return { ok: true, id: sg.id }; }
         if (b.connector === 'pores') { const cg = makePoGame(String(b.name || 'Pore Cleaner').slice(0, 60)); games[cg.id] = cg; saveGame(cg); setActive(cg.id); return { ok: true, id: cg.id }; }
         if (b.connector === 'present') { const pg = makeWpGame(String(b.name || "What's in the Present?").slice(0, 60)); games[pg.id] = pg; saveGame(pg); setActive(pg.id); return { ok: true, id: pg.id }; }
         if (b.connector === 'rooftop') { const rg = makeRrGame(String(b.name || 'Rooftop Runner').slice(0, 60)); games[rg.id] = rg; saveGame(rg); setActive(rg.id); return { ok: true, id: rg.id }; }
@@ -3557,7 +3689,7 @@ function allowed(req) {
     return true;
 }
 
-const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html', '/rooftop': 'rooftop.html', '/glider': 'glider.html', '/torch': 'torch.html', '/present': 'present.html', '/pinata': 'pinata.html', '/pumpitup': 'pumpitup.html', '/washit': 'washit.html', '/pores': 'pores.html' };
+const STATIC = { '/': 'app.html', '/overlay': 'overlay.html', '/bubblewrap': 'bubblewrap.html', '/keepquiet': 'keepquiet.html', '/ocean': 'ocean.html', '/rooftop': 'rooftop.html', '/glider': 'glider.html', '/torch': 'torch.html', '/present': 'present.html', '/pinata': 'pinata.html', '/pumpitup': 'pumpitup.html', '/washit': 'washit.html', '/pores': 'pores.html', '/shaveit': 'shaveit.html' };
 
 // ---------- Covers ----------
 const coverVersion = g => g.cover ? crypto.createHash('md5').update(g.cover).digest('hex').slice(0, 8) : '';
